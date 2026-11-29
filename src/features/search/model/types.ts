@@ -68,6 +68,20 @@ export type SearchResultsVM = {
   pageCount: number;
 };
 
+/** The "did you mean" notice, already turned into the links the page needs. */
+export type SearchCorrectionVM = {
+  original: string;
+  corrected: string;
+  confidence: number;
+  /** True when the results on screen are for `corrected`, not `original`. */
+  applied: boolean;
+  message: "did_you_mean" | "showing_results_for";
+  correctedHref: Route;
+  /** Only set when the results are applied; lets the visitor go back to their words. */
+  originalHref: Route | null;
+  alternatives: { text: string; href: Route }[];
+};
+
 export type SearchViewData = {
   state: SearchState;
   facets: FacetGroupVM[];
@@ -76,6 +90,8 @@ export type SearchViewData = {
   activeFilters: ActiveFilterVM[];
   /** Smart search was requested but semantic ranking was unavailable; results are lexical. */
   semanticDegraded: boolean;
+  /** Spelling suggestion from the query-understanding layer, if any. */
+  correction: SearchCorrectionVM | null;
   /** Null when the search request failed. */
   results: SearchResultsVM | null;
 };

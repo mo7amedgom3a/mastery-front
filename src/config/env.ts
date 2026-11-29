@@ -33,6 +33,14 @@ export function isQaLoginEnabled(): boolean {
   return process.env.NEXT_PUBLIC_QA_LOGIN_ENABLED === "true";
 }
 
+/**
+ * Whether the search page renders the backend's spelling notice. On by default; a deployment
+ * can hide it with `SEARCH_SPELL_CORRECTION_ENABLED=false` without changing the API.
+ */
+export function isSearchSpellCorrectionEnabled(): boolean {
+  return process.env.SEARCH_SPELL_CORRECTION_ENABLED !== "false";
+}
+
 /** Host Vercel serves this deployment on (system env vars, no scheme), if any. */
 function vercelSiteUrl(): string | undefined {
   const host =

@@ -11,8 +11,37 @@ type SearchInstructorsOperation = "search_instructors_api_v1_search_instructors_
 type SearchProductDetailsOperation = "search_product_details_api_v1_search_products__slug__details_get";
 type SearchInstructorDetailsOperation = "search_instructor_details_api_v1_search_instructors__trainer_id__details_get";
 
-export type SearchParams = QueryParams<SearchOperation>;
-export type SearchResponse = SuccessResponse<SearchOperation>;
+export type SearchCorrectionMode = "auto" | "off";
+
+export type SearchParams = QueryParams<SearchOperation> & {
+  /** "off" asks the API to keep results for exactly what the visitor typed. */
+  correction?: SearchCorrectionMode;
+};
+
+/**
+ * Query-understanding fields the generated OpenAPI types predate. They are additive and
+ * nullable: an older backend simply omits them and the page renders as before.
+ */
+export type SearchQueryCorrection = {
+  original: string;
+  corrected: string | null;
+  was_corrected: boolean;
+  correction_confidence: number;
+  alternatives: string[];
+  corrections: Record<string, string>;
+};
+
+export type SearchSpellingSuggestion = {
+  type: "spelling";
+  text: string;
+  message: "did_you_mean" | "showing_results_for";
+  confidence: number;
+};
+
+export type SearchResponse = SuccessResponse<SearchOperation> & {
+  query?: SearchQueryCorrection | null;
+  suggestion?: SearchSpellingSuggestion | null;
+};
 export type AdvancedSearchRequest = RequestBody<AdvancedSearchOperation>;
 export type SearchOptionsParams = QueryParams<SearchOptionsOperation>;
 export type SearchOptionsResponse = SuccessResponse<SearchOptionsOperation>;

@@ -2,11 +2,19 @@ import "server-only";
 
 import { cache } from "react";
 
+import { isSearchSpellCorrectionEnabled } from "@/config/env";
 import type { ApiRequestOptions } from "@/lib/api/client";
 import { getSearchOptions, searchProducts } from "@/lib/api/search";
 import { cachedRead, valueOf } from "@/lib/api/server-cache";
 
-import { emptyCatalog, mapActiveFilters, mapCatalog, mapFacets, mapResults } from "../model/mappers";
+import {
+  emptyCatalog,
+  mapActiveFilters,
+  mapCatalog,
+  mapCorrection,
+  mapFacets,
+  mapResults,
+} from "../model/mappers";
 import {
   baseOptionsApiParams,
   hasFilters,
@@ -76,6 +84,7 @@ export async function getSearchView(state: SearchState, catalog: SearchCatalog):
     // Without a query there is nothing to embed: the API browses the catalog by keyword and says
     // semantic_used=false on purpose. Only a typed query that missed semantic search is degraded.
     semanticDegraded: Boolean(state.q) && state.mode !== "lexical" && response !== null && !semanticUsed,
+    correction: isSearchSpellCorrectionEnabled() ? mapCorrection(response, state) : null,
     results: response ? mapResults(response, catalog) : null,
   };
 }

@@ -27,6 +27,7 @@ import type {
   FacetOptionVM,
   ResultCardVM,
   SearchCatalog,
+  SearchCorrectionVM,
   SearchResultsVM,
 } from "./types";
 
@@ -339,6 +340,52 @@ export function mapResults(response: SearchResponse, catalog: SearchCatalog): Se
     cards.push(card);
   }
   return { cards, total: response.total, pageCount: Math.ceil(response.total / PAGE_SIZE) };
+}
+
+/**
+ * The spelling notice, mapped to the links the page needs. Null when the API has no correction
+ * (a valid query, an older backend, or a failed request), so the section simply disappears.
+ */
+export function mapCorrection(
+  response: SearchResponse | null,
+  state: SearchState,
+): SearchCorrectionVM | null {
+  const query = response?.query;
+  const suggestion = response?.suggestion;
+  if (!query?.corrected || !suggestion) return null;
+  const corrected = query.corrected.trim();
+  if (!corrected || corrected.toLowerCase() === query.original.trim().toLowerCase()) return null;
+
+  const applied = query.was_corrected;
+  const correctedHref = searchHref({
+    ...state,
+    q: corrected,
+    correction: "auto",
+    page: 1,
+  });
+  const originalHref = applied
+    ? searchHref({ ...state, q: query.original, correction: "off", page: 1 })
+    : null;
+
+  const alternatives = (query.alternatives ?? [])
+    .map((text) => text.trim())
+    .filter((text) => text && text.toLowerCase() !== corrected.toLowerCase())
+    .slice(0, 2)
+    .map((text) => ({
+      text,
+      href: searchHref({ ...state, q: text, correction: "auto", page: 1 }),
+    }));
+
+  return {
+    original: query.original,
+    corrected,
+    confidence: query.correction_confidence,
+    applied,
+    message: applied ? "showing_results_for" : "did_you_mean",
+    correctedHref,
+    originalHref,
+    alternatives,
+  };
 }
 
 /** Page heading: what this list is, in the words a learner would search for. */

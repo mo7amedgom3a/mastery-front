@@ -35,6 +35,14 @@ export const SEARCH_MODES = ["lexical", "hybrid", "semantic"] as const;
 export type SearchMode = (typeof SEARCH_MODES)[number];
 export const DEFAULT_MODE: SearchMode = "lexical";
 
+/**
+ * `auto` lets the API suggest a spelling and use it only when the original has no results.
+ * `off` is the visitor's explicit "search for what I typed" choice; it is URL-only and is
+ * deliberately dropped when they edit the query.
+ */
+export type CorrectionMode = "auto" | "off";
+export const DEFAULT_CORRECTION: CorrectionMode = "auto";
+
 export const PAGE_SIZE = 24;
 const MAX_PAGE = 500;
 const MAX_QUERY_LENGTH = 200;
@@ -63,6 +71,7 @@ export type SearchState = {
   hoursMax: number | null;
   sort: SearchSort;
   mode: SearchMode;
+  correction: CorrectionMode;
   /** 1-based. */
   page: number;
 };
@@ -82,6 +91,7 @@ export const emptySearchState: SearchState = {
   hoursMax: null,
   sort: "relevance",
   mode: DEFAULT_MODE,
+  correction: DEFAULT_CORRECTION,
   page: 1,
 };
 
@@ -151,6 +161,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
     : [null, null];
   const sort = first(raw, "sort");
   const mode = first(raw, "mode");
+  const correction: CorrectionMode = first(raw, "correction") === "off" ? "off" : DEFAULT_CORRECTION;
   const page = /^\d{1,4}$/.test(first(raw, "page")) ? Number(first(raw, "page")) : 1;
 
   return {
@@ -168,6 +179,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
     hoursMax,
     sort: isOneOf(SORTS, sort) ? sort : "relevance",
     mode: isOneOf(SEARCH_MODES, mode) ? mode : DEFAULT_MODE,
+    correction,
     page: Math.min(Math.max(page, 1), MAX_PAGE),
   };
 }
@@ -207,6 +219,8 @@ export function searchEntries(state: SearchState): [string, string][] {
   if (state.hoursMax !== null) entries.push(["hours_max", String(state.hoursMax)]);
   if (state.sort !== "relevance") entries.push(["sort", state.sort]);
   if (state.mode !== DEFAULT_MODE) entries.push(["mode", state.mode]);
+  // Only meaningful with a query, and only on the explicit "search for what I typed" page.
+  if (state.q && state.correction === "off") entries.push(["correction", "off"]);
   if (state.page > 1) entries.push(["page", String(state.page)]);
   return entries;
 }
@@ -251,7 +265,13 @@ export function hasFilters(state: SearchState): boolean {
 }
 
 export function clearFilters(state: SearchState): SearchState {
-  return { ...emptySearchState, q: state.q, sort: state.sort, mode: state.mode };
+  return {
+    ...emptySearchState,
+    q: state.q,
+    sort: state.sort,
+    mode: state.mode,
+    correction: state.correction,
+  };
 }
 
 /**
@@ -314,6 +334,7 @@ export function toSearchApiParams(state: SearchState): SearchParams {
     q: state.q || undefined,
     sort: state.sort,
     search_mode: state.mode,
+    correction: state.q && state.correction === "off" ? "off" : undefined,
     // The page is rendered on the server for every visitor: the server's own request history
     // must not re-rank their results, and pages must keep one order.
     personalize: false,

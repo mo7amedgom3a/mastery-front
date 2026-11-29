@@ -41,6 +41,15 @@ export const searchCopy = {
     "تصفّح دورات ودبلومات وباقات واستشارات ماستري أكاديمي في التسويق والإدارة والمبيعات والمالية والذكاء الاصطناعي، وابحث بالمجال والمهارة والمدرّب والسعر.",
 } as const;
 
+/** The results-page spelling notice. The typeahead has its own shorter "هل تقصد" copy. */
+export const correctionCopy = {
+  label: "تصحيح البحث",
+  didYouMeanPrefix: "هل تقصد",
+  showingResultsForPrefix: "تعرض النتائج",
+  searchInsteadPrefix: "ابحث بدلًا من ذلك عن",
+  alternatives: "أو جرّب:",
+} as const;
+
 /** The search box's typeahead. Kept together so the panel and its announcement agree. */
 export const autocompleteCopy = {
   listLabel: "اقتراحات البحث",

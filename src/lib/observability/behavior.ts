@@ -49,7 +49,8 @@ export type ProductEvent =
   | "ai_advisor_opened"
   | "ai_recommendation_clicked"
   | "autocomplete_selected"
-  | "autocomplete_impression";
+  | "autocomplete_impression"
+  | "search_correction_selected";
 
 /** Titles are capped so a stray long string cannot bloat an event. */
 const TITLE_LIMIT = 120;
@@ -246,6 +247,42 @@ export function trackSearch(summary: SearchSummary): void {
       },
     },
   );
+}
+
+export type SearchCorrectionSelection = {
+  /** What the visitor typed. */
+  query: string;
+  /** The phrase the notice offered. */
+  corrected: string;
+  /** Which link was used. */
+  action: "did_you_mean" | "search_instead" | "alternative";
+  /** Present on the "did you mean" link; useful for precision analysis. */
+  confidence?: number;
+};
+
+/**
+ * A click on the spelling notice. The backend already records that a suggestion was shown in
+ * `search.performed`, so acceptance rate = these clicks / searches carrying a suggestion.
+ */
+export function trackSearchCorrection(selection: SearchCorrectionSelection): void {
+  const route = currentRoute();
+  const attributes = {
+    route,
+    query: clip(selection.query),
+    corrected: clip(selection.corrected),
+    action: selection.action,
+    confidence: selection.confidence,
+  };
+  send("search_correction_selected", "search.correction.selected", attributes, {
+    entityType: "search",
+    metadata: {
+      route: route ?? null,
+      q: clip(selection.query) ?? null,
+      corrected: clip(selection.corrected) ?? null,
+      action: selection.action,
+      confidence: selection.confidence ?? null,
+    },
+  });
 }
 
 export type AuthEvent = "login_started" | "registered" | "signed_in" | "signed_out" | "auth_gate_opened";

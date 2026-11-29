@@ -18,7 +18,8 @@ export function SearchBox({ state }: { state: SearchState }) {
   return (
     <div className="flex flex-col gap-3">
       <SearchForm role="search" aria-label="البحث في البرامج" className="flex flex-col gap-3 sm:flex-row">
-        <StateInputs state={state} omit={["q"]} />
+        {/* A new query starts in auto mode: `correction=off` belongs to the old results page. */}
+        <StateInputs state={state} omit={["q", "correction"]} />
         <SearchAutocomplete
           // Re-created when the query in the URL changes (back/forward, a picked suggestion):
           // it owns the draft text, so a filter-only navigation must keep what was typed.

@@ -12,6 +12,7 @@ import { ActiveFilters } from "../components/active-filters";
 import { FacetBar } from "../components/facet-bar";
 import { FilterPanel } from "../components/filter-panel";
 import { RecommendationRail } from "../components/recommendation-rail";
+import { SearchCorrectionNotice } from "../components/search-correction-notice";
 import { AutoSubmitSelect, FilterLink, PendingRegion, SearchForm } from "../components/search-nav";
 import { StateInputs } from "../components/state-inputs";
 import { NEWEST_LABEL, RESULT_FORMS, sortLabel } from "../content/copy";
@@ -236,6 +237,8 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
               </p>
               <SortControl state={state} />
             </div>
+
+            {view.correction ? <SearchCorrectionNotice correction={view.correction} /> : null}
 
             {!results ? (
               <ErrorState state={state} />
