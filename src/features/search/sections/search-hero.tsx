@@ -4,6 +4,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 
 import { SearchBox } from "../components/search-box";
+import { SearchTypeTabs } from "../components/search-type-tabs";
 import { searchCopy } from "../content/copy";
 import type { SearchState } from "../model/params";
 
@@ -14,7 +15,7 @@ type SearchHeroProps = {
   isRoot: boolean;
 };
 
-/** Page header on the alt surface: breadcrumb, the H1 for this list, and the search box. */
+/** Page header on the alt surface: breadcrumb, the H1 for this list, the search box and type tabs. */
 export function SearchHero({ state, heading, isRoot }: SearchHeroProps) {
   return (
     <section aria-labelledby="search-title" className="border-b border-line bg-surface-alt text-fg">
@@ -58,6 +59,10 @@ export function SearchHero({ state, heading, isRoot }: SearchHeroProps) {
 
         <div className="mt-8 max-w-[52rem]">
           <SearchBox state={state} />
+        </div>
+
+        <div className="mt-6 max-w-[52rem]">
+          <SearchTypeTabs state={state} />
         </div>
       </div>
     </section>

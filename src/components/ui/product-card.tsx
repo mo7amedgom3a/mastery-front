@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -40,9 +40,13 @@ export type ProductCardProps = {
   /**
    * Artwork frame. `wide` (kit 16:10, cropped to fill) suits course banners. `natural` spans the
    * full card width and takes the image's own height — no crop, no side bars — for artwork with
-   * content at the edges, e.g. consultant portraits with the name set at the bottom.
+   * content at the edges, e.g. consultant portraits with the name set at the bottom. `contain`
+   * keeps the 16:10 frame but shows the whole image inside it (letterboxed on the card colour),
+   * which keeps grid rows even without cutting a portrait's name.
    */
-  media?: "wide" | "natural";
+  media?: "wide" | "natural" | "contain";
+  /** Stretch to the grid row height. False lets a natural-height artwork set the card height. */
+  stretch?: boolean;
   sizes?: string;
   className?: string;
   /** Where the card is rendered (e.g. "search", "related") and its position in the list, for click analytics. */
@@ -68,12 +72,19 @@ export function ProductCard({
   actions,
   ctaLabel,
   media = "wide",
+  stretch = true,
   sizes = DEFAULT_SIZES,
   className,
   tracking,
 }: ProductCardProps) {
   return (
-    <article className={cn("ma-card group relative h-full focus-within:border-line-strong", className)}>
+    <article
+      className={cn(
+        "ma-card group relative focus-within:border-line-strong",
+        stretch ? "h-full" : "h-auto",
+        className,
+      )}
+    >
       <div
         className={cn(
           "ma-card__media relative overflow-hidden p-0",
@@ -98,9 +109,25 @@ export function ProductCard({
             alt=""
             fill
             sizes={sizes}
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            className={cn(
+              "transition-transform duration-500 ease-out motion-reduce:transition-none",
+              media === "contain"
+                ? "object-contain"
+                : "object-cover group-hover:scale-[1.03]",
+            )}
           />
-        ) : null}
+        ) : (
+          // Keep a quiet, intentional placeholder instead of a large empty colour field: a
+          // consultation without artwork still occupies the same frame as the other cards.
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 grid place-items-center text-ink/35"
+          >
+            <span className="grid size-14 place-items-center rounded-full bg-ink/10">
+              <ImageIcon className="size-6" />
+            </span>
+          </span>
+        )}
       </div>
 
       <div className="ma-card__body">

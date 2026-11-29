@@ -130,15 +130,34 @@ function ErrorState({ state }: { state: SearchState }) {
 }
 
 function ResultGrid({ state, results, heading }: { state: SearchState; results: SearchResultsVM; heading: string }) {
+  // The consultations tab is the one place a portrait may set the card height: every card there
+  // is a consultation, so a ragged, image-led grid is intentional. Mixed tabs keep one frame.
+  const consultationsOnly = state.types.length === 1 && state.types[0] === "consultation";
   return (
     <>
-      <ul className={GRID}>
+      <ul className={consultationsOnly ? `${GRID} items-start` : GRID}>
         {results.cards.map((card, index) => {
           // `toCard` returns a key for list rendering; React wants it passed on its own.
-          const { key, ...props } = toCard(card, { surface: "search", position: (state.page - 1) * PAGE_SIZE + index });
+          const { key, ...props } = toCard(
+            card,
+            { surface: "search", position: (state.page - 1) * PAGE_SIZE + index },
+            {
+              media:
+                card.kind === "consultation" && card.image
+                  ? consultationsOnly
+                    ? "natural"
+                    : "contain"
+                  : "wide",
+            },
+          );
           return (
             <li key={key} className="min-w-0">
-              <ProductCard {...props} tags={card.tags} sizes={CARD_SIZES} />
+              <ProductCard
+                {...props}
+                tags={card.tags}
+                sizes={CARD_SIZES}
+                stretch={!consultationsOnly}
+              />
             </li>
           );
         })}
@@ -196,6 +215,15 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
   const fallbackRail = empty && !startRail;
   // Counts describe the catalog, not a keyword search, so they are hidden while one is active.
   const showCounts = view.countsKnown && !state.q;
+  // The type tabs live in the hero; the quick-filter bar drops the now-duplicate type group,
+  // while the drawer keeps it so a visitor can still combine several types.
+  const filterBarFacets = view.facets.filter((facet) => facet.key !== "type");
+  // With a single type the active tab is the control; hide its duplicate chip. Multiple types
+  // (chosen in the drawer) keep their chips so they can still be removed.
+  const visibleFilters =
+    state.types.length === 1
+      ? view.activeFilters.filter((filter) => !filter.key.startsWith("type:"))
+      : view.activeFilters;
 
   return (
     <div className="min-w-0 space-y-8">
@@ -203,8 +231,13 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
 
       <div className="min-w-0">
         <section aria-label="الفلاتر" className="space-y-4">
-          <FacetBar state={state} facets={view.facets} showCounts={showCounts} activeCount={view.activeFilters.length} />
-          <ActiveFilters state={state} filters={view.activeFilters} />
+          <FacetBar
+            state={state}
+            facets={filterBarFacets}
+            showCounts={showCounts}
+            activeCount={visibleFilters.length}
+          />
+          <ActiveFilters state={state} filters={visibleFilters} />
         </section>
         <FilterPanel state={state} facets={view.facets} showCounts={showCounts} trainers={catalog.trainers} />
 
@@ -260,8 +293,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
 }
 
 const SKELETON_BUTTON_WIDTHS = ["w-20", "w-24", "w-24", "w-20"];
-
-/** First-load placeholder with the same footprint as the filter bar and the card grid. */
+/** First-load placeholder with the same footprint as the filter bar and card grid. */
 export function SearchResultsSkeleton() {
   return (
     <div role="status" className="min-w-0">

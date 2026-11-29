@@ -17,7 +17,11 @@ const kindColor: Record<RailCardVM["kind"], BrandColor> = {
   live_diploma: "sky",
 };
 
-export function toCard(card: RailCardVM, tracking?: { surface: string; position: number }) {
+export function toCard(
+  card: RailCardVM,
+  tracking?: { surface: string; position: number },
+  options?: { media?: "wide" | "natural" | "contain" },
+) {
   const meta: ProductCardMeta[] = [];
   if (card.instructor) meta.push({ icon: UserRound, label: card.instructor, avatar: card.instructorAvatar });
   if (card.duration) meta.push({ icon: Clock, label: card.duration });
@@ -27,8 +31,13 @@ export function toCard(card: RailCardVM, tracking?: { surface: string; position:
     href: card.href,
     title: card.title,
     image: card.image,
-    // Consultant artwork puts the expert's name at the bottom edge: full width, uncropped.
-    media: card.kind === "consultation" ? ("natural" as const) : ("wide" as const),
+    // Consultant artwork puts the expert's name at the bottom edge: full width, uncropped in
+    // rails. Search overrides this to `contain` (fixed frame, whole portrait) so cards line up.
+    media:
+      options?.media ??
+      (card.kind === "consultation" && card.image
+        ? ("natural" as const)
+        : ("wide" as const)),
     color: kindColor[card.kind],
     tag: card.tag,
     summary: card.summary,
