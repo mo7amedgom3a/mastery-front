@@ -14,8 +14,11 @@ export type CustomerNotification = {
 
 export type NotificationsPage = { items: CustomerNotification[]; limit: number; offset: number };
 
-export function listNotifications(limit: number, signal?: AbortSignal): Promise<NotificationsPage> {
-  return customerRequest("GET", "/api/v1/me/notifications", { ...withAuthCookies({ signal }), query: { limit } });
+export function listNotifications(limit: number, offset = 0, signal?: AbortSignal): Promise<NotificationsPage> {
+  return customerRequest("GET", "/api/v1/me/notifications", {
+    ...withAuthCookies({ signal }),
+    query: { limit, offset },
+  });
 }
 
 export function getUnreadCount(signal?: AbortSignal): Promise<{ unread: number }> {
