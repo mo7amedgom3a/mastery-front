@@ -11,6 +11,8 @@ import {
   MessageSquareText,
   Receipt,
   RotateCcw,
+  TicketPercent,
+  Waypoints,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,7 +20,7 @@ import type { CustomerNotification } from "@/lib/api/notifications";
 
 /*
  * How each notification kind looks. Kinds come from the backend (newwebsitebackend
- * `notifications/infrastructure/customer_notices.py`, refunds, planner, affiliates); an unknown kind still renders
+ * `notifications/infrastructure/customer_notices.py`, refunds, planner, affiliates, learning_paths); an unknown kind still renders
  * with the generic bell, so the backend can add kinds before the front knows them.
  */
 
@@ -44,6 +46,11 @@ const SPECS: Record<string, NotificationKindSpec> = {
   support_ticket_resolved: { icon: CheckCircle2, category: "support", tone: "success", important: true },
   certificate_issued: { icon: Award, category: "learning", tone: "accent", important: true },
   planner_reminder: { icon: CalendarClock, category: "learning", tone: "info", important: false },
+  learning_path_ready: { icon: Waypoints, category: "learning", tone: "accent", important: false },
+  learning_path_offer: { icon: TicketPercent, category: "learning", tone: "success", important: false },
+  learning_path_offer_review: { icon: TicketPercent, category: "learning", tone: "info", important: false },
+  learning_path_behind: { icon: CalendarClock, category: "learning", tone: "accent", important: false },
+  learning_path_completed: { icon: Award, category: "learning", tone: "success", important: false },
   consultation_confirmed: { icon: CalendarCheck, category: "consultations", tone: "success", important: true },
   consultation_rejected: { icon: CalendarX, category: "consultations", tone: "danger", important: true },
   consultation_cancelled: { icon: CalendarX, category: "consultations", tone: "danger", important: true },

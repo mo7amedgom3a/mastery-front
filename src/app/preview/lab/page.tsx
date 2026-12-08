@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { QueryProvider } from "@/components/providers/query-provider";
 import { BlocksLab } from "@/features/labs/components/blocks/blocks-lab";
 import { SchemaLab } from "@/features/labs/components/schema/schema-lab";
 import type { LabRuntime, LiveLabRuntime } from "@/features/labs/api";
@@ -55,7 +56,10 @@ export default function LabPreviewPage() {
     return (
       <div className="bg-surface" dir="rtl">
         {/* A new stage remounts the runner so it opens on that page; edits to the same stage keep its state. */}
-        <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId }} />
+        {/* The debrief scorecard suggests courses through React Query, as on the real lab pages. */}
+        <QueryProvider>
+          <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId }} />
+        </QueryProvider>
       </div>
     );
   }

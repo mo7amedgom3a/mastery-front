@@ -30,6 +30,19 @@
   --success: var(--green);
   --warning: var(--yellow);
   --danger: var(--pink);
+  /* Lab chart series, fixed order (validated: CVD-separated, ≥3:1 on the surface). */
+  --chart-1: #6a45e0;
+  --chart-2: #0a8f7f;
+  --chart-3: #d8432f;
+  --chart-4: #0a86b8;
+  --chart-5: #c81f58;
+  --chart-6: #a87600;
+  /* Lab messenger (WhatsApp skin). */
+  --wa-canvas: #efeae2;
+  --wa-in: #ffffff;
+  --wa-out: #d9fdd3;
+  --wa-ink: #111b21;
+  --wa-header: #075e54;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -41,6 +54,17 @@
     --text-muted: rgba(255,255,255,0.64);
     --line: rgba(255,255,255,0.16);
     --line-strong: #ffffff;
+    --chart-1: #9a7cff;
+    --chart-2: #10b5a1;
+    --chart-3: #f26a58;
+    --chart-4: #2ea9dc;
+    --chart-5: #f0558a;
+    --chart-6: #b8861f;
+    --wa-canvas: #0b141a;
+    --wa-in: #202c33;
+    --wa-out: #005c4b;
+    --wa-ink: #e9edef;
+    --wa-header: #1f2c34;
   }
 }
 
@@ -52,6 +76,17 @@
   --text-muted: rgba(255,255,255,0.64);
   --line: rgba(255,255,255,0.16);
   --line-strong: #ffffff;
+  --chart-1: #9a7cff;
+  --chart-2: #10b5a1;
+  --chart-3: #f26a58;
+  --chart-4: #2ea9dc;
+  --chart-5: #f0558a;
+  --chart-6: #b8861f;
+  --wa-canvas: #0b141a;
+  --wa-in: #202c33;
+  --wa-out: #005c4b;
+  --wa-ink: #e9edef;
+  --wa-header: #1f2c34;
 }
 
 :root {

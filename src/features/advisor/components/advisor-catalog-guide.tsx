@@ -31,7 +31,7 @@ function GuideChip({ link }: { link: GuideLink }) {
  */
 export function AdvisorCatalogGuide({ failed }: { failed?: boolean }) {
   const menu = useExploreMenu();
-  const { categories, types } = mapSolutionsMenu(menu?.groups ?? []);
+  const { categories, types } = mapSolutionsMenu(menu?.groups ?? [], menu?.categoryCounts);
 
   const offer: GuideLink[] = types.map(({ type, label, href, count }) => ({ key: type, label, href, count }));
   offer.push({ key: "live", label: advisorCopy.guideLive, href: routes.live });

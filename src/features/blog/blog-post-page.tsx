@@ -13,6 +13,7 @@ import { collectToc } from "./model/blocks";
 import { formatBlogDate, formatArabicNumber } from "./model/mappers";
 import type { BlogPostVM } from "./model/types";
 import { BlogJsonLd } from "./seo/json-ld";
+import { BlogCover } from "./components/blog-cover";
 
 /**
  * One blog post in the paper/cinema theme: header → article header → cover → TOC → body → tags →
@@ -103,8 +104,7 @@ export function BlogPostPage({ post, preview = false }: { post: BlogPostVM; prev
 
               {post.cover ? (
                 <figure className="cover article-cover" data-reveal style={{ ["--d" as string]: "0.1s" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- blog asset URLs are presigned redirects */}
-                  <img src={post.cover} alt={post.coverAlt} loading="eager" decoding="async" />
+                  <BlogCover src={post.cover} alt={post.coverAlt} loading="eager" priority />
                 </figure>
               ) : null}
             </div>

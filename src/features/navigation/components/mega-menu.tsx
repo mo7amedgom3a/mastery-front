@@ -93,7 +93,7 @@ function CountLink({ href, label, count }: { href: NavLink["href"]; label: strin
 
 function SolutionsPanel() {
   const menu = useExploreMenu();
-  const { categories, types } = mapSolutionsMenu(menu?.groups ?? []);
+  const { categories, types } = mapSolutionsMenu(menu?.groups ?? [], menu?.categoryCounts);
 
   return (
     <div className="flex gap-6">

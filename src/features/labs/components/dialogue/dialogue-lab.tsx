@@ -20,7 +20,8 @@ import {
   type StageDoc,
 } from "../../model/dialogue-runtime";
 import { buildScorecard } from "../../model/scoring";
-import type { LabDefinition, LabResult, LabSlug, QuizQuestion, QuizResult } from "../../model/types";
+import { constraintLine, liveLabDefinition } from "../../model/live-lab-definition";
+import type { LabDefinition, LabResult, QuizQuestion, QuizResult } from "../../model/types";
 import { LabPanel, OptionCard } from "../bits";
 import { BriefingCard } from "../briefing-card";
 import { LabShell } from "../lab-shell";
@@ -33,35 +34,16 @@ type Step = { kind: "brief" } | { kind: "pre" } | { kind: "stage"; index: number
 const inputClass =
   "min-h-11 w-full rounded-ctl border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-focus/40";
 
-/** Learner-facing constraint line, e.g. «مدة المكالمة: 10 دقائق». */
-function constraintLine(item: { label: { ar: string }; value?: unknown; unit?: string | null }): string {
-  if (item.value === null || item.value === undefined || item.value === "") return item.label.ar;
-  const value = typeof item.value === "number" ? item.value.toLocaleString("en-US") : String(item.value);
-  return `${item.label.ar}: ${value}${item.unit ? ` ${item.unit}` : ""}`;
-}
-
 /** The live lab as the shared shell/briefing/scorecard components expect it. */
 function toLabDefinition(runtime: LiveLabRuntime, doc: DialogueScenarioDoc): LabDefinition {
-  const { card, definition } = runtime;
   const engine = runtime.engine_profile ?? doc.engine ?? null;
-  const engineConstraints = (engine?.constraints ?? []).map(constraintLine);
-  return {
-    slug: card.slug as LabSlug,
-    categoryLegacyId: card.field_category_id ?? 0,
-    categoryName: card.category_name ?? "",
-    title: card.title,
-    tagline: card.tagline,
-    role: definition.role || engine?.context?.learner_role || "",
-    scenario: definition.scenario || doc.intro || engine?.context?.setting || "",
-    targets: definition.targets,
-    constraints: [...new Set([...definition.constraints, ...engineConstraints])],
-    skills: card.skills,
-    difficulty: card.difficulty,
-    minutes: card.minutes,
-    color: card.color,
+  return liveLabDefinition(runtime, {
     phases: doc.stages.map((stage) => stage.title),
-    courseKeywords: definition.recommendations?.keywords ?? [],
-  };
+    intro: doc.intro ?? undefined,
+    role: engine?.context?.learner_role ?? undefined,
+    setting: engine?.context?.setting ?? undefined,
+    constraints: (engine?.constraints ?? []).map(constraintLine),
+  });
 }
 
 /**

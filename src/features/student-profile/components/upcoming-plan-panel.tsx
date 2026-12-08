@@ -56,10 +56,15 @@ export function UpcomingPlanPanel() {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-sm text-fg-muted">{openTodos ? `${openTodos} مهام مفتوحة هذا الأسبوع` : "لا مهام مفتوحة هذا الأسبوع"}</p>
-        <ButtonLink href={routes.studentPlanner(dayKey(new Date()))} variant="soft" size="sm">
-          افتح التقويم
-          <ArrowLeft aria-hidden="true" className="size-4 fill-none" />
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={routes.studentLearningPath()} variant="ghost" size="sm">
+            مساري الذكي
+          </ButtonLink>
+          <ButtonLink href={routes.studentPlanner(dayKey(new Date()))} variant="soft" size="sm">
+            افتح التقويم
+            <ArrowLeft aria-hidden="true" className="size-4 fill-none" />
+          </ButtonLink>
+        </div>
       </div>
     </div>
   );

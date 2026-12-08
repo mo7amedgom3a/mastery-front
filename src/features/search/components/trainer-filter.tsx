@@ -10,6 +10,8 @@ type TrainerFilterProps = {
   trainers: TrainerOptionVM[];
   /** Trainers in the URL. */
   selected: readonly number[];
+  /** Id of the name box: the bar and the drawer each render one. */
+  inputId?: string;
 };
 
 /** Arabic spelling variants fold together, so "احمد" finds "أحمد". */
@@ -27,7 +29,7 @@ function fold(value: string): string {
  * itself). Rows that don't match the box are hidden, not removed: a ticked trainer must stay in
  * the form to be submitted. Without JavaScript the whole list shows and the form's button applies.
  */
-export function TrainerFilter({ trainers, selected }: TrainerFilterProps) {
+export function TrainerFilter({ trainers, selected, inputId = "trainer-search" }: TrainerFilterProps) {
   const [query, setQuery] = useState("");
   // Ticks show at once; the URL catches up. When the URL changes some other way (a chip removed,
   // "clear all", back), the ticks follow it.
@@ -45,11 +47,11 @@ export function TrainerFilter({ trainers, selected }: TrainerFilterProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <label htmlFor="trainer-search" className="sr-only">
+      <label htmlFor={inputId} className="sr-only">
         ابحث عن مدرّب
       </label>
       <input
-        id="trainer-search"
+        id={inputId}
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}

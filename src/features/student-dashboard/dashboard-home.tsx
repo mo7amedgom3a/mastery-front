@@ -18,6 +18,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { formatCount } from "@/lib/format";
 
 import { LabsDashboardSection, LabsSkillPanel } from "@/features/labs/components/labs-dashboard";
+import { LearningPathPanel } from "@/features/student-learning-path/components/learning-path-panel";
 
 import { ExamsPanel } from "./components/exams-panel";
 import { InsightsSnapshotPanel } from "./components/insights-snapshot-panel";
@@ -186,6 +187,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
+          <LearningPathPanel />
           <InsightsSnapshotPanel />
           <NextConsultationPanel />
           <NotificationsPanel />

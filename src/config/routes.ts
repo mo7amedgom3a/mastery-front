@@ -151,6 +151,8 @@ export const routes = {
   studentInsights: route("/students/insights"),
   studentProfile: route("/students/profile"),
   /** The learning calendar; `date` (YYYY-MM-DD) opens on that day, as reminder emails do. */
+  /** The AI learning path (planner chat, phases, offer); `?replan=1` opens the re-plan chat. */
+  studentLearningPath: (replan?: boolean) => route(replan ? "/students/learning-path?replan=1" : "/students/learning-path"),
   studentPlanner: (date?: string) => route(date ? `/students/planner?date=${encodeURIComponent(date)}` : "/students/planner"),
   studentTransactions: route("/students/transactions"),
   studentInvoices: route("/students/invoices"),

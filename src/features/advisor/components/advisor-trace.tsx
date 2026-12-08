@@ -28,6 +28,7 @@ function traceFacts(step: TraceStep): string[] {
     if (step.count !== undefined) facts.push(traceCopy.results(step.count));
     return facts;
   }
+  if (detail.skill && traceCopy.skills[detail.skill]) facts.push(traceCopy.skills[detail.skill]);
   if (detail.unknown_terms?.length) facts.push(`${traceCopy.unknownTerms}: ${detail.unknown_terms.map((term) => `«${term}»`).join("، ")}`);
   for (const [from, to] of Object.entries(detail.corrections ?? {})) facts.push(`${traceCopy.corrected} «${from}» ← ${to}`);
   if (detail.intent && traceCopy.intents[detail.intent]) facts.push(`${traceCopy.intent}: ${traceCopy.intents[detail.intent]}`);

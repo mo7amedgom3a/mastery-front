@@ -11,6 +11,8 @@
  * - Public runtime payloads never include hidden facts, private rubric rules or admin notes.
  * - UI-only concepts (phase components, local run state) stay out of the contract.
  */
+
+import type { VariableSpec } from "../model/blocks-state";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import type { CatalogCard } from "@/lib/api/browse";
 
@@ -330,6 +332,8 @@ export type LiveBlockPage = {
   blocks: LiveBlock[];
   next_page?: string | null;
   show_in_trail?: boolean;
+  /** Live kit: effects applied the first time the learner enters the page. */
+  on_enter?: { var: string; op?: string; value?: unknown; from?: string }[];
 };
 
 export type LiveBlockDocument = {
@@ -339,13 +343,20 @@ export type LiveBlockDocument = {
   pages: LiveBlockPage[];
   fields?: LabField[];
   personas?: LabPersona[];
+  /** Live kit: variables that decisions move (see model/blocks-state.ts). */
+  variables?: VariableSpec[];
 };
 
 export type LabAction =
   | { type: "phase.enter"; phase_id: string }
   | { type: "page.enter"; page_id: string }
   | { type: "form.submit"; phase_id: string; block_id?: string; values: Record<string, unknown>; next_page?: string }
-  | { type: "choice.select"; block_id: string; choice_id: string; next_page?: string }
+  | { type: "choice.select"; block_id: string; choice_id: string; next_page?: string; decision?: string }
+  | { type: "table.select"; block_id: string; rows: string[]; next_page?: string }
+  | { type: "board.place"; block_id: string; placement: Record<string, string>; next_page?: string }
+  | { type: "sheet.submit"; block_id: string; cells: Record<string, string | number>; next_page?: string }
+  | { type: "widget.event"; block_id: string; event: string; payload: Record<string, unknown> }
+  | { type: "block.action"; block_id: string; state: Record<string, unknown>; next_page?: string }
   | { type: "quiz.submit"; phase: "pre" | "post"; answers: number[] }
   | { type: "dialogue.choose"; graph_id: string; node_id: string; choice_id: string }
   | { type: "form.submit"; phase_id: string; values: Record<string, unknown> }
