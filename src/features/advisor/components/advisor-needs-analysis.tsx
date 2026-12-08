@@ -9,6 +9,7 @@ export function AdvisorNeedsAnalysis({ analysis, products }: { analysis: NeedsAn
   }
   const sections: [string, string[]][] = [
     ["التحديات حسب الأولوية", analysis.pain_points],
+    ["الأسباب الجذرية", analysis.root_causes ?? []],
     ["فجوات ذكرتها", analysis.reported_gaps],
     ["مهارات تحتاج إلى تقييم", analysis.skills_to_assess],
     ["أسباب محتملة تتجاوز التدريب", analysis.possible_non_training_causes],

@@ -9,6 +9,7 @@ import { blogListHref } from "./model/links";
 import { formatArabicNumber } from "./model/mappers";
 import type { BlogCardVM, BlogListData } from "./model/types";
 import { BlogIndexJsonLd } from "./seo/list-json-ld";
+import { BlogCover } from "./components/blog-cover";
 
 function metaLine(post: BlogCardVM): string {
   const reading = `${formatArabicNumber(post.readingMinutes)} دقائق`;
@@ -46,10 +47,7 @@ function FeaturedPost({ post }: { post: BlogCardVM }) {
   return (
     <article className="featured">
       <Link href={post.href} className="cover block" aria-label={post.title} tabIndex={-1}>
-        {post.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- blog asset URLs are presigned redirects
-          <img src={post.cover} alt={post.coverAlt} loading="eager" decoding="async" {...{ fetchpriority: "high" }} />
-        ) : null}
+        <BlogCover src={post.cover} alt={post.coverAlt} loading="eager" priority />
       </Link>
 
       <div data-reveal>
@@ -81,10 +79,7 @@ function PostCard({ post, index }: { post: BlogCardVM; index: number }) {
     <article data-reveal style={{ ["--d" as string]: `${Math.min(index, 6) * 0.05}s` }}>
       <Link href={post.href} className="post-card">
         <span className="cover block">
-          {post.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element -- blog asset URLs are presigned redirects
-            <img src={post.cover} alt={post.coverAlt} loading="lazy" decoding="async" />
-          ) : null}
+          <BlogCover src={post.cover} alt={post.coverAlt} />
         </span>
         <span className="t">{post.title}</span>
         {post.summary ? (

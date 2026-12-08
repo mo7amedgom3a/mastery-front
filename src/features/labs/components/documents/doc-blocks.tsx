@@ -56,7 +56,11 @@ export function DocBlockView({
           </span>
           {changed && option ? (
             <>
-              <del className="bg-[#fde8ec] text-[#9f1239] decoration-[#be123c] decoration-[0.08em]">{block.text}</del>{" "}
+              {block.blank ? null : (
+                <>
+                  <del className="bg-[#fde8ec] text-[#9f1239] decoration-[#be123c] decoration-[0.08em]">{block.text}</del>{" "}
+                </>
+              )}
               <ins className="bg-[#e6f7ec] text-[#14532d] no-underline [text-decoration:underline_#16a34a_0.08em]">{option.text}</ins>
             </>
           ) : (

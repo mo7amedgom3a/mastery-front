@@ -22,6 +22,11 @@ export type MenuGroupVM = {
 
 export type ExploreMenuVM = {
   groups: MenuGroupVM[];
+  /**
+   * Listed products per category code, from the search options the المجال filter shows. A field's
+   * entry links to its search page, so it shows this count; missing when the options could not be read.
+   */
+  categoryCounts?: Readonly<Record<string, number>>;
 };
 
 /** One field across every product type, linking to all of its programs. */

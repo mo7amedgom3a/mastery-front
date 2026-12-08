@@ -9933,6 +9933,187 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learning Paths Home
+         * @description The student's current path (active, else the latest proposal), a pending re-plan, and earlier versions.
+         */
+        get: operations["learning_paths_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learning Paths Get */
+        get: operations["learning_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/agent/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Agent Stream
+         * @description One planner turn as server-sent events (progress steps, then ``final`` with the reply
+         *     — a question or a saved path — or ``error``).
+         */
+        post: operations["learning_paths_agent_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Accept
+         * @description Start the path: it becomes active, its offer is created (or sent for review) and its
+         *     steps are added to the planner.
+         */
+        post: operations["learning_paths_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Learning Paths Archive */
+        post: operations["learning_paths_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Fill Cart
+         * @description Add the path's products the student does not own yet (up to ``phase``) to their cart and
+         *     return the personal coupon code to apply.
+         */
+        post: operations["learning_paths_fill_cart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learning Paths Conversation
+         * @description The latest planner conversation, to restore the chat; keep sending its ``session_id``.
+         */
+        get: operations["learning_paths_conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learning Paths Memory
+         * @description What the planner remembers about the student (pain points, goals, budget…) across conversations.
+         */
+        get: operations["learning_paths_memory"];
+        put?: never;
+        post?: never;
+        /**
+         * Learning Paths Forget All
+         * @description Forget everything the planner remembers about the student.
+         */
+        delete: operations["learning_paths_forget_all"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/memory/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Learning Paths Forget
+         * @description Forget one remembered fact; the planner never uses it again.
+         */
+        delete: operations["learning_paths_forget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -26135,6 +26316,333 @@ export interface components {
             discount_duration: ("once" | "repeating" | "forever") | null;
             /** Discount Months */
             discount_months: number | null;
+        };
+        /** CartRequest */
+        CartRequest: {
+            /**
+             * Phase
+             * @description Only steps up to this phase; omitted = all
+             */
+            phase?: number | null;
+        };
+        /** PathStepOut */
+        PathStepOut: {
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Position */
+            position: number;
+            /** Phase */
+            phase: number;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Rationale */
+            rationale: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Slug */
+            product_slug: string | null;
+            /** Product Type */
+            product_type: string | null;
+            /** Lab Slug */
+            lab_slug: string | null;
+            /** Cohort Id */
+            cohort_id: string | null;
+            /** Est Hours */
+            est_hours: number | null;
+            /** Target Start */
+            target_start: string | null;
+            /** Target End */
+            target_end: string | null;
+            /** List Price */
+            list_price: number | null;
+            /** Owned */
+            owned: boolean;
+            /** Purchasable */
+            purchasable: boolean;
+            /** Status */
+            status: string;
+            /** Progress Percent */
+            progress_percent: number;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Addresses
+             * @description The pain point or weakness this step closes
+             */
+            addresses?: string | null;
+            /**
+             * Repeatable
+             * @description Booked anew every time (a consultation): never owned, always a new session
+             * @default false
+             */
+            repeatable: boolean;
+        };
+        /** LearningPathOut */
+        LearningPathOut: {
+            /**
+             * Path Id
+             * Format: uuid
+             */
+            path_id: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Goal */
+            goal: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Track Label */
+            track_label: string | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Display Currency */
+            display_currency: string | null;
+            budget: components["schemas"]["BudgetOut"] | null;
+            /** Weekly Hours */
+            weekly_hours: number | null;
+            /** Total List */
+            total_list: number;
+            /** Total Offer */
+            total_offer: number;
+            /** Progress Percent */
+            progress_percent: number;
+            /** Version */
+            version: number;
+            /** Created By Type */
+            created_by_type: string;
+            /** Planner Plan Id */
+            planner_plan_id: string | null;
+            /** Accepted At */
+            accepted_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string | null;
+            offer_preview: components["schemas"]["OfferPreviewOut"] | null;
+            offer: components["schemas"]["PathOfferOut"] | null;
+            /** Phases */
+            phases: components["schemas"]["PhaseOut"][];
+            /** Steps */
+            steps: components["schemas"]["PathStepOut"][];
+            /**
+             * Insights
+             * @description What the path answers: pain points, weaknesses, strengths, goal
+             */
+            insights?: components["schemas"]["InsightOut"][];
+        };
+        /** AcceptOut */
+        AcceptOut: {
+            path: components["schemas"]["LearningPathOut"];
+            /** Planner Error */
+            planner_error: string | null;
+        };
+        /** PathOfferOut */
+        PathOfferOut: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Status */
+            status: string;
+            /** Discount Percent */
+            discount_percent: number;
+            /** Coupon Code */
+            coupon_code: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Product Ids */
+            product_ids: string[];
+        };
+        /** PhaseOut */
+        PhaseOut: {
+            /** Phase */
+            phase: number;
+            /** Starts On */
+            starts_on: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** List Total */
+            list_total: number;
+            /** Offer Total */
+            offer_total: number;
+            /** Offer Total In Budget Currency */
+            offer_total_in_budget_currency: number | null;
+            /** Steps */
+            steps: number;
+        };
+        /** CartOut */
+        CartOut: {
+            /** Added */
+            added: string[];
+            /** Skipped */
+            skipped: components["schemas"]["CartSkippedOut"][];
+            /** Coupon Code */
+            coupon_code: string | null;
+            /** Cart Path */
+            cart_path: string;
+        };
+        /**
+         * OfferPreviewOut
+         * @description What the path earns before it is accepted (the coupon is created on accept).
+         */
+        OfferPreviewOut: {
+            /** Percent */
+            percent: number;
+            /** Needs Review */
+            needs_review: boolean;
+        };
+        /** AgentTurnRequest */
+        AgentTurnRequest: {
+            /** Message */
+            message: string;
+            /**
+             * Session Id
+             * @description Keep the same id for a conversation; omitted = new
+             */
+            session_id?: string | null;
+            /**
+             * Mode
+             * @default build
+             * @enum {string}
+             */
+            mode: "build" | "replan";
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        /** LearningPathHomeOut */
+        LearningPathHomeOut: {
+            /** Enabled */
+            enabled: boolean;
+            current: components["schemas"]["LearningPathOut"] | null;
+            /** @description A re-plan awaiting acceptance while `current` is still active */
+            proposal?: components["schemas"]["LearningPathOut"] | null;
+            /** History */
+            history: components["schemas"]["PathSummaryOut"][];
+        };
+        /** PathSummaryOut */
+        PathSummaryOut: {
+            /**
+             * Path Id
+             * Format: uuid
+             */
+            path_id: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Progress Percent */
+            progress_percent: number;
+            /** Created By Type */
+            created_by_type: string;
+            /** Created At */
+            created_at: string | null;
+        };
+        /** CartSkippedOut */
+        CartSkippedOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** BudgetOut */
+        BudgetOut: {
+            /** Monthly */
+            monthly: number;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * ConversationOut
+         * @description The student's latest planner conversation (send ``session_id`` back to continue it).
+         */
+        ConversationOut: {
+            /** Session Id */
+            session_id: string | null;
+            /** Messages */
+            messages: components["schemas"]["ConversationMessageOut"][];
+        };
+        /**
+         * MemoryOut
+         * @description What the planner remembers about the student across conversations (they may delete any of it).
+         */
+        MemoryOut: {
+            /** Items */
+            items: components["schemas"]["MemoryItemOut"][];
+            /** Kinds */
+            kinds?: string[];
+        };
+        /** ConversationMessageOut */
+        ConversationMessageOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "planner";
+            /** Kind */
+            kind?: string | null;
+            /** Text */
+            text: string;
+            /** Options */
+            options?: string[];
+            /** Path Id */
+            path_id?: string | null;
+            /** Steps */
+            steps?: number | null;
+            /**
+             * Insights
+             * @description What the planner understood in that turn
+             */
+            insights?: string[];
+            /** At */
+            at?: string | null;
+        };
+        /** MemoryItemOut */
+        MemoryItemOut: {
+            /**
+             * Memory Id
+             * Format: uuid
+             */
+            memory_id: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Evidence */
+            evidence: string | null;
+            /** Source */
+            source: string;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** InsightOut */
+        InsightOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Evidence */
+            evidence?: string | null;
+        };
+        /** ForgetOut */
+        ForgetOut: {
+            /** Removed */
+            removed: number;
         };
     };
     responses: never;
@@ -47596,6 +48104,334 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionQuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathHomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_agent_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_fill_cart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_memory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_forget_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgetOut"];
                 };
             };
             /** @description Validation Error */

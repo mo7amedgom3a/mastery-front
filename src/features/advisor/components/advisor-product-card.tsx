@@ -1,7 +1,7 @@
 import { BidiText } from "@/components/content/bidi";
 import { AppLink } from "@/components/ui/app-link";
 import { productHref } from "@/lib/catalog/product-href";
-import { formatPrice } from "@/lib/format";
+import { formatMinutes, formatPrice } from "@/lib/format";
 import { trackAdvisor, trackProductClickFromHref } from "@/lib/observability/behavior";
 
 import { advisorCopy, productTypeLabel } from "../content/copy";
@@ -18,6 +18,8 @@ export function AdvisorProductCard({ product, position, mode = "fast" }: { produ
   const amount = product.price_amount === null ? null : Number(product.price_amount);
   const price = amount === 0 ? advisorCopy.free : (formatPrice(amount, product.currency_code) ?? advisorCopy.priceOnRequest);
   const type = productTypeLabel[product.product_type];
+  const duration = formatMinutes(product.duration_minutes);
+  const skills = (product.skills ?? []).slice(0, 3);
 
   return (
     <AppLink
@@ -45,7 +47,13 @@ export function AdvisorProductCard({ product, position, mode = "fast" }: { produ
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-fg-muted">
           {type ? <span className="ma-tag ma-tag--soft">{type}</span> : null}
           <bdi className="font-medium text-fg">{price}</bdi>
+          {duration ? <span>{duration}</span> : null}
         </span>
+        {skills.length ? (
+          <span className="line-clamp-1 text-xs leading-5 text-fg-muted">
+            {skills.map((skill, index) => <span key={skill}>{index ? " · " : ""}<BidiText text={skill} /></span>)}
+          </span>
+        ) : null}
         <span className="text-xs leading-5 font-medium underline underline-offset-4">{advisorCopy.openProduct}</span>
       </span>
     </AppLink>

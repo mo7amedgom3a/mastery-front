@@ -55,6 +55,9 @@ export type SearchCatalog = {
   tagNames: ReadonlyMap<string, string>;
   /** How many products carry each tag; rarer tags say more about a product. */
   tagCounts: ReadonlyMap<string, number>;
+  /** Listed products per category code (lower case), as the المجال filter counts them. A plain
+   * object so the header menu can pass it to client components. */
+  categoryCounts: Readonly<Record<string, number>>;
   /** Products in the catalog. */
   productCount: number;
   trainers: TrainerOptionVM[];

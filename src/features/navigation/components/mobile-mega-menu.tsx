@@ -27,7 +27,7 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
 
 function SolutionsSection({ label, close }: { label: string; close: () => void }) {
   const menu = useExploreMenu();
-  const { categories, types } = mapSolutionsMenu(menu?.groups ?? []);
+  const { categories, types } = mapSolutionsMenu(menu?.groups ?? [], menu?.categoryCounts);
 
   return (
     <Section label={label}>

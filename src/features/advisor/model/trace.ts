@@ -23,6 +23,8 @@ const VISIBLE_STAGES = new Set([
 const HIT_ONLY = new Set(["exact_cache", "semantic_cache"]);
 
 const MAX_STEPS = 24;
+/** Calls that end the agent's turn: the answer/question itself shows them, not a timeline step. */
+const CONTROL_TOOLS = new Set(["finish", "finish_analysis", "ask_user"]);
 
 function settle(trace: TraceStep[]): TraceStep[] {
   return trace.map((step) => (step.status === "running" ? { ...step, status: "done" } : step));
@@ -55,10 +57,12 @@ export function applyTraceEvent(trace: TraceStep[], event: AdvisorEvent): TraceS
       if (!event.text.trim()) return trace;
       return upsert(settle(trace), { id: `thought:${trace.length}`, kind: "thought", name: "thought", status: "done", text: event.text });
     case "tool_call": {
+      if (CONTROL_TOOLS.has(event.name)) return trace;
       const query = typeof event.arguments?.query === "string" ? event.arguments.query : undefined;
       return upsert(settle(trace), { id: `tool:${event.id ?? event.name}`, kind: "tool", name: event.name, status: "running", query });
     }
     case "tool_result": {
+      if (CONTROL_TOOLS.has(event.name)) return trace;
       const count = typeof event.result?.count === "number" ? event.result.count : undefined;
       return upsert(trace, { id: `tool:${event.id ?? event.name}`, kind: "tool", name: event.name, status: "done", count });
     }

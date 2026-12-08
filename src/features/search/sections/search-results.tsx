@@ -236,6 +236,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
             facets={filterBarFacets}
             showCounts={showCounts}
             activeCount={visibleFilters.length}
+            trainers={catalog.trainers}
           />
           <ActiveFilters state={state} filters={visibleFilters} />
         </section>

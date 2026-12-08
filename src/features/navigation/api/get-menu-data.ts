@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { getCatalogMenu } from "@/lib/api/catalog";
 import { cachedRead } from "@/lib/api/server-cache";
+import { getSearchCatalog } from "@/features/search/api/get-search-page";
 
 import { mapExploreMenu } from "../model/mappers";
 import type { ExploreMenuVM } from "../model/types";
@@ -18,8 +19,10 @@ const read = cachedRead(MENU_REVALIDATE_SECONDS, []);
  */
 export const getExploreMenu = cache(async (): Promise<ExploreMenuVM | null> => {
   try {
-    // The header shows no products; 1 is the lowest value the API accepts.
-    return mapExploreMenu(await getCatalogMenu({ per_category: 1 }, read));
+    // The header shows no products; 1 is the lowest value the API accepts. The search options are
+    // the same cached read the search page uses, so a field shows the count its page lists.
+    const [response, catalog] = await Promise.all([getCatalogMenu({ per_category: 1 }, read), getSearchCatalog()]);
+    return { ...mapExploreMenu(response), categoryCounts: catalog.categoryCounts };
   } catch (error) {
     console.error("[menu] catalog menu request failed", error);
     return null;

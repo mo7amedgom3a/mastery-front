@@ -45,6 +45,7 @@ export const emptyCatalog: SearchCatalog = {
   skillNames: new Map(),
   tagNames: new Map(),
   tagCounts: new Map(),
+  categoryCounts: {},
   productCount: 0,
   trainers: [],
   topCategories: [],
@@ -78,6 +79,7 @@ export function mapCatalog(options: SearchOptionsResponse): SearchCatalog {
     skillNames: names(options.skills, (item) => skillName(item.code, item.name)),
     tagNames: names(options.tags, (item) => tagName(item.code, item.name)),
     tagCounts: new Map(options.tags.map((item) => [item.code.toLowerCase(), item.count])),
+    categoryCounts: Object.fromEntries(options.categories.map((item) => [item.code.toLowerCase(), item.count])),
     productCount: options.product_types.reduce((total, item) => total + item.count, 0),
     trainers,
     topCategories: options.categories

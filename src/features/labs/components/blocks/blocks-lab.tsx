@@ -1,34 +1,50 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-import { useLabSession, type LabField, type LabPersona, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveLabRuntime } from "../../api";
+import { useLabSession, type LabAction, type LabField, type LabPersona, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveLabRuntime } from "../../api";
+import {
+  applyEffects,
+  initialState,
+  runContext,
+  type DecisionOption,
+  type Effect,
+  type RunState,
+} from "../../model/blocks-state";
 import { evaluateConditions } from "../../model/conditions";
 import { buildScorecard } from "../../model/scoring";
+import { liveLabDefinition } from "../../model/live-lab-definition";
+import { SheetErrorValue, computeSheet, type RawCell } from "../../model/sheet-formula";
 import type { Dimension, LabResult } from "../../model/types";
 import { LabPanel } from "../bits";
 import { LabShell } from "../lab-shell";
+import { LabScorecard } from "../scorecard";
 import { SchemaField } from "../schema/schema-lab";
+import { CustomWidgetBlock } from "./kit/custom-widget-block";
+import { BoardBlock, ChartBlock, CountdownBlock, DataTableBlock, StatsBlock, TimelineBlock } from "./kit/data-blocks";
+import { DocumentBlock } from "./kit/document-block";
+import { ColumnsBlock, PanelBlock, TabsBlock } from "./kit/layout";
+import { CrmBlock } from "./kit/crm-block";
+import { MessengerBlock } from "./kit/messenger-block";
+import { SocialBlock } from "./kit/social-block";
+import { SpreadsheetBlock } from "./kit/spreadsheet-block";
+import { KitProvider, localizedValue, makeText, makeVisible, useKit, type KitRuntime } from "./kit/runtime";
 
 type Values = Record<string, unknown>;
 type Choices = Record<string, string>;
+
+// Blocks that carry their own way forward (a decision, a submit, or the finish button), so the page button hides.
+const NAVIGATING = new Set(["choice", "dialogue", "form", "scorecard"]);
 
 function documentOf(runtime: LiveLabRuntime): LiveBlockDocument {
   return (runtime.scenario?.content ?? { pages: [] }) as unknown as LiveBlockDocument;
 }
 
-function localized(value: unknown, locale = "ar"): string {
-  if (typeof value === "string") return value;
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    const preferred = record[locale];
-    if (typeof preferred === "string" && preferred.trim()) return preferred;
-    if (typeof record.ar === "string") return record.ar;
-  }
-  return "";
+function localized(value: unknown, locale: "ar" | "en" = "ar"): string {
+  return localizedValue(value, locale);
 }
 
 function defaultsOf(fields: LabField[]): Values {
@@ -46,11 +62,24 @@ function nextPage(document: LiveBlockDocument, page: LiveBlockPage): LiveBlockPa
   return index >= 0 ? document.pages[index + 1] ?? null : null;
 }
 
+function walk(blocks: LiveBlock[], visible: (block: LiveBlock) => boolean): LiveBlock[] {
+  return blocks.filter(visible).flatMap((block) => [block, ...walk(block.children ?? [], visible)]);
+}
+
+function enterPage(document: LiveBlockDocument, run: RunState, pageId: string): RunState {
+  if (run.entered.includes(pageId)) return { ...run, visited: run.visited.includes(pageId) ? run.visited : [...run.visited, pageId] };
+  const page = document.pages.find((candidate) => candidate.id === pageId);
+  const next = applyEffects(document.variables ?? [], run, page?.on_enter as Effect[] | undefined);
+  return { ...next, entered: [...next.entered, pageId], visited: next.visited.includes(pageId) ? next.visited : [...next.visited, pageId] };
+}
+
 /**
  * Generic runner for `blocks` labs: the backend owns the pages and typed blocks.
  *
- * `studio` renders an unsaved draft inside the admin's builder (`/preview/lab`): it opens on the
- * requested stage, never calls the labs API, and scores the finish locally.
+ * The live kit adds a run state (variables and their history, decisions, tasks, widget events) that
+ * every block reads through `KitProvider`; the server applies the same effects from the recorded
+ * actions and scores that. `studio` renders an unsaved draft inside the admin's builder
+ * (`/preview/lab`): it opens on the requested stage, never calls the labs API, and scores locally.
  */
 export function BlocksLab({
   runtime,
@@ -63,24 +92,37 @@ export function BlocksLab({
 }) {
   const document = useMemo(() => documentOf(runtime), [runtime]);
   const fields = document.fields ?? [];
+  const specs = useMemo(() => document.variables ?? [], [document]);
   const offline = Boolean(studio);
-  const [pageId, setPageId] = useState(
+  const firstPageId =
     (studio?.pageId && document.pages.some((candidate) => candidate.id === studio.pageId) ? studio.pageId : null) ??
-      document.pages[0]?.id ??
-      "",
-  );
+    document.pages[0]?.id ??
+    "";
+  const [pageId, setPageId] = useState(firstPageId);
   const [values, setValues] = useState<Values>(() => defaultsOf(fields));
-  const [choices, setChoices] = useState<Choices>({});
+  const [run, setRun] = useState<RunState>(() => enterPage(document, initialState(specs), firstPageId));
   const [result, setResult] = useState<LabResult | null>(null);
   const [busy, setBusy] = useState(false);
   const session = useLabSession(runtime.card.slug, { preview, source: preview ? "admin-preview" : "blocks-lab" });
+
+  // The admin preview re-renders with a new draft: start the run over so stale state never shows.
+  const [shownDocument, setShownDocument] = useState(document);
+  if (shownDocument !== document) {
+    setShownDocument(document);
+    setRun(enterPage(document, initialState(specs), firstPageId));
+    setPageId(firstPageId);
+  }
 
   // Record the run server-side as soon as the learner opens it; actions are queued safely.
   useEffect(() => {
     if (!offline) void session.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const record: typeof session.send = (action) => (offline ? Promise.resolve() : session.send(action));
+  const record = useCallback(
+    (action: LabAction) => (offline ? Promise.resolve() : session.send(action)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [offline, session.send],
+  );
 
   const page = document.pages.find((candidate) => candidate.id === pageId) ?? document.pages[0];
   const firstPage = document.pages[0];
@@ -92,10 +134,20 @@ export function BlocksLab({
       candidate.id !== firstPage?.id &&
       !candidate.blocks.some((block) => block.type === "scorecard"),
   );
+  const lab = useMemo(
+    () =>
+      liveLabDefinition(runtime, {
+        phases: trail.map((candidate) => localized(candidate.title) || candidate.id),
+        intro: localized(document.intro) || undefined,
+      }),
+    // `trail` derives from `document`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [runtime, document],
+  );
   const onDebrief = Boolean(page?.blocks.some((block) => block.type === "scorecard"));
   const step = result || onDebrief ? trail.length + 1 : page?.id === firstPage?.id ? 0 : trail.findIndex((candidate) => candidate.id === page?.id) + 1;
-  const context = { field: values, choice: choices };
-  const visible = (block: LiveBlock) => !block.admin_only && evaluateConditions(block.visible_when, context);
+  const context = useMemo(() => ({ ...runContext({ ...run, fields: values }), field: values }), [run, values]);
+  const visibleBlock = (block: LiveBlock) => !block.admin_only && evaluateConditions(block.visible_when, context);
 
   const finish = async () => {
     setBusy(true);
@@ -105,8 +157,9 @@ export function BlocksLab({
       score: 60,
       weight: dimension.weight,
       skill: dimension.skill,
-      praise: "أكملت المحاولة.",
-      tip: "جرّب المحاولة مرة أخرى لتحسين القرار.",
+      // The scorecard keys praise and tips by their text, so each line names its dimension.
+      praise: `أكملت محور «${dimension.label.ar}».`,
+      tip: `راجع قراراتك في «${dimension.label.ar}» وجرّب مرة أخرى.`,
     }));
     const fallback = (): LabResult => ({
       scorecard: buildScorecard({ dimensions, highlights: [], verdict: "أكملت المختبر." }),
@@ -115,14 +168,35 @@ export function BlocksLab({
       pre: null,
       post: null,
     });
+    const current = run;
     const completed = offline
       ? fallback()
       : await session.complete(
-          { engine: "blocks", answers: { fields: values, choices }, pre: null, post: null, elapsed_seconds: 0 },
+          {
+            engine: "blocks",
+            answers: { fields: values, choices: current.choices, tasks: current.tasks },
+            pre: null,
+            post: null,
+            elapsed_seconds: 0,
+          },
           fallback,
         );
     setResult(completed);
     setBusy(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // The debrief is the same scorecard as the hand-built labs. A recorded run is closed on the server,
+  // so trying again reloads a fresh session; the studio preview just starts over locally.
+  const retry = () => {
+    if (!offline) {
+      window.location.reload();
+      return;
+    }
+    setResult(null);
+    setValues(defaultsOf(fields));
+    setRun(enterPage(document, initialState(specs), firstPageId));
+    setPageId(firstPageId);
   };
 
   const go = (target: LiveBlockPage | null) => {
@@ -131,7 +205,68 @@ export function BlocksLab({
       return;
     }
     setPageId(target.id);
+    setRun((current) => enterPage(document, current, target.id));
     void record({ type: "page.enter", page_id: target.id });
+  };
+
+  const goTo = (target: string) => {
+    if (!page) return;
+    go(target ? document.pages.find((candidate) => candidate.id === target) ?? null : nextPage(document, page));
+  };
+
+  const decide = (block: LiveBlock, key: string, option: DecisionOption, navigate = false) => {
+    if (run.choices[key] || !page) return;
+    const target = option.next_page
+      ? document.pages.find((candidate) => candidate.id === option.next_page) ?? null
+      : nextPage(document, page);
+    setRun((current) => {
+      const applied = applyEffects(specs, current, option.effects);
+      return { ...applied, choices: { ...applied.choices, [key]: option.id } };
+    });
+    void record({
+      type: "choice.select",
+      block_id: block.id,
+      decision: key,
+      choice_id: option.id,
+      next_page: navigate ? target?.id : undefined,
+    });
+    if (navigate) go(target);
+  };
+
+  const submitTask: KitRuntime["submitTask"] = (block, task) => {
+    if (run.tasks[block.id]) return;
+    // A spreadsheet's `bind` copies computed cells into variables, as the server does on submit.
+    const bound: Effect[] = [];
+    if (block.type === "spreadsheet") {
+      const sheet = computeSheet((block.props.rows as RawCell[][] | undefined) ?? [], task.cells ?? {});
+      for (const binding of (block.props.bind as { cell: string; var: string }[] | undefined) ?? []) {
+        const value = sheet.value(binding.cell);
+        if (value !== null && !(value instanceof SheetErrorValue)) bound.push({ var: binding.var, op: "set", value });
+      }
+    }
+    setRun((current) => {
+      const withBound = bound.length ? applyEffects(specs, current, bound) : current;
+      const applied = applyEffects(specs, withBound, block.props.effects as Effect[] | undefined);
+      return { ...applied, tasks: { ...applied.tasks, [block.id]: task } };
+    });
+    if (block.type === "data_table") void record({ type: "table.select", block_id: block.id, rows: task.rows ?? [] });
+    else if (block.type === "spreadsheet") void record({ type: "sheet.submit", block_id: block.id, cells: task.cells ?? {} });
+    else void record({ type: "board.place", block_id: block.id, placement: task.placement ?? {} });
+  };
+
+  const emit: KitRuntime["emit"] = (block, name, payload) => {
+    const event = ((block.props.events as { name: string; once?: boolean; effects?: Effect[]; next_page?: string }[] | undefined) ?? [])
+      .find((candidate) => candidate.name === name);
+    if (!event) return;
+    const counts = run.events[block.id] ?? {};
+    if (event.once && counts[name]) return;
+    setRun((current) => {
+      const applied = applyEffects(specs, current, event.effects, payload);
+      const blockCounts = applied.events[block.id] ?? {};
+      return { ...applied, events: { ...applied.events, [block.id]: { ...blockCounts, [name]: (blockCounts[name] ?? 0) + 1 } } };
+    });
+    void record({ type: "widget.event", block_id: block.id, event: name, payload });
+    if (event.next_page) goTo(event.next_page);
   };
 
   if (!document.pages.length) {
@@ -142,78 +277,81 @@ export function BlocksLab({
     );
   }
 
+  const renderBlocks = (blocks: LiveBlock[]) =>
+    blocks.filter(visibleBlock).map((block) => (
+      <BlockView
+        key={block.id}
+        block={block}
+        fields={fields}
+        personas={document.personas ?? []}
+        values={values}
+        choices={run.choices}
+        result={result}
+        busy={busy}
+        onChange={(id, value) => setValues((current) => ({ ...current, [id]: value }))}
+        onForm={(form) => {
+          if (!page) return;
+          const target = form.props.next_page
+            ? document.pages.find((candidate) => candidate.id === String(form.props.next_page)) ?? null
+            : nextPage(document, page);
+          setRun((current) => applyEffects(specs, { ...current, fields: values }, form.props.effects as Effect[] | undefined));
+          void record({ type: "form.submit", phase_id: page.id, block_id: form.id, values, next_page: target?.id });
+          go(target);
+        }}
+        onChoose={(choice, choiceId) => {
+          const option = ((choice.props.options ?? []) as DecisionOption[]).find((candidate) => candidate.id === choiceId);
+          if (option) decide(choice, choice.id, option, true);
+        }}
+        onFinish={() => void finish()}
+      />
+    ));
+
+  const kit: KitRuntime = {
+    state: { ...run, fields: values },
+    specs,
+    context,
+    locale: "ar",
+    text: makeText(context, "ar"),
+    visible: makeVisible(context),
+    decide,
+    submitTask,
+    emit,
+    goTo,
+    renderBlocks,
+  };
+  const gated = page ? walk(page.blocks, visibleBlock).some((block) => NAVIGATING.has(block.type)) : false;
+
   return (
-    <LabShell
-      lab={{
-        title: runtime.card.title,
-        categoryName: runtime.card.category_name ?? "",
-        phases: trail.map((candidate) => localized(candidate.title) || candidate.id),
-      }}
-      step={step}
-    >
-      {session.error ? (
-        <div role="alert" className="rounded-panel border border-pink/50 bg-pink/10 p-4 text-sm leading-7 text-fg">
-          {session.error}
-        </div>
-      ) : null}
+    <KitProvider value={kit}>
+      <LabShell
+        lab={lab}
+        step={step}
+      >
+        {session.error ? (
+          <div role="alert" className="rounded-panel border border-pink/50 bg-pink/10 p-4 text-sm leading-7 text-fg">
+            {session.error}
+          </div>
+        ) : null}
 
-      {page ? (
-        <div className="flex flex-col gap-6">
-          {page.title ? <h2 className="m-0 text-xl leading-8 font-bold">{localized(page.title)}</h2> : null}
-          {page.id === firstPage?.id && document.intro ? <p className="m-0 text-sm leading-7 text-fg-muted">{document.intro}</p> : null}
-          {page.blocks.filter(visible).map((block) => (
-            <BlockView
-              key={block.id}
-              block={block}
-              fields={fields}
-              personas={document.personas ?? []}
-              values={values}
-              choices={choices}
-              result={result}
-              busy={busy}
-              onChange={(id, value) => setValues((current) => ({ ...current, [id]: value }))}
-              onForm={(block) => {
-                const target = block.props.next_page
-                  ? document.pages.find((candidate) => candidate.id === String(block.props.next_page)) ?? null
-                  : nextPage(document, page);
-                void record({
-                  type: "form.submit",
-                  phase_id: page.id,
-                  block_id: block.id,
-                  values,
-                  next_page: target?.id,
-                });
-                go(target);
-              }}
-              onChoose={(block, choiceId) => {
-                const options = (block.props.options ?? []) as { id: string; next_page?: string }[];
-                const option = options.find((candidate) => candidate.id === choiceId);
-                const target = option?.next_page
-                  ? document.pages.find((candidate) => candidate.id === option.next_page) ?? null
-                  : nextPage(document, page);
-                setChoices((current) => ({ ...current, [block.id]: choiceId }));
-                void record({
-                  type: "choice.select",
-                  block_id: block.id,
-                  choice_id: choiceId,
-                  next_page: target?.id,
-                });
-                go(target);
-              }}
-              onFinish={() => void finish()}
-            />
-          ))}
+        {result ? (
+          <LabScorecard lab={lab} result={result} onRetry={retry} />
+        ) : page ? (
+          <div className="flex flex-col gap-6">
+            {page.title ? <h2 className="m-0 text-xl leading-8 font-bold">{kit.text(page.title)}</h2> : null}
+            {page.id === firstPage?.id && document.intro ? <p className="m-0 text-sm leading-7 text-fg-muted">{kit.text(document.intro)}</p> : null}
+            {renderBlocks(page.blocks)}
 
-          {!page.blocks.some((block) => visible(block) && (block.type === "choice" || block.type === "dialogue" || block.type === "form")) && !result ? (
-            <div className="flex justify-end">
-              <Button size="lg" onClick={() => (nextPage(document, page) ? go(nextPage(document, page)) : void finish())} disabled={busy}>
-                {nextPage(document, page) ? "متابعة" : busy ? "جارٍ التقييم…" : "اعرض تقييمي"}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </LabShell>
+            {!gated && !result ? (
+              <div className="flex justify-end">
+                <Button size="lg" onClick={() => (nextPage(document, page) ? go(nextPage(document, page)) : void finish())} disabled={busy}>
+                  {nextPage(document, page) ? "متابعة" : busy ? "جارٍ التقييم…" : "اعرض تقييمي"}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </LabShell>
+    </KitProvider>
   );
 }
 
@@ -243,6 +381,8 @@ function BlockView({
   onFinish: () => void;
 }) {
   const props = block.props ?? {};
+  const kit = useKit();
+  const localized = kit.text;
   switch (block.type) {
     case "heading": {
       const level = Number(props.level ?? 2);
@@ -255,8 +395,8 @@ function BlockView({
       const tone = String(props.tone ?? "info");
       const style = {
         info: "border-sky/40 bg-sky/10",
-        success: "border-mint/50 bg-mint/10",
-        warning: "border-amber/50 bg-amber/10",
+        success: "border-green/50 bg-green/10",
+        warning: "border-yellow/60 bg-yellow/15",
         danger: "border-pink/50 bg-pink/10",
       }[tone] ?? "border-line bg-surface-alt";
       return (
@@ -420,7 +560,7 @@ function BlockView({
       );
     }
     case "scorecard":
-      return result ? <ScoreResultView result={result} title={localized(props.title) || "تقييمك"} /> : (
+      return result ? null : (
         <LabPanel title={localized(props.title) || "تقييمك"}>
           <p className="m-0 text-sm leading-7 text-fg-muted">أكمل الصفحة الأخيرة لعرض بطاقة النتيجة.</p>
           <Button block disabled={busy} onClick={onFinish}>{busy ? "جارٍ التقييم…" : "اعرض تقييمي"}</Button>
@@ -434,6 +574,36 @@ function BlockView({
           </p>
         </LabPanel>
       );
+    case "columns":
+      return <ColumnsBlock block={block} />;
+    case "tabs":
+      return <TabsBlock block={block} />;
+    case "panel":
+      return <PanelBlock block={block} />;
+    case "document":
+      return <DocumentBlock block={block} />;
+    case "messenger":
+      return <MessengerBlock block={block} />;
+    case "social":
+      return <SocialBlock block={block} />;
+    case "spreadsheet":
+      return <SpreadsheetBlock block={block} />;
+    case "crm":
+      return <CrmBlock block={block} />;
+    case "chart":
+      return <ChartBlock block={block} />;
+    case "stats":
+      return <StatsBlock block={block} />;
+    case "data_table":
+      return <DataTableBlock block={block} />;
+    case "board":
+      return <BoardBlock block={block} />;
+    case "timeline":
+      return <TimelineBlock block={block} />;
+    case "countdown":
+      return <CountdownBlock block={block} />;
+    case "custom_widget":
+      return <CustomWidgetBlock block={block} />;
     default:
       return (
         <div className="rounded-panel border border-dashed border-line p-4 text-sm text-fg-muted">
@@ -459,31 +629,5 @@ function Markdownish({ value }: { value: string }) {
         </p>
       ))}
     </div>
-  );
-}
-
-function ScoreResultView({ result, title }: { result: LabResult; title: string }) {
-  return (
-    <LabPanel title={title} subtitle={result.scorecard.verdict}>
-      <div className="grid gap-4 sm:grid-cols-[140px_1fr] sm:items-center">
-        <div className="rounded-panel border border-line bg-surface-alt p-4 text-center">
-          <strong className="block text-4xl leading-tight">{result.scorecard.overall}</strong>
-          <span className="text-xs text-fg-muted">{result.scorecard.readiness}</span>
-        </div>
-        <div className="flex flex-col gap-3">
-          {result.scorecard.dimensions.map((dimension) => (
-            <div key={dimension.key}>
-              <div className="flex items-center justify-between text-sm">
-                <span>{dimension.label}</span>
-                <span className="tabular-nums">{dimension.score}</span>
-              </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-alt">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${dimension.score}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </LabPanel>
   );
 }

@@ -65,7 +65,10 @@ export function mapExploreMenu(response: CatalogMenuResponse): ExploreMenuVM {
  * is merged into one entry here. Without catalog data (a failed read) the product types still have
  * their listings.
  */
-export function mapSolutionsMenu(groups: readonly MenuGroupVM[]): SolutionsMenuVM {
+export function mapSolutionsMenu(
+  groups: readonly MenuGroupVM[],
+  searchCounts?: Readonly<Record<string, number>>,
+): SolutionsMenuVM {
   const categories = new Map<string, SolutionsCategoryVM>();
   for (const group of groups) {
     for (const { slug, name, count } of group.categories) {
@@ -76,6 +79,14 @@ export function mapSolutionsMenu(groups: readonly MenuGroupVM[]): SolutionsMenuV
         href: routes.searchCategory(slug),
         count: (existing?.count ?? 0) + count,
       });
+    }
+  }
+  // The field links to its search page, which also lists bundles and hides inactive diplomas: show
+  // the count that page and its المجال filter show (BUG-003). The per-type sum is the fallback.
+  if (searchCounts && Object.keys(searchCounts).length > 0) {
+    for (const [slug, category] of categories) {
+      const count = searchCounts[slug.toLowerCase()];
+      if (count !== undefined) categories.set(slug, { ...category, count });
     }
   }
   return {

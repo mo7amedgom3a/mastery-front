@@ -34,6 +34,8 @@ export type DocBlock =
       options?: readonly ClauseOption[];
       /** Why the customer objects to the current wording (shown when the clause is selected). */
       issue?: string;
+      /** The clause has no wording yet: `text` is a placeholder, so a choice replaces it without a strike-through. */
+      blank?: boolean;
     }
   | { kind: "paragraph"; text: string; muted?: boolean }
   | { kind: "table"; head: readonly string[]; rows: readonly (readonly string[])[]; foot?: readonly string[] }

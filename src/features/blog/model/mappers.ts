@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { sanitizeFaqs } from "@/lib/seo/faq";
 
@@ -65,8 +66,34 @@ export function authorVM(author: BlogAuthor | null | undefined): BlogAuthorVM | 
   };
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0"]);
+
+/**
+ * Posts written on a dev machine stored their asset URLs with its origin (`http://localhost:8000`),
+ * and prod was copied from dev (BUG-005). Such a URL is served from this deployment's API instead;
+ * locally the API is that origin, so nothing changes there.
+ */
+export function servedAssetUrl(url: string | null): string | null {
+  if (!url) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url; // relative: already served from the current origin
+  }
+  if (!LOCAL_HOSTS.has(parsed.hostname)) return url;
+  let api: URL;
+  try {
+    api = new URL(getApiBaseUrl());
+  } catch {
+    return url;
+  }
+  if (LOCAL_HOSTS.has(api.hostname)) return url;
+  return `${api.origin}${parsed.pathname}${parsed.search}`;
+}
+
 function coverOf(item: BlogListItemLike): { url: string | null; alt: string } {
-  const url = item.cover_image_url?.trim() || item.document?.meta.cover?.url?.trim() || null;
+  const url = servedAssetUrl(item.cover_image_url?.trim() || item.document?.meta.cover?.url?.trim() || null);
   const alt = item.cover_image_alt?.trim() || item.document?.meta.cover?.alt?.trim() || item.title;
   return { url, alt };
 }

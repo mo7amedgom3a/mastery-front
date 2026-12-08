@@ -12,6 +12,9 @@ export type NeedsAnalysis = {
   product_matches: { product_id: string; rationale: string; sequence: number }[];
   success_measures: string[];
   uncertainties: string[];
+  /** Agent v2: why the gap exists, and how sure the analysis is (0-1). */
+  root_causes?: string[];
+  confidence?: number | null;
 };
 
 /** The backend's advisor contract (`app/modules/advisor/presentation/schemas.py`). */
@@ -91,6 +94,8 @@ export type StepPublic = {
   question_count?: number;
   level?: string;
   budget?: string;
+  /** `agent`: the playbook the agent is following this turn (e.g. `corporate_tna`). */
+  skill?: string;
 };
 
 /** Server-sent events of `POST /advisor/stream`; `step`, `thought` and the tool events feed the step timeline. */

@@ -22,6 +22,7 @@ import {
   TrendingUp,
   UserRound,
   WalletCards,
+  Waypoints,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -55,6 +56,7 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
     items: [
       { href: routes.studentHome, label: "الرئيسية", icon: House, exact: true },
       { href: routes.studentAccess, label: "تعلّمي", icon: GraduationCap, count: "learning", quiet: true },
+      { href: routes.studentLearningPath(), label: "مساري الذكي", icon: Waypoints },
       { href: routes.studentPlanner(), label: "خطة التعلّم", icon: CalendarDays },
       { href: routes.studentExams, label: "اختباراتي", icon: ClipboardCheck },
       { href: routes.labs, label: "المختبرات العملية", icon: FlaskConical },
