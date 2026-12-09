@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ArticleActions } from "./components/article-actions";
 import { ArticleBlocks } from "./components/article-blocks";
+import { ArticleIndex } from "./components/article-index";
 import { AuthorCard } from "./components/author-card";
 import { ReadNext } from "./components/read-next";
 import { RevealObserver } from "./components/reveal";
@@ -16,7 +17,8 @@ import { BlogJsonLd } from "./seo/json-ld";
 import { BlogCover } from "./components/blog-cover";
 
 /**
- * One blog post in the paper/cinema theme: header → article header → cover → TOC → body → tags →
+ * One blog post in the paper/cinema theme: header → article header → cover → TOC → body (with the
+ * scroll-index rail) → tags →
  * author card → read next → subscribe. `preview` drops the header/footer for the Studio iframe.
  */
 export function BlogPostPage({ post, preview = false }: { post: BlogPostVM; preview?: boolean }) {
@@ -110,18 +112,20 @@ export function BlogPostPage({ post, preview = false }: { post: BlogPostVM; prev
             </div>
           </header>
 
-          <div className="wrap-read pb-4 pt-8">
-            <Toc entries={toc} />
-            <ArticleBlocks blocks={post.document.blocks} />
+          <ArticleIndex>
+            <div className="wrap-read pb-4 pt-8">
+              <Toc entries={toc} />
+              <ArticleBlocks blocks={post.document.blocks} />
 
-            <div className="dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
+              <div className="dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+
+              <TagPills items={tags} label="وسوم المقال" />
             </div>
-
-            <TagPills items={tags} label="وسوم المقال" />
-          </div>
+          </ArticleIndex>
         </article>
 
         {post.author ? (
