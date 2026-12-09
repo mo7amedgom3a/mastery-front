@@ -1467,6 +1467,37 @@
   color: var(--fg);
 }
 
+/* شريط أقسام المقال (Kokonut scroll-index): theme colours over the component's zinc defaults. */
+.blog-theme .article-index-rail {
+  --index-current: var(--crimson);
+}
+.blog-theme[data-blog-theme="dark"] .article-index-rail {
+  --index-current: var(--accent-gold);
+}
+.blog-theme .article-index-rail [data-slot="scroll-index-tick"] {
+  background: var(--line-strong);
+}
+.blog-theme .article-index-rail [data-state="passed"] [data-slot="scroll-index-tick"] {
+  background: var(--fg);
+}
+.blog-theme .article-index-rail [data-state="current"] [data-slot="scroll-index-tick"] {
+  background: var(--index-current);
+}
+.blog-theme .article-index-rail [data-slot="scroll-index-head"] {
+  background: var(--fg);
+}
+.blog-theme .article-index-rail [data-slot="scroll-index-label"] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--font-thmanyah-sans);
+  font-size: var(--text-14);
+  line-height: 1.6;
+}
+.blog-theme .article-index-rail button:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
 /* بطاقة الكاتب */
 .blog-theme .author-card {
   border: 1px solid var(--line);
