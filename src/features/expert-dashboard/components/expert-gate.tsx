@@ -1,20 +1,33 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 
+import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { consultationQueries } from "@/lib/api/consultations";
+import { routes } from "@/config/routes";
+
+import { useExpertSession } from "../model/session";
 
 /**
- * Shows the dashboard only to customers linked to a consultant. It asks the quiet capability
- * endpoint (`/experts/me/capability`, 200 for everyone) rather than probing `/experts/me`, whose
- * 403 for non-experts would surface as a console error. The backend checks every call anyway.
+ * Shows the dashboard to a signed-in expert: their own expert sign-in, or a customer account linked
+ * to a consultant. A guest goes to the expert sign-in page; an expert still on the emailed password
+ * changes it first. The backend checks every call anyway.
  */
 export function ExpertGate({ children }: { children: ReactNode }) {
-  const capability = useQuery(consultationQueries.expertCapability());
+  const session = useExpertSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const data = session.data;
+  const signedOut = data && !data.expert && !data.notExpert && !data.disabled;
+  const mustChange = data?.expert?.must_change_password === true;
 
-  if (capability.isPending) {
+  useEffect(() => {
+    if (signedOut) router.replace(`${routes.expertLogin}?next=${encodeURIComponent(pathname)}`);
+    else if (mustChange) router.replace(routes.expertChangePassword);
+  }, [signedOut, mustChange, pathname, router]);
+
+  if (session.isPending || signedOut || mustChange) {
     return (
       <div role="status" className="flex flex-col gap-3">
         <span className="sr-only">جارٍ التحميل…</span>
@@ -23,7 +36,7 @@ export function ExpertGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (capability.isError) {
+  if (session.isError) {
     return (
       <div className="ma-alert ma-alert--warning" role="alert">
         <div>
@@ -33,13 +46,18 @@ export function ExpertGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (!capability.data.is_expert) {
+  if (!data?.expert) {
     return (
-      <div className="ma-alert ma-alert--warning" role="alert">
+      <div className="ma-alert ma-alert--warning flex-col items-start gap-3" role="alert">
         <div>
-          <p className="ma-alert__title">هذا الحساب غير مرتبط بخبير</p>
-          <p className="ma-alert__text">تواصل مع فريق ماستري لتفعيل حساب الخبير لهذا البريد.</p>
+          <p className="ma-alert__title">{data?.disabled ? "لوحة الخبراء غير متاحة حاليًا" : "هذا الحساب غير مرتبط بخبير"}</p>
+          <p className="ma-alert__text">
+            {data?.disabled
+              ? "حاول لاحقًا أو تواصل مع فريق ماستري."
+              : "إذا وصلتك بيانات دخول الخبراء بالبريد، فادخل بها من صفحة دخول الخبراء."}
+          </p>
         </div>
+        {data?.disabled ? null : <ButtonLink href={routes.expertLogin} variant="soft" size="sm">دخول الخبراء</ButtonLink>}
       </div>
     );
   }

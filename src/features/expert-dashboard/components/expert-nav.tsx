@@ -3,10 +3,16 @@
 import {
   CalendarDays,
   ClipboardList,
-  LayoutDashboard,
+  FileClock,
+  GraduationCap,
+  LayoutTemplate,
+  NotebookPen,
+  PencilRuler,
+  UserRound,
+  House,
+  KeyRound,
   MessagesSquare,
   Settings,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -15,25 +21,50 @@ import { usePathname } from "next/navigation";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 
-type ExpertNavItem = { href: Route; label: string; icon: LucideIcon; exact?: boolean };
+import { useExpert } from "../model/session";
+
+type ExpertNavItem = {
+  href: Route;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  /** Needs a consultant profile linked to the expert. */
+  consultations?: boolean;
+  count?: "changes";
+};
 type ExpertNavGroup = { label: string; items: readonly ExpertNavItem[] };
 
-const groups: readonly ExpertNavGroup[] = [
+export const expertNavGroups: readonly ExpertNavGroup[] = [
   {
     label: "لوحة الخبير",
+    items: [{ href: routes.expertDashboard, label: "الرئيسية", icon: House, exact: true }],
+  },
+  {
+    label: "المحتوى",
     items: [
-      { href: routes.expertDashboard, label: "نظرة عامة", icon: LayoutDashboard, exact: true },
-      { href: routes.expertBookings, label: "الحجوزات", icon: ClipboardList },
-      { href: routes.expertCalendar, label: "التقويم", icon: CalendarDays },
-      { href: routes.expertServices, label: "استشاراتي المعروضة", icon: MessagesSquare },
+      { href: routes.expertProducts, label: "منتجاتي", icon: GraduationCap },
+      { href: routes.expertStudioProfile, label: "الملف الشخصي", icon: UserRound },
+      { href: routes.expertStudioPage, label: "صفحتي", icon: LayoutTemplate },
+      { href: routes.expertConsultationPages, label: "صفحات الاستشارات", icon: PencilRuler },
+      { href: routes.expertBlog, label: "المدونة", icon: NotebookPen },
+    ],
+  },
+  {
+    label: "الاستشارات",
+    items: [
+      { href: routes.expertBookings, label: "الحجوزات", icon: ClipboardList, consultations: true },
+      { href: routes.expertCalendar, label: "التقويم", icon: CalendarDays, consultations: true },
+      { href: routes.expertServices, label: "استشاراتي المعروضة", icon: MessagesSquare, consultations: true },
     ],
   },
   {
     label: "الحساب",
     items: [
-      { href: routes.expertSettings, label: "الإعدادات", icon: Settings },
-      { href: routes.studentHome, label: "حساب الطالب", icon: UserRound, exact: true },
+      { href: routes.expertChanges, label: "طلباتي", icon: FileClock, count: "changes" },
+      { href: routes.expertSettings, label: "الإعدادات", icon: Settings, consultations: true },
+      { href: routes.expertChangePassword, label: "كلمة المرور", icon: KeyRound },
     ],
   },
 ];
@@ -42,50 +73,77 @@ function isCurrent(pathname: string, item: ExpertNavItem): boolean {
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-/** The expert dashboard's navigation: a sticky sidebar on large screens, one scrollable row below. */
-export function ExpertNav() {
+/** The nav label for the current page, for the topbar breadcrumb. */
+export function expertNavLabel(pathname: string): string {
+  for (const group of expertNavGroups) {
+    for (const item of group.items) if (isCurrent(pathname, item)) return item.label;
+  }
+  return "لوحة الخبير";
+}
+
+/** Items the signed-in expert can open (consultation pages only with a consultant profile). */
+export function useExpertNavGroups(): readonly ExpertNavGroup[] {
+  const expert = useExpert();
+  const consultations = expert?.has_consultations ?? false;
+  return expertNavGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.consultations || consultations) }))
+    .filter((group) => group.items.length > 0);
+}
+
+/** The expert sidebar's nav, styled like the student one (`StudentNav`). */
+export function ExpertNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const expert = useExpert();
+  const groups = useExpertNavGroups();
+  const counts = { changes: expert?.pending_changes ?? 0 };
+
   return (
-    <nav
-      aria-label="لوحة الخبير"
-      className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:rounded-panel lg:border lg:border-line lg:p-3"
-    >
-      <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-0">
-        {groups.map((group, groupIndex) => {
-          const headingId = `expert-nav-group-${groupIndex}`;
-          return (
-            <div
-              key={group.label}
-              className={cn("flex shrink-0 flex-col", groupIndex > 0 && "lg:border-t lg:border-line lg:pt-4")}
-            >
-              <p id={headingId} className="m-0 px-4 pb-2 text-xs font-bold text-fg-muted max-lg:hidden">
-                {group.label}
-              </p>
-              <ul aria-labelledby={headingId} className="m-0 flex list-none gap-2 p-0 lg:flex-col lg:gap-1">
-                {group.items.map((item) => {
-                  const current = isCurrent(pathname, item);
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.href} className="shrink-0">
-                      <AppLink
-                        href={item.href}
-                        aria-current={current ? "page" : undefined}
-                        className={cn(
-                          "flex min-h-11 items-center gap-3 rounded-full px-4 font-medium whitespace-nowrap no-underline transition-colors lg:rounded-panel",
-                          current ? "bg-fg text-surface" : "text-fg hover:bg-surface-alt",
-                        )}
-                      >
-                        <Icon aria-hidden="true" className="size-5 shrink-0 fill-none" />
-                        {item.label}
-                      </AppLink>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+    <nav aria-label="لوحة الخبير" className="flex flex-col gap-4">
+      {groups.map((group, groupIndex) => {
+        const headingId = `expert-nav-group-${groupIndex}`;
+        return (
+          <div key={group.label} className={cn("flex flex-col gap-1", groupIndex > 0 && "border-t border-line pt-4")}>
+            <h2 id={headingId} className="m-0 px-3 pb-1.5 text-xs leading-5 font-semibold text-fg-muted">
+              {group.label}
+            </h2>
+            <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {group.items.map((item) => {
+                const current = isCurrent(pathname, item);
+                const count = item.count ? counts[item.count] : 0;
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <AppLink
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={current ? "page" : undefined}
+                      aria-label={count > 0 ? `${item.label} (${formatNumber(count)})` : undefined}
+                      className={cn(
+                        "flex min-h-[42px] items-center gap-3 rounded-ctl px-3 text-[15px] font-medium whitespace-nowrap no-underline transition-colors",
+                        current ? "bg-fg text-surface" : "text-fg-muted hover:bg-surface hover:text-fg",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className={cn("size-5 shrink-0 fill-none", current ? "text-accent" : "text-current")} />
+                      {item.label}
+                      {count > 0 ? (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "ms-auto grid min-w-6 place-items-center rounded-full px-1.5 text-xs leading-6 font-bold tabular-nums",
+                            current ? "bg-surface/20 text-surface" : "bg-surface text-fg",
+                          )}
+                        >
+                          {formatNumber(count)}
+                        </span>
+                      ) : null}
+                    </AppLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }
