@@ -3,7 +3,10 @@ import { CalendarDays, Check, Clock, FileText, MessageCircle, MonitorPlay } from
 import { buttonClass } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 
+import { cn } from "@/lib/cn";
+
 import { detailCopy, spotlightCopy } from "../content/copy";
+import { trainerTheme } from "../model/trainer-theme";
 import type { LiveTrainingDetailVM } from "../model/types";
 import BookingActions from "./booking-actions";
 
@@ -21,7 +24,17 @@ export function BookingCard({ training, id }: { training: LiveTrainingDetailVM; 
   ];
 
   return (
-    <aside id={id} aria-label={detailCopy.bookingLabel} className="rounded-panel border border-line-strong bg-surface p-6 lg:short:p-5">
+    <aside
+      id={id}
+      aria-label={detailCopy.bookingLabel}
+      className={cn(
+        "rounded-panel border bg-surface p-6 lg:short:p-5",
+        // In the trainer's colour: a tinted edge and a soft glow, so the booking card is the one lit object.
+        trainerTheme(training)
+          ? "border-[color-mix(in_srgb,var(--accent)_55%,transparent)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent)_20%,transparent),0_30px_80px_-30px_var(--theme-glow)]"
+          : "border-line-strong",
+      )}
+    >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
         <span dir="ltr" className="text-4xl font-bold lg:short:text-3xl">
           {training.price.current}

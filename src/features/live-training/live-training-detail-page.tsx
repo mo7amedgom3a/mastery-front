@@ -7,6 +7,7 @@ import { SectionNav, type SectionNavItem } from "@/features/product-detail/compo
 import { StickySidebar } from "@/features/product-detail/components/sticky-sidebar";
 
 import { detailCopy } from "./content/copy";
+import { trainerTheme } from "./model/trainer-theme";
 import type { LiveTrainingDetailVM } from "./model/types";
 import { LiveReadmeBands, LiveReadmeMain, liveReadmeNav } from "./readme/live-readme-sections";
 import { parseLiveReadme } from "./readme/parse-live-readme";
@@ -21,6 +22,7 @@ import {
   MethodBlock,
   ObjectivesBlock,
 } from "./sections/detail-sections";
+import { LiveDetailMotion } from "./sections/live-detail-motion";
 import { LiveSpotlight } from "./sections/live-spotlight";
 import { RegisterBand } from "./sections/register-band";
 import { LiveTrainingJsonLd } from "./seo/json-ld";
@@ -30,9 +32,14 @@ import { LiveTrainingJsonLd } from "./seo/json-ld";
  * sticky booking card) → certificates → FAQ → register band. Same frame as the course page, so the
  * section nav and sticky card behave identically. When the training has a README (edited in the admin
  * studio), its sections replace the structured `details` between the hero and the register band.
+ *
+ * Cinematic: the whole page is forced dark and wears the trainer's palette (`trainerTheme`: سهل →
+ * burgundy, ثابت → gold), set once on `<main>` so the accent, bands and booking card follow it;
+ * `LiveDetailMotion` adds the scroll parallax and section reveals.
  */
 export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDetailVM }) {
   const { details } = training;
+  const theme = trainerTheme(training);
   const readme = training.readme ? parseLiveReadme(training.readme) : null;
   const nav: SectionNavItem[] = readme ? liveReadmeNav(readme) : [
     { id: "about", label: detailCopy.nav.about },
@@ -50,10 +57,11 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
   return (
     <>
       <SiteHeader />
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} data-theme="dark" style={theme?.vars} className="bg-surface-alt text-fg outline-none">
         <LiveSpotlight
           training={training}
           variant="detail"
+          theme={theme}
           actions={
             training.brochureUrl ? (
               <a
@@ -107,6 +115,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
           </>
         )}
         <RegisterBand training={training} />
+        <LiveDetailMotion />
       </main>
       <SiteFooter />
       <LiveTrainingJsonLd training={training} />

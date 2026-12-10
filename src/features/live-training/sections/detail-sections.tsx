@@ -76,7 +76,13 @@ export function LevelCards({ items }: { items: { title: string; label: string; t
     <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
       {items.map((level, index) => (
         <li key={`${index}-${level.title}`} className="flex flex-col overflow-hidden rounded-panel border border-line">
-          <div className={cn("flex items-end justify-between gap-4 p-5 text-ink", brandBg[brandColorAt(index)])}>
+          {/* The trainer's band colour when the page sets one (`--theme-band` layers over the brand field). */}
+          <div
+            className={cn(
+              "flex items-end justify-between gap-4 bg-[image:var(--theme-band,none)] p-5 text-[color:var(--theme-on-field,var(--ink))]",
+              brandBg[brandColorAt(index)],
+            )}
+          >
             <span className="text-xl font-bold">
               {counter(index)}. {level.title}
             </span>

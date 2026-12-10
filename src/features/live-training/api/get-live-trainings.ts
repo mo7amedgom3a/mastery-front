@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { getLiveDiploma, listLiveDiplomas } from "@/lib/api/live-diplomas";
 
-import { byStartDate, fromLiveDiploma, isOpen, toListItem, toLiveTrainingDetailVM, toLiveTrainingVM } from "../model/mappers";
+import { byLiveOrder, fromLiveDiploma, isOpen, toListItem, toLiveTrainingDetailVM, toLiveTrainingVM } from "../model/mappers";
 import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDto, LiveTrainingVM } from "../model/types";
 
 /** Matches the `/live` pages' `revalidate`; refreshed on demand via the `live-trainings` tag. */
@@ -18,10 +18,10 @@ const getLiveTrainingDetailDtos = cache(async (): Promise<LiveTrainingDetailDto[
   return diplomas.map(fromLiveDiploma);
 });
 
-/** Every published live diploma, soonest first, as list items. */
+/** Every published live diploma as list items: upcoming (soonest first), running, then ended. */
 export const getLiveTrainingDtos = cache(async (): Promise<LiveTrainingDto[]> => {
   const all = await getLiveTrainingDetailDtos();
-  return all.toSorted(byStartDate).map(toListItem);
+  return all.toSorted(byLiveOrder(Date.now())).map(toListItem);
 });
 
 /** One training with its page content, by slug; null when unknown or unpublished. */
@@ -38,12 +38,19 @@ export async function getLiveTrainings(): Promise<LiveTrainingVM[]> {
   return (await getLiveTrainingDtos()).map(toLiveTrainingVM);
 }
 
-/** Featured diplomas (the landing spotlight carousel); falls back to all open when none flagged. */
+/**
+ * The landing spotlight carousel: diplomas that have not ended, featured ones first, each group in
+ * live order (so the next one to start leads). An ended diploma never leads the landing page; only
+ * when nothing is open does it fall back to the featured ones.
+ */
 export async function getFeaturedLiveTrainings(): Promise<LiveTrainingVM[]> {
-  const all = await getLiveTrainingDetailDtos();
-  const featured = all.filter((dto) => dto.featured);
-  const chosen = featured.length > 0 ? featured : all.filter((dto) => isOpen(dto, Date.now()));
-  return chosen.toSorted(byStartDate).map(toListItem).map(toLiveTrainingVM);
+  const now = Date.now();
+  const all = (await getLiveTrainingDetailDtos()).toSorted(byLiveOrder(now));
+  const open = all.filter((dto) => isOpen(dto, now));
+  const chosen = open.length > 0
+    ? [...open.filter((dto) => dto.featured), ...open.filter((dto) => !dto.featured)]
+    : all.filter((dto) => dto.featured);
+  return chosen.map(toListItem).map(toLiveTrainingVM);
 }
 
 export async function getLiveTrainingDetail(slug: string): Promise<LiveTrainingDetailVM | null> {

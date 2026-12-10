@@ -5,10 +5,13 @@ import { buttonClass } from "@/components/ui/button";
 import { detailCopy } from "../content/copy";
 import type { LiveTrainingDetailVM } from "../model/types";
 
-/** Closing kit CTA band: a coral field with the on-colour button, plus WhatsApp for questions. */
+/**
+ * Closing kit CTA band: a coral field (or the trainer's band colour when the page sets one) with the
+ * on-colour button, plus WhatsApp for questions.
+ */
 export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
   return (
-    <section id="register" aria-labelledby="register-title" className="bg-coral text-ink">
+    <section id="register" aria-labelledby="register-title" className="bg-coral bg-[image:var(--theme-band,none)] text-[color:var(--theme-on-field,var(--ink))]">
       <div className="ma-container flex flex-col items-start gap-8 py-16 md:flex-row md:items-end md:justify-between md:py-24">
         <div className="flex max-w-[40rem] flex-col gap-3">
           <h2 id="register-title" className="t-section m-0">
@@ -29,7 +32,7 @@ export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
               href={training.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="ma-btn ma-btn--lg border-ink text-ink hover:bg-ink hover:text-white"
+              className="ma-btn ma-btn--lg border-current text-current hover:border-ink hover:bg-ink hover:text-white"
             >
               <MessageCircle aria-hidden="true" className="size-5" />
               <span dir="ltr">{training.whatsappLabel}</span>

@@ -91,8 +91,23 @@ export function isOpen(dto: LiveTrainingDto, now: number): boolean {
   return Number.isFinite(end) && end > now;
 }
 
-export function byStartDate(a: LiveTrainingDto, b: LiveTrainingDto): number {
-  return Date.parse(a.starts_at) - Date.parse(b.starts_at);
+/**
+ * Storefront order, the same rule as the backend's `live_order`: upcoming first (soonest start
+ * first), then running (soonest end first), then ended (most recent first).
+ */
+export function byLiveOrder(now: number): (a: LiveTrainingDto, b: LiveTrainingDto) => number {
+  const key = (dto: LiveTrainingDto): [number, number] => {
+    const start = Date.parse(dto.starts_at);
+    const end = Date.parse(dto.ends_at);
+    if (Number.isFinite(end) && end <= now) return [2, -(Number.isFinite(start) ? start : end)];
+    if (Number.isFinite(start) && start <= now) return [1, Number.isFinite(end) ? end : Number.MAX_SAFE_INTEGER];
+    return [0, Number.isFinite(start) ? start : Number.MAX_SAFE_INTEGER];
+  };
+  return (a, b) => {
+    const [groupA, timeA] = key(a);
+    const [groupB, timeB] = key(b);
+    return groupA - groupB || timeA - timeB;
+  };
 }
 
 /** Stable numeric id from the slug (used only as a React key). */
