@@ -40,6 +40,8 @@ export function LearningPathPage() {
   const queryClient = useQueryClient();
   const home = useQuery(learningPathQueries.home());
   const [chatOpen, setChatOpen] = useState(params.get("replan") === "1");
+  /** Typed into the chat when it opens from the what-if preview; the key remounts the chat to pick it up. */
+  const [chatDraft, setChatDraft] = useState<{ text: string; key: number } | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
   /** A fresh proposal next to an active path is a pending re-plan; anything else becomes the current path. */
@@ -122,10 +124,13 @@ export function LearningPathPage() {
             : null,
     locked,
     onAccept: () => accept.mutate(path.path_id),
+    busyPhase: cart.isPending && cart.variables.pathId === path.path_id ? cart.variables.phase : null,
     onBuyPhase: (phase: number) => cart.mutate({ pathId: path.path_id, phase }),
-    onReplan: () => {
+    onReplan: (draft?: string) => {
       setNotice(null);
+      if (draft) setChatDraft((old) => ({ text: draft, key: (old?.key ?? 0) + 1 }));
       setChatOpen(true);
+      requestAnimationFrame(() => document.getElementById("learning-path-chat")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     },
     onArchive: () => archive.mutate(path.path_id),
   });
@@ -139,27 +144,31 @@ export function LearningPathPage() {
       ) : null}
 
       {showChat ? (
-        <PlannerChat
-          mode={current?.status === "active" ? "replan" : "build"}
-          hasPath={Boolean(current)}
-          onPath={(path) => {
-            showPath(path);
-            setNotice(null);
-            void queryClient.invalidateQueries({ queryKey: learningPathKeys.home() });
-          }}
-          onTurnEnd={() => void queryClient.invalidateQueries({ queryKey: learningPathKeys.memory() })}
-          onClose={current ? () => setChatOpen(false) : undefined}
-        />
-      ) : null}
-
-      {proposal ? (
-        <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm text-fg-muted">نسخة جديدة مقترحة من مسارك: عند بدئها تحلّ محل المسار الحالي، وتبقى خطواتك المكتملة محسوبة.</p>
-          <PathView path={proposal} actions={actionsFor(proposal)} />
+        <div id="learning-path-chat" className="scroll-mt-[calc(var(--header-h)+1rem)]">
+          <PlannerChat
+            key={chatDraft?.key ?? 0}
+            initialDraft={chatDraft?.text}
+            mode={current?.status === "active" ? "replan" : "build"}
+            hasPath={Boolean(current)}
+            onPath={(path) => {
+              showPath(path);
+              setNotice(null);
+              void queryClient.invalidateQueries({ queryKey: learningPathKeys.home() });
+            }}
+            onTurnEnd={() => void queryClient.invalidateQueries({ queryKey: learningPathKeys.memory() })}
+            onClose={current ? () => setChatOpen(false) : undefined}
+          />
         </div>
       ) : null}
 
-      {current ? <PathView path={current} actions={actionsFor(current)} /> : null}
+      {proposal ? (
+        <div className="flex flex-col gap-3 rounded-panel border border-dashed border-accent/60 p-3 md:p-4">
+          <p className="m-0 text-sm text-fg-muted">نسخة جديدة مقترحة من مسارك: عند بدئها تحلّ محل المسار الحالي، وتبقى خطواتك المكتملة محسوبة.</p>
+          <PathView key={`${proposal.path_id}-${proposal.version}`} path={proposal} actions={actionsFor(proposal)} />
+        </div>
+      ) : null}
+
+      {current ? <PathView key={`${current.path_id}-${current.version}`} path={current} actions={actionsFor(current)} /> : null}
 
       <MemoryPanel />
 

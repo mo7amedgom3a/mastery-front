@@ -73,6 +73,7 @@ export function PlannerChat({
   onPath,
   onTurnEnd,
   onClose,
+  initialDraft,
 }: {
   mode: PlannerMode;
   hasPath: boolean;
@@ -80,11 +81,13 @@ export function PlannerChat({
   /** After every turn (the planner may have remembered something new). */
   onTurnEnd?: () => void;
   onClose?: () => void;
+  /** Typed into the box when the chat opens (e.g. the pace and budget the student previewed). */
+  initialDraft?: string;
 }) {
   const [sessionId, setSessionId] = useState(newId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [progress, setProgress] = useState<Progress[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft ?? "");
   const [busy, setBusy] = useState(false);
   const [understood, setUnderstood] = useState<string[]>([]);
   const [restoring, setRestoring] = useState(true);
