@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
-import { customerApi, json, payOnStripe, signInCustomer, stripeCli, waitFor } from "./support";
+import { customerApi, json, localSql, payOnStripe, signInCustomer, stripeCli, waitFor } from "./support";
 
 /*
  * Launch item 1.3 — a subscription paid through Stripe (test mode) and driven by Stripe's own events.
@@ -12,8 +12,11 @@ import { customerApi, json, payOnStripe, signInCustomer, stripeCli, waitFor } fr
  * Stripe-side state is changed with the Stripe CLI (STRIPE_API_KEY = the backend's sk_test key), the
  * outcomes arrive through the developer's own `stripe listen`. The subscription is cancelled at the end.
  *
- * Not covered here: a natural monthly cycle (billing_reason=subscription_cycle). Stripe only moves
- * time with test clocks, which must be attached when the backend creates the Stripe customer.
+ * - natural monthly cycles (billing_reason=subscription_cycle): Stripe only moves time on a test
+ *   clock, and a clock must be set when a Stripe customer is created — Checkout creates its own
+ *   customer without one. So the test makes a twin subscription (same price and metadata) for a
+ *   customer on a test clock, points our row at it (local SQL), and advances the clock: one paid
+ *   cycle extends the period and the access, the next cycle with a failing card makes it past_due.
  */
 
 type Subscription = {
@@ -29,6 +32,33 @@ type Entitlement = { source_id: string | null; status: string };
 let customer: APIRequestContext;
 let subscriptionId = "";
 let stripeSubscriptionId = "";
+let testClockId = "";
+let twinProductId = "";
+
+type StripeSub = {
+  id: string;
+  customer: string;
+  status: string;
+  metadata: Record<string, string>;
+  items: {
+    data: {
+      price: { id: string; unit_amount: number; currency: string; recurring: { interval: string; interval_count: number } };
+      current_period_end: number;
+    }[];
+  };
+};
+
+/** Moves a Stripe test clock and waits until Stripe has run everything due by then. */
+async function advanceClock(clockId: string, frozenTime: number): Promise<void> {
+  stripeCli("post", `/v1/test_helpers/test_clocks/${clockId}/advance`, "-d", `frozen_time=${frozenTime}`);
+  await waitFor(
+    async () => stripeJson<{ status: string }>("get", `/v1/test_helpers/test_clocks/${clockId}`),
+    (clock) => clock.status === "ready",
+    { timeout: 120_000, interval: 3_000, what: "test clock ready" },
+  );
+}
+
+const days = (iso: string) => new Date(`${iso}${/Z|[+-]\d\d:?\d\d$/.test(iso) ? "" : "Z"}`).getTime() / 86_400_000;
 
 const current = async () => json<Subscription>(await customer.get(`/api/v1/subscriptions/me/${subscriptionId}`));
 
@@ -54,6 +84,21 @@ test.describe.serial("a Stripe-billed subscription", () => {
   });
 
   test.afterAll(async () => {
+    if (testClockId) {
+      // Deleting the clock deletes its customer and the twin subscription with it.
+      try {
+        stripeCli("delete", `/v1/test_helpers/test_clocks/${testClockId}`);
+      } catch {
+        // best effort
+      }
+    }
+    if (twinProductId) {
+      try {
+        stripeCli("post", `/v1/products/${twinProductId}`, "-d", "active=false");
+      } catch {
+        // best effort
+      }
+    }
     if (subscriptionId) {
       const state = await current().catch(() => null);
       if (state && ["active", "past_due"].includes(state.status)) {
@@ -124,5 +169,69 @@ test.describe.serial("a Stripe-billed subscription", () => {
     await waitFor(planAccess, (rows) => rows.length > 0 && rows.every((row) => row.status === "active"), { what: "plan access restored" });
     await page.reload();
     await expect(page.locator("main article").first().getByText("تعذّر تجديد اشتراكك")).toHaveCount(0);
+  });
+
+  test("monthly cycles on a Stripe test clock: a paid renewal extends access, a failed one suspends it", async () => {
+    test.skip(!stripeSubscriptionId, "needs the subscription from the first test");
+    test.setTimeout(420_000);
+    const original = stripeJson<StripeSub>("subscriptions", "retrieve", stripeSubscriptionId);
+    const price = original.items.data[0].price;
+    const now = Math.floor(Date.now() / 1000);
+
+    // A customer on a test clock with a working card, and a twin of the checkout's subscription.
+    testClockId = stripeJson<{ id: string }>("post", "/v1/test_helpers/test_clocks", "-d", `frozen_time=${now}`, "-d", "name=e2e renewal").id;
+    const clockCustomer = stripeJson<{ id: string }>("post", "/v1/customers", "-d", `test_clock=${testClockId}`, "-d", "name=e2e renewal").id;
+    const card = stripeJson<{ id: string }>("payment_methods", "attach", "pm_card_visa", "--customer", clockCustomer).id;
+    const twinProduct = stripeJson<{ id: string }>("post", "/v1/products", "-d", "name=e2e renewal (test clock)").id;
+    twinProductId = twinProduct;
+    stripeCli("post", `/v1/customers/${clockCustomer}`, "-d", `invoice_settings[default_payment_method]=${card}`);
+    const twin = stripeJson<StripeSub>(
+      "post", "/v1/subscriptions",
+      "-d", `customer=${clockCustomer}`,
+      // Checkout bills an inline price on an archived product: same amount and interval on a test product.
+      "-d", `items[0][price_data][product]=${twinProduct}`,
+      "-d", `items[0][price_data][currency]=${price.currency}`,
+      "-d", `items[0][price_data][unit_amount]=${price.unit_amount}`,
+      "-d", `items[0][price_data][recurring][interval]=${price.recurring.interval}`,
+      "-d", `items[0][price_data][recurring][interval_count]=${price.recurring.interval_count}`,
+      ...Object.entries(original.metadata).flatMap(([key, value]) => ["-d", `metadata[${key}]=${value}`]),
+    );
+    expect(twin.status).toBe("active");
+
+    // Point our row at the twin, then end the checkout's own subscription on Stripe (its events no longer match a row).
+    localSql(
+      `UPDATE b2c.subscriptions SET stripe_subscription_id = N'${twin.id}', stripe_customer_id = N'${clockCustomer}' WHERE subscription_id = '${subscriptionId}';`,
+    );
+    stripeCli("delete", `/v1/subscriptions/${stripeSubscriptionId}`, "--confirm");
+    stripeSubscriptionId = twin.id;
+    const before = await current();
+    expect(before.status).toBe("active");
+
+    // 1) The first monthly cycle is charged: invoice.paid (subscription_cycle) moves our period by a month.
+    const firstEnd = twin.items.data[0].current_period_end;
+    await advanceClock(testClockId, firstEnd + 2 * 3600);
+    const cycleInvoices = stripeJson<{ data: { billing_reason: string; status: string }[] }>(
+      "get", "/v1/invoices", "-d", `subscription=${twin.id}`, "-d", "limit=5",
+    );
+    expect(cycleInvoices.data.some((row) => row.billing_reason === "subscription_cycle" && row.status === "paid")).toBe(true);
+    const renewed = await waitFor(
+      current,
+      (row) => days(row.current_period_end) - days(before.current_period_end) > 25,
+      { timeout: 120_000, what: "current_period_end moved a month after the paid cycle" },
+    );
+    expect(renewed.status).toBe("active");
+    await waitFor(planAccess, (rows) => rows.length > 0 && rows.every((row) => row.status === "active"), { what: "plan access still active" });
+
+    // 2) The next cycle with a card that always fails: invoice.payment_failed → past_due, access suspended.
+    const failing = stripeJson<{ id: string }>("payment_methods", "attach", "pm_card_chargeCustomerFail", "--customer", clockCustomer).id;
+    stripeCli("post", `/v1/customers/${clockCustomer}`, "-d", `invoice_settings[default_payment_method]=${failing}`);
+    const secondEnd = stripeJson<StripeSub>("subscriptions", "retrieve", twin.id).items.data[0].current_period_end;
+    expect(secondEnd).toBeGreaterThan(firstEnd);
+    await advanceClock(testClockId, secondEnd + 2 * 3600);
+    await waitFor(current, (row) => row.status === "past_due", { timeout: 120_000, what: "past_due after the failed cycle" });
+    await waitFor(planAccess, (rows) => rows.length > 0 && rows.every((row) => row.status === "suspended"), { what: "plan access suspended" });
+
+    // Leave nothing billable behind: cancel ours (cancels the twin on Stripe); afterAll deletes the clock.
+    await customer.post(`/api/v1/subscriptions/me/${subscriptionId}/cancel`, { data: { immediate: true } });
   });
 });
