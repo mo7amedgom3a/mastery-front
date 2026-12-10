@@ -39,7 +39,7 @@ function trackDestination(href: string): void {
     const state = parseSearchParams(raw);
     trackSearch({
       q: state.q,
-      types: state.types,
+      types: [state.type],
       categories: state.categories,
       skills: state.skills,
       tags: state.tags,

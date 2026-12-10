@@ -34,7 +34,6 @@ export const searchCopy = {
   placeholder: "ماذا تريد أن تتعلّم؟ مثال: التسويق عبر وسائل التواصل",
   queryLabel: "كلمات البحث",
   submit: "ابحث",
-  allResults: "كل النتائج",
   typeTabsLabel: "تصفية النتائج حسب النوع",
   smart: "بحث ذكي",
   smartOff: "فعّله ليفهم البحث معنى ما تكتبه، لا الكلمات نفسها فقط.",

@@ -1,4 +1,4 @@
-import { Sparkles, TriangleAlert } from "lucide-react";
+import { SearchX, Sparkles, TriangleAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { Pagination } from "@/components/ui/pagination";
@@ -13,9 +13,11 @@ import { FacetBar } from "../components/facet-bar";
 import { FilterPanel } from "../components/filter-panel";
 import { RecommendationRail } from "../components/recommendation-rail";
 import { SearchCorrectionNotice } from "../components/search-correction-notice";
+import { SearchTypeTabs } from "../components/search-type-tabs";
 import { AutoSubmitSelect, FilterLink, PendingRegion, SearchForm } from "../components/search-nav";
 import { StateInputs } from "../components/state-inputs";
-import { NEWEST_LABEL, RESULT_FORMS, sortLabel } from "../content/copy";
+import { NEWEST_LABEL, RESULT_FORMS, sortLabel, typeLabel } from "../content/copy";
+import { mapTabs } from "../model/mappers";
 import {
   PAGE_SIZE,
   SORTS,
@@ -23,11 +25,10 @@ import {
   hasFilters,
   isIndexableState,
   searchHref,
-  withFilters,
   type SearchSort,
   type SearchState,
 } from "../model/params";
-import type { SearchCatalog, SearchResultsVM } from "../model/types";
+import type { SearchCatalog, SearchResultsVM, TypeTabVM } from "../model/types";
 import { SearchJsonLd } from "../seo/json-ld";
 
 /** Four cards per row on desktop, three from 900px, two on tablets, one on phones. */
@@ -70,43 +71,65 @@ function SortControl({ state }: { state: SearchState }) {
   );
 }
 
-/** A search that matched nothing: why, and the quickest ways out. Recommendations follow below it. */
-function EmptyState({ state }: { state: SearchState }) {
+/**
+ * A search that matched nothing, even by meaning (a query already fell back to smart search):
+ * why, the tabs that do have results, and the quickest ways out. Recommendations follow below it.
+ */
+function EmptyState({ state, otherTabs }: { state: SearchState; otherTabs: TypeTabVM[] }) {
   const filtered = hasFilters(state);
-  const canGoSmart = Boolean(state.q) && state.mode === "lexical";
+  const typeName = typeLabel[state.type].plural;
   return (
-    <div className="flex flex-col items-start gap-4 rounded-panel border border-line p-6 md:p-10">
-      <h2 className="m-0 text-2xl leading-10 font-bold">لم نجد برامج مطابقة</h2>
-      <p className="m-0 max-w-[52ch] text-fg-muted">
-        {state.q
-          ? canGoSmart
-            ? "البحث العادي يطابق الكلمات كما كتبتها. فعّل البحث الذكي ليبحث بالمعنى، أو جرّب كلمات أقل."
-            : "جرّب كلمات أقل أو أعمّ، أو تحقّق من الإملاء."
-          : "لا توجد برامج بهذه الفلاتر معاً. أزل أحدها لترى نتائج أكثر."}
-      </p>
-      {canGoSmart || filtered ? (
-        <ul className="ma-cluster m-0 list-none p-0">
-          {canGoSmart ? (
-            <li>
-              <FilterLink
-                href={searchHref(withFilters(state, { mode: "hybrid" }))}
-                rel="nofollow"
-                className="ma-btn ma-btn--secondary"
-              >
-                <Sparkles aria-hidden="true" className="size-5 fill-none" />
-                فعّل البحث الذكي
-              </FilterLink>
-            </li>
-          ) : null}
-          {filtered ? (
-            <li>
-              <FilterLink href={searchHref(clearFilters(state))} rel="nofollow" className="ma-btn ma-btn--soft">
-                امسح الفلاتر
-              </FilterLink>
-            </li>
-          ) : null}
-        </ul>
+    <div className="flex flex-col items-center gap-5 rounded-panel border border-dashed border-line-strong px-6 py-10 text-center md:py-14">
+      <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-surface-alt text-fg-muted">
+        <SearchX className="size-7 fill-none" />
+      </span>
+      <div className="flex flex-col items-center gap-2">
+        <h2 className="m-0 text-2xl leading-10 font-bold">لا توجد {typeName} مطابقة</h2>
+        <p className="m-0 max-w-[52ch] text-fg-muted">
+          {state.q
+            ? filtered
+              ? "لم نجد ما يطابق بحثك مع هذه الفلاتر. أزل بعضها، أو جرّب كلمات أعمّ."
+              : "بحثنا بالكلمات وبالمعنى ولم نجد نتيجة هنا. جرّب كلمات أعمّ، أو تصفّح الأنواع الأخرى."
+            : "لا توجد برامج بهذه الفلاتر معاً. أزل أحدها لترى نتائج أكثر."}
+        </p>
+      </div>
+      {otherTabs.length > 0 ? (
+        <div className="flex flex-col items-center gap-3">
+          <p className="m-0 text-sm font-semibold">وجدنا نتائج في:</p>
+          <ul className="ma-cluster m-0 list-none justify-center p-0">
+            {otherTabs.map((tab) => (
+              <li key={tab.type}>
+                <FilterLink href={tab.href} className="ma-btn ma-btn--secondary">
+                  {tab.label}
+                  {tab.count !== null ? (
+                    <span className="text-sm tabular-nums opacity-80">({formatNumber(tab.count)})</span>
+                  ) : null}
+                </FilterLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
+      {filtered ? (
+        <FilterLink href={searchHref(clearFilters(state))} rel="nofollow" className="ma-btn ma-btn--soft">
+          امسح الفلاتر
+        </FilterLink>
+      ) : null}
+    </div>
+  );
+}
+
+/** The words as typed matched nothing, so these results are by meaning. */
+function AutoSmartNotice({ state }: { state: SearchState }) {
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-panel border border-line bg-surface-alt px-4 py-3 text-sm leading-7" role="status">
+      <span aria-hidden="true" className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-surface text-accent">
+        <Sparkles className="size-4 fill-none" />
+      </span>
+      <p className="m-0">
+        لم نجد تطابقاً حرفياً مع «{state.q}»، ففعّلنا <strong className="font-bold">البحث الذكي</strong> وعرضنا
+        أقرب النتائج بالمعنى.
+      </p>
     </div>
   );
 }
@@ -132,7 +155,7 @@ function ErrorState({ state }: { state: SearchState }) {
 function ResultGrid({ state, results, heading }: { state: SearchState; results: SearchResultsVM; heading: string }) {
   // The consultations tab is the one place a portrait may set the card height: every card there
   // is a consultation, so a ragged, image-led grid is intentional. Mixed tabs keep one frame.
-  const consultationsOnly = state.types.length === 1 && state.types[0] === "consultation";
+  const consultationsOnly = state.type === "consultation";
   return (
     <>
       <ul className={consultationsOnly ? `${GRID} items-start` : GRID}>
@@ -215,32 +238,25 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
   const fallbackRail = empty && !startRail;
   // Counts describe the catalog, not a keyword search, so they are hidden while one is active.
   const showCounts = view.countsKnown && !state.q;
-  // The type tabs live in the hero; the quick-filter bar drops the now-duplicate type group,
-  // while the drawer keeps it so a visitor can still combine several types.
-  const filterBarFacets = view.facets.filter((facet) => facet.key !== "type");
-  // With a single type the active tab is the control; hide its duplicate chip. Multiple types
-  // (chosen in the drawer) keep their chips so they can still be removed.
-  const visibleFilters =
-    state.types.length === 1
-      ? view.activeFilters.filter((filter) => !filter.key.startsWith("type:"))
-      : view.activeFilters;
+  const visibleFilters = view.activeFilters;
 
   return (
     <div className="min-w-0 space-y-8">
       {startRail ? <RecommendationRail className="border-b border-line pb-10" /> : null}
 
       <div className="min-w-0">
-        <section aria-label="الفلاتر" className="space-y-4">
+        <SearchTypeTabs tabs={view.tabs} />
+        <section aria-label="الفلاتر" className="mt-5 space-y-4">
           <FacetBar
             state={state}
-            facets={filterBarFacets}
+            facets={view.facets}
             showCounts={showCounts}
             activeCount={visibleFilters.length}
-            trainers={catalog.trainers}
+            trainers={view.trainers}
           />
           <ActiveFilters state={state} filters={visibleFilters} />
         </section>
-        <FilterPanel state={state} facets={view.facets} showCounts={showCounts} trainers={catalog.trainers} />
+        <FilterPanel state={state} facets={view.facets} showCounts={showCounts} trainers={view.trainers} />
 
         <PendingRegion className="mt-6 min-w-0">
           <section aria-labelledby="results-title">
@@ -273,6 +289,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
             </div>
 
             {view.correction ? <SearchCorrectionNotice correction={view.correction} /> : null}
+            {view.autoSmart ? <AutoSmartNotice state={state} /> : null}
 
             {!results ? (
               <ErrorState state={state} />
@@ -282,7 +299,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
               // Nothing was searched for, so nothing was "not found": the rail above is the page.
               <p className="m-0 text-fg-muted">لا توجد برامج معروضة هنا الآن.</p>
             ) : (
-              <EmptyState state={state} />
+              <EmptyState state={state} otherTabs={view.otherTabs} />
             )}
           </section>
         </PendingRegion>
@@ -295,11 +312,13 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
 
 const SKELETON_BUTTON_WIDTHS = ["w-20", "w-24", "w-24", "w-20"];
 /** First-load placeholder with the same footprint as the filter bar and card grid. */
-export function SearchResultsSkeleton() {
+export function SearchResultsSkeleton({ state }: { state: SearchState }) {
   return (
     <div role="status" className="min-w-0">
       <span className="sr-only">جارٍ تحميل النتائج…</span>
-      <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+      {/* The tabs need no request: they render at once, counts arrive with the results. */}
+      <SearchTypeTabs tabs={mapTabs(state, null)} />
+      <div aria-hidden="true" className="mt-5 flex gap-2 overflow-hidden">
         {SKELETON_BUTTON_WIDTHS.map((width, index) => (
           <Skeleton key={index} className={`h-11 shrink-0 ${width}`} />
         ))}

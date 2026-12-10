@@ -72,7 +72,7 @@ test("a course classified in the admin is found by every search filter", async (
       }, { timeout: 30_000 })
       .toEqual(expect.arrayContaining([field!.name, sub.name, `مهارة بحث ${stamp}`, `#${asciiTag}`, `#${arabicTag}`]));
     await page.locator('[data-topic="skill"]').click();
-    await expect(page).toHaveURL(new RegExp(`/search\\?skill=${skill.slug}`));
+    await expect(page).toHaveURL(new RegExp(`/search\\?type=course&skill=${skill.slug}`));
     await expect(page.getByText(title)).toBeVisible();
 
     // Removing a tag in the admin: the course page drops it, and the tag no longer lists the course. Once no

@@ -10,6 +10,11 @@ import type { SearchOptionsParams, SearchParams } from "@/lib/api/search";
 
 export const PRODUCT_TYPES = ["course", "diploma", "package", "consultation"] as const;
 export type ProductType = (typeof PRODUCT_TYPES)[number];
+/**
+ * Results are always one type, picked by the tabs: a consultation card and a course card have
+ * different shapes, so a mixed grid was ragged. A URL without a type lists courses.
+ */
+export const DEFAULT_TYPE: ProductType = "course";
 
 /**
  * Duration is B2C-owned (`b2c.resources.duration_minutes`, editable by admins) and filtered/sorted in
@@ -55,7 +60,8 @@ const TAG = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} _./&+#-]{0,159}$/u;
 
 export type SearchState = {
   q: string;
-  types: ProductType[];
+  /** The tab: one product type, never a mix. */
+  type: ProductType;
   categories: string[];
   skills: string[];
   tags: string[];
@@ -78,7 +84,7 @@ export type SearchState = {
 
 export const emptySearchState: SearchState = {
   q: "",
-  types: [],
+  type: DEFAULT_TYPE,
   categories: [],
   skills: [],
   tags: [],
@@ -140,9 +146,10 @@ function isOneOf<T extends string>(list: readonly T[], value: string): value is 
 /** Reads a URL's query into filters. Anything malformed is dropped rather than rejected. */
 export function parseSearchParams(raw: RawSearchParams): SearchState {
   const q = first(raw, "q").replace(/\s+/g, " ").slice(0, MAX_QUERY_LENGTH);
-  const types = unique(values(raw, "type").map((value) => value.toLowerCase())).filter((value) =>
-    isOneOf(PRODUCT_TYPES, value),
-  );
+  // Old links may name several types (`type=course&type=diploma`); the first known one wins.
+  const type = values(raw, "type")
+    .map((value) => value.toLowerCase())
+    .find((value): value is ProductType => isOneOf(PRODUCT_TYPES, value));
   // Links from the old site and the landing page name a category by its legacy id.
   const categories = slugs(
     { category: values(raw, "category").map((value) => (/^\d+$/.test(value) ? `legacy-category-${value}` : value)) },
@@ -166,7 +173,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
 
   return {
     q,
-    types,
+    type: type ?? DEFAULT_TYPE,
     categories,
     skills: slugs(raw, "skill"),
     tags: slugs(raw, "tag", TAG),
@@ -206,7 +213,8 @@ export function keepKnownFacets(state: SearchState, known: KnownFacets): SearchS
 export function searchEntries(state: SearchState): [string, string][] {
   const entries: [string, string][] = [];
   if (state.q) entries.push(["q", state.q]);
-  for (const type of state.types) entries.push(["type", type]);
+  // Always written, so `/search` and `/search?type=course` share one canonical URL (the latter).
+  entries.push(["type", state.type]);
   for (const category of state.categories) entries.push(["category", category]);
   for (const skill of state.skills) entries.push(["skill", skill]);
   for (const tag of state.tags) entries.push(["tag", tag]);
@@ -247,10 +255,9 @@ export function toggled<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-/** Everything but the query text, sort and mode: what "clear filters" removes. */
+/** Everything but the query text, tab, sort and mode: what "clear filters" removes. */
 export function hasFilters(state: SearchState): boolean {
   return (
-    state.types.length > 0 ||
     state.categories.length > 0 ||
     state.skills.length > 0 ||
     state.tags.length > 0 ||
@@ -268,6 +275,7 @@ export function clearFilters(state: SearchState): SearchState {
   return {
     ...emptySearchState,
     q: state.q,
+    type: state.type,
     sort: state.sort,
     mode: state.mode,
     correction: state.correction,
@@ -275,13 +283,12 @@ export function clearFilters(state: SearchState): SearchState {
 }
 
 /**
- * Listings worth a place in search engines: the whole catalog, one product type, one category, or
- * both. Keyword searches and every finer combination are thin or duplicate, so they stay out.
+ * Listings worth a place in search engines: one product type, alone or in one category. Keyword
+ * searches and every finer combination are thin or duplicate, so they stay out.
  */
 export function isIndexableState(state: SearchState): boolean {
   return (
     !state.q &&
-    state.types.length <= 1 &&
     state.categories.length <= 1 &&
     state.skills.length === 0 &&
     state.tags.length === 0 &&
@@ -315,7 +322,7 @@ export function isCacheableState(state: SearchState): boolean {
 /** The structured filters, shared by the result and the facet requests. */
 function filterParams(state: SearchState) {
   return {
-    product_type: state.types,
+    product_type: [state.type],
     category: state.categories,
     skill: state.skills,
     tag: state.tags,

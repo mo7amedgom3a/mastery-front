@@ -24,7 +24,7 @@ export function SearchPage({ state, catalog, heading }: SearchPageProps) {
       <SearchHero state={state} heading={heading} isRoot={isRoot} />
       <div className="ma-section pt-8 md:pt-10">
         <div className="ma-container">
-          <Suspense fallback={<SearchResultsSkeleton />}>
+          <Suspense fallback={<SearchResultsSkeleton state={state} />}>
             <SearchResults state={state} catalog={catalog} heading={heading} isRoot={isRoot} />
           </Suspense>
         </div>

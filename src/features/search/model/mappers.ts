@@ -20,6 +20,9 @@ import {
   type ProductType,
   type SearchState,
 } from "./params";
+
+/** The scoped trainer facet; older APIs don't send it. */
+type TrainerCountDto = { code: string; count: number };
 import type {
   ActiveFilterVM,
   CardTagVM,
@@ -29,6 +32,8 @@ import type {
   SearchCatalog,
   SearchCorrectionVM,
   SearchResultsVM,
+  TrainerOptionVM,
+  TypeTabVM,
 } from "./types";
 
 type SearchItemDto = SearchResponse["items"][number];
@@ -101,7 +106,46 @@ function usable(option: FacetOptionVM): boolean {
 }
 
 /**
- * The four chip rows. Counts come from the facet request for the current filters, where each group
+ * The result-type tabs. Counts come from the facet request (each type counted with every other
+ * filter applied); it ignores the query text, so they are only passed in when there is none.
+ */
+export function mapTabs(state: SearchState, counts: SearchOptionsResponse | null): TypeTabVM[] {
+  const found = counts ? new Map(counts.product_types.map((item) => [item.code.toLowerCase(), item.count])) : null;
+  return PRODUCT_TYPES.map((type) => ({
+    type,
+    label: typeLabel[type].plural,
+    href: searchHref(withFilters(state, { type })),
+    active: state.type === type,
+    count: found ? (found.get(type) ?? 0) : null,
+  }));
+}
+
+/**
+ * Trainers with their products under the current filters, so each count is what ticking the
+ * trainer lists. Ticked trainers stay (to be unticked) even at zero. An API without the scoped
+ * facet, or a failed facet request, falls back to the catalog-wide list.
+ */
+export function mapTrainers(
+  state: SearchState,
+  catalog: SearchCatalog,
+  options: SearchOptionsResponse | null,
+): TrainerOptionVM[] {
+  const scoped = (options as { trainers?: TrainerCountDto[] } | null)?.trainers;
+  if (!scoped) return catalog.trainers;
+  const counts = new Map(scoped.map((item) => [Number(item.code), item.count]));
+  return catalog.trainers
+    .map((trainer) => ({ ...trainer, count: counts.get(trainer.id) ?? 0 }))
+    .filter((trainer) => trainer.count > 0 || state.trainers.includes(trainer.id))
+    .toSorted(
+      (a, b) =>
+        Number(state.trainers.includes(b.id)) - Number(state.trainers.includes(a.id)) ||
+        b.count - a.count ||
+        a.name.localeCompare(b.name, "ar"),
+    );
+}
+
+/**
+ * The chip rows. Counts come from the facet request for the current filters, where each group
  * is counted without its own selection; with no such response every known option is offered.
  */
 export function mapFacets(
@@ -116,15 +160,6 @@ export function mapFacets(
     const target = withFilters(state, patch);
     return { href: searchHref(target), indexable: isIndexableState(target) };
   };
-
-  const typeCounts = counts(options?.product_types);
-  const types: FacetOptionVM[] = PRODUCT_TYPES.map((type) => ({
-    code: type,
-    label: typeLabel[type].plural,
-    count: typeCounts ? (typeCounts.get(type) ?? 0) : 1,
-    selected: state.types.includes(type),
-    ...link({ types: toggled(state.types, type) }),
-  })).filter(usable);
 
   const group = (
     names: ReadonlyMap<string, string>,
@@ -156,7 +191,6 @@ export function mapFacets(
   };
 
   return [
-    { key: "type" as const, label: "النوع", options: types, more: [] },
     { key: "category" as const, label: "المجال", options: categories, more: [] },
     split("skill", "المهارة", skills),
     split("tag", "الوسم", tags),
@@ -169,13 +203,6 @@ export function mapActiveFilters(state: SearchState, catalog: SearchCatalog): Ac
   const trainerNames = new Map(catalog.trainers.map((trainer) => [trainer.id, trainer.name]));
   const filters: ActiveFilterVM[] = [];
 
-  for (const type of state.types) {
-    filters.push({
-      key: `type:${type}`,
-      label: typeLabel[type].plural,
-      href: without({ types: state.types.filter((item) => item !== type) }),
-    });
-  }
   for (const code of state.categories) {
     filters.push({
       key: `category:${code}`,
@@ -237,7 +264,7 @@ function rangeLabel(name: string, min: number | null, max: number | null, unit: 
  * A card's topic chips: the most specific tags first. A tag that more than half the catalog
  * carries says nothing about one product, so it is left off the card (it is still a filter).
  */
-function cardTags(item: SearchItemDto, catalog: SearchCatalog): CardTagVM[] {
+function cardTags(item: SearchItemDto, catalog: SearchCatalog, type: ProductType): CardTagVM[] {
   const codes = [...new Set(item.tags.map((tag) => tag.toLowerCase()))].filter(
     (code) => catalog.known.tags.has(code) && (catalog.tagCounts.get(code) ?? 0) * 2 <= catalog.productCount,
   );
@@ -246,7 +273,8 @@ function cardTags(item: SearchItemDto, catalog: SearchCatalog): CardTagVM[] {
     .slice(0, CARD_TAGS)
     .map((code) => ({
       label: catalog.tagNames.get(code) ?? tagName(code),
-      href: searchHref({ ...emptySearchState, tags: [code] }),
+      // The tag opens on the card's own tab: a consultation's topic lists consultations.
+      href: searchHref({ ...emptySearchState, type, tags: [code] }),
     }));
 }
 
@@ -271,7 +299,8 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
   } else {
     card = b2cCard(item);
   }
-  return card ? { ...card, tags: cardTags(item, catalog) } : null;
+  const type = PRODUCT_TYPES.find((value): value is ProductType => value === card?.kind) ?? emptySearchState.type;
+  return card ? { ...card, tags: cardTags(item, catalog, type) } : null;
 }
 
 const B2C_SLUG = /^(course|diploma)-([1-9]\d{0,9})$/;
@@ -393,10 +422,8 @@ export function mapCorrection(
 /** Page heading: what this list is, in the words a learner would search for. */
 export function searchHeading(state: SearchState, catalog: SearchCatalog): string {
   if (state.q) return `نتائج البحث عن «${state.q}»`;
-  const type = state.types.length === 1 ? state.types[0] : null;
+  const type = state.type;
   const category = state.categories.length === 1 ? (catalog.categoryNames.get(state.categories[0]) ?? null) : null;
-  if (type && category) return `${typeLabel[type].plural} ${category}`;
-  if (type) return typeLabel[type].definite;
-  if (category) return `برامج ${category}`;
-  return "كل البرامج التدريبية";
+  if (category) return `${typeLabel[type].plural} ${category}`;
+  return typeLabel[type].definite;
 }

@@ -2,11 +2,11 @@ import type { Route } from "next";
 
 import type { RailCardVM } from "@/features/product-detail/model/types";
 
-import type { KnownFacets, SearchState } from "./params";
+import type { KnownFacets, ProductType, SearchState } from "./params";
 
 /** View models: what the search page renders. Mapped from API DTOs in `mappers.ts`, never used raw. */
 
-export type FacetKey = "type" | "category" | "skill" | "tag";
+export type FacetKey = "category" | "skill" | "tag";
 
 export type FacetOptionVM = {
   code: string;
@@ -32,8 +32,18 @@ export type FacetGroupVM = {
 export type TrainerOptionVM = {
   id: number;
   name: string;
-  /** Catalog products this trainer teaches. */
+  /** Products the trainer filter would list for this trainer with the other filters as they are. */
   count: number;
+};
+
+/** One result-type tab. */
+export type TypeTabVM = {
+  type: ProductType;
+  label: string;
+  href: Route;
+  active: boolean;
+  /** Products this tab lists with the other filters as they are; null when unknown. */
+  count: number | null;
 };
 
 export type ActiveFilterVM = {
@@ -93,6 +103,17 @@ export type SearchViewData = {
   activeFilters: ActiveFilterVM[];
   /** Smart search was requested but semantic ranking was unavailable; results are lexical. */
   semanticDegraded: boolean;
+  /**
+   * The words as typed matched nothing, so the results are from smart search instead (the page
+   * never answers a query with an empty list when meaning-based matches exist).
+   */
+  autoSmart: boolean;
+  /** The result-type tabs, with counts when they are known. */
+  tabs: TypeTabVM[];
+  /** Trainers for the trainer filter, counted over the current filters. */
+  trainers: TrainerOptionVM[];
+  /** On an empty tab: the other tabs that do have results for this search. */
+  otherTabs: TypeTabVM[];
   /** Spelling suggestion from the query-understanding layer, if any. */
   correction: SearchCorrectionVM | null;
   /** Null when the search request failed. */

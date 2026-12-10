@@ -1,54 +1,44 @@
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 
-import { searchCopy, typeLabel } from "../content/copy";
-import {
-  PRODUCT_TYPES,
-  searchHref,
-  withFilters,
-  type ProductType,
-  type SearchState,
-} from "../model/params";
+import { searchCopy } from "../content/copy";
+import type { TypeTabVM } from "../model/types";
 import { FilterLink } from "./search-nav";
 
 const TAB =
-  "relative -mb-px shrink-0 border-b-2 px-3 py-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4";
+  "relative -mb-px inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4 sm:text-base";
 const ACTIVE = "border-accent text-fg";
-const IDLE = "border-transparent text-fg-muted hover:text-fg";
+const IDLE = "border-transparent text-fg-muted hover:border-line-strong hover:text-fg";
 
-type SearchTypeTabsProps = {
-  state: SearchState;
-};
+const COUNT = "grid min-w-6 place-items-center rounded-full px-1.5 text-xs leading-5 font-bold tabular-nums";
 
 /**
- * The result-type tabs. Each tab is a real search URL (`?type=course`), so it is shareable,
- * crawlable for single-type listings and works without JavaScript. "All" keeps the mixed grid;
- * a type tab lists that type alone, which is what groups the cards together.
+ * The result-type tabs. There is no "all" tab: each tab lists one type, so cards of one shape sit
+ * together (a consultation card is taller than a course card). Every tab is a real search URL
+ * (`?type=diploma`), so it is shareable, crawlable and works without JavaScript; switching keeps
+ * the query and the other filters.
  */
-export function SearchTypeTabs({ state }: SearchTypeTabsProps) {
-  const allActive = state.types.length === 0;
-
+export function SearchTypeTabs({ tabs }: { tabs: TypeTabVM[] }) {
   return (
     <nav aria-label={searchCopy.typeTabsLabel} className="flex overflow-x-auto border-b border-line">
-      <FilterLink
-        href={searchHref(withFilters(state, { types: [] }))}
-        aria-current={allActive ? "page" : undefined}
-        className={cn(TAB, allActive ? ACTIVE : IDLE)}
-      >
-        {searchCopy.allResults}
-      </FilterLink>
-      {PRODUCT_TYPES.map((type: ProductType) => {
-        const active = state.types.length === 1 && state.types[0] === type;
-        return (
-          <FilterLink
-            key={type}
-            href={searchHref(withFilters(state, { types: [type] }))}
-            aria-current={active ? "page" : undefined}
-            className={cn(TAB, active ? ACTIVE : IDLE)}
-          >
-            {typeLabel[type].plural}
-          </FilterLink>
-        );
-      })}
+      {tabs.map((tab) => (
+        <FilterLink
+          key={tab.type}
+          href={tab.href}
+          aria-current={tab.active ? "page" : undefined}
+          className={cn(TAB, tab.active ? ACTIVE : IDLE)}
+        >
+          {tab.label}
+          {tab.count !== null ? (
+            <span
+              aria-label={`${tab.count} نتيجة`}
+              className={cn(COUNT, tab.active ? "bg-accent text-on-accent" : "bg-surface-alt text-fg-muted")}
+            >
+              {formatNumber(tab.count)}
+            </span>
+          ) : null}
+        </FilterLink>
+      ))}
     </nav>
   );
 }
