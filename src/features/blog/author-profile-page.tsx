@@ -20,7 +20,7 @@ export function AuthorProfilePage({ data }: { data: BlogAuthorPageData }) {
   return (
     <>
       <RevealObserver />
-      <main id="main" className="blog-main">
+      <main id="main" className="blog-main" data-field={profile.portrait.field}>
         <article>
           <AuthorSpotlight profile={profile} expert={expert} />
 

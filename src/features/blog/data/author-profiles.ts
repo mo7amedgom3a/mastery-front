@@ -22,8 +22,12 @@ export type AuthorProfile = {
   englishName: string;
   title: string;
   tagline: string;
-  /** Portrait stage: transparent cutout standing on a solid brand field. */
-  portrait: { src: string; alt: string; field: "gold" | "crimson" };
+  /**
+   * Portrait stage: transparent cutout standing on the author's palette field. The palettes match
+   * the live-training trainer themes (`live-training/model/trainer-theme.ts`): د. ثابت حجازي wears
+   * premium gold, د. سهل مهدي burgundy. `blog.css` maps each onto the blog's accent variables.
+   */
+  portrait: { src: string; alt: string; field: "gold" | "burgundy" };
   stats: AuthorStat[];
   focus: string[];
   story: AuthorStory[];
@@ -43,7 +47,7 @@ export const authorProfiles: AuthorProfile[] = [
     title: "خبير التسويق الإلكتروني",
     tagline:
       "مؤسس وشارك في تأسيس مجموعة من الشركات مثل ماستري أكاديمي، متجر مختلف، ووصل. حاصل على ماجستير في علم التسويق ويحضر درجة الدكتوراه في التسويق الإلكتروني.",
-    portrait: { src: "/blog/authors/sahel.png", alt: "سهل مهدي", field: "gold" },
+    portrait: { src: "/blog/authors/sahel.png", alt: "سهل مهدي", field: "burgundy" },
     stats: [
       { value: "1M+", label: "متابع على منصات التواصل" },
       { value: "30K+", label: "شخص دربهم حول العالم" },
@@ -140,7 +144,7 @@ export const authorProfiles: AuthorProfile[] = [
     title: "خبير التسويق والقيادة الإدارية",
     tagline:
       "مؤسس أكاديميات، ومؤلف مشارك مع فيليب كوتلر. خبير في التسويق والقيادة، ساعد آلاف العرب في بناء مشاريع ناجحة، ومؤسس ماستري أكاديمي، أكبر مكتبة دورات عربية للمحترفين ورواد الأعمال.",
-    portrait: { src: "/blog/authors/thabet.png", alt: "ثابت حجازي", field: "crimson" },
+    portrait: { src: "/blog/authors/thabet.png", alt: "ثابت حجازي", field: "gold" },
     stats: [
       { value: "100+", label: "منظمة حكومية وخاصة" },
       { value: "12K+", label: "متدرب في مختلف الدول" },
