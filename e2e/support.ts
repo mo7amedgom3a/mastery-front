@@ -346,3 +346,76 @@ export async function seedSubscription(customer: APIRequestContext): Promise<str
   );
   return subscriptions[0].subscription_id;
 }
+
+/**
+ * A published product of this type with a current global USD price (≥ $1, or $0 when `free`) that the
+ * QA customer has no live access to, cheapest first; null when none. `refundable` also requires an
+ * LMS resource mapping (refunds refuse products without one). Read from the local DB: every
+ * `/checkout/*` call (quotes included) shares the API's "sensitive" budget of 10 a minute and 100 an
+ * hour per customer, and the admin grant options only list the first 50 products by title.
+ */
+export function pickUnownedProduct(
+  productType: string,
+  { free = false, refundable = false }: { free?: boolean; refundable?: boolean } = {},
+): { product_id: string; product_type: string } | null {
+  const email = qa().customer.replace(/'/g, "''");
+  const row = localSql(
+    `SELECT TOP 1 p.product_id FROM b2c.products p JOIN b2c.prices pr ON pr.product_id = p.product_id
+      WHERE p.status = N'published' AND p.product_type = N'${productType}' AND pr.currency_code = N'USD'
+        AND pr.country_code IS NULL AND pr.valid_from <= SYSUTCDATETIME()
+        AND (pr.valid_to IS NULL OR pr.valid_to > SYSUTCDATETIME())
+        AND ${free ? "pr.amount = 0" : "pr.amount >= 1"}
+        ${refundable ? "AND EXISTS (SELECT 1 FROM b2c.product_resources r WHERE r.product_id = p.product_id)" : ""}
+        AND NOT EXISTS (
+          SELECT 1 FROM b2c.entitlements e JOIN b2c.customers c ON c.customer_id = e.customer_id
+          WHERE c.email = N'${email}' AND e.product_id = p.product_id AND e.status IN (N'active', N'suspended'))
+      GROUP BY p.product_id ORDER BY MIN(pr.amount);`,
+  ).trim();
+  return row ? { product_id: row.toLowerCase(), product_type: productType } : null;
+}
+
+export type StripeCheckoutSession = { order_id: string; payment_intent_id: string; checkout_url: string; amount_minor: number };
+export type CustomerEntitlement = { entitlement_id: string; source_id: string | null; status: string; product_id: string };
+
+/** Starts a Stripe checkout as the customer: one product (`product_id`) or, without it, the cart. */
+export async function startStripeCheckout(
+  customer: APIRequestContext,
+  baseURL: string,
+  data: Record<string, unknown> = {},
+): Promise<StripeCheckoutSession> {
+  return json<StripeCheckoutSession>(
+    await customer.post("/api/v1/checkout/sessions", {
+      data: { provider: "stripe", success_url: `${baseURL}/checkout/success`, cancel_url: `${baseURL}/checkout/cancelled`, ...data },
+      headers: { "Idempotency-Key": randomUUID() },
+    }),
+  );
+}
+
+/** The customer's entitlements granted by one order. */
+export async function orderAccess(customer: APIRequestContext, orderId: string): Promise<CustomerEntitlement[]> {
+  const page = await json<{ items: CustomerEntitlement[] }>(await customer.get("/api/v1/me/entitlements", { params: { limit: 100 } }));
+  return page.items.filter((row) => row.source_id?.toLowerCase() === orderId.toLowerCase());
+}
+
+/** Pays a Stripe session with a test card and waits until the order's access to `expected` is active. */
+export async function payStripeSession(
+  page: Page,
+  customer: APIRequestContext,
+  session: StripeCheckoutSession,
+  expected: string[],
+  card: string = stripeCards.visa,
+): Promise<CustomerEntitlement[]> {
+  await page.goto(session.checkout_url);
+  await payOnStripe(page, card);
+  await page.waitForURL(/\/checkout\/success/, { timeout: 60_000 });
+  await waitFor(
+    async () => json<{ status: string }>(await customer.get(`/api/v1/payments/intents/${session.payment_intent_id}`)),
+    (row) => row.status === "succeeded",
+    { timeout: 90_000, what: "payment succeeded" },
+  );
+  return waitFor(
+    () => orderAccess(customer, session.order_id),
+    (rows) => expected.every((id) => rows.some((row) => row.product_id.toLowerCase() === id.toLowerCase() && row.status === "active")),
+    { timeout: 90_000, what: `access to ${expected.length} product(s)` },
+  );
+}

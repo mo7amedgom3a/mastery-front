@@ -2,7 +2,19 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { adminApi, customerApi, json, localSql, payOnStripe, qa, waitFor } from "./support";
+import {
+  adminApi,
+  customerApi,
+  json,
+  localSql,
+  orderAccess,
+  payStripeSession,
+  pickUnownedProduct as pick,
+  startStripeCheckout,
+  waitFor,
+  type CustomerEntitlement as Entitlement,
+  type StripeCheckoutSession as Session,
+} from "./support";
 
 /*
  * Launch item 1.4: every kind of product the storefront sells, bought for real through Stripe (test
@@ -18,36 +30,10 @@ import { adminApi, customerApi, json, localSql, payOnStripe, qa, waitFor } from 
  * afterwards (and the offer coupon's use is given back) so the next run can buy the same products.
  */
 
-type Entitlement = { entitlement_id: string; source_id: string | null; status: string; product_id: string };
-type Session = { order_id: string; payment_intent_id: string; checkout_url: string; amount_minor: number };
-type Option = { product_id: string; product_type: string };
-type Intent = { status: string };
 
 let admin: APIRequestContext;
 let customer: APIRequestContext;
 const opened: string[] = [];
-
-/**
- * A published product of this type with a current global USD price (≥ $1, or $0 when free) that the QA
- * customer has no live access to, cheapest first. Read from the DB: every `/checkout/*` call (quotes
- * included) shares the API's "sensitive" budget of 10 a minute and 100 an hour per customer, and the
- * admin grant options only list the first 50 products by title.
- */
-function pick(productType: string, { free = false } = {}): Option | null {
-  const email = qa().customer.replace(/'/g, "''");
-  const row = localSql(
-    `SELECT TOP 1 p.product_id FROM b2c.products p JOIN b2c.prices pr ON pr.product_id = p.product_id
-      WHERE p.status = N'published' AND p.product_type = N'${productType}' AND pr.currency_code = N'USD'
-        AND pr.country_code IS NULL AND pr.valid_from <= SYSUTCDATETIME()
-        AND (pr.valid_to IS NULL OR pr.valid_to > SYSUTCDATETIME())
-        AND ${free ? "pr.amount = 0" : "pr.amount >= 1"}
-        AND NOT EXISTS (
-          SELECT 1 FROM b2c.entitlements e JOIN b2c.customers c ON c.customer_id = e.customer_id
-          WHERE c.email = N'${email}' AND e.product_id = p.product_id AND e.status IN (N'active', N'suspended'))
-      GROUP BY p.product_id ORDER BY MIN(pr.amount);`,
-  ).trim();
-  return row ? { product_id: row.toLowerCase(), product_type: productType } : null;
-}
 
 type Cart = { lines: { cart_item_id: string; product_id: string }[]; subtotal_amount_minor: number };
 const cartOf = async () => json<Cart>(await customer.get("/api/v1/cart"));
@@ -60,40 +46,19 @@ function membersOf(table: "package_items" | "bundle_items", productId: string): 
     .map((id) => id.toLowerCase());
 }
 
-async function accessFor(orderId: string): Promise<Entitlement[]> {
-  const page = await json<{ items: Entitlement[] }>(await customer.get("/api/v1/me/entitlements", { params: { limit: 100 } }));
-  return page.items.filter((row) => row.source_id?.toLowerCase() === orderId.toLowerCase());
-}
-
-const intentOf = async (id: string) => json<Intent>(await customer.get(`/api/v1/payments/intents/${id}`));
+const accessFor = (orderId: string): Promise<Entitlement[]> => orderAccess(customer, orderId);
 
 async function clearCart(): Promise<void> {
   for (const line of (await cartOf()).lines) await customer.delete(`/api/v1/cart/items/${line.cart_item_id}`);
 }
 
 async function checkout(baseURL: string, data: Record<string, unknown> = {}): Promise<Session> {
-  const session = await json<Session>(
-    await customer.post("/api/v1/checkout/sessions", {
-      data: { provider: "stripe", success_url: `${baseURL}/checkout/success`, cancel_url: `${baseURL}/checkout/cancelled`, ...data },
-      headers: { "Idempotency-Key": randomUUID() },
-    }),
-  );
+  const session = await startStripeCheckout(customer, baseURL, data);
   opened.push(session.order_id);
   return session;
 }
 
-/** Pays the session with the test card and waits for the order's access to be granted. */
-async function payAndWait(page: Page, session: Session, expected: string[]): Promise<Entitlement[]> {
-  await page.goto(session.checkout_url);
-  await payOnStripe(page);
-  await page.waitForURL(/\/checkout\/success/, { timeout: 60_000 });
-  await waitFor(() => intentOf(session.payment_intent_id), (row) => row.status === "succeeded", { timeout: 90_000, what: "payment succeeded" });
-  return waitFor(
-    () => accessFor(session.order_id),
-    (rows) => expected.every((id) => rows.some((row) => row.product_id.toLowerCase() === id && row.status === "active")),
-    { timeout: 90_000, what: `access to ${expected.length} product(s)` },
-  );
-}
+const payAndWait = (page: Page, session: Session, expected: string[]) => payStripeSession(page, customer, session, expected);
 
 test.describe.serial("buying each kind of product", () => {
   test.setTimeout(240_000);
