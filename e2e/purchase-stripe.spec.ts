@@ -6,6 +6,7 @@ import {
   adminApi,
   customerApi,
   json,
+  localSql,
   payOnStripe,
   qa,
   signInCustomer,
@@ -13,6 +14,7 @@ import {
   stripeCli,
   stripeForm,
   submitStripe,
+  triggerLocalSchedule,
   waitFor,
 } from "./support";
 
@@ -67,6 +69,37 @@ async function startCheckout(baseURL: string): Promise<Session> {
       headers: { "Idempotency-Key": randomUUID() },
     }),
   );
+}
+
+// The payments worker's stale-checkout sweep (app/modules/payments/schedules.py), keyed by task queue.
+const STALE_SWEEP_SCHEDULE = `payment-stale-sweep-${process.env.E2E_PAYMENT_TASK_QUEUE ?? "mastery-b2c-payments-local"}`;
+
+/**
+ * Puts a checkout back into the state a missed `checkout.session.expired` webhook leaves behind:
+ * Stripe says expired, our rows still say «بانتظار الدفع», and the intent's workflow stopped polling
+ * long ago (updated_at an hour back, past the 30-minute window plus grace).
+ */
+function forgetExpiry(paymentIntentId: string, orderId: string): void {
+  localSql(
+    `UPDATE b2c.payment_intents SET status = N'pending', updated_at = DATEADD(hour, -1, SYSUTCDATETIME()) WHERE payment_intent_id = '${paymentIntentId}';` +
+      ` UPDATE b2c.payment_attempts SET status = N'pending', failure_code = NULL, failure_message = NULL WHERE payment_intent_id = '${paymentIntentId}';` +
+      ` UPDATE b2c.orders SET status = N'pending_payment' WHERE order_id = '${orderId}';`,
+  );
+}
+
+async function expiredCheckout(baseURL: string): Promise<Session> {
+  const session = await startCheckout(baseURL);
+  opened.push(session.order_id);
+  stripeCli("post", `/v1/checkout/sessions/${(await intentOf(session.payment_intent_id)).provider_session_id}/expire`);
+  // Let the normal webhook path finish first, so its workflow is done before the state is rewound.
+  await waitFor(
+    () => intentOf(session.payment_intent_id),
+    (row) => row.status === "cancelled",
+    { what: "intent cancelled by checkout.session.expired" },
+  );
+  forgetExpiry(session.payment_intent_id, session.order_id);
+  expect((await intentOf(session.payment_intent_id)).status).toBe("pending");
+  return session;
 }
 
 const intentOf = async (id: string) => json<Intent>(await customer.get(`/api/v1/payments/intents/${id}`));
@@ -182,6 +215,34 @@ test.describe.serial("buying a course with Stripe", () => {
       { what: "intent closed after checkout.session.expired" },
     );
     expect(after.status).not.toBe("succeeded");
+    expect(await accessFor(session.order_id)).toHaveLength(0);
+  });
+
+  test("a checkout stuck pending after a missed expiry webhook is closed by the stale-payment sweep", async ({ baseURL }) => {
+    const session = await expiredCheckout(baseURL!);
+
+    triggerLocalSchedule(STALE_SWEEP_SCHEDULE);
+
+    const after = await waitFor(
+      () => intentOf(session.payment_intent_id),
+      (row) => row.status === "cancelled",
+      { timeout: 90_000, what: "stale sweep cancels the expired checkout" },
+    );
+    expect(after.status).toBe("cancelled");
+    expect(await accessFor(session.order_id)).toHaveLength(0);
+  });
+
+  test("the buyer's reconcile on a finished workflow re-checks Stripe instead of doing nothing", async ({ baseURL }) => {
+    const session = await expiredCheckout(baseURL!);
+
+    const response = await customer.post(`/api/v1/payments/intents/${session.payment_intent_id}/reconcile`);
+    expect(response.status()).toBe(202);
+
+    await waitFor(
+      () => intentOf(session.payment_intent_id),
+      (row) => row.status === "cancelled",
+      { what: "reconcile restarts the finished workflow and cancels the expired checkout" },
+    );
     expect(await accessFor(session.order_id)).toHaveLength(0);
   });
 

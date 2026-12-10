@@ -105,6 +105,26 @@ export function localSql(statement: string): string {
   ).trim();
 }
 
+/**
+ * Fires a Temporal schedule now (local stack only), e.g. the stale-payment sweep, instead of
+ * waiting for its interval. Runs inside the `unified_worker` container, which has the Temporal client.
+ */
+export function triggerLocalSchedule(scheduleId: string): void {
+  if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_URL)) throw new Error("triggerLocalSchedule runs only against a local stack");
+  const script = [
+    "import asyncio, sys",
+    "from app.core.config import get_settings",
+    "from app.modules.temporal.infrastructure.client import connect_temporal_client",
+    "async def main():",
+    "    client = await connect_temporal_client(get_settings())",
+    "    await client.get_schedule_handle(sys.argv[1]).trigger()",
+    "asyncio.run(main())",
+  ].join("\n");
+  execFileSync("docker", ["exec", process.env.E2E_WORKER_CONTAINER ?? "unified_worker", "python", "-c", script, scheduleId], {
+    encoding: "utf-8",
+  });
+}
+
 /** Polls `read` until `done` accepts its value (webhooks and Temporal workflows settle asynchronously). */
 export async function waitFor<T>(
   read: () => Promise<T>,
