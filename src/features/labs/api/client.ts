@@ -26,7 +26,7 @@ export type LabTransport = {
 };
 
 export function getLabsApiMode(): "mock" | "live" {
-  return process.env.NEXT_PUBLIC_LABS_API_MODE === "live" ? "live" : "mock";
+  return process.env.NEXT_PUBLIC_LABS_API_MODE === "mock" ? "mock" : "live";
 }
 
 let transportPromise: Promise<LabTransport> | null = null;

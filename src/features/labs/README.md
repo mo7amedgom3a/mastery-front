@@ -774,8 +774,8 @@ Notes:
 
 ## 16. Live labs API (built 16 Nov 2026)
 
-Set `NEXT_PUBLIC_LABS_API_MODE=live` to run against `newwebsitebackend/app/modules/labs` instead of
-the mock. The backend module is documented in `newwebsitebackend/app/modules/labs/README.md`.
+Live is the default since 10 Dec 2026: the client runs against `newwebsitebackend/app/modules/labs`.
+Set `NEXT_PUBLIC_LABS_API_MODE=mock` for the in-browser mock. The backend module is documented in `newwebsitebackend/app/modules/labs/README.md`.
 
 - **Hub and catalogue:** `useLiveCatalog` (`src/features/labs/engines/use-live-catalog.ts`) reads
   `GET /labs`; bundled labs appear only while published, admin-authored labs are appended.
