@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-import { expect, request as playwrightRequest, type APIRequestContext, type BrowserContext } from "@playwright/test";
+import { expect, request as playwrightRequest, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 export const API_URL = process.env.E2E_API_URL ?? "http://localhost:8000";
 
@@ -71,6 +72,208 @@ export async function customerApi(): Promise<APIRequestContext> {
     baseURL: API_URL,
     extraHTTPHeaders: { ...fingerprint, Authorization: `Bearer ${login.tokens.access_token}` },
   });
+}
+
+/** A backend client signed in as the QA consultation expert (bearer token). */
+export async function expertApi(): Promise<APIRequestContext> {
+  const email = qaExpertEmail();
+  if (!email) throw new Error("Set QA_EXPERT_EMAIL to run the expert e2e tests");
+  const anon = await playwrightRequest.newContext({ baseURL: API_URL, extraHTTPHeaders: fingerprint });
+  const login = await json<{ tokens: { access_token: string } }>(
+    await anon.post("/api/v1/auth/qa/login", { data: { email, key: qa().key } }),
+  );
+  await anon.dispose();
+  return playwrightRequest.newContext({
+    baseURL: API_URL,
+    extraHTTPHeaders: { ...fingerprint, Authorization: `Bearer ${login.tokens.access_token}` },
+  });
+}
+
+/** Polls `read` until `done` accepts its value (webhooks and Temporal workflows settle asynchronously). */
+export async function waitFor<T>(
+  read: () => Promise<T>,
+  done: (value: T) => boolean,
+  { timeout = 60_000, interval = 1_500, what = "condition" }: { timeout?: number; interval?: number; what?: string } = {},
+): Promise<T> {
+  const deadline = Date.now() + timeout;
+  let last: T = await read();
+  while (!done(last)) {
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}: ${JSON.stringify(last)?.slice(0, 500)}`);
+    await new Promise((resolve) => setTimeout(resolve, interval));
+    last = await read();
+  }
+  return last;
+}
+
+/** Stripe test cards (https://docs.stripe.com/testing). */
+export const stripeCards = {
+  visa: "4242 4242 4242 4242",
+  declined: "4000 0000 0000 0002",
+  insufficientFunds: "4000 0000 0000 9995",
+} as const;
+
+/**
+ * Fills Stripe's hosted Checkout page (test mode) with a card and submits it. The page is already
+ * on `checkout.stripe.com`. Returns without waiting for the redirect, so callers can assert either
+ * the return to the storefront or Stripe's inline decline message.
+ */
+export async function payOnStripe(page: Page, card: string = stripeCards.visa): Promise<void> {
+  await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30_000 });
+  const form = stripeForm(page);
+  const number = form.locator("#payment-numberInput");
+  await form.getByText("Card", { exact: true }).first().waitFor({ timeout: 30_000 });
+  // Stripe sometimes shows the payment methods as a collapsed accordion; open the card option.
+  if (!(await number.waitFor({ state: "visible", timeout: 3_000 }).then(() => true, () => false))) {
+    await form.getByText("Card", { exact: true }).first().click();
+  }
+  await number.waitFor({ timeout: 15_000 });
+  const email = form.locator("#linkAuthentication-emailInput");
+  if (await email.isEditable().catch(() => false)) {
+    if (!(await email.inputValue())) await email.fill("e2e-buyer@example.com");
+  }
+  await form.locator("#payment-numberInput").fill(card);
+  await form.locator("#payment-expiryInput").fill("12 / 34");
+  await form.locator("#payment-cvcInput").fill("123");
+  const name = form.locator("#payment-nameInput");
+  if (await name.isVisible().catch(() => false)) await name.fill("E2E Buyer");
+  const country = form.locator("#payment-countryInput");
+  if (await country.isVisible().catch(() => false)) await country.selectOption("AE");
+  // Stripe Link may offer to save the card; keep the test path free of it.
+  const saveInfo = form.locator("#payment-linkOptInInput");
+  if (await saveInfo.isChecked().catch(() => false)) await saveInfo.uncheck();
+  await submitStripe(page);
+}
+
+/** Stripe Checkout renders the whole payment form (fields and Pay button) in one Elements iframe. */
+export function stripeForm(page: Page) {
+  return page.frameLocator('iframe[src*="elements-inner"]').first();
+}
+
+export async function submitStripe(page: Page): Promise<void> {
+  await stripeForm(page).locator('[data-testid="payment-form-submit-button"]').click();
+}
+
+/** A fresh UAE number Tamara's sandbox approves (a reused number is an existing Tamara customer). */
+export function tamaraApprovePhone(): string {
+  return `+97150${Math.floor(1_000_000 + Math.random() * 8_999_999)}`;
+}
+
+/** Tamara's sandbox declines this UAE number (payments/TAMARA.md §7.2). */
+export const TAMARA_DECLINE_PHONE = "+971526422337";
+
+/**
+ * Walks Tamara's sandbox checkout (payments/TAMARA.md §7.3): send code, read the OTP the sandbox
+ * prints on the page, the UAE ID check for new customers, the plan, a Checkout.com test card and its
+ * 3DS password. Stops once the browser has left Tamara (success, failure or cancel URL), or once a
+ * decline is shown, whichever comes first.
+ */
+export async function payOnTamara(page: Page): Promise<void> {
+  await page.waitForURL(/tamara\.co/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Send code" }).click({ timeout: 30_000 });
+  const body = page.locator("body");
+  await expect(body).toContainText(/Code:?\s*\d{4}/, { timeout: 30_000 });
+  const otp = (await body.innerText()).match(/Code:?\s*(\d{4})/)![1];
+  // New customers get a Terms dialog over the OTP field; it can open a few seconds after the code.
+  const agree = page.getByRole("button", { name: "Agree" });
+  await agree.waitFor({ state: "visible", timeout: 10_000 }).then(() => agree.click()).catch(() => undefined);
+  await page.locator(".hidden-otp-input").pressSequentially(otp, { delay: 80 });
+  if (await agree.waitFor({ state: "visible", timeout: 2_000 }).then(() => true, () => false)) {
+    await agree.click();
+    await page.locator(".hidden-otp-input").pressSequentially(otp, { delay: 80 });
+  }
+
+  const leftTamara = () => !/tamara\.co|checkout\.com|ckotech\.co/.test(new URL(page.url()).hostname);
+  const next = page.getByRole("button", { name: /^get started$|^continue$|^continue to payment$|^pay /i });
+  for (let step = 0; step < 8 && !leftTamara(); step++) {
+    try {
+      await next.first().waitFor({ state: "visible", timeout: 45_000 });
+    } catch {
+      return; // a decline screen or a redirect: the caller asserts the outcome
+    }
+    const label = (await next.first().innerText()).trim();
+    if (/^pay /i.test(label)) {
+      // A returning Tamara customer (e.g. the decline account) has a saved card selected: no fields.
+      if (await waitForFrameWith(page, "#checkout-frames-card-number", 8_000)) await fillCheckoutComCard(page);
+      await next.first().click();
+      // A saved card asks for its CVV in a dialog before charging.
+      const cvvDialog = page.getByText("Enter your CVV");
+      if (await cvvDialog.waitFor({ state: "visible", timeout: 8_000 }).then(() => true, () => false)) {
+        const cvv = (await waitForFrameWith(page, "#checkout-frames-cvv", 5_000)) ?? page.getByPlaceholder("CVV");
+        await cvv.pressSequentially("100", { delay: 40 });
+        await page.getByRole("button", { name: /confirm order/i }).click();
+      }
+      await completeCheckoutCom3ds(page);
+      return;
+    }
+    await next.first().click();
+    await page.waitForTimeout(1_000);
+  }
+}
+
+async function fillCheckoutComCard(page: Page): Promise<void> {
+  const values: [string, string][] = [
+    ["#checkout-frames-card-number", "4242424242424242"],
+    ["#checkout-frames-expiry-date", "1230"],
+    ["#checkout-frames-cvv", "100"],
+  ];
+  // Each field lives in its own Checkout.com Frames iframe.
+  for (const [selector, value] of values) {
+    const deadline = Date.now() + 20_000;
+    let field = await findFrameWith(page, selector);
+    while (!field) {
+      if (Date.now() > deadline) throw new Error(`Checkout.com field ${selector} not found`);
+      await page.waitForTimeout(500);
+      field = await findFrameWith(page, selector);
+    }
+    await field.pressSequentially(value, { delay: 40 });
+  }
+  await page.waitForTimeout(1_500);
+}
+
+async function waitForFrameWith(page: Page, selector: string, timeout: number) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const found = await findFrameWith(page, selector);
+    if (found || Date.now() > deadline) return found;
+    await page.waitForTimeout(500);
+  }
+}
+
+/** The field in whichever (visible) iframe holds it; card forms can keep hidden copies of a frame. */
+async function findFrameWith(page: Page, selector: string) {
+  for (const frame of page.frames()) {
+    if ((await frame.locator(selector).count().catch(() => 0)) === 0) continue;
+    const host = await frame.frameElement().catch(() => null);
+    if (host && !(await host.isVisible().catch(() => false))) continue;
+    return frame.locator(selector);
+  }
+  return null;
+}
+
+async function completeCheckoutCom3ds(page: Page): Promise<void> {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    const password = await findFrameWith(page, "#password");
+    if (password) {
+      await password.fill("Checkout1!");
+      const frame = page.frames().find((candidate) => candidate.url().includes("/acs/challenge")) ?? page.mainFrame();
+      await frame.locator("#txtButton").click();
+      return;
+    }
+    if (!/tamara\.co|checkout\.com|ckotech\.co/.test(new URL(page.url()).hostname)) return;
+    await page.waitForTimeout(1_000);
+  }
+}
+
+/**
+ * Runs the Stripe CLI against the backend's sandbox. Set STRIPE_API_KEY to the backend's
+ * STRIPE_SECRET_KEY; a live key is refused so these tests can never touch real payments.
+ */
+export function stripeCli(...args: string[]): string {
+  const key = process.env.STRIPE_API_KEY;
+  if (!key) throw new Error("Set STRIPE_API_KEY (the backend's sk_test key) to run the Stripe e2e tests");
+  if (!key.startsWith("sk_test_")) throw new Error("STRIPE_API_KEY must be a test-mode key (sk_test_…)");
+  return execFileSync("stripe", args, { encoding: "utf8", timeout: 60_000, env: { ...process.env, STRIPE_API_KEY: key } });
 }
 
 /**
