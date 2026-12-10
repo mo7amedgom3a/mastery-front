@@ -13,6 +13,7 @@ import { AdvisorWidget } from "@/features/advisor/components/advisor-widget";
 import { getAnnouncements } from "@/features/announcements/api/get-announcements";
 import { AnnouncementsProvider } from "@/features/announcements/components/announcements-context";
 import { CouponLinkTracking } from "@/features/announcements/components/coupon-link-tracking";
+import { ExpertShareTracking } from "@/features/expert-share/expert-share-tracking";
 import { dismissScript } from "@/features/announcements/model/bar";
 import { getExploreMenu } from "@/features/navigation/api/get-menu-data";
 import { ExploreMenuProvider } from "@/features/navigation/components/menu-context";
@@ -128,6 +129,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               <AdvisorWidget />
               <ReferralTracking />
               <CouponLinkTracking />
+              <ExpertShareTracking />
             </AnnouncementsProvider>
           </ExploreMenuProvider>
         </MotionProvider>

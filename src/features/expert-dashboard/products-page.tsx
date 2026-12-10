@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Star, Users, ShoppingBag } from "lucide-react";
+import { BarChart3, ExternalLink, Star, Users, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
@@ -61,6 +61,10 @@ function ProductCard({ product }: { product: ExpertProduct }) {
           </div>
         </dl>
         <div className="mt-auto flex flex-wrap gap-2">
+          <AppLink href={routes.expertProductStats(product.product_id)} className="ma-btn ma-btn--primary ma-btn--sm gap-1.5 no-underline">
+            <BarChart3 aria-hidden size={14} />
+            الإحصاءات
+          </AppLink>
           {href ? (
             <AppLink href={href} target="_blank" rel="noopener" className="ma-btn ma-btn--soft ma-btn--sm gap-1.5">
               <ExternalLink aria-hidden size={14} />

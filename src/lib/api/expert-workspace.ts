@@ -96,6 +96,112 @@ export function getExpertCurrentPage() {
   return customerRequest<ExpertCurrentPage>("GET", "/api/v1/experts/me/current-page", withAuthCookies());
 }
 
+/** One of my products in numbers (counts only: no learner names or money). */
+export type ExpertProductStats = {
+  product_id: string;
+  slug: string;
+  title: string | null;
+  product_type: string;
+  status: string;
+  image: string | null;
+  learners: number;
+  learners_all_time: number;
+  orders: number;
+  certificates: number;
+  progress: { tracked: number; average: number | null; completed: number; in_progress: number; not_started: number; active_30d: number };
+  monthly: { month: string; new_learners: number; orders: number }[];
+  rating: number | null;
+  reviews: number;
+  rating_distribution: { stars: number; count: number }[];
+  recent_reviews: { rating: number; comment: string; created_at: string }[];
+};
+
+export function getExpertProductStats(productId: string) {
+  return customerRequest<ExpertProductStats>(
+    "GET",
+    `/api/v1/experts/me/products/${encodeURIComponent(productId)}/stats`,
+    withAuthCookies(),
+  );
+}
+
+export type CouponKind = "percent" | "fixed";
+export type ExpertCouponStatus = "live" | "paused" | "scheduled" | "expired" | "used_up" | "archived";
+
+/** A coupon Mastery approved for the expert, with how often it was used (counts only, no money). */
+export type ExpertCoupon = {
+  promotion_id: string;
+  code: string;
+  kind: CouponKind;
+  /** Percent ("20") or USD off ("15.00"). */
+  value: string;
+  products: { product_id: string; title: string | null }[];
+  usage_limit: number | null;
+  per_customer_limit: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  status: ExpertCouponStatus;
+  uses: number;
+  pending_uses: number;
+  customers: number;
+  created_at: string | null;
+};
+
+/** A course a new coupon request can cover. */
+export type CouponProduct = { product_id: string; title: string | null; product_type: string | null; status: string | null; is_primary: boolean };
+
+export type ExpertCoupons = { coupons: ExpertCoupon[]; products: CouponProduct[] };
+
+/** What a `coupon` change request holds. */
+export type CouponRequestPayload = {
+  code: string;
+  kind: CouponKind;
+  value: string;
+  product_ids: string[];
+  usage_limit: number | null;
+  per_customer_limit: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  note: string | null;
+};
+
+export function getExpertCoupons() {
+  return customerRequest<ExpertCoupons>("GET", "/api/v1/experts/me/coupons", withAuthCookies());
+}
+
+/** Stops one of my coupons at once; starting it again is a new request. */
+export function stopExpertCoupon(promotionId: string) {
+  return customerRequest<void>("POST", `/api/v1/experts/me/coupons/${encodeURIComponent(promotionId)}/stop`, withAuthCookies());
+}
+
+export type ShareBucket = { visits: number; orders: number };
+export type ExpertShareStats = {
+  days: number;
+  visits: number;
+  visitors: number;
+  signed_in: number;
+  orders: number;
+  by_source: (ShareBucket & { source: string })[];
+  by_campaign: (ShareBucket & { campaign: string })[];
+  by_page: (ShareBucket & { page_path: string })[];
+  daily: { day: string; visits: number }[];
+};
+
+/** Visits my share links brought and the paid orders of my products that followed (counts only). */
+export function getExpertShareStats(days: number) {
+  return customerRequest<ExpertShareStats>("GET", `/api/v1/experts/me/share/stats?days=${days}`, withAuthCookies());
+}
+
+export type ShareImageFormat = "landscape" | "square" | "story";
+export type ShareImageItem = { item_type: "product" | "post" | "profile"; item_id?: string | null };
+
+/** Same-origin URL of a share image (PNG) of one of my items; usable as an `<img>` src and a download link. */
+export function shareImageUrl(item: ShareImageItem, format: ShareImageFormat, couponId?: string | null): string {
+  const params = new URLSearchParams({ item_type: item.item_type, format });
+  if (item.item_id) params.set("item_id", item.item_id);
+  if (couponId) params.set("coupon_id", couponId);
+  return `/api/b2c/experts/me/share/image?${params.toString()}`;
+}
+
 export type ExpertAgentStatus = { enabled: boolean; turns_today: number; daily_turns: number };
 
 export function getExpertAgentStatus() {
@@ -123,6 +229,9 @@ export const expertWorkspaceKeys = {
   consultationPages: () => [...expertWorkspaceKeys.all, "consultation-pages"] as const,
   consultationReadme: (productId: string) => [...expertWorkspaceKeys.all, "consultation-readme", productId] as const,
   currentPage: () => [...expertWorkspaceKeys.all, "current-page"] as const,
+  productStats: (productId: string) => [...expertWorkspaceKeys.all, "product-stats", productId] as const,
+  coupons: () => [...expertWorkspaceKeys.all, "coupons"] as const,
+  shareStats: (days: number) => [...expertWorkspaceKeys.all, "share-stats", days] as const,
 };
 
 export const expertWorkspaceQueries = {
@@ -139,4 +248,9 @@ export const expertWorkspaceQueries = {
       staleTime: Infinity,
     }),
   currentPage: () => queryOptions({ queryKey: expertWorkspaceKeys.currentPage(), queryFn: getExpertCurrentPage, staleTime: Infinity }),
+  productStats: (productId: string) =>
+    queryOptions({ queryKey: expertWorkspaceKeys.productStats(productId), queryFn: () => getExpertProductStats(productId), staleTime: 5 * 60_000 }),
+  coupons: () => queryOptions({ queryKey: expertWorkspaceKeys.coupons(), queryFn: getExpertCoupons }),
+  shareStats: (days: number) =>
+    queryOptions({ queryKey: expertWorkspaceKeys.shareStats(days), queryFn: () => getExpertShareStats(days), staleTime: 60_000 }),
 };

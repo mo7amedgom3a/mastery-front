@@ -59609,6 +59609,22 @@
             "type": "integer",
             "title": "Booking Lead Minutes",
             "default": 0
+          },
+          "bookable_services": {
+            "type": "integer",
+            "title": "Bookable Services",
+            "default": 0,
+            "description": "Active, published services: with none, customers see no slot."
+          },
+          "slot_rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlotRulesResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -97746,6 +97762,69 @@
           "email"
         ],
         "title": "UpdateOnboardingContactRequest"
+      },
+      "SlotRulesResponse": {
+        "type": "object",
+        "title": "SlotRulesResponse",
+        "description": "The rules that decide whether a free slot is offered to customers and how a booking runs, as configured.",
+        "properties": {
+          "booking_lead_minutes": {
+            "type": "integer",
+            "title": "Booking Lead Minutes",
+            "description": "Customers only see slots starting at least this long from now."
+          },
+          "session_minutes": {
+            "type": "integer",
+            "title": "Session Minutes",
+            "description": "Every slot must last exactly one session."
+          },
+          "max_booking_hours": {
+            "type": "integer",
+            "title": "Max Booking Hours",
+            "description": "Longest booking (consecutive slots) a customer can take."
+          },
+          "hold_minutes": {
+            "type": "integer",
+            "title": "Hold Minutes",
+            "description": "A slot is held this long while the customer pays."
+          },
+          "approval_timeout_hours": {
+            "type": "integer",
+            "title": "Approval Timeout Hours",
+            "description": "Time the expert has to approve a paid booking."
+          },
+          "approval_cutoff_minutes": {
+            "type": "integer",
+            "title": "Approval Cutoff Minutes",
+            "description": "Approval must happen at least this long before the start."
+          },
+          "approval_min_minutes": {
+            "type": "integer",
+            "title": "Approval Min Minutes",
+            "description": "The expert always gets at least this long to approve."
+          },
+          "customer_cancel_cutoff_hours": {
+            "type": "integer",
+            "title": "Customer Cancel Cutoff Hours",
+            "description": "Customers can cancel for a refund until this long before."
+          },
+          "join_window_minutes": {
+            "type": "integer",
+            "title": "Join Window Minutes",
+            "description": "The room opens this long before the start."
+          }
+        },
+        "required": [
+          "booking_lead_minutes",
+          "session_minutes",
+          "max_booking_hours",
+          "hold_minutes",
+          "approval_timeout_hours",
+          "approval_cutoff_minutes",
+          "approval_min_minutes",
+          "customer_cancel_cutoff_hours",
+          "join_window_minutes"
+        ]
       }
     },
     "securitySchemes": {

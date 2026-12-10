@@ -1,11 +1,14 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { CalendarPlus, Info, Minus, Pencil, Plus, Trash2, TriangleAlert, X } from "lucide-react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 
-import { Calendar } from "@/components/ui/calendar";
+import { AppLink } from "@/components/ui/app-link";
+import { AvailabilityCalendar, type CalendarDay } from "@/components/ui/availability-calendar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TimeWheel } from "@/components/ui/time-wheel";
+import { routes } from "@/config/routes";
 import { dayKey } from "@/features/consultation-detail/model/availability";
 import { StatusTag } from "@/features/orders/components/status-tag";
 import { ApiError } from "@/lib/api/client";
@@ -22,8 +25,11 @@ import { formatLongDate, formatTimeOfDay } from "@/lib/format";
 
 import { bookingStatus } from "@/features/consultations/model/status";
 
+import { CalendarNotes, MAX_NEW_SLOTS, SlotRulesDialog, formatMinutes, type SlotRules } from "./slot-rules-dialog";
+
 const MINUTE = 60_000;
-const MAX_NEW_SLOTS = 12;
+/** Remembers that the expert has seen the slot rules, so the dialog opens by itself only once. */
+const RULES_SEEN_KEY = "mastery.expert.slot-rules-seen";
 /** Paid bookings the expert may still withdraw (the backend also requires that nobody joined yet). */
 const CANCELLABLE = new Set(["awaiting_approval", "confirmed"]);
 
@@ -46,6 +52,20 @@ function timeInput(date: Date): string {
 /** A local wall-clock time on `day`, as the instant the API expects. */
 function localInstant(day: string, time: string): Date {
   return new Date(`${day}T${time}:00`);
+}
+
+/**
+ * Why a slot starting at `start` would not show to customers, judged by time alone: "past" ones
+ * are refused outright; "soon" ones are saved but stay hidden, since they only get closer.
+ */
+function timeProblem(start: number, now: number, leadMinutes: number): "past" | "soon" | null {
+  if (start <= now) return "past";
+  if (start < now + leadMinutes * MINUTE) return "soon";
+  return null;
+}
+
+function soonText(leadMinutes: number): string {
+  return `لن يظهر للعملاء: يبدأ خلال أقل من ${formatMinutes(leadMinutes)} من الآن، والعملاء يرون فقط المواعيد التي تبدأ بعد ذلك ليتسع وقت للدفع والتأكيد.`;
 }
 
 function agenda(slots: ExpertSlot[]): AgendaItem[] {
@@ -76,11 +96,30 @@ function conflictMessage(error: unknown, fallback: string): string {
 export function ExpertCalendar({
   sessionMinutes,
   bookingLeadMinutes = 0,
+  rules = null,
+  bookableServices = 1,
 }: {
   sessionMinutes: number;
   /** Customers only see slots starting at least this many minutes from now. */
   bookingLeadMinutes?: number;
+  /** The configured slot and booking rules, explained in the «قواعد المواعيد» dialog. */
+  rules?: SlotRules | null;
+  /** Active, published services: with none, customers see no slot at all. */
+  bookableServices?: number;
 }) {
+  const [rulesOpen, setRulesOpen] = useState(false);
+  // First visit: explain the rules once. Read after mount, as storage is client-only.
+  useEffect(() => {
+    if (!rules) return;
+    try {
+      if (window.localStorage.getItem(RULES_SEEN_KEY)) return;
+      window.localStorage.setItem(RULES_SEEN_KEY, "1");
+    } catch {
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time open from storage
+    setRulesOpen(true);
+  }, [rules]);
   const [month, setMonth] = useState(() => monthStart(new Date()));
   const [selectedDay, setSelectedDay] = useState(() => dayKey(new Date()));
   const range = {
@@ -98,53 +137,78 @@ export function ExpertCalendar({
     const key = dayKey(new Date(slot.starts_at));
     byDay.set(key, [...(byDay.get(key) ?? []), slot]);
   }
-  const hasFree = (date: Date) => byDay.get(dayKey(date))?.some((slot) => slot.state === "free") ?? false;
-  const hasBooking = (date: Date) => byDay.get(dayKey(date))?.some((slot) => slot.state !== "free") ?? false;
   const daySlots = byDay.get(selectedDay) ?? [];
   // "Now" as of the last refresh (every 30s): enough to hide actions on slots that already began;
   // the backend refuses them anyway.
   const now = slots.dataUpdatedAt || month.getTime();
-  const isPast = selectedDay < dayKey(new Date(now));
+  const todayKey = dayKey(new Date(now));
+  const isPast = selectedDay < todayKey;
+  const dayInfo = (key: string): CalendarDay => {
+    const list = byDay.get(key) ?? [];
+    const free = list.filter((slot) => slot.state === "free").length;
+    const bookings = new Set(list.filter((slot) => slot.state !== "free").map((slot) => slot.booking_id ?? slot.slot_id)).size;
+    return {
+      note: free ? String(free) : undefined,
+      mark: bookings > 0,
+      muted: key < todayKey,
+      description:
+        [free ? `${free} متاح` : null, bookings ? `${bookings} ${bookings === 1 ? "حجز" : "حجوزات"}` : null]
+          .filter(Boolean)
+          .join("، ") || undefined,
+    };
+  };
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="expert-calendar">
-      <div className="flex flex-col gap-1">
-        <h2 id="expert-calendar" className="m-0 text-lg font-bold">
-          تقويم مواعيدك
-        </h2>
-        <p className="m-0 text-sm text-fg-muted">
-          كل موعد مدته {sessionMinutes} دقيقة. اختر يوماً لإضافة مواعيد أو تعديلها أو حذفها. الأوقات بتوقيتك المحلي.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id="expert-calendar" className="m-0 text-lg font-bold">
+            تقويم مواعيدك
+          </h2>
+          <p className="m-0 text-sm text-fg-muted">
+            كل موعد مدته {formatMinutes(sessionMinutes)}. اختر يوماً لإضافة مواعيد أو تعديلها أو حذفها. الأوقات بتوقيتك المحلي.
+          </p>
+        </div>
+        {rules ? (
+          <button type="button" onClick={() => setRulesOpen(true)} className="ma-btn ma-btn--soft ma-btn--sm gap-2">
+            <Info aria-hidden="true" className="size-4" />
+            قواعد المواعيد
+          </button>
+        ) : null}
       </div>
+
+      {bookableServices === 0 ? (
+        <div role="note" className="flex items-start gap-3 rounded-panel border border-line-strong bg-surface-alt p-3 text-sm">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <p className="m-0 leading-6">
+            <strong>لا يرى العملاء أي موعد الآن</strong>: ليس لديك خدمة استشارة نشطة ومنشورة. فعّل خدمة أو انتظر موافقة الإدارة عليها
+            من <AppLink href={routes.expertServices}>خدمات الاستشارة</AppLink>، وستظهر مواعيدك تلقائياً.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 rounded-panel border border-line p-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <Calendar
-            mode="single"
-            required
-            selected={dateFromKey(selectedDay)}
-            onSelect={(date) => setSelectedDay(dayKey(date))}
+          <AvailabilityCalendar
+            label="تقويم مواعيدك"
             month={month}
             onMonthChange={(next) => setMonth(monthStart(next))}
-            modifiers={{ hasFree, hasBooking }}
-            modifiersClassNames={{
-              // Marks sit under the number, so state never relies on colour alone.
-              hasFree:
-                "[&>button]:font-bold [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:start-[calc(50%-0.4rem)] [&>button]:after:size-1.5 [&>button]:after:rounded-full [&>button]:after:border [&>button]:after:border-current [&>button]:after:content-['']",
-              hasBooking:
-                "[&>button]:font-bold [&>button]:before:absolute [&>button]:before:bottom-1 [&>button]:before:end-[calc(50%-0.4rem)] [&>button]:before:size-1.5 [&>button]:before:rounded-full [&>button]:before:bg-current [&>button]:before:content-['']",
-            }}
+            selected={selectedDay}
+            onSelect={(key) => setSelectedDay(key)}
+            dayInfo={dayInfo}
+            footer={
+              <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-fg-muted">
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="font-bold tabular-nums text-fg">3</span>
+                  تحت اليوم: مواعيد متاحة
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  حجوزات
+                </li>
+              </ul>
+            }
           />
-          <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-fg-muted">
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-1.5 rounded-full border border-current" />
-              مواعيد متاحة
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-              حجوزات
-            </li>
-          </ul>
           {slots.isError ? <p className="m-0 text-sm text-fg-muted">تعذّر تحميل المواعيد.</p> : null}
         </div>
 
@@ -157,8 +221,17 @@ export function ExpertCalendar({
           now={now}
           sessionMinutes={sessionMinutes}
           bookingLeadMinutes={bookingLeadMinutes}
+          bookableServices={bookableServices}
         />
       </div>
+
+      {rules ? (
+        <CalendarNotes rules={rules} bookableServices={bookableServices} onShowRules={() => setRulesOpen(true)} />
+      ) : null}
+
+      {rulesOpen && rules ? (
+        <SlotRulesDialog rules={rules} bookableServices={bookableServices} onClose={() => setRulesOpen(false)} />
+      ) : null}
     </section>
   );
 }
@@ -171,6 +244,7 @@ function DayAgenda({
   now,
   sessionMinutes,
   bookingLeadMinutes,
+  bookableServices,
 }: {
   day: string;
   slots: ExpertSlot[];
@@ -179,6 +253,7 @@ function DayAgenda({
   now: number;
   sessionMinutes: number;
   bookingLeadMinutes: number;
+  bookableServices: number;
 }) {
   const queryClient = useQueryClient();
   const free = slots.filter((slot) => slot.state === "free");
@@ -244,6 +319,7 @@ function DayAgenda({
               <AgendaRow
                 item={item}
                 day={day}
+                bookingLeadMinutes={bookingLeadMinutes}
                 editable={!isPast && Date.parse(item.slots[0].starts_at) > now}
                 tooSoon={Date.parse(item.slots[0].starts_at) < now + bookingLeadMinutes * MINUTE}
                 wrongLength={
@@ -256,7 +332,14 @@ function DayAgenda({
         </ul>
       ) : null}
 
-      {isPast ? null : <AddSlotsForm day={day} sessionMinutes={sessionMinutes} bookingLeadMinutes={bookingLeadMinutes} />}
+      {isPast ? null : (
+        <AddSlotsForm
+          day={day}
+          sessionMinutes={sessionMinutes}
+          bookingLeadMinutes={bookingLeadMinutes}
+          bookableServices={bookableServices}
+        />
+      )}
     </div>
   );
 }
@@ -266,12 +349,14 @@ type RowMode = "view" | "edit" | "delete" | "cancel";
 function AgendaRow({
   item,
   day,
+  bookingLeadMinutes,
   editable,
   tooSoon,
   wrongLength,
 }: {
   item: AgendaItem;
   day: string;
+  bookingLeadMinutes: number;
   editable: boolean;
   /** Starts sooner than customers may book: hidden from them. */
   tooSoon: boolean;
@@ -306,9 +391,9 @@ function AgendaRow({
             <span className="text-xs text-fg-muted">عميل يُكمل الدفع الآن. يتحرّر الموعد تلقائياً إن لم يكتمل الدفع.</span>
           ) : null}
           {item.state === "free" && wrongLength ? (
-            <span className="text-xs text-fg-muted">مدته لا تساوي مدة الجلسة الحالية، فلا يمكن حجزه. احذفه وأضف مواعيد جديدة.</span>
+            <span className="text-xs text-fg-muted">لن يظهر للعملاء: مدته لا تساوي مدة الجلسة الحالية. احذفه وأضف مواعيد جديدة.</span>
           ) : item.state === "free" && tooSoon && editable ? (
-            <span className="text-xs text-fg-muted">يبدأ قريباً جداً: يلزم حجز الموعد قبل بدايته بوقت كافٍ لتأكيده.</span>
+            <span className="text-xs text-fg-muted">{soonText(bookingLeadMinutes)}</span>
           ) : null}
         </div>
 
@@ -316,7 +401,7 @@ function AgendaRow({
           <div className="flex items-center gap-1">
             {item.state === "free" && !tooSoon && !wrongLength ? <span className="ma-tag ma-tag--green">متاح</span> : null}
             {item.state === "free" && (tooSoon || wrongLength) ? (
-              <span className="ma-tag ma-tag--soft" title={wrongLength ? "مدته لا تطابق مدة الجلسة الحالية" : "يبدأ قريباً جداً"}>
+              <span className="ma-tag ma-tag--soft" title={wrongLength ? "مدته لا تطابق مدة الجلسة الحالية" : `يبدأ خلال أقل من ${formatMinutes(bookingLeadMinutes)}`}>
                 غير ظاهر للعملاء
               </span>
             ) : null}
@@ -375,18 +460,33 @@ function AgendaRow({
         </p>
       ) : null}
 
-      {mode === "edit" ? <EditSlotForm slot={first} day={day} onDone={() => setMode("view")} /> : null}
+      {mode === "edit" ? (
+        <EditSlotForm slot={first} day={day} bookingLeadMinutes={bookingLeadMinutes} onDone={() => setMode("view")} />
+      ) : null}
       {mode === "cancel" ? <CancelBookingForm item={item} onDone={() => setMode("view")} /> : null}
     </article>
   );
 }
 
-function EditSlotForm({ slot, day, onDone }: { slot: ExpertSlot; day: string; onDone: () => void }) {
+function EditSlotForm({
+  slot,
+  day,
+  bookingLeadMinutes,
+  onDone,
+}: {
+  slot: ExpertSlot;
+  day: string;
+  bookingLeadMinutes: number;
+  onDone: () => void;
+}) {
   const queryClient = useQueryClient();
-  const timeId = useId();
+  const noteId = useId();
   const start = new Date(slot.starts_at);
   const length = new Date(slot.ends_at).getTime() - start.getTime();
   const [time, setTime] = useState(() => timeInput(start));
+  // "Now" when the form opened or the time last changed: the note is a hint, the backend decides.
+  const [now, setNow] = useState(() => Date.now());
+  const problem = time ? timeProblem(localInstant(day, time).getTime(), now, bookingLeadMinutes) : null;
   const save = useMutation({
     mutationFn: () => {
       const next = localInstant(day, time);
@@ -406,24 +506,32 @@ function EditSlotForm({ slot, day, onDone }: { slot: ExpertSlot; day: string; on
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1">
-        <label htmlFor={timeId} className="text-xs font-bold">
-          وقت البداية الجديد
-        </label>
-        <input
-          id={timeId}
-          type="time"
-          required
+        <span className="text-xs font-bold">وقت البداية الجديد</span>
+        <TimeWheel
+          label="وقت البداية الجديد"
           value={time}
-          onChange={(event) => setTime(event.target.value)}
-          className="rounded-panel border border-line bg-surface p-2"
+          onChange={(next) => {
+            setTime(next);
+            setNow(Date.now());
+          }}
         />
       </div>
-      <button type="submit" disabled={save.isPending} className="ma-btn ma-btn--primary ma-btn--sm disabled:opacity-50">
+      <button
+        type="submit"
+        disabled={save.isPending || problem === "past"}
+        className="ma-btn ma-btn--primary ma-btn--sm disabled:opacity-50"
+      >
         حفظ
       </button>
       <button type="button" onClick={onDone} className="ma-btn ma-btn--ghost ma-btn--sm">
         تراجع
       </button>
+      {problem ? (
+        <p id={noteId} role="status" className="m-0 flex basis-full items-start gap-2 text-xs text-fg-muted">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {problem === "past" ? "هذا الوقت مضى. اختر وقتاً في المستقبل." : soonText(bookingLeadMinutes)}
+        </p>
+      ) : null}
       {save.isError ? (
         <p role="alert" className="m-0 basis-full text-fg-muted">
           {conflictMessage(save.error, "يتداخل الوقت الجديد مع موعد آخر، أو حجز عميل هذا الموعد للتو.")}
@@ -510,29 +618,53 @@ function AddSlotsForm({
   day,
   sessionMinutes,
   bookingLeadMinutes,
+  bookableServices,
 }: {
   day: string;
   sessionMinutes: number;
   bookingLeadMinutes: number;
+  bookableServices: number;
 }) {
   const queryClient = useQueryClient();
-  const timeId = useId();
+  const noteId = useId();
   const [time, setTime] = useState("18:00");
   const [count, setCount] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
+  // "Now" when the form opened or last changed; the backend has the final say.
+  const [now, setNow] = useState(() => Date.now());
+  const starts = time
+    ? Array.from({ length: count }, (_, index) => localInstant(day, time).getTime() + index * sessionMinutes * MINUTE)
+    : [];
+  const past = starts.filter((start) => timeProblem(start, now, bookingLeadMinutes) === "past").length;
+  const soon = starts.filter((start) => timeProblem(start, now, bookingLeadMinutes) === "soon").length;
+  const allPast = starts.length > 0 && past === starts.length;
+  const change = (apply: () => void) => {
+    apply();
+    setNow(Date.now());
+    setMessage(null);
+  };
   const create = useMutation({
     mutationFn: () => {
-      const first = localInstant(day, time);
-      const windows = Array.from({ length: count }, (_, index) => {
-        const start = new Date(first.getTime() + index * sessionMinutes * MINUTE);
-        return { starts_at: start.toISOString(), ends_at: new Date(start.getTime() + sessionMinutes * MINUTE).toISOString() };
-      });
+      // Past windows would be refused: send only the future ones.
+      const windows = starts
+        .filter((start) => start > Date.now())
+        .map((start) => ({
+          starts_at: new Date(start).toISOString(),
+          ends_at: new Date(start + sessionMinutes * MINUTE).toISOString(),
+        }));
       return createExpertSlots({ slots: windows, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
     },
     onSuccess: (result) => {
-      if (result.created === count) setMessage(count === 1 ? "أُضيف الموعد." : `أُضيفت ${count} مواعيد.`);
-      else if (result.created === 0) setMessage("لم يُضف شيء: الأوقات موجودة مسبقاً أو تتداخل مع مواعيد أخرى.");
-      else setMessage(`أُضيفت ${result.created} من ${count}؛ تخطّينا الأوقات المتداخلة.`);
+      const sent = count - past;
+      const parts: string[] = [];
+      if (result.created === 0) parts.push("لم يُضف شيء: الأوقات موجودة مسبقاً أو تتداخل مع مواعيد أخرى.");
+      else if (result.created === sent && !past) parts.push(count === 1 ? "أُضيف الموعد." : `أُضيفت ${count} مواعيد.`);
+      else parts.push(`أُضيفت ${result.created} من ${count}؛ تخطّينا الأوقات ${past ? "الماضية و" : ""}المتداخلة.`);
+      if (result.created > 0 && soon > 0) {
+        parts.push(`${soon === 1 ? "موعد واحد منها لن يظهر" : `${soon} منها لن تظهر`} للعملاء لأنه يبدأ خلال أقل من ${formatMinutes(bookingLeadMinutes)}.`);
+      }
+      if (result.created > 0 && bookableServices === 0) parts.push("ولن يراها العملاء حتى تصبح لديك خدمة نشطة ومنشورة.");
+      setMessage(parts.join(" "));
     },
     onError: (error) => setMessage(conflictMessage(error, "تعذّرت إضافة المواعيد.")),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: consultationKeys.all }),
@@ -546,24 +678,15 @@ function AddSlotsForm({
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
       <div className="flex flex-col gap-1">
-        <label htmlFor={timeId} className="text-sm font-bold">
-          من الساعة
-        </label>
-        <input
-          id={timeId}
-          type="time"
-          required
-          value={time}
-          onChange={(event) => setTime(event.target.value)}
-          className="rounded-panel border border-line bg-surface p-2"
-        />
+        <span className="text-sm font-bold">من الساعة</span>
+        <TimeWheel label="من الساعة" value={time} onChange={(next) => change(() => setTime(next))} />
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-sm font-bold">عدد المواعيد المتتالية</span>
         <div className="flex items-center gap-2" role="group" aria-label="عدد المواعيد المتتالية">
           <button
             type="button"
-            onClick={() => setCount((value) => Math.max(1, value - 1))}
+            onClick={() => change(() => setCount((value) => Math.max(1, value - 1)))}
             disabled={count <= 1}
             aria-label="أقل"
             className="ma-btn ma-btn--bare ma-btn--icon size-9 min-h-9 disabled:opacity-30"
@@ -575,7 +698,7 @@ function AddSlotsForm({
           </output>
           <button
             type="button"
-            onClick={() => setCount((value) => Math.min(MAX_NEW_SLOTS, value + 1))}
+            onClick={() => change(() => setCount((value) => Math.min(MAX_NEW_SLOTS, value + 1)))}
             disabled={count >= MAX_NEW_SLOTS}
             aria-label="أكثر"
             className="ma-btn ma-btn--bare ma-btn--icon size-9 min-h-9 disabled:opacity-30"
@@ -584,13 +707,39 @@ function AddSlotsForm({
           </button>
         </div>
       </div>
-      <button type="submit" disabled={create.isPending} className="ma-btn ma-btn--primary ma-btn--sm gap-2 disabled:opacity-50">
+      <button
+        type="submit"
+        disabled={create.isPending || allPast}
+        className="ma-btn ma-btn--primary ma-btn--sm gap-2 disabled:opacity-50"
+      >
         <CalendarPlus aria-hidden="true" className="size-4" />
         إضافة
       </button>
-      {bookingLeadMinutes > 0 ? (
+      {past || soon ? (
+        <ul id={noteId} role="status" className="m-0 flex basis-full list-none flex-col gap-1 p-0 text-xs text-fg-muted">
+          {allPast ? (
+            <li className="flex items-start gap-2">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {count === 1 ? "هذا الوقت مضى." : "كل هذه الأوقات مضت."} اختر وقتاً في المستقبل.
+            </li>
+          ) : past ? (
+            <li className="flex items-start gap-2">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {past === 1 ? "موعد واحد" : `${past} مواعيد`} في وقت مضى ولن {past === 1 ? "يُضاف" : "تُضاف"}.
+            </li>
+          ) : null}
+          {soon ? (
+            <li className="flex items-start gap-2">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {count === 1
+                ? soonText(bookingLeadMinutes)
+                : `${soon === 1 ? "موعد واحد لن يظهر" : `${soon} مواعيد لن تظهر`} للعملاء: ${soon === 1 ? "يبدأ" : "تبدأ"} خلال أقل من ${formatMinutes(bookingLeadMinutes)} من الآن. ${soon === 1 ? "سيُضاف" : "ستُضاف"} إلى تقويمك فقط.`}
+            </li>
+          ) : null}
+        </ul>
+      ) : bookingLeadMinutes > 0 ? (
         <p className="m-0 basis-full text-xs text-fg-muted">
-          يرى العملاء المواعيد التي تبدأ بعد {bookingLeadMinutes} دقيقة على الأقل من الآن، ليتسع وقت لتأكيد الحجز.
+          يرى العملاء المواعيد التي تبدأ بعد {formatMinutes(bookingLeadMinutes)} على الأقل من الآن، ليتسع وقت لتأكيد الحجز.
         </p>
       ) : null}
       {message ? (
@@ -609,7 +758,9 @@ export function ExpertCalendarPage() {
   return (
     <ExpertCalendar
       sessionMinutes={profile.data.session_minutes}
-      bookingLeadMinutes={profile.data.booking_lead_minutes ?? 0}
+      bookingLeadMinutes={profile.data.slot_rules?.booking_lead_minutes ?? profile.data.booking_lead_minutes ?? 0}
+      rules={profile.data.slot_rules ?? null}
+      bookableServices={profile.data.bookable_services ?? 1}
     />
   );
 }

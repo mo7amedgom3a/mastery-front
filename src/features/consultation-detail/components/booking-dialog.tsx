@@ -1,11 +1,11 @@
 "use client";
 
-import { clsx as cn } from "clsx";
-import { ArrowRight, CalendarX, Info, Minus, Plus, X } from "lucide-react";
+import { ArrowRight, CalendarX, Globe, Info, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { AvailabilityCalendar, startOfMonth } from "@/components/ui/availability-calendar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
@@ -21,13 +21,13 @@ import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
 import {
   consecutiveRun,
-  dayKey,
   findSlotByStart,
   groupSlotsByDay,
   maxRunLength,
   pendingSlotKey,
 } from "../model/availability";
 import type { BookingVM, SlotVM } from "../model/types";
+import { SessionCountToggle, SessionRail, sessionsWord } from "./session-rail";
 
 type Step = "pick" | "signin" | "summary";
 
@@ -106,12 +106,17 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
     [availability],
   );
   const freeDays = useMemo(() => [...days.keys()], [days]);
-  const freeDaySet = useMemo(() => new Set(freeDays), [freeDays]);
   const maxSlots = availability.status === "ready" ? availability.data.max_slots : 1;
 
   const restored = initialStart ? findSlotByStart(days, initialStart) : null;
 
   const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [shownMonth, setShownMonth] = useState<Date | null>(null);
+  // A short note when we adjust the choice for the visitor (fewer sessions, a moved start).
+  const [note, setNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reduceMotion = Boolean(useReducedMotion());
+  const countLayoutId = useId();
   const [pickedSlot, setPickedSlot] = useState<string | null>(null);
   const [hours, setHours] = useState(1);
   const [step, setStep] = useState<Step>("pick");
@@ -141,7 +146,14 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
+    return () => clearTimeout(noteTimer.current);
   }, []);
+
+  const say = (text: string | null) => {
+    setNote(text);
+    clearTimeout(noteTimer.current);
+    if (text) noteTimer.current = setTimeout(() => setNote(null), 4000);
+  };
 
   const close = () => dialogRef.current?.close();
 
@@ -149,12 +161,53 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
   const slotId = pickedSlot ?? (pickedDay ? null : (restored?.id ?? null));
   const slots: readonly SlotVM[] = selectedDay ? (days.get(selectedDay) ?? []) : [];
   const longest = slotId ? maxRunLength(slots, slotId, maxSlots) : 1;
-  const count = Math.min(hours, longest);
+  // The most back-to-back sessions free anywhere on the day: longer choices are disabled.
+  const dayLongest = slots.reduce((most, slot) => Math.max(most, maxRunLength(slots, slot.id, maxSlots)), 1);
+  const count = slotId ? Math.min(hours, longest) : Math.min(hours, dayLongest);
   const run = slotId ? consecutiveRun(slots, slotId, count) : null;
   const startDate = run ? new Date(run[0].start) : null;
   const endDate = run ? new Date(run.at(-1)!.end) : null;
   const selectedDate = selectedDay ? dateFromKey(selectedDay) : undefined;
   const lastDay = freeDays.at(-1);
+  const month = shownMonth ?? startOfMonth(selectedDate ?? new Date());
+
+  const pickDay = (key: string) => {
+    setPickedDay(key);
+    setPickedSlot(null);
+    say(null);
+  };
+
+  // Like the Slot Picker: a start where the chosen length does not fit takes the longest that does.
+  const pickSlot = (id: string) => {
+    if (!pickedDay && selectedDay) setPickedDay(selectedDay);
+    setPickedSlot(id);
+    const fit = maxRunLength(slots, id, maxSlots);
+    if (fit < hours) {
+      setHours(fit);
+      say(
+        fit === 1
+          ? "الخبير متاح لجلسة واحدة فقط من هذا الوقت، فعدّلنا العدد."
+          : `الخبير متاح لـ${sessionsWord(fit)} متتالية فقط من هذا الوقت، فعدّلنا العدد.`,
+      );
+    } else {
+      say(null);
+    }
+  };
+
+  // Changing the length grows the booking in place, or moves it to the nearest start that fits.
+  const pickCount = (next: number) => {
+    setHours(next);
+    if (!slotId || consecutiveRun(slots, slotId, next)) return say(null);
+    const current = Date.parse(slots.find((slot) => slot.id === slotId)?.start ?? "");
+    const nearest = slots
+      .filter((slot) => consecutiveRun(slots, slot.id, next))
+      .sort((a, b) => Math.abs(Date.parse(a.start) - current) - Math.abs(Date.parse(b.start) - current))[0];
+    if (nearest) {
+      if (!pickedDay && selectedDay) setPickedDay(selectedDay);
+      setPickedSlot(nearest.id);
+      say(`نقلنا الموعد إلى ${formatTimeOfDay(new Date(nearest.start))}، أقرب وقت يتّسع لـ${sessionsWord(next)}.`);
+    }
+  };
   const timeZone = localTimeZone();
   const total = booking.priceAmount ? booking.priceAmount * count : null;
   const coveredBySubscription = Boolean(perks?.has_perks && perks.credits_remaining >= count);
@@ -278,126 +331,117 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
 
         {step === "pick" && freeDays.length > 0 ? (
           <>
-            <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_13.5rem] sm:gap-7">
-              <Calendar
-                mode="single"
-                required
-                selected={selectedDate}
-                onSelect={(date) => {
-                  setPickedDay(dayKey(date));
-                  setPickedSlot(null);
-                }}
-                defaultMonth={selectedDate}
+            {maxSlots > 1 ? (
+              <div className="flex flex-col gap-2">
+                <p className="m-0 text-sm font-bold">المدة</p>
+                <div className="overflow-x-auto">
+                  <SessionCountToggle
+                    max={maxSlots}
+                    available={dayLongest}
+                    value={count}
+                    onChange={pickCount}
+                    layoutId={countLayoutId}
+                  />
+                </div>
+                {booking.sessionLength ? (
+                  <p className="m-0 text-xs text-fg-muted">مدة كل جلسة {booking.sessionLength}، والجلسات المتتالية تُحجز معاً.</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_16rem] sm:gap-7">
+              <AvailabilityCalendar
+                label="أيام الخبير المتاحة"
+                month={month}
+                onMonthChange={setShownMonth}
+                selected={selectedDay}
+                onSelect={pickDay}
                 // Only months that hold a free day can be reached.
-                startMonth={dateFromKey(freeDays[0])}
-                endMonth={lastDay ? dateFromKey(lastDay) : undefined}
-                disabled={(date) => !freeDaySet.has(dayKey(date))}
-                modifiers={{ available: (date) => freeDaySet.has(dayKey(date)) }}
-                modifiersClassNames={{
-                  // A dot under the number: availability is never shown by colour alone.
-                  available:
-                    "[&>button]:font-bold [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:size-1 [&>button]:after:rounded-full [&>button]:after:bg-current [&>button]:after:content-['']",
+                minMonth={dateFromKey(freeDays[0])}
+                maxMonth={lastDay ? dateFromKey(lastDay) : undefined}
+                dayInfo={(key) => {
+                  const free = days.get(key)?.length ?? 0;
+                  return free
+                    ? { note: String(free), description: `${free} ${free === 1 ? "موعد متاح" : "مواعيد متاحة"}` }
+                    : { unavailable: true, description: "لا مواعيد" };
                 }}
+                footer={
+                  <p className="m-0 mt-2 text-xs text-fg-muted">
+                    الرقم تحت اليوم: عدد المواعيد المتاحة. الأيام المخطّطة لا مواعيد فيها.
+                  </p>
+                }
               />
 
               <div className="flex min-w-0 flex-col gap-3 sm:border-s sm:border-line sm:ps-7">
                 <h3 id={timesId} className="m-0 text-sm font-bold">
                   {selectedDate ? formatLongDate(selectedDate) : "اختر يوماً"}
                 </h3>
-                <ul
-                  role="group"
-                  aria-labelledby={timesId}
-                  className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:max-h-[21rem] sm:grid-cols-1 sm:overflow-y-auto sm:pe-1"
-                >
-                  {slots.map((slot) => {
-                    const selected = slot.id === slotId;
-                    return (
-                      <li key={slot.id}>
-                        <button
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => {
-                            if (!pickedDay && selectedDay) setPickedDay(selectedDay);
-                            setPickedSlot(slot.id);
-                          }}
-                          className={cn(
-                            "ma-btn ma-btn--sm ma-btn--block tabular-nums",
-                            selected ? "ma-btn--secondary" : "ma-btn--soft",
-                          )}
-                        >
-                          {formatTimeOfDay(new Date(slot.start))}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="m-0 text-xs leading-5 text-fg-muted">
-                  الأوقات بتوقيتك المحلي
-                  {timeZone ? (
-                    <>
-                      {" "}
-                      (<span dir="ltr">{timeZone}</span>)
-                    </>
-                  ) : null}
-                  .
+                {slots.length ? (
+                  <SessionRail
+                    label={selectedDate ? `المواعيد المتاحة ${formatLongDate(selectedDate)}` : "المواعيد المتاحة"}
+                    slots={slots}
+                    startId={slotId}
+                    count={count}
+                    onSelect={pickSlot}
+                  />
+                ) : null}
+                <p className="m-0 flex items-start gap-1.5 text-xs leading-5 text-fg-muted">
+                  <Globe aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
+                  <span>
+                    الأوقات بتوقيتك المحلي
+                    {timeZone ? (
+                      <>
+                        {" "}
+                        (<span dir="ltr">{timeZone}</span>)
+                      </>
+                    ) : null}
+                    .
+                  </span>
                 </p>
               </div>
             </div>
 
-            {slotId ? (
-              <div className="flex flex-col gap-2 rounded-panel border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
-                  <p className="m-0 text-sm font-bold">عدد الجلسات المتتالية</p>
-                  <p className="m-0 text-xs leading-5 text-fg-muted">
-                    {longest > 1
-                      ? `يمكنك حجز حتى ${longest} جلسات متتالية من هذا الوقت${booking.sessionLength ? `، مدة كل جلسة ${booking.sessionLength}` : ""}.`
-                      : "الخبير متاح لجلسة واحدة فقط من هذا الوقت."}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3" role="group" aria-label="عدد الجلسات">
-                  <button
-                    type="button"
-                    onClick={() => setHours(Math.max(1, count - 1))}
-                    disabled={count <= 1}
-                    aria-label="جلسة أقل"
-                    className="ma-btn ma-btn--soft ma-btn--icon size-10 min-h-10 disabled:opacity-50"
-                  >
-                    <Minus aria-hidden="true" className="size-4" />
-                  </button>
-                  <output aria-live="polite" className="min-w-6 text-center text-lg font-bold tabular-nums">
-                    {count}
-                  </output>
-                  <button
-                    type="button"
-                    onClick={() => setHours(Math.min(longest, count + 1))}
-                    disabled={count >= longest}
-                    aria-label="جلسة أكثر"
-                    className="ma-btn ma-btn--soft ma-btn--icon size-10 min-h-10 disabled:opacity-50"
-                  >
-                    <Plus aria-hidden="true" className="size-4" />
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
             <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p role="status" className="m-0 text-sm leading-6">
-                {startDate && endDate ? (
-                  <>
-                    <span className="text-fg-muted">الموعد المختار: </span>
-                    <strong>
-                      {formatLongDate(startDate)}، {formatTimeOfDay(startDate)} – {formatTimeOfDay(endDate)}
-                    </strong>
-                  </>
-                ) : (
-                  <span className="text-fg-muted">اختر يوماً ثم وقتاً للمتابعة.</span>
-                )}
-              </p>
+              <div role="status" className="relative min-h-12 min-w-0 flex-1 overflow-hidden text-sm leading-6">
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.div
+                    key={note ?? (run ? `${run[0].id}-${count}` : "none")}
+                    initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: reduceMotion ? 0 : -8 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
+                    className="flex flex-col justify-center"
+                  >
+                    {note ? (
+                      <p className="m-0 font-bold text-accent">{note}</p>
+                    ) : startDate && endDate ? (
+                      <>
+                        <p className="m-0">
+                          <strong>
+                            {formatLongDate(startDate)}، {formatTimeOfDay(startDate)} – {formatTimeOfDay(endDate)}
+                          </strong>
+                        </p>
+                        <p className="m-0 text-xs text-fg-muted">
+                          {sessionsWord(count)}
+                          {total ? (
+                            <>
+                              {" · "}
+                              <span dir="ltr">{formatMoney(total)}</span>
+                            </>
+                          ) : null}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="m-0 text-fg-muted">اختر يوماً، ثم اضغط على موعد متاح في الجدول.</p>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
               <button
                 type="button"
                 onClick={confirm}
                 disabled={!run || checking}
-                className="ma-btn ma-btn--primary shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+                className="ma-btn ma-btn--primary shrink-0 gap-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {checking ? "لحظة…" : "تأكيد الموعد"}
               </button>

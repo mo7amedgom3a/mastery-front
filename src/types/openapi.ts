@@ -14070,6 +14070,13 @@ export interface components {
              * @default 0
              */
             booking_lead_minutes: number;
+            /**
+             * Bookable Services
+             * @description Active, published services: with none, customers see no slot.
+             * @default 0
+             */
+            bookable_services: number;
+            slot_rules?: components["schemas"]["SlotRulesResponse"] | null;
         };
         /** ConsultantRequest */
         ConsultantRequest: {
@@ -26732,6 +26739,57 @@ export interface components {
             whatsapp?: string | null;
             /** Message Ar */
             message_ar?: string | null;
+        };
+        /**
+         * SlotRulesResponse
+         * @description The rules that decide whether a free slot is offered to customers and how a booking runs, as configured.
+         */
+        SlotRulesResponse: {
+            /**
+             * Booking Lead Minutes
+             * @description Customers only see slots starting at least this long from now.
+             */
+            booking_lead_minutes: number;
+            /**
+             * Session Minutes
+             * @description Every slot must last exactly one session.
+             */
+            session_minutes: number;
+            /**
+             * Max Booking Hours
+             * @description Longest booking (consecutive slots) a customer can take.
+             */
+            max_booking_hours: number;
+            /**
+             * Hold Minutes
+             * @description A slot is held this long while the customer pays.
+             */
+            hold_minutes: number;
+            /**
+             * Approval Timeout Hours
+             * @description Time the expert has to approve a paid booking.
+             */
+            approval_timeout_hours: number;
+            /**
+             * Approval Cutoff Minutes
+             * @description Approval must happen at least this long before the start.
+             */
+            approval_cutoff_minutes: number;
+            /**
+             * Approval Min Minutes
+             * @description The expert always gets at least this long to approve.
+             */
+            approval_min_minutes: number;
+            /**
+             * Customer Cancel Cutoff Hours
+             * @description Customers can cancel for a refund until this long before.
+             */
+            customer_cancel_cutoff_hours: number;
+            /**
+             * Join Window Minutes
+             * @description The room opens this long before the start.
+             */
+            join_window_minutes: number;
         };
     };
     responses: never;

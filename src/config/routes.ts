@@ -188,6 +188,8 @@ export const routes = {
   /** The expert's drafts and their review status (every edit waits for a Mastery admin). */
   expertChanges: route("/expert/changes"),
   expertProducts: route("/expert/products"),
+  expertCoupons: route("/expert/coupons"),
+  expertShare: route("/expert/share"),
   expertProfile: route("/expert/profile"),
   expertPage: route("/expert/page"),
   expertBlog: route("/expert/blog"),
@@ -199,6 +201,7 @@ export const routes = {
   expertStudioBlogNew: route("/expert/studio/blog/new"),
   expertStudioBlog: (postId: string) => route(`/expert/studio/blog/${encodeURIComponent(postId)}`),
   expertConsultationPages: route("/expert/consultation-pages"),
+  expertProductStats: (productId: string) => route(`/expert/products/${encodeURIComponent(productId)}`),
   expertStudioConsultation: (productId: string) => route(`/expert/studio/consultations/${encodeURIComponent(productId)}`),
   /** Expert sign-in (own password) and password pages; open to guests (`middleware.ts`). */
   expertLogin: route("/expert/login"),

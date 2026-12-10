@@ -13,6 +13,8 @@ import {
   KeyRound,
   MessagesSquare,
   Settings,
+  Share2,
+  TicketPercent,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -49,6 +51,13 @@ export const expertNavGroups: readonly ExpertNavGroup[] = [
       { href: routes.expertStudioPage, label: "صفحتي", icon: LayoutTemplate },
       { href: routes.expertConsultationPages, label: "صفحات الاستشارات", icon: PencilRuler },
       { href: routes.expertBlog, label: "المدونة", icon: NotebookPen },
+    ],
+  },
+  {
+    label: "التسويق",
+    items: [
+      { href: routes.expertShare, label: "روابط المشاركة", icon: Share2 },
+      { href: routes.expertCoupons, label: "الكوبونات", icon: TicketPercent },
     ],
   },
   {

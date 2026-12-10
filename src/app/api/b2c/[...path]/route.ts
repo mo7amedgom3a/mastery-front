@@ -112,8 +112,16 @@ const RULES: readonly Rule[] = [
   // The expert's drafts: every edit is a draft a Mastery admin approves (profile, page, blog …).
   { methods: ["GET", "POST"], pattern: /^experts\/me\/changes$/, session: true },
   // Expert workspace reads (products, own posts, blog categories). Uploads go through /api/expert/uploads.
-  { methods: ["GET"], pattern: /^experts\/me\/(products|posts|blog-categories|agent\/status|consultation-pages|current-page)$/, session: true },
+  { methods: ["GET"], pattern: /^experts\/me\/(products|posts|blog-categories|agent\/status|consultation-pages|current-page|coupons)$/, session: true },
+  // An expert stops one of their approved coupons at once (asking for one is a `coupon` change request).
+  { methods: ["POST"], pattern: /^experts\/me\/coupons\/[0-9a-fA-F-]{36}\/stop$/, session: true },
+  { methods: ["GET"], pattern: /^experts\/me\/share\/(stats|image)$/, session: true },
+  // Landings through an expert's share link (anyone; the customer token goes along when signed in), and the
+  // visits this browser kept, linked once the visitor signs in.
+  { methods: ["POST"], pattern: /^share\/visits$/, session: false },
+  { methods: ["POST"], pattern: /^share\/visits\/link$/, session: true },
   { methods: ["GET"], pattern: /^experts\/me\/consultation-pages\/[0-9a-fA-F-]{36}\/readme$/, session: true },
+  { methods: ["GET"], pattern: /^experts\/me\/products\/[0-9a-fA-F-]{36}\/stats$/, session: true },
   { methods: ["GET"], pattern: /^experts\/me\/changes\/live\/(profile|page_document|blog_post|consultation_service|coupon|product_page)$/, session: true },
   { methods: ["GET", "PUT"], pattern: /^experts\/me\/changes\/[A-Za-z0-9-]+$/, session: true },
   { methods: ["POST"], pattern: /^experts\/me\/changes\/[A-Za-z0-9-]+\/(submit|cancel)$/, session: true },
@@ -202,7 +210,14 @@ async function forward(request: NextRequest, context: Context): Promise<NextResp
   if (upstream.status === 204 || upstream.status === 304) {
     return new NextResponse(null, { status: upstream.status, headers: responseHeaders });
   }
-  responseHeaders.set("Content-Type", upstream.headers.get("Content-Type") ?? "application/json");
+  const contentType = upstream.headers.get("Content-Type") ?? "application/json";
+  responseHeaders.set("Content-Type", contentType);
+  // Share images come back as PNG: pass the bytes through untouched.
+  if (upstream.ok && contentType.startsWith("image/png")) {
+    const disposition = upstream.headers.get("Content-Disposition");
+    if (disposition) responseHeaders.set("Content-Disposition", disposition);
+    return new NextResponse(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
+  }
   return new NextResponse(await upstream.text(), { status: upstream.status, headers: responseHeaders });
 }
 
