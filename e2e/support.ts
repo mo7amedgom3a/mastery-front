@@ -89,6 +89,22 @@ export async function expertApi(): Promise<APIRequestContext> {
   });
 }
 
+/**
+ * Runs SQL on the local dev database (docker `mssql_db`, `mastery_b2c_dev`) for states the API cannot
+ * reach, such as an expiry in the past. Refuses unless the suite targets a local API.
+ */
+export function localSql(statement: string): string {
+  if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_URL)) throw new Error("localSql runs only against a local stack");
+  // The sa password stays inside the container (its own SA_PASSWORD env); the statement is passed as $1.
+  const sqlcmd =
+    '/opt/mssql-tools18/bin/sqlcmd -C -I -b -h -1 -W -S localhost -U sa -P "$SA_PASSWORD" -d "$2" -Q "SET NOCOUNT ON; $1"';
+  return execFileSync(
+    "docker",
+    ["exec", "mssql_db", "sh", "-c", sqlcmd, "sqlcmd", statement, process.env.E2E_DB_NAME ?? "mastery_b2c_dev"],
+    { encoding: "utf-8" },
+  ).trim();
+}
+
 /** Polls `read` until `done` accepts its value (webhooks and Temporal workflows settle asynchronously). */
 export async function waitFor<T>(
   read: () => Promise<T>,

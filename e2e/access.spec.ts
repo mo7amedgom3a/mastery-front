@@ -1,12 +1,16 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { adminApi, json, qa, signInCustomer } from "./support";
+import { adminApi, customerApi, json, localSql, payOnStripe, qa, signInCustomer, waitFor } from "./support";
 
 /*
- * The customer's side of admin access controls. The QA admin gives the QA customer a short (10-day)
- * course with paid extensions on, and the access page must then show: the extend offer, a suspension
- * (with the frozen days), the access back after reinstatement, and the revocation. The course's own
- * settings are restored afterwards.
+ * Launch item 1.2 — the customer's side of access. The QA admin gives the QA customer a short (10-day)
+ * course with paid extensions on, and then:
+ * - the extension is bought for real (Stripe test mode) and the expiry moves by the bought days;
+ * - an expiry in the past (set in the local DB) ends the access on the page and on the server, and an
+ *   admin extension brings it back;
+ * - a suspension shows the frozen days and the server refuses to open the LMS; reinstatement restores
+ *   it; a revocation ends it and the server refuses again.
+ * The course's own settings are restored afterwards. Needs the local stack and STRIPE listen.
  */
 
 type Product = {
@@ -20,6 +24,7 @@ type Product = {
 };
 
 let admin: APIRequestContext;
+let customer: APIRequestContext;
 let customerRef = "";
 let productRef = "";
 let original: Product["b2c"] = null;
@@ -30,6 +35,18 @@ async function setStatus(action: "suspend" | "reinstate" | "revoke") {
   await json(await admin.post(`/api/v1/admin/entitlements/${entitlementId}/${action}`, { data: { reason: `e2e ${action}` } }));
 }
 
+const DAY = 86_400_000;
+
+async function entitlement(): Promise<{ status: string; expires_at: string | null }> {
+  const page = await json<{ items: { entitlement_id: string; status: string; expires_at: string | null }[] }>(
+    await customer.get("/api/v1/me/entitlements", { params: { limit: 100 } }),
+  );
+  return page.items.find((row) => row.entitlement_id === entitlementId)!;
+}
+
+/** The LMS hand-off the "continue learning" button uses; 404 means the server refuses the access. */
+const launch = () => customer.post("/api/v1/me/lms/launch", { data: { entitlement_id: entitlementId } });
+
 async function openTab(page: Page, label: string) {
   await page.goto("/students/access");
   await page.getByRole("button", { name: label, exact: true }).click();
@@ -38,6 +55,7 @@ async function openTab(page: Page, label: string) {
 test.describe.serial("customer access after admin actions", () => {
   test.beforeAll(async () => {
     admin = await adminApi();
+    customer = await customerApi();
     const customers = await json<{ items: { ref: string; email: string | null; source: string }[] }>(
       await admin.get("/api/v1/admin/customers", { params: { query: qa().customer, limit: 5 } }),
     );
@@ -77,23 +95,52 @@ test.describe.serial("customer access after admin actions", () => {
       });
     }
     await admin?.dispose();
+    await customer?.dispose();
   });
 
   test.beforeEach(async ({ context, baseURL }) => {
     await signInCustomer(context, baseURL!);
   });
 
-  test("access ending soon offers a paid extension", async ({ page }) => {
+  test("buying the offered extension adds its days to the expiry", async ({ page, baseURL }) => {
+    const before = await entitlement();
+    expect(before.status).toBe("active");
     await openTab(page, "الفعّال");
     const extend = page.getByRole("button", { name: /^تمديد الوصول:/ }).first();
     await expect(extend).toBeVisible();
     await extend.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("تمديد الوصول");
-    await expect(dialog.getByRole("radio").first()).toBeVisible();
     await expect(dialog).toContainText(/\$9(\.00)?/);
-    // No purchase in e2e: close before checkout.
-    await dialog.getByRole("button", { name: "إغلاق" }).click();
+    await dialog.getByRole("radio").first().check();
+    await dialog.getByRole("button", { name: "ادفع بالبطاقة" }).click();
+
+    await payOnStripe(page);
+    await page.waitForURL(new RegExp(`${baseURL}/students/access`), { timeout: 60_000 });
+    const after = await waitFor(entitlement, (row) => Date.parse(row.expires_at!) > Date.parse(before.expires_at!) + 29 * DAY, {
+      timeout: 90_000,
+      what: "expiry moved by the extension",
+    });
+    expect(after.status).toBe("active");
+    expect(Math.round((Date.parse(after.expires_at!) - Date.parse(before.expires_at!)) / DAY)).toBe(30);
+  });
+
+  test("an expired access ends on the page and on the server; an admin extension restores it", async ({ page }) => {
+    localSql(`UPDATE b2c.entitlements SET expires_at = DATEADD(day, -1, SYSUTCDATETIME()) WHERE entitlement_id = '${entitlementId}'`);
+    expect((await entitlement()).status).toBe("expired");
+    await expect.poll(async () => (await launch()).status(), { timeout: 30_000 }).toBe(404);
+    // It leaves the active tab and is listed under "ended", where renewing it is offered.
+    await openTab(page, "الفعّال");
+    await expect(page.getByRole("button", { name: /^تمديد الوصول:/ })).toHaveCount(0);
+    await openTab(page, "المنتهي");
+    await expect(page.getByRole("button", { name: /^تمديد الوصول:/ }).first()).toBeVisible();
+
+    await json(await admin.post(`/api/v1/admin/entitlements/${entitlementId}/extend`, { data: { days: 10, reason: "e2e: restore expired" } }));
+    const row = await waitFor(entitlement, (value) => value.status === "active" && Date.parse(value.expires_at!) > Date.now() + 9 * DAY, {
+      what: "access active again after the admin extension",
+    });
+    expect(row.status).toBe("active");
+    expect((await launch()).status()).not.toBe(404);
   });
 
   test("a suspension shows with the frozen days and no way in", async ({ page }) => {
@@ -104,6 +151,10 @@ test.describe.serial("customer access after admin actions", () => {
     await expect(card).toContainText(/أيامك المتبقية/);
     await expect(card.getByRole("button", { name: /كمّل التعلّم/ })).toHaveCount(0);
     await expect(card.getByRole("link", { name: "تواصل مع الدعم" })).toBeVisible();
+    // Hiding the button is not the guard: the server refuses to open the LMS too.
+    const refused = await launch();
+    expect(refused.status()).toBe(404);
+    expect(await refused.text()).toContain("Access is not active");
   });
 
   test("reinstated access is active again", async ({ page }) => {
@@ -118,5 +169,6 @@ test.describe.serial("customer access after admin actions", () => {
     await setStatus("revoke");
     await openTab(page, "الموقوف");
     await expect(page.getByRole("article").filter({ hasText: "تم إلغاء وصولك" }).first()).toBeVisible();
+    expect((await launch()).status()).toBe(404);
   });
 });
