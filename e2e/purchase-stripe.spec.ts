@@ -31,6 +31,7 @@ import {
 type Intent = { status: string; order_id: string; provider_session_id: string | null; failure_code: string | null };
 type Entitlement = { entitlement_id: string; source_id: string; status: string; product_id: string };
 type Session = { order_id: string; payment_intent_id: string; checkout_url: string; amount_minor: number };
+type Notice = { kind: string; data: { order_id?: string } | null };
 
 let admin: APIRequestContext;
 let customer: APIRequestContext;
@@ -125,6 +126,14 @@ test.describe.serial("buying a course with Stripe", () => {
 
     await page.goto("/students/access");
     await expect(page.getByText(course!.title).first()).toBeVisible({ timeout: 30_000 });
+
+    // The invoice email is mirrored into the bell (customer_notices.INVOICE_PAID).
+    const bell = await waitFor(
+      async () => (await json<{ items: Notice[] }>(await customer.get("/api/v1/me/notifications", { params: { limit: 50 } }))).items,
+      (items) => items.some((row) => row.kind === "invoice_paid" && row.data?.order_id?.toLowerCase() === session.order_id.toLowerCase()),
+      { timeout: 90_000, what: "invoice_paid notification" },
+    );
+    expect(bell.filter((row) => row.kind === "invoice_paid" && row.data?.order_id?.toLowerCase() === session.order_id.toLowerCase())).toHaveLength(1);
   });
 
   test("a declined card opens nothing, and a retry in the same session succeeds", async ({ page, context, baseURL }) => {
@@ -141,6 +150,14 @@ test.describe.serial("buying a course with Stripe", () => {
 
     expect((await intentOf(session.payment_intent_id)).status).not.toBe("succeeded");
     expect(await accessFor(session.order_id)).toHaveLength(0);
+    // Every decline Stripe reports is recorded, even while the checkout stays open.
+    await waitFor(
+      async () => (await json<{ items: { order_id: string; failure_code: string | null }[] }>(
+        await customer.get("/api/v1/payments/failures", { params: { limit: 20 } }),
+      )).items,
+      (items) => items.some((row) => row.order_id.toLowerCase() === session.order_id.toLowerCase()),
+      { what: "payment failure row for the declined card" },
+    );
 
     // The same session is still payable: the buyer fixes the card and pays.
     await form.locator("#payment-numberInput").fill(stripeCards.visa);
