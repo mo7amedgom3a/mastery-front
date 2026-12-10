@@ -289,7 +289,19 @@ export function stripeCli(...args: string[]): string {
   const key = process.env.STRIPE_API_KEY;
   if (!key) throw new Error("Set STRIPE_API_KEY (the backend's sk_test key) to run the Stripe e2e tests");
   if (!key.startsWith("sk_test_")) throw new Error("STRIPE_API_KEY must be a test-mode key (sk_test_…)");
-  return execFileSync("stripe", args, { encoding: "utf8", timeout: 60_000, env: { ...process.env, STRIPE_API_KEY: key } });
+  const output = execFileSync("stripe", args, { encoding: "utf8", timeout: 60_000, env: { ...process.env, STRIPE_API_KEY: key } });
+  // The CLI exits 0 on API errors and prints {"error": …}; treat that as a failure.
+  if (output.trimStart().startsWith("{")) {
+    const parsed = (() => {
+      try {
+        return JSON.parse(output) as { error?: { message?: string; code?: string } };
+      } catch {
+        return null;
+      }
+    })();
+    if (parsed?.error) throw new Error(`stripe ${args.slice(0, 3).join(" ")}: ${parsed.error.code ?? ""} ${parsed.error.message ?? ""}`);
+  }
+  return output;
 }
 
 /**
