@@ -1,0 +1,36 @@
+# Resizes covers added since the last run into R2 (scripts/image-variants.mts), so a new cover is
+# served as a small WebP instead of the full-size original the media Worker falls back to.
+# Deploys run the same step; this catches covers published between deploys.
+#
+# Secrets/variables: see cloudflare.yml (R2_MEDIA_* keys, CLOUDFLARE_ACCOUNT_ID).
+name: Image variants
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-variants
+  cancel-in-progress: false
+
+jobs:
+  variants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generate image variants
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: npm run images:variants

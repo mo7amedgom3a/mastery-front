@@ -7,7 +7,9 @@
 # Runtime vars come from wrangler.jsonc and Worker secrets (`wrangler secret`), which a deploy keeps.
 #
 # Repository secrets: CLOUDFLARE_API_TOKEN (Workers + R2 edit on the company account),
-#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (S3 API keys for the page-cache bucket).
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (S3 API keys for the page-cache bucket),
+#   R2_MEDIA_ACCESS_KEY_ID / R2_MEDIA_SECRET_ACCESS_KEY (S3 API keys with write access to
+#   mastery-public-bucket, for the image variants; the page-cache keys are used when unset).
 # Repository variables: CLOUDFLARE_ACCOUNT_ID; optional NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
 #   NEXT_PUBLIC_TOLT_PUBLIC_KEY.
 name: Cloudflare build and deploy
@@ -38,7 +40,7 @@ jobs:
       NEXT_PUBLIC_DEPLOY_TARGET: cloudflare
       NEXT_PUBLIC_SITE_URL: https://landing.emasteryacademy.com
       NEXT_PUBLIC_ENV: production
-      NEXT_ENABLE_IMAGE_OPTIMIZATION: "true"
+      NEXT_PUBLIC_MEDIA_BASE_URL: https://static.emasteryacademy.com
       API_BASE_URL: https://api.v3.emasteryacademy.com/api/v1
       BUNNY_CDN_HOSTNAME: vz-be0e9539-e4b.b-cdn.net
       NEXT_PUBLIC_FARO_URL: https://faro-collector-prod-us-east-2.grafana.net/collect/8e821bc2f2a4e9dc288419668fd107b2
@@ -80,6 +82,27 @@ jobs:
 
       - name: OpenNext build
         run: npm run cf:build
+
+      # Pages link pre-resized covers on static.emasteryacademy.com (src/lib/images/loader.ts), so
+      # before the site goes out: the media Worker (redirects a variant not made yet to its
+      # original), then every cover the live pages use resized into R2. The variants step stops the
+      # deploy on failure, so pages never point at variants that don't exist; the Worker step only
+      # warns (its route is on the emastery.dev zone, which the token may not be allowed to edit).
+      - name: Deploy media Worker
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c workers/media/wrangler.jsonc
+
+      - name: Generate image variants
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: npm run images:variants
 
       - name: Deploy to Cloudflare Workers
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

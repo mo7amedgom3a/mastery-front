@@ -22,7 +22,6 @@ const hiddenLocalEnv = resolve(root, ".env.local.cf-build-hidden");
 const required = [
   "NEXT_PUBLIC_SITE_URL",
   "NEXT_PUBLIC_ENV",
-  "NEXT_ENABLE_IMAGE_OPTIMIZATION",
   // Build-time switch that drops the Node OTel SDK from the bundle (src/instrumentation.ts).
   "NEXT_PUBLIC_DEPLOY_TARGET",
 ];

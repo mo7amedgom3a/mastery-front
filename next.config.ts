@@ -36,15 +36,6 @@ const assetBucketHostnames = (
   .map((hostname) => hostname.trim())
   .filter(Boolean)
   .map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/catalog/assets/**" }));
-// Opt-in while in development: the Vercel image-optimization quota is used up, and past it Vercel
-// stops serving some images. Set NEXT_ENABLE_IMAGE_OPTIMIZATION=true on the production deployment.
-const enableImageOptimization = process.env.NEXT_ENABLE_IMAGE_OPTIMIZATION === "true";
-if (isIndexable() && !enableImageOptimization) {
-  console.warn(
-    "[images] NEXT_ENABLE_IMAGE_OPTIMIZATION is off: remote covers will be served unoptimized. " +
-      "Set it to true in the production build (.env.production.local for the Cloudflare deploy).",
-  );
-}
 // Bunny Stream thumbnails for promo-video posters (the library's CDN host, see .env.example).
 const bunnyCdnHostname = process.env.BUNNY_CDN_HOSTNAME?.trim();
 
@@ -132,16 +123,14 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Production must run the optimizer: the upstream portraits/covers are 500-800 KB PNGs, and
-    // serving them raw pushed mobile LCP past 20 s (see enableImageOptimization above).
-    unoptimized: !enableImageOptimization,
-    formats: ["image/avif", "image/webp"],
+    // Covers and portraits are resized ahead of time into R2 (scripts/image-variants.ts) and linked
+    // directly from static.emasteryacademy.com by this loader: no `/_next/image`, so no Cloudflare
+    // Images transformations (the free 5,000/month ran out and new covers broke, 2026-12).
+    loader: "custom",
+    loaderFile: "./src/lib/images/loader.ts",
     // 60 for decorative/background imagery (hero portrait grid), 75 is the default everywhere else.
     qualities: [60, 75],
-    // Remote product/cover art rarely changes: cache the optimized variants for a month instead of
-    // re-fetching (and re-encoding) them whenever the upstream `max-age=300` expires.
-    minimumCacheTTL: 2678400,
-    // A short ladder keeps srcset attributes (and the optimizer cache) small; cards never exceed ~600px.
+    // The variant ladder (VARIANT_WIDTHS in src/lib/images/variants.ts) covers every size here.
     deviceSizes: [640, 828, 1080, 1280, 1920],
     imageSizes: [160, 256, 384],
     remotePatterns: [
