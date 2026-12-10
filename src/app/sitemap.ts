@@ -96,7 +96,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry(path, { changeFrequency: "monthly", priority, lastModified });
 
   const listings = [
-    listing(searchHref(emptySearchState), 0.9),
     entry(routes.live, { changeFrequency: "daily", priority: 0.8 }),
     entry(routes.experts, { changeFrequency: "daily", priority: 0.8 }),
     page(routes.business, 0.8),
@@ -108,7 +107,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page(routes.verify, 0.5),
     page(routes.terms, 0.3, toDate(terms.updated)),
     page(routes.privacy, 0.3, toDate(privacy.updated)),
-    ...PRODUCT_TYPES.map((type) => listing(searchHref({ ...emptySearchState, types: [type] }), 0.9)),
+    ...PRODUCT_TYPES.map((type) => listing(searchHref({ ...emptySearchState, type }), 0.9)),
     ...(valueOf(searchOptions, "sitemap search options")?.categories ?? [])
       .filter((category) => category.count > 0)
       .map((category) => listing(searchHref({ ...emptySearchState, categories: [category.code.toLowerCase()] }), 0.7)),

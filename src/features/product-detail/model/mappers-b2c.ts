@@ -3,7 +3,7 @@ import type { ProductContentResponse } from "@/lib/api/product-content";
 import { expertKeyOfRef, routes } from "@/config/routes";
 import { cleanText, formatClock, formatDurationFromSeconds, toPlainText, toTextBlocks } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
-import { emptySearchState, searchHref } from "@/features/search/model/params";
+import { PRODUCT_TYPES, emptySearchState, searchHref, type ProductType } from "@/features/search/model/params";
 import { studioSections, type StudioDocument } from "./studio-content";
 
 import type { InfoSectionVM, IntroVideoSource, LessonVM, ProductDetailData, ProductDetailVM, TopicChipVM, TrainerVM, UnitVM } from "./types";
@@ -146,19 +146,22 @@ function topicChips(dto: CatalogProductResponse): TopicChipVM[] {
     seen.add(`${kind}:${clean}`);
     chips.push({ kind, label: clean, href });
   };
+  // Chips open the search on this product's own tab (a diploma's skill lists diplomas).
+  const type = PRODUCT_TYPES.find((item): item is ProductType => item === dto.product.product_type) ?? emptySearchState.type;
+  const base = { ...emptySearchState, type };
   const fieldIds = new Set((dto.fields ?? []).map((field) => field.category_id));
   for (const field of dto.fields ?? []) {
-    add("field", field.name, searchHref({ ...emptySearchState, categories: [field.slug.toLowerCase()] }));
+    add("field", field.name, searchHref({ ...base, categories: [field.slug.toLowerCase()] }));
   }
   for (const category of dto.categories ?? []) {
     if (fieldIds.has(category.category_id)) continue;
-    add("category", category.name, searchHref({ ...emptySearchState, categories: [category.slug.toLowerCase()] }));
+    add("category", category.name, searchHref({ ...base, categories: [category.slug.toLowerCase()] }));
   }
   for (const skill of dto.skills ?? []) {
-    add("skill", skill.name, searchHref({ ...emptySearchState, skills: [skill.slug.toLowerCase()] }));
+    add("skill", skill.name, searchHref({ ...base, skills: [skill.slug.toLowerCase()] }));
   }
   for (const tag of (dto.tags ?? []).slice(0, MAX_TOPIC_TAGS)) {
-    add("tag", tag, searchHref({ ...emptySearchState, tags: [tag.replace(/\s+/g, " ").toLowerCase()] }));
+    add("tag", tag, searchHref({ ...base, tags: [tag.replace(/\s+/g, " ").toLowerCase()] }));
   }
   return chips;
 }

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getApiBaseUrl } from "@/config/env";
-import { ACCESS_COOKIE } from "@/lib/auth/cookie-names";
+import { ACCESS_COOKIE, EXPERT_ACCESS_COOKIE } from "@/lib/auth/cookie-names";
 import { backendHeaders } from "@/lib/auth/server/forward";
 import { rejectCrossOrigin } from "@/lib/auth/server/guard";
 import { authError } from "@/lib/auth/server/respond";
@@ -81,6 +81,8 @@ const RULES: readonly Rule[] = [
   { methods: ["POST"], pattern: /^me\/notifications\/([A-Za-z0-9-]+\/read|read-all)$/, session: true },
   // Subscriptions: public plans and feature catalog, then the customer's checkout and plan.
   { methods: ["GET"], pattern: /^subscriptions\/(plans(\/[A-Za-z0-9_-]+)?|features)$/, session: false },
+  // Who onboards a company after it pays (company plans don't pick courses on the site).
+  { methods: ["GET"], pattern: /^subscriptions\/onboarding-contact$/, session: false },
   { methods: ["POST"], pattern: /^subscriptions\/checkout$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/team-leads$/, session: true },
   { methods: ["GET"], pattern: /^subscriptions\/me(\/[A-Za-z0-9-]+(\/selections)?)?$/, session: true },
@@ -107,6 +109,14 @@ const RULES: readonly Rule[] = [
   { methods: ["POST"], pattern: /^experts\/me\/slots$/, session: true },
   { methods: ["PATCH", "DELETE"], pattern: /^experts\/me\/slots\/[A-Za-z0-9-]+$/, session: true },
   { methods: ["POST"], pattern: /^experts\/me\/bookings\/[A-Za-z0-9-]+\/(approve|reject|cancel)$/, session: true },
+  // The expert's drafts: every edit is a draft a Mastery admin approves (profile, page, blog …).
+  { methods: ["GET", "POST"], pattern: /^experts\/me\/changes$/, session: true },
+  // Expert workspace reads (products, own posts, blog categories). Uploads go through /api/expert/uploads.
+  { methods: ["GET"], pattern: /^experts\/me\/(products|posts|blog-categories|agent\/status|consultation-pages|current-page)$/, session: true },
+  { methods: ["GET"], pattern: /^experts\/me\/consultation-pages\/[0-9a-fA-F-]{36}\/readme$/, session: true },
+  { methods: ["GET"], pattern: /^experts\/me\/changes\/live\/(profile|page_document|blog_post|consultation_service|coupon|product_page)$/, session: true },
+  { methods: ["GET", "PUT"], pattern: /^experts\/me\/changes\/[A-Za-z0-9-]+$/, session: true },
+  { methods: ["POST"], pattern: /^experts\/me\/changes\/[A-Za-z0-9-]+\/(submit|cancel)$/, session: true },
   // Support ticket management: categories, related options, tickets, messages, reopen, feedback, download
   { methods: ["GET"], pattern: /^support\/categories$/, session: false },
   // A guest ticket from the public support widget; no session needed.
@@ -148,7 +158,12 @@ async function forward(request: NextRequest, context: Context): Promise<NextResp
     if (denied) return denied;
   }
 
-  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  // The expert dashboard prefers the expert session (its own sign-in); `capability` answers for
+  // customers, so it always goes with the customer token.
+  const expertRoute = path.startsWith("experts/me") && path !== "experts/me/capability";
+  const accessToken =
+    (expertRoute ? request.cookies.get(EXPERT_ACCESS_COOKIE)?.value : undefined) ??
+    request.cookies.get(ACCESS_COOKIE)?.value;
   if (rule.session && !accessToken) {
     return authError(401, "unauthenticated", "سجّل الدخول للمتابعة.");
   }

@@ -10114,6 +10114,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/onboarding-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who onboards a company after it pays
+         * @description The Mastery B2B team member a company subscriber should expect to hear from after paying. Company plans are onboarded by this team instead of learners picking courses themselves.
+         */
+        get: operations["get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/onboarding-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company onboarding contact
+         * @description The Mastery B2B team member shown to company subscribers after they pay and emailed when a company subscribes. Requires `admin:catalog:read`.
+         */
+        get: operations["admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get"];
+        /**
+         * Change the company onboarding contact
+         * @description Shown on the storefront right away. Requires `admin:catalog:write`.
+         */
+        put: operations["admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15499,6 +15543,7 @@ export interface components {
             customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
             /** Seats */
             seats?: components["schemas"]["SubscriptionSeatOut"][];
             /** Selections */
@@ -15573,6 +15618,7 @@ export interface components {
             customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
         };
         /** CustomerTargetSkillResponse */
         CustomerTargetSkillResponse: {
@@ -26643,6 +26689,49 @@ export interface components {
         ForgetOut: {
             /** Removed */
             removed: number;
+        };
+        /**
+         * OnboardingContactOut
+         * @description The Mastery B2B person who contacts a company after it pays, to onboard the team.
+         */
+        OnboardingContactOut: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Position */
+            position?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Message Ar */
+            message_ar?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
+        /** UpdateOnboardingContactRequest */
+        UpdateOnboardingContactRequest: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Email */
+            email: string;
+            /** Position */
+            position?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Message Ar */
+            message_ar?: string | null;
         };
     };
     responses: never;
@@ -48432,6 +48521,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+        };
+    };
+    admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOnboardingContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
                 };
             };
             /** @description Validation Error */

@@ -185,6 +185,26 @@ export const routes = {
   expertBooking: (bookingId: string) => route(`/expert/bookings/${encodeURIComponent(bookingId)}`),
   expertCalendar: route("/expert/calendar"),
   expertSettings: route("/expert/settings"),
+  /** The expert's drafts and their review status (every edit waits for a Mastery admin). */
+  expertChanges: route("/expert/changes"),
+  expertProducts: route("/expert/products"),
+  expertProfile: route("/expert/profile"),
+  expertPage: route("/expert/page"),
+  expertBlog: route("/expert/blog"),
+  expertBlogNew: route("/expert/blog/new"),
+  expertBlogPost: (postId: string) => route(`/expert/blog/${encodeURIComponent(postId)}`),
+  /** The expert studio: full-width editors with a live preview (drafts for admin approval). */
+  expertStudioProfile: route("/expert/studio/profile"),
+  expertStudioPage: route("/expert/studio/profile?mode=page"),
+  expertStudioBlogNew: route("/expert/studio/blog/new"),
+  expertStudioBlog: (postId: string) => route(`/expert/studio/blog/${encodeURIComponent(postId)}`),
+  expertConsultationPages: route("/expert/consultation-pages"),
+  expertStudioConsultation: (productId: string) => route(`/expert/studio/consultations/${encodeURIComponent(productId)}`),
+  /** Expert sign-in (own password) and password pages; open to guests (`middleware.ts`). */
+  expertLogin: route("/expert/login"),
+  expertForgotPassword: route("/expert/forgot-password"),
+  expertResetPassword: route("/expert/reset-password"),
+  expertChangePassword: route("/expert/change-password"),
   /** The marketer dashboard (signed in; the public programme page is `marketers`). */
   marketerDashboard: route("/marketer"),
   marketerCustomers: route("/marketer/customers"),
