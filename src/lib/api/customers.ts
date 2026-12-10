@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { ApiError, apiRequest, type ApiRequestContext, type ApiRequestOptions } from "@/lib/api/client";
 import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 import { refreshOnce } from "@/lib/auth/client";
+import { refreshExpertOnce } from "@/lib/auth/expert-client";
 
 type MeOperation = "me_api_v1_me_get";
 type UpdateMeOperation = "update_me_api_v1_me_patch";
@@ -73,7 +74,11 @@ export async function customerRequest<T>(method: string, path: string, options: 
     return await apiRequest<T>(method, path, viaApp);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) throw error;
-    if (!(await refreshOnce())) throw error;
+    // The expert dashboard may run on an expert session (its own cookies); renew that one first.
+    const renewed = path.startsWith("/api/v1/experts/me")
+      ? (await refreshExpertOnce()) || Boolean(await refreshOnce())
+      : Boolean(await refreshOnce());
+    if (!renewed) throw error;
     return apiRequest<T>(method, path, viaApp);
   }
 }

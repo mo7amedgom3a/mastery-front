@@ -63,6 +63,11 @@ export const PLAN_TYPE_LABELS: Record<PlanVM["planType"], string> = {
   choose_x: "اختر برامجك",
 };
 
+/** The plan-type tag. Company plans are onboarded by the B2B team, so they never read "اختر برامجك". */
+export function planTypeLabel(plan: Pick<PlanVM, "planType" | "audience">): string {
+  return plan.audience === "company" ? "تهيئة مع فريق Mastery B2B" : PLAN_TYPE_LABELS[plan.planType];
+}
+
 export const RESOURCE_TYPE_LABELS: Record<string, string> = {
   course: "دورة",
   diploma: "دبلوم",

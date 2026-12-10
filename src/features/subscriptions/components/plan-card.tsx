@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 
-import { libraryLine, offerEndsLabel, PLAN_TYPE_LABELS, type PlanVM } from "../model/plans";
+import { libraryLine, offerEndsLabel, planTypeLabel, type PlanVM } from "../model/plans";
 import { FeatureIcon } from "./feature-icon";
 
 const PER: Record<PlanVM["interval"], string> = { month: "/ شهرياً", year: "/ سنوياً" };
@@ -93,7 +93,7 @@ export function PlanCard({ plan, action, preview = false }: { plan: PlanVM; acti
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {plan.spotlight ? <span className="ma-tag ma-tag--coral ma-plan__ribbon">الأفضل قيمة</span> : null}
-          <span className="ma-tag ma-tag--soft">{PLAN_TYPE_LABELS[plan.planType]}</span>
+          <span className="ma-tag ma-tag--soft">{planTypeLabel(plan)}</span>
           {plan.perSeat ? <span className="ma-tag ma-tag--soft">{teamRangeLabel(plan)}</span> : null}
         </div>
         <h3 id={`plan-${plan.id}`} className="m-0 text-2xl leading-9 font-bold">

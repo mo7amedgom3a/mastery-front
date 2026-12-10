@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Repeat } from "lucide-react";
+import { ArrowRight, Check, Handshake, Repeat } from "lucide-react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { FeatureIcon } from "./components/feature-icon";
 import { PlanPrice } from "./components/plan-card";
 import { SubscribePanel } from "./components/subscribe-panel";
-import { libraryLine, PLAN_TYPE_LABELS, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
+import { onboardingCopy } from "./content/onboarding-copy";
+import { libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
 
 function groupResources(plan: PlanVM) {
   const groups = new Map<string, PlanVM["resources"]>();
@@ -24,6 +25,8 @@ function groupResources(plan: PlanVM) {
 export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; preview?: boolean }) {
   const groups = groupResources(plan);
   const library = libraryLine(plan);
+  // Company plans are onboarded by the B2B team after payment: nobody picks courses on the site.
+  const company = plan.audience === "company";
   return (
     <>
       <SiteHeader brand={plan.audience === "company" ? "business" : "default"} />
@@ -38,7 +41,7 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
             <header className="flex flex-col gap-4">
               <div className="flex flex-wrap gap-2">
                 <span className="ma-tag ma-tag--soft">{plan.audience === "company" ? "للشركات والفرق" : "للأفراد"}</span>
-                <span className="ma-tag ma-tag--soft">{PLAN_TYPE_LABELS[plan.planType]}</span>
+                <span className="ma-tag ma-tag--soft">{planTypeLabel(plan)}</span>
                 <span className="ma-tag ma-tag--soft">
                   <Repeat aria-hidden="true" className="size-3.5 fill-none" />
                   {plan.interval === "year" ? "اشتراك سنوي" : "اشتراك شهري"}
@@ -86,7 +89,17 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
               </section>
             ) : null}
 
-            {plan.planType === "choose_x" && plan.selectionAllowance ? (
+            {company && plan.planType === "choose_x" && plan.selectionAllowance ? (
+              <section className="rounded-panel border border-line-strong p-6">
+                <h2 className="m-0 text-xl font-bold">{onboardingCopy.choosePerLearner(plan.selectionAllowance)}</h2>
+                <p className="m-0 mt-2 leading-7 text-fg-muted">
+                  بعد الدفع يتواصل معك فريق Mastery B2B، ونختار معك البرامج المناسبة لكل قسم في شركتك ونضيف موظفيك. لا
+                  تحتاج إلى اختيار الدورات بنفسك.
+                </p>
+              </section>
+            ) : null}
+
+            {!company && plan.planType === "choose_x" && plan.selectionAllowance ? (
               <section className="rounded-panel border border-line-strong p-6">
                 <h2 className="m-0 text-xl font-bold">اختر {plan.selectionAllowance} برامج على مدار السنة</h2>
                 <p className="m-0 mt-2 leading-7 text-fg-muted">
@@ -104,7 +117,7 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
                 {[...groups.entries()].map(([key, items]) => (
                   <div key={key} className="flex flex-col gap-3">
                     <h3 className="m-0 text-lg font-bold">
-                      {key === "selectable" ? `تختار منها (${items.length})` : `${RESOURCE_TYPE_LABELS[key] ?? key} (${items.length})`}
+                      {key === "selectable" ? `${company ? "نختار منها لفريقك" : "تختار منها"} (${items.length})` : `${RESOURCE_TYPE_LABELS[key] ?? key} (${items.length})`}
                     </h3>
                     <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
                       {items.map((item) => (
@@ -145,6 +158,24 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
                 <SubscribePanel plan={plan} preview={preview} />
               </div>
             </div>
+            {company ? (
+              <section aria-labelledby="onboarding-how-title" className="mt-5 flex flex-col gap-3 rounded-panel border border-line p-5">
+                <h2 id="onboarding-how-title" className="m-0 flex items-center gap-2 text-lg font-bold">
+                  <Handshake aria-hidden="true" className="size-5 fill-none text-accent" />
+                  {onboardingCopy.howTitle}
+                </h2>
+                <ol className="m-0 flex list-none flex-col gap-2 p-0">
+                  {onboardingCopy.steps.map((step, index) => (
+                    <li key={step} className="flex items-start gap-3 leading-7">
+                      <span className="ma-tag ma-tag--soft shrink-0" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ) : null}
           </aside>
         </div>
       </main>

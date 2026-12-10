@@ -1,9 +1,6 @@
-import { ArrowLeft, Users } from "lucide-react";
+import { Users } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
-import { buttonClass, ButtonLink } from "@/components/ui/button";
-import { routes } from "@/config/routes";
-import { siteConfig } from "@/config/site";
 import { orderNumber } from "@/features/orders/model/status";
 import type { OrderDetailResponse } from "@/lib/api/commerce";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -36,25 +33,6 @@ export function teamOrderOf(order: OrderDetailResponse | undefined): TeamOrder |
     totalMinor: order.amount_minor,
     interval: subscription.billing_interval === "year" ? "year" : "month",
   };
-}
-
-/** Where a company adds its employees: the eMastery Business dashboard, or the seat page until it is configured. */
-export function AddEmployeesLink() {
-  const label = (
-    <>
-      ابدأ بإضافة موظفيك
-      <ArrowLeft aria-hidden="true" className="size-5 fill-none" />
-    </>
-  );
-  return siteConfig.b2bDashboardUrl ? (
-    <a href={siteConfig.b2bDashboardUrl} className={`${buttonClass({ variant: "primary" })} gap-2`}>
-      {label}
-    </a>
-  ) : (
-    <ButtonLink href={routes.studentSubscription} variant="primary" className="gap-2">
-      {label}
-    </ButtonLink>
-  );
 }
 
 /** The thank-you page's billing card for a team: who, how many employees, and what each period costs. */

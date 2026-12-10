@@ -20,6 +20,7 @@ type CancelOperation = "cancel_my_subscription_api_v1_subscriptions_me__subscrip
 type ResumeOperation = "resume_my_subscription_api_v1_subscriptions_me__subscription_id__resume_post";
 type TeamLeadOperation = "save_team_lead_api_v1_subscriptions_team_leads_post";
 type QuoteOperation = "quote_subscription_api_v1_subscriptions_quote_post";
+type OnboardingContactOperation = "get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get";
 
 export type SubscriptionPlan = SuccessResponse<PlanOperation>;
 export type SubscriptionPlansParams = QueryParams<PlansOperation>;
@@ -36,6 +37,8 @@ export type TeamLeadRequest = RequestBody<TeamLeadOperation>;
 export type TeamLead = SuccessResponse<TeamLeadOperation>;
 export type SubscriptionQuoteRequest = RequestBody<QuoteOperation>;
 export type SubscriptionQuote = SuccessResponse<QuoteOperation>;
+/** The Mastery B2B person who contacts a company after it pays (company plans are onboarded, not self-picked). */
+export type OnboardingContact = SuccessResponse<OnboardingContactOperation>;
 type SubscriptionId = PathParams<MySubscriptionOperation>["subscription_id"];
 
 const subscriptionPaths = {
@@ -45,6 +48,7 @@ const subscriptionPaths = {
   checkout: "/api/v1/subscriptions/checkout",
   quote: "/api/v1/subscriptions/quote",
   teamLeads: "/api/v1/subscriptions/team-leads",
+  onboardingContact: "/api/v1/subscriptions/onboarding-contact",
   mine: "/api/v1/subscriptions/me",
   one: "/api/v1/subscriptions/me/{subscription_id}",
   perks: "/api/v1/subscriptions/me/perks",
@@ -73,6 +77,11 @@ export function getSubscriptionPlan(slugOrId: string, options?: ApiRequestOption
 
 export function listSubscriptionFeatures(options?: ApiRequestOptions): Promise<SubscriptionFeature[]> {
   return apiRequest("GET", subscriptionPaths.features, { ...options, query: { lang: "ar" } });
+}
+
+/** Read from the browser (success page, "اشتراكي"), so it goes through the app's same-origin API proxy there. */
+export function getOnboardingContact(options?: ApiRequestOptions): Promise<OnboardingContact> {
+  return apiRequest("GET", subscriptionPaths.onboardingContact, { ...options, sameOrigin: typeof window !== "undefined" });
 }
 
 // ---------------------------------------------------------------- signed-in customer
@@ -174,6 +183,7 @@ export const subscriptionKeys = {
   one: (id: string) => [...subscriptionKeys.all, "one", id] as const,
   perks: () => [...subscriptionKeys.all, "perks"] as const,
   selections: (id: string) => [...subscriptionKeys.all, "selections", id] as const,
+  onboardingContact: () => [...subscriptionKeys.all, "onboarding-contact"] as const,
 };
 
 export const subscriptionQueries = {
@@ -181,4 +191,6 @@ export const subscriptionQueries = {
   one: (id: string) => queryOptions({ queryKey: subscriptionKeys.one(id), queryFn: () => getMySubscription(id) }),
   perks: () => queryOptions({ queryKey: subscriptionKeys.perks(), queryFn: () => getConsultationPerks(), staleTime: 30_000 }),
   selections: (id: string) => queryOptions({ queryKey: subscriptionKeys.selections(id), queryFn: () => getChooseXState(id) }),
+  onboardingContact: () =>
+    queryOptions({ queryKey: subscriptionKeys.onboardingContact(), queryFn: () => getOnboardingContact(), staleTime: 5 * 60_000 }),
 };

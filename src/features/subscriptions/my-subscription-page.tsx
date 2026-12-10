@@ -9,6 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AccessCard } from "@/features/orders/components/order-sections";
 import { CancelSubscriptionDialog } from "@/features/subscriptions/components/cancel-subscription-dialog";
+import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
+import { onboardingCopy } from "@/features/subscriptions/content/onboarding-copy";
+import { PLAN_TYPE_LABELS } from "@/features/subscriptions/model/plans";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries } from "@/lib/api/commerce";
 import {
@@ -150,12 +153,48 @@ function ChooseXPanel({ subscription }: { subscription: MySubscription }) {
   );
 }
 
+/** Company plans: what the company bought. Courses are set up with the B2B team, never picked here. */
+function CompanyPlanDetails({ subscription }: { subscription: MySubscription }) {
+  const snapshot = (subscription.plan_snapshot ?? {}) as Record<string, unknown>;
+  const allowance = Number(snapshot.selection_allowance ?? 0);
+  const typeLabel =
+    subscription.plan_type === "choose_x"
+      ? "باقة الشركات"
+      : PLAN_TYPE_LABELS[subscription.plan_type as keyof typeof PLAN_TYPE_LABELS] ?? subscription.plan_type;
+  const rows: [string, string][] = [
+    [onboardingCopy.company, subscription.company_name ?? "—"],
+    [onboardingCopy.planType, typeLabel],
+    [onboardingCopy.billing, subscription.billing_interval === "year" ? onboardingCopy.yearly : onboardingCopy.monthly],
+    [onboardingCopy.seats, String(subscription.seat_limit)],
+    ...(subscription.plan_type === "choose_x" && allowance > 0
+      ? ([[onboardingCopy.coursesPerLearner, String(allowance)]] as [string, string][])
+      : []),
+    [onboardingCopy.startedOn, formatDate(subscription.current_period_start)],
+  ];
+  return (
+    <section aria-labelledby={`plan-details-${subscription.subscription_id}`} className="flex flex-col gap-4 rounded-panel border border-line p-6">
+      <h2 id={`plan-details-${subscription.subscription_id}`} className="m-0 text-xl font-bold">
+        {onboardingCopy.planDetails}
+      </h2>
+      <dl className="m-0 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-fg-muted">{label}</dt>
+            <dd className="m-0 font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
   const queryClient = useQueryClient();
   const status = STATUS[subscription.status] ?? { label: subscription.status, tag: "ma-tag--soft" };
   const snapshot = (subscription.plan_snapshot ?? {}) as Record<string, unknown>;
   const paid = Number(snapshot.effective_price ?? snapshot.price ?? subscription.price ?? 0);
   const live = subscription.status === "active" || subscription.status === "past_due";
+  const company = subscription.audience_type === "company";
   const [cancelOpen, setCancelOpen] = useState(false);
   // One key per resume attempt: a double click repeats the same Stripe call.
   const [resumeKey, setResumeKey] = useState(() => crypto.randomUUID());
@@ -201,7 +240,7 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
               {formatDate(!live && subscription.canceled_at ? subscription.canceled_at : subscription.current_period_end)}
             </dd>
           </div>
-          {subscription.audience_type === "company" ? (
+          {company ? (
             <div>
               <dt className="text-fg-muted">المقاعد</dt>
               <dd className="m-0 font-bold">{subscription.seat_limit}</dd>
@@ -264,24 +303,34 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
         />
       ) : null}
 
-      {live && subscription.plan_type === "choose_x" ? <ChooseXPanel subscription={subscription} /> : null}
+      {company ? (
+        <>
+          <CompanyPlanDetails subscription={subscription} />
+          {live ? <OnboardingContactCard contact={subscription.onboarding_contact} /> : null}
+        </>
+      ) : live && subscription.plan_type === "choose_x" ? (
+        <ChooseXPanel subscription={subscription} />
+      ) : null}
 
-      <section aria-labelledby={`access-${subscription.subscription_id}`} className="flex flex-col gap-4">
-        <h2 id={`access-${subscription.subscription_id}`} className="m-0 text-xl font-bold">
-          البرامج المفتوحة لك
-        </h2>
-        {access.isPending ? (
-          <Skeleton className="h-32" />
-        ) : access.data && access.data.length > 0 ? (
-          <div className="grid gap-4 @xl:grid-cols-2">
-            {access.data.map((entitlement) => (
-              <AccessCard key={entitlement.entitlement_id} entitlement={entitlement} now={access.dataUpdatedAt} />
-            ))}
-          </div>
-        ) : (
-          <p className="m-0 text-fg-muted">لا توجد برامج مفتوحة بعد.</p>
-        )}
-      </section>
+      {/* Company plans: programs appear here once the B2B team sets them up during onboarding. */}
+      {company && !access.isPending && !access.data?.length ? null : (
+        <section aria-labelledby={`access-${subscription.subscription_id}`} className="flex flex-col gap-4">
+          <h2 id={`access-${subscription.subscription_id}`} className="m-0 text-xl font-bold">
+            البرامج المفتوحة لك
+          </h2>
+          {access.isPending ? (
+            <Skeleton className="h-32" />
+          ) : access.data && access.data.length > 0 ? (
+            <div className="grid gap-4 @xl:grid-cols-2">
+              {access.data.map((entitlement) => (
+                <AccessCard key={entitlement.entitlement_id} entitlement={entitlement} now={access.dataUpdatedAt} />
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-fg-muted">لا توجد برامج مفتوحة بعد.</p>
+          )}
+        </section>
+      )}
     </article>
   );
 }
@@ -307,7 +356,10 @@ function PerksBanner() {
   );
 }
 
-/** `/students/subscription`: the customer's plans, renewal, Choose-X picks and what they unlocked. */
+/**
+ * `/students/subscription`: the customer's plans, renewal, Choose-X picks and what they unlocked.
+ * Company plans show the plan details and the B2B onboarding contact instead of the course picker.
+ */
 export function MySubscriptionPage() {
   const subscriptions = useQuery(subscriptionQueries.mine());
   if (subscriptions.isPending) return <Skeleton className="h-96" />;

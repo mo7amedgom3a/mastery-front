@@ -16,9 +16,10 @@ import { saveTeamLead } from "@/lib/api/subscriptions";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
 import { PlanPrice } from "../components/plan-card";
+import { onboardingCopy } from "../content/onboarding-copy";
 import { SeatStepper } from "../components/seat-stepper";
 import { TeamPriceBreakdown } from "../components/team-price-breakdown";
-import { PLAN_TYPE_LABELS, type PlanVM } from "../model/plans";
+import { planTypeLabel, type PlanVM } from "../model/plans";
 import { clampSeats, quoteFor } from "../model/quote";
 import {
   detailsErrors,
@@ -296,7 +297,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
               {plan.title}
             </h2>
             <div className="flex flex-wrap gap-2">
-              <span className="ma-tag ma-tag--soft">{PLAN_TYPE_LABELS[plan.planType]}</span>
+              <span className="ma-tag ma-tag--soft">{planTypeLabel(plan)}</span>
               <span className="ma-tag ma-tag--soft">{plan.interval === "year" ? "اشتراك سنوي" : "اشتراك شهري"}</span>
             </div>
             <PlanPrice plan={plan} />
@@ -357,9 +358,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
             </li>
             <li className="flex items-start gap-2">
               <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
-              <span>
-                بعد الدفع تضيف موظفيك من لوحة <bdi dir="ltr">eMastery Business</bdi>، ويحصل كل موظف على وصوله فوراً.
-              </span>
+              <span className="font-bold text-fg">{onboardingCopy.reviewNote}</span>
             </li>
           </ul>
           <p className="m-0 flex items-start gap-2 text-xs leading-5 text-fg-muted">

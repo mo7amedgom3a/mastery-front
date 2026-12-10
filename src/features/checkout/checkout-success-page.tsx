@@ -19,7 +19,9 @@ import { syncAccountCart } from "@/lib/shop/cart-sync";
 import { refreshOwnedProducts } from "@/lib/shop/use-owned-products";
 import { useTeamCheckoutStore } from "@/features/subscriptions/model/team-checkout-store";
 
-import { AddEmployeesLink, teamOrderOf, TeamOrderSummary } from "./components/team-order-summary";
+import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
+
+import { teamOrderOf, TeamOrderSummary } from "./components/team-order-summary";
 
 import { claimCelebration, settleCheckout, usePendingCheckout } from "./model/checkout-session";
 import { useCheckoutIncentives } from "./model/incentives-store";
@@ -176,7 +178,7 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
 
   const detail = order.data;
   const titles = lineTitles(detail);
-  // A company subscription: the team and its billing, and the way to add employees.
+  // A company subscription: the team and its billing, and who from the B2B team will onboard them.
   const team = teamOrderOf(detail);
   return (
     <div className="flex flex-col gap-10">
@@ -189,7 +191,7 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
             </h2>
             <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
               تمّ الدفع وفُعّل اشتراك {team.seats} موظفاً{subscription ? ` في ${subscription.plan_title}` : ""}. الخطوة التالية:
-              أضف موظفيك ليحصل كل منهم على وصوله فوراً. أرسلنا الفاتورة إلى بريدك الإلكتروني.
+              سيتواصل معك فريق Mastery B2B لبدء التهيئة وإعداد برامج فريقك. أرسلنا الفاتورة إلى بريدك الإلكتروني.
             </p>
           </>
         ) : subscription ? (
@@ -239,15 +241,13 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
           </dl>
         ) : null}
         <ul className="ma-cluster m-0 list-none p-0">
-          <li>
-            {team ? (
-              <AddEmployeesLink />
-            ) : (
+          {team ? null : (
+            <li>
               <ButtonLink href={routes.studentAccess} variant="primary">
                 ابدأ التعلّم الآن
               </ButtonLink>
-            )}
-          </li>
+            </li>
+          )}
           {subscription ? (
             <li>
               <ButtonLink href={routes.studentSubscription} variant="secondary">
@@ -263,10 +263,14 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
         </ul>
       </header>
 
+      {team ? <OnboardingContactCard contact={subscription?.onboarding_contact} /> : null}
+
       {team && detail ? (
         <TeamOrderSummary team={team} order={detail} renewsOn={subscription?.current_period_end ?? null} />
       ) : null}
 
+      {/* Company plans: programs are set up during onboarding, so there is nothing to list yet. */}
+      {team && !accessItems?.length ? null : (
       <section aria-labelledby="order-access-title" className="flex flex-col gap-4">
         <h2 id="order-access-title" className="m-0 text-xl font-bold">
           وصولك
@@ -288,6 +292,7 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
           <p className="m-0 text-fg-muted">نفعّل وصولك الآن، وسيظهر هنا وفي صفحة وصولك خلال دقائق.</p>
         )}
       </section>
+      )}
 
       {detail ? (
         <>
