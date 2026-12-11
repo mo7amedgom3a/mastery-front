@@ -161,8 +161,13 @@ function QuizCard({ quiz }: { quiz: LmsQuiz }) {
           </span>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className={cn("ma-tag w-fit", passed ? "ma-tag--green" : "ma-tag--pink")}>
-            {quiz.passed === true ? "ناجح" : quiz.passed === false ? "لم ينجح" : "غير مكتمل"}
+          <span
+            className={cn(
+              "ma-tag w-fit",
+              passed ? "ma-tag--green" : quiz.passed === false ? "ma-tag--pink" : "ma-tag--yellow",
+            )}
+          >
+            {quiz.passed === true ? "ناجح" : quiz.passed === false ? "لم ينجح" : "النتيجة غير متاحة"}
           </span>
           <h2 className="m-0 line-clamp-2 text-lg leading-7 font-bold">{quiz.quiz_title ?? "اختبار"}</h2>
           <p className="m-0 line-clamp-1 text-sm text-fg-muted">{quiz.course_title ?? "برنامج من منصة التعلّم"}</p>

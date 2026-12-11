@@ -85,8 +85,13 @@ function LatestResult({ quiz }: { quiz: LmsQuiz }) {
         <p className="m-0 line-clamp-2 text-sm leading-6 font-semibold">{quiz.quiz_title ?? "اختبار"}</p>
         <p className="m-0 text-[13px] text-fg-muted">{quiz.course_title ?? "برنامج من منصة التعلّم"}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className={cn("ma-tag", quiz.passed ? "ma-tag--green" : "ma-tag--pink")}>
-            {quiz.passed ? "ناجح" : "لم تنجح"}
+          <span
+            className={cn(
+              "ma-tag",
+              quiz.passed === true ? "ma-tag--green" : quiz.passed === false ? "ma-tag--pink" : "ma-tag--yellow",
+            )}
+          >
+            {quiz.passed === true ? "ناجح" : quiz.passed === false ? "لم تنجح" : "النتيجة غير متاحة"}
           </span>
           {quiz.score_percent !== null && quiz.score_percent !== undefined ? (
             <span dir="ltr" className="text-lg leading-none font-bold tabular-nums">

@@ -11,11 +11,12 @@ import { customerApi, json, localSql, qa, signInCustomer } from "./support";
  *   quiz 107: minScore 56 of 80 (an absolute mark). Attempt 1 has totalDegree 0 (as 2022–May 2026 rows do) and
  *             answers worth 64; attempt 2 scored 40. Best = 64 / 80 = 80 %, passed, 2 attempts.
  *   quiz 708: minScore 70 of 170 (a percentage). 110 / 170 = 65 %, not passed. An unfinished 170 is ignored.
+ *   quiz 76:  totalDegree 0 and no answer rows: the mark is unknown, never shown as a 0 or a fail.
  * Local stack only.
  */
 
 const IDS = { from: 990_000_201, to: 990_000_299 };
-const QUIZZES = [107, 708];
+const QUIZZES = [107, 708, 76];
 
 function runLearnerSync(customerId: string): void {
   const code = `
@@ -64,7 +65,8 @@ test.beforeAll(() => {
       (${IDS.from}, ${lmsUser}, '2024-03-10', 1, 0, 107),
       (${IDS.from + 1}, ${lmsUser}, '2024-03-12', 1, 40, 107),
       (${IDS.from + 2}, ${lmsUser}, '2025-01-05', 1, 110, 708),
-      (${IDS.from + 3}, ${lmsUser}, '2025-01-06', 0, 170, 708);
+      (${IDS.from + 3}, ${lmsUser}, '2025-01-06', 0, 170, 708),
+      (${IDS.from + 4}, ${lmsUser}, '2023-06-01', 1, 0, 76);
     INSERT INTO legacy.MAS_QUI_ATT_Details (Id, attendanceId, degree) VALUES
       (${IDS.from}, ${IDS.from}, 30), (${IDS.from + 1}, ${IDS.from}, 34);`);
   runLearnerSync(customerId);
@@ -83,6 +85,8 @@ test("stored LMS quiz results show without an LMS session", async ({ page, conte
   expect(quiz107).toMatchObject({ max_score: 80, score_percent: 80, passed: true, attempts: 2 });
   const quiz708 = list.items.find((q) => q.max_score === 170);
   expect(quiz708).toMatchObject({ score: 110, score_percent: 65, passed: false, attempts: 1 });
+  const unknown = list.items.find((q) => q.score === null);
+  expect(unknown).toMatchObject({ score_percent: null, passed: null, attempts: 1 });
 
   await signInCustomer(context, baseURL!);
   await page.goto("/students/exams");
@@ -95,6 +99,7 @@ test("stored LMS quiz results show without an LMS session", async ({ page, conte
   const failedCard = cards.filter({ hasText: quiz708!.quiz_title! });
   await expect(failedCard).toContainText("لم ينجح");
   await expect(failedCard).toContainText("65%");
+  await expect(cards.filter({ hasText: unknown!.quiz_title! })).toContainText("النتيجة غير متاحة");
 
   await page.getByRole("button", { name: "ناجح", exact: true }).click();
   await expect(cards.filter({ hasText: quiz708!.quiz_title! })).toHaveCount(0);
@@ -108,5 +113,5 @@ test("a second sync changes nothing", () => {
   const after = localSql(`SELECT CONVERT(NVARCHAR(30), MAX(synced_at), 126) + '|' + CAST(COUNT(*) AS NVARCHAR(5))
                           FROM b2c.learner_quiz_results
                           WHERE customer_id = '${customerId}' AND lms_quiz_id IN (${QUIZZES.join(",")})`);
-  expect(after).toBe(`${before}|2`);
+  expect(after).toBe(`${before}|3`);
 });
