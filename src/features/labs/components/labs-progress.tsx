@@ -10,6 +10,7 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
+import type { LiveLabAccess } from "../engines/use-live-catalog";
 import { labs } from "../model/catalog";
 import { badgeInfo, bestScore, skillProfile, type Attempt } from "../model/progress-store";
 import { skillLabels, skillShortLabels, type BadgeId, type LabDefinition, type Skill } from "../model/types";
@@ -120,14 +121,38 @@ export function BadgeGrid({ badges }: { badges: readonly BadgeId[] }) {
   );
 }
 
-/** A lab's card: category, title, pitch, length, difficulty, skills and best score. */
-export function LabCard({ lab, attempts, headingLevel = "h3" }: { lab: LabDefinition; attempts: readonly Attempt[]; headingLevel?: "h3" | "h4" }) {
+/**
+ * A lab's card: category, title, pitch, length, difficulty, skills and best score. `access` (live
+ * mode) adds the «مجاني» badge or the lock; a locked card still links to the lab page (the paywall).
+ */
+export function LabCard({
+  lab,
+  attempts,
+  headingLevel = "h3",
+  access,
+}: {
+  lab: LabDefinition;
+  attempts: readonly Attempt[];
+  headingLevel?: "h3" | "h4";
+  access?: LiveLabAccess | null;
+}) {
   const best = bestScore(attempts, lab.slug);
   const Heading = headingLevel;
+  const locked = access?.access?.state === "locked";
+  const free = Boolean(access?.isFree);
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-panel border border-line bg-surface">
-      <div className={cn("flex flex-col gap-2 p-5 text-ink", brandBg[lab.color])}>
-        <span className="text-[13px] font-semibold">{lab.categoryName}</span>
+    <article className={cn("relative flex h-full flex-col overflow-hidden rounded-panel border bg-surface", locked ? "border-dashed border-line-strong" : "border-line")}>
+      <div className={cn("relative flex flex-col gap-2 p-5 text-ink", brandBg[lab.color], locked && "saturate-50")}>
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold">{lab.categoryName}</span>
+          {free ? (
+            <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">مجاني</span>
+          ) : locked ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">
+              <Lock className="size-3.5" aria-hidden /> ضمن الاشتراك
+            </span>
+          ) : null}
+        </span>
         <Heading className="m-0 text-xl leading-8 font-bold">{lab.title}</Heading>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-5">
@@ -143,7 +168,11 @@ export function LabCard({ lab, attempts, headingLevel = "h3" }: { lab: LabDefini
         </div>
         <div className="mt-auto flex items-center justify-between gap-3">
           <span className="text-[13px] text-fg-muted">
-            {best == null ? (
+            {locked ? (
+              <span className="inline-flex items-center gap-1">
+                <Lock className="size-3.5" aria-hidden /> يُفتح باشتراك
+              </span>
+            ) : best == null ? (
               "لم تجرّبه بعد"
             ) : (
               <>
@@ -151,8 +180,8 @@ export function LabCard({ lab, attempts, headingLevel = "h3" }: { lab: LabDefini
               </>
             )}
           </span>
-          <ButtonLink href={routes.lab(lab.slug)} size="sm">
-            {best == null ? "ابدأ" : "أعد المحاولة"}
+          <ButtonLink href={routes.lab(lab.slug)} size="sm" variant={locked ? "soft" : undefined} aria-label={locked ? `${lab.title}: افتح المعمل` : undefined}>
+            {locked ? "افتح المعمل" : best == null ? "ابدأ" : "أعد المحاولة"}
           </ButtonLink>
         </div>
       </div>

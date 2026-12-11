@@ -21,6 +21,10 @@ type ResumeOperation = "resume_my_subscription_api_v1_subscriptions_me__subscrip
 type TeamLeadOperation = "save_team_lead_api_v1_subscriptions_team_leads_post";
 type QuoteOperation = "quote_subscription_api_v1_subscriptions_quote_post";
 type OnboardingContactOperation = "get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get";
+type LabPlansOperation = "plans_for_lab_api_v1_subscriptions_labs__lab_slug__plans_get";
+type MyLabsOperation = "get_my_labs_api_v1_subscriptions_me__subscription_id__labs_get";
+type SelectLabOperation = "select_my_lab_api_v1_subscriptions_me__subscription_id__labs_post";
+type ReplaceLabOperation = "replace_my_lab_api_v1_subscriptions_me__subscription_id__labs_replace_post";
 
 export type SubscriptionPlan = SuccessResponse<PlanOperation>;
 export type SubscriptionPlansParams = QueryParams<PlansOperation>;
@@ -39,6 +43,15 @@ export type SubscriptionQuoteRequest = RequestBody<QuoteOperation>;
 export type SubscriptionQuote = SuccessResponse<QuoteOperation>;
 /** The Mastery B2B person who contacts a company after it pays (company plans are onboarded, not self-picked). */
 export type OnboardingContact = SuccessResponse<OnboardingContactOperation>;
+/** Which interactive labs a plan opens: `all`, or `custom` (`included` for everyone + pick `allowance` from `selectable`). */
+export type SubscriptionPlanLabs = NonNullable<SubscriptionPlan["labs"]>;
+export type SubscriptionPlanLab = NonNullable<SubscriptionPlanLabs["included"]>[number];
+/** A published plan that opens one lab (`/subscriptions?lab=…`). */
+export type LabUnlockPlan = SuccessResponse<LabPlansOperation>[number];
+/** A subscriber's lab picks: included labs, picks (swappable until started) and the pool still open. */
+export type MyLabsState = SuccessResponse<MyLabsOperation>;
+export type MyLabOption = NonNullable<MyLabsState["available"]>[number];
+export type MyLabSelection = NonNullable<MyLabsState["selections"]>[number];
 type SubscriptionId = PathParams<MySubscriptionOperation>["subscription_id"];
 
 const subscriptionPaths = {
@@ -56,6 +69,9 @@ const subscriptionPaths = {
   replace: "/api/v1/subscriptions/me/{subscription_id}/selections/replace",
   cancel: "/api/v1/subscriptions/me/{subscription_id}/cancel",
   resume: "/api/v1/subscriptions/me/{subscription_id}/resume",
+  labPlans: "/api/v1/subscriptions/labs/{lab_slug}/plans",
+  labs: "/api/v1/subscriptions/me/{subscription_id}/labs",
+  replaceLab: "/api/v1/subscriptions/me/{subscription_id}/labs/replace",
 } as const;
 
 // ---------------------------------------------------------------- public (server reads)
@@ -82,6 +98,11 @@ export function listSubscriptionFeatures(options?: ApiRequestOptions): Promise<S
 /** Read from the browser (success page, "اشتراكي"), so it goes through the app's same-origin API proxy there. */
 export function getOnboardingContact(options?: ApiRequestOptions): Promise<OnboardingContact> {
   return apiRequest("GET", subscriptionPaths.onboardingContact, { ...options, sameOrigin: typeof window !== "undefined" });
+}
+
+/** Published plans that open a lab. Read from the browser (`/subscriptions?lab=…`), so same-origin there. */
+export function listLabUnlockPlans(labSlug: string, options?: ApiRequestOptions): Promise<LabUnlockPlan[]> {
+  return apiRequest("GET", subscriptionPaths.labPlans, { ...options, path: { lab_slug: labSlug }, sameOrigin: typeof window !== "undefined" });
 }
 
 // ---------------------------------------------------------------- signed-in customer
@@ -149,6 +170,28 @@ export function replaceChooseXCourse(
   });
 }
 
+export function getMyLabs(subscriptionId: SubscriptionId, options?: AuthenticatedRequestOptions): Promise<MyLabsState> {
+  return customerRequest("GET", subscriptionPaths.labs, { ...withAuthCookies(options), path: { subscription_id: subscriptionId } });
+}
+
+/** Picks a lab from the plan's pool (409 when no picks are left). */
+export function selectMyLab(subscriptionId: SubscriptionId, labId: string): Promise<SuccessResponse<SelectLabOperation>> {
+  return customerRequest("POST", subscriptionPaths.labs, {
+    ...withAuthCookies(),
+    path: { subscription_id: subscriptionId },
+    body: { lab_id: labId },
+  });
+}
+
+/** Swaps a pick for another lab (409 once the picked lab has been started). */
+export function replaceMyLab(subscriptionId: SubscriptionId, selectionId: string, newLabId: string): Promise<SuccessResponse<ReplaceLabOperation>> {
+  return customerRequest("POST", subscriptionPaths.replaceLab, {
+    ...withAuthCookies(),
+    path: { subscription_id: subscriptionId },
+    body: { selection_id: selectionId, new_lab_id: newLabId },
+  });
+}
+
 /**
  * Stops renewal; access stays until the end of the paid period and the customer can resume.
  * `immediate` ends the subscription now and the plan's access with it.
@@ -183,6 +226,8 @@ export const subscriptionKeys = {
   one: (id: string) => [...subscriptionKeys.all, "one", id] as const,
   perks: () => [...subscriptionKeys.all, "perks"] as const,
   selections: (id: string) => [...subscriptionKeys.all, "selections", id] as const,
+  labs: (id: string) => [...subscriptionKeys.all, "labs", id] as const,
+  labPlans: (labSlug: string) => [...subscriptionKeys.all, "lab-plans", labSlug] as const,
   onboardingContact: () => [...subscriptionKeys.all, "onboarding-contact"] as const,
 };
 
@@ -191,6 +236,9 @@ export const subscriptionQueries = {
   one: (id: string) => queryOptions({ queryKey: subscriptionKeys.one(id), queryFn: () => getMySubscription(id) }),
   perks: () => queryOptions({ queryKey: subscriptionKeys.perks(), queryFn: () => getConsultationPerks(), staleTime: 30_000 }),
   selections: (id: string) => queryOptions({ queryKey: subscriptionKeys.selections(id), queryFn: () => getChooseXState(id) }),
+  labs: (id: string) => queryOptions({ queryKey: subscriptionKeys.labs(id), queryFn: () => getMyLabs(id) }),
+  labPlans: (labSlug: string) =>
+    queryOptions({ queryKey: subscriptionKeys.labPlans(labSlug), queryFn: () => listLabUnlockPlans(labSlug), staleTime: 5 * 60_000, retry: false }),
   onboardingContact: () =>
     queryOptions({ queryKey: subscriptionKeys.onboardingContact(), queryFn: () => getOnboardingContact(), staleTime: 5 * 60_000 }),
 };

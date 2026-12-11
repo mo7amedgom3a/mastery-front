@@ -23,7 +23,7 @@ export function RequestDonePage() {
       </h1>
       <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">{b2bFormCopy.success.body}</p>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink href={routes.business} variant="primary">
+        <ButtonLink href={routes.businessB2b} variant="primary">
           العودة إلى حلول الشركات
         </ButtonLink>
         <ButtonLink href={routes.home} variant="ghost">

@@ -7,6 +7,7 @@ import type {
   LabSession,
 } from "../contract";
 import { labPaths } from "../endpoints";
+import { toLabLockedError } from "../errors";
 
 export type StartSessionInput = {
   preview?: boolean;
@@ -23,11 +24,16 @@ function unwrapSession(data: LabSession | { session: LabSession }): LabSession {
   return "session" in data ? data.session : data;
 }
 
+/** Throws `LabLockedError` (with the lab's `access`) when the lab needs a plan the learner doesn't have. */
 export async function startLabSession(slug: string, input: StartSessionInput = {}): Promise<LabSession> {
   const transport = await getLabTransport();
   const body = transport.mode === "live" ? { source: "lab-page", ...input, preview: undefined } : { source: "lab-page", ...input };
-  const data = await transport.request<LabSession | { session: LabSession }>("POST", labPaths.startSession(slug), { body });
-  return unwrapSession(data);
+  try {
+    const data = await transport.request<LabSession | { session: LabSession }>("POST", labPaths.startSession(slug), { body });
+    return unwrapSession(data);
+  } catch (error) {
+    throw toLabLockedError(error) ?? error;
+  }
 }
 
 export async function getLabSession(sessionId: string): Promise<LabSession> {

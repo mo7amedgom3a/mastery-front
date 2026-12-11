@@ -17,11 +17,9 @@ import {
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 
-import { mapSolutionsMenu } from "../model/mappers";
+import { mapExploreColumns } from "../model/mappers";
+import type { ExploreColumnVM } from "../model/types";
 import { useExploreMenu } from "./menu-context";
-
-/** Fields shown in the panel; the search page has the rest. */
-const MAX_CATEGORIES = 15;
 
 const triggerClass =
   "inline-flex cursor-pointer items-center gap-1 border-x-0 border-t-0 border-b-[3px] border-transparent bg-transparent px-0 pt-2 pb-3 font-[inherit] text-[17px] leading-7 font-medium whitespace-nowrap text-fg-muted select-none hover:border-accent hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[active]:border-accent data-[active]:text-fg data-[popup-open]:border-accent data-[popup-open]:text-fg data-[popup-open]:[&>svg]:rotate-180";
@@ -29,7 +27,6 @@ const triggerClass =
 const panelLinkClass =
   "rounded-lg text-fg no-underline outline-none hover:bg-surface-alt focus-visible:bg-surface-alt focus-visible:outline-2 focus-visible:outline-focus";
 
-const columnTitleClass = "m-0 mb-2 px-3 text-xs font-bold text-fg-muted";
 
 function CardLink({ link }: { link: NavLink }) {
   const Icon = link.icon;
@@ -78,56 +75,72 @@ function ListLink({ link }: { link: NavLink }) {
   );
 }
 
-function CountLink({ href, label, count }: { href: NavLink["href"]; label: string; count?: number }) {
+function ExploreGroup({ column }: { column: ExploreColumnVM }) {
   return (
-    <NavigationMenu.Link
-      render={<AppLink href={href} />}
-      closeOnClick
-      className={`${panelLinkClass} flex min-h-11 items-center justify-between gap-3 px-3 text-sm`}
-    >
-      <span className="min-w-0">{label}</span>
-      {count ? <span className="text-xs text-fg-muted tabular-nums">{count}</span> : null}
-    </NavigationMenu.Link>
+    <section aria-labelledby={`explore-${column.id}`} className="min-w-0">
+      <p id={`explore-${column.id}`} className="m-0 mb-2 flex items-center gap-2">
+        <NavigationMenu.Link
+          render={<AppLink href={column.href} />}
+          closeOnClick
+          className="text-base font-bold text-fg no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-focus"
+        >
+          {column.title}
+        </NavigationMenu.Link>
+        {column.badge ? <span className="ma-tag ma-tag--coral">{column.badge}</span> : null}
+      </p>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {column.links.map((link) => (
+          <li key={`${link.href}-${link.label}`}>
+            <NavigationMenu.Link
+              render={<AppLink href={link.href} />}
+              closeOnClick
+              className="flex min-h-9 items-center text-sm text-fg-muted no-underline hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <span className="truncate">{link.label}</span>
+            </NavigationMenu.Link>
+          </li>
+        ))}
+      </ul>
+      <NavigationMenu.Link
+        render={<AppLink href={column.href} />}
+        closeOnClick
+        className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-fg underline underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        عرض الكل
+      </NavigationMenu.Link>
+    </section>
   );
 }
 
-function SolutionsPanel() {
-  const menu = useExploreMenu();
-  const { categories, types } = mapSolutionsMenu(menu?.groups ?? [], menu?.categoryCounts);
+/** Coursera-style explore panel: courses, diplomas, then consultations + labs, then blog + experts. */
+function ExplorePanel() {
+  const columns = mapExploreColumns(useExploreMenu());
+  const byId = (...ids: ExploreColumnVM["id"][]) => columns.filter((column) => ids.includes(column.id));
+  const stacks = [byId("courses"), byId("diplomas"), byId("consultations", "labs"), byId("blog", "experts")].filter(
+    (stack) => stack.length > 0,
+  );
 
   return (
-    <div className="flex gap-6">
-      {categories.length > 0 ? (
-        <section aria-labelledby="mega-fields" className="min-w-0 flex-1">
-          <p id="mega-fields" className={columnTitleClass}>
-            حسب المجال
-          </p>
-          <div className="grid grid-cols-3 gap-x-2">
-            {categories.slice(0, MAX_CATEGORIES).map((category) => (
-              <CountLink key={category.slug} href={category.href} label={category.name} count={category.count} />
+    <div className="flex flex-col gap-6 px-4">
+      <div className="grid grid-cols-4 gap-8">
+        {stacks.map((stack) => (
+          <div key={stack[0].id} className="flex min-w-0 flex-col gap-8">
+            {stack.map((column) => (
+              <ExploreGroup key={column.id} column={column} />
             ))}
           </div>
-        </section>
-      ) : null}
-      <section
-        aria-labelledby="mega-types"
-        className={categories.length > 0 ? "w-56 shrink-0 border-s border-line ps-6" : "w-full"}
-      >
-        <p id="mega-types" className={columnTitleClass}>
-          حسب نوع البرنامج
-        </p>
-        {types.map((type) => (
-          <CountLink key={type.type} href={type.href} label={type.label} count={type.count} />
         ))}
-        <NavigationMenu.Link
-          render={<AppLink href={routes.search} />}
-          closeOnClick
-          className={`${panelLinkClass} mt-1 flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-accent`}
-        >
-          كل البرامج
-          <ArrowLeft aria-hidden="true" className="size-4" />
+      </div>
+      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-5 text-sm text-fg-muted">
+        لا تعرف من أين تبدأ؟
+        <NavigationMenu.Link render={<AppLink href={routes.search} />} closeOnClick className="font-semibold text-fg underline underline-offset-4 hover:text-accent">
+          تصفّح كل البرامج
         </NavigationMenu.Link>
-      </section>
+        أو
+        <NavigationMenu.Link render={<AppLink href={routes.subscriptions} />} closeOnClick className="font-semibold text-fg underline underline-offset-4 hover:text-accent">
+          تعرّف على اشتراكات ماستري
+        </NavigationMenu.Link>
+      </p>
     </div>
   );
 }
@@ -183,7 +196,9 @@ function FeaturePanel({ feature }: { feature: NavFeaturePanel }) {
 function ColumnsPanel({ columns, feature }: { columns: readonly NavColumn[]; feature?: NavFeaturePanel }) {
   const grid = feature
     ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_15.5rem]"
-    : "grid-cols-2";
+    : columns.length === 1
+      ? "grid-cols-1"
+      : "grid-cols-2";
   return (
     <div className={`grid gap-6 ${grid}`}>
       {columns.map((column) => (
@@ -201,7 +216,7 @@ function ColumnsPanel({ columns, feature }: { columns: readonly NavColumn[]; fea
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-1">
+            <div className={`grid gap-1 ${columns.length === 1 && !feature ? "grid-cols-3" : "grid-cols-2"}`}>
               {column.links.map((link) => (
                 <CardLink key={link.href} link={link} />
               ))}
@@ -223,7 +238,7 @@ function PanelItem({ entry, active }: { entry: Exclude<NavEntry, { kind: "link" 
       </NavigationMenu.Trigger>
       <NavigationMenu.Content className="w-[var(--anchor-width)] p-6 transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none">
         {entry.kind === "catalog" ? (
-          <SolutionsPanel />
+          <ExplorePanel />
         ) : (
           <ColumnsPanel columns={entry.columns} feature={entry.feature} />
         )}

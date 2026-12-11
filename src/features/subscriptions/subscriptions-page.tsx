@@ -9,6 +9,7 @@ import { JsonLd, breadcrumbList, itemList, webPage } from "@/lib/seo/json-ld";
 
 import type { PricingPageData } from "./api/load-plans";
 import { PlanCard } from "./components/plan-card";
+import { PlanComparisonSection } from "./components/plan-comparison";
 import { PricingExplorer } from "./components/pricing-explorer";
 
 const PROMISES = [
@@ -17,8 +18,9 @@ const PROMISES = [
   { icon: BadgeCheck, text: "شهادة معتمدة لكل برنامج تُكمله" },
 ];
 
-/** `/subscriptions`: every published plan, for individuals and companies. */
+/** `/subscriptions`: the individual (B2C) plans. Company plans are on the B2B landing. */
 export function SubscriptionsPage({ data }: { data: PricingPageData }) {
+  const plans = data.plans.filter((plan) => plan.audience === "individual");
   return (
     <>
       <SiteHeader />
@@ -27,7 +29,7 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
           <span className="ma-tag ma-tag--soft">اشتراكات ماستري</span>
           <h1 className="m-0 text-4xl leading-[1.3] font-bold md:text-5xl">تعلّم بلا حدود باشتراك واحد</h1>
           <p className="m-0 max-w-[60ch] text-lg leading-8 text-fg-muted">
-            دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي، في باقة تناسبك أنت أو فريقك. اختر الباقة، وابدأ اليوم.
+            دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي، في باقة تناسبك. اختر الباقة، وابدأ اليوم.
           </p>
         </header>
 
@@ -35,16 +37,18 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
         <Suspense
           fallback={
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {data.plans
-                .filter((p) => p.audience === "individual" && p.interval === "year")
+              {plans
+                .filter((p) => p.interval === "year")
                 .map((plan) => (
                   <PlanCard key={plan.id} plan={plan} />
                 ))}
             </div>
           }
         >
-          <PricingExplorer plans={data.plans} catalog={data.catalog} />
+          <PricingExplorer plans={plans} />
         </Suspense>
+
+        <PlanComparisonSection plans={plans} catalog={data.catalog} />
 
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
           {PROMISES.map(({ icon: Icon, text }) => (
@@ -56,7 +60,7 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
         </ul>
       </main>
       <SiteFooter />
-      <SubscriptionsJsonLd plans={data.plans} />
+      <SubscriptionsJsonLd plans={plans} />
     </>
   );
 }
@@ -71,7 +75,7 @@ function SubscriptionsJsonLd({ plans }: { plans: PricingPageData["plans"] }) {
         webPage({
           url,
           name: "اشتراكات ماستري",
-          description: "باقات اشتراك شهرية وسنوية للأفراد والشركات: دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي.",
+          description: "باقات اشتراك شهرية وسنوية للأفراد: دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي.",
         }),
         itemList(
           "خطط اشتراك ماستري",

@@ -27,11 +27,11 @@ export function HeaderAccount({ placement }: { placement: "bar" | "drawer" }) {
   if (!user) {
     return bar ? (
       <ButtonLink href={routes.login} variant="secondary" size="sm" className="min-h-11 max-sm:hidden">
-        سجل الآن
+        تسجيل الدخول
       </ButtonLink>
     ) : (
       <ButtonLink href={routes.login} variant="primary" block>
-        سجل الآن
+        تسجيل الدخول
       </ButtonLink>
     );
   }

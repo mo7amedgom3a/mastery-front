@@ -19,7 +19,7 @@ export function TeamChrome({ slug }: { slug: string }) {
     <header className="border-b border-line bg-surface">
       <div className="ma-container flex flex-col gap-5 py-5">
         <div className="flex items-center justify-between gap-4">
-          <AppLink href={routes.business} aria-label="eMastery Business — حلول الشركات" className="flex shrink-0 items-center">
+          <AppLink href={routes.businessB2b} aria-label="ماستري الأعمال" className="flex shrink-0 items-center">
             <Logo variant="business" height={17} />
           </AppLink>
           <AppLink href={routes.subscription(slug)} className="ma-btn ma-btn--ghost ma-btn--sm min-h-11 gap-1.5 no-underline">

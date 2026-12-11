@@ -10,7 +10,7 @@ import { FeatureIcon } from "./components/feature-icon";
 import { PlanPrice } from "./components/plan-card";
 import { SubscribePanel } from "./components/subscribe-panel";
 import { onboardingCopy } from "./content/onboarding-copy";
-import { libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
+import { labsLine, libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
 
 function groupResources(plan: PlanVM) {
   const groups = new Map<string, PlanVM["resources"]>();
@@ -25,13 +25,14 @@ function groupResources(plan: PlanVM) {
 export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; preview?: boolean }) {
   const groups = groupResources(plan);
   const library = libraryLine(plan);
+  const labs = labsLine(plan.labs);
   // Company plans are onboarded by the B2B team after payment: nobody picks courses on the site.
   const company = plan.audience === "company";
   return (
     <>
       <SiteHeader brand={plan.audience === "company" ? "business" : "default"} />
       <main id="main" className="ma-container flex flex-col gap-12 py-10 md:py-14">
-        <AppLink href={routes.subscriptions} className="inline-flex items-center gap-2 text-fg-muted">
+        <AppLink href={company ? routes.subscriptionsFor("company") : routes.subscriptions} className="inline-flex items-center gap-2 text-fg-muted">
           <ArrowRight aria-hidden="true" className="size-4 fill-none" />
           كل الباقات
         </AppLink>
@@ -89,11 +90,57 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
               </section>
             ) : null}
 
+            {labs ? (
+              <section aria-labelledby="labs-title" className="flex flex-col gap-4 rounded-panel border border-line-strong p-6">
+                <div className="flex gap-4">
+                  <FeatureIcon name="flask-conical" />
+                  <div className="flex flex-col gap-2">
+                    <h2 id="labs-title" className="m-0 text-xl font-bold">
+                      {labs}
+                    </h2>
+                    <p className="m-0 leading-7 text-fg-muted">
+                      {plan.labs.mode === "all"
+                        ? "كل مختبرات المحاكاة التفاعلية المنشورة على ماستري مفتوحة لك طوال مدة اشتراكك، وكل مختبر جديد يُضاف تلقائياً."
+                        : plan.labs.allowance > 0
+                          ? `${company ? "يختار مالك الاشتراك" : "تختار"} المختبرات من صفحة «اشتراكي» بعد الاشتراك، ويمكن استبدال المختبر ما لم يبدأ بعد.`
+                          : "مختبرات محاكاة تفاعلية تتدرّب فيها على مواقف عمل حقيقية ويقيّم أداءك فيها مراقب على كل مهارة."}
+                    </p>
+                  </div>
+                </div>
+                {plan.labs.mode === "custom" && plan.labs.included.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="m-0 text-base font-bold">مشمولة في الباقة ({plan.labs.included.length})</h3>
+                    <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
+                      {plan.labs.included.map((lab) => (
+                        <li key={lab.labId} className="flex items-start gap-2 leading-7">
+                          <Check aria-hidden="true" className="mt-1.5 size-4 shrink-0 fill-none text-accent" />
+                          {lab.slug ? <AppLink href={routes.lab(lab.slug)}>{lab.title}</AppLink> : lab.title}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {plan.labs.mode === "custom" && plan.labs.allowance > 0 && plan.labs.selectable.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="m-0 text-base font-bold">{company ? "يختار منها مالك الاشتراك" : "تختار منها"} ({plan.labs.selectable.length})</h3>
+                    <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
+                      {plan.labs.selectable.map((lab) => (
+                        <li key={lab.labId} className="flex items-start gap-2 leading-7">
+                          <Check aria-hidden="true" className="mt-1.5 size-4 shrink-0 fill-none text-fg-muted" />
+                          {lab.slug ? <AppLink href={routes.lab(lab.slug)}>{lab.title}</AppLink> : lab.title}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+
             {company && plan.planType === "choose_x" && plan.selectionAllowance ? (
               <section className="rounded-panel border border-line-strong p-6">
                 <h2 className="m-0 text-xl font-bold">{onboardingCopy.choosePerLearner(plan.selectionAllowance)}</h2>
                 <p className="m-0 mt-2 leading-7 text-fg-muted">
-                  بعد الدفع يتواصل معك فريق Mastery B2B، ونختار معك البرامج المناسبة لكل قسم في شركتك ونضيف موظفيك. لا
+                  بعد الدفع يتواصل معك مستشار التدريب، ونختار معك البرامج المناسبة لكل قسم في شركتك ونضيف موظفيك. لا
                   تحتاج إلى اختيار الدورات بنفسك.
                 </p>
               </section>

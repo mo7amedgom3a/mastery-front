@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 
-import { libraryLine, offerEndsLabel, planTypeLabel, type PlanVM } from "../model/plans";
+import { labsLine, libraryLine, offerEndsLabel, planTypeLabel, type PlanVM } from "../model/plans";
 import { FeatureIcon } from "./feature-icon";
 
 const PER: Record<PlanVM["interval"], string> = { month: "/ شهرياً", year: "/ سنوياً" };
@@ -84,14 +84,27 @@ export function PreviewNotice() {
  * featured by the admin) is wrapped in the animated glow — see styles/subscriptions.css.
  * `preview` (admin live preview) replaces the links with a notice.
  */
-export function PlanCard({ plan, action, preview = false }: { plan: PlanVM; action?: ReactNode; preview?: boolean }) {
+export function PlanCard({
+  plan,
+  action,
+  preview = false,
+  highlighted = false,
+}: {
+  plan: PlanVM;
+  action?: ReactNode;
+  preview?: boolean;
+  /** `/subscriptions?lab=…`: this plan opens the lab the visitor came from. */
+  highlighted?: boolean;
+}) {
   const highlights = plan.features.filter((f) => f.highlighted);
   const shown = highlights.length > 0 ? highlights : plan.features.slice(0, 5);
   const library = libraryLine(plan);
+  const labs = labsLine(plan.labs);
   const card = (
-    <article className="ma-plan h-full" aria-labelledby={`plan-${plan.id}`}>
+    <article className={highlighted ? "ma-plan h-full ring-2 ring-accent" : "ma-plan h-full"} aria-labelledby={`plan-${plan.id}`}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          {highlighted ? <span className="ma-tag ma-tag--teal">تفتح المعمل</span> : null}
           {plan.spotlight ? <span className="ma-tag ma-tag--coral ma-plan__ribbon">الأفضل قيمة</span> : null}
           <span className="ma-tag ma-tag--soft">{planTypeLabel(plan)}</span>
           {plan.perSeat ? <span className="ma-tag ma-tag--soft">{teamRangeLabel(plan)}</span> : null}
@@ -104,12 +117,18 @@ export function PlanCard({ plan, action, preview = false }: { plan: PlanVM; acti
 
       <PlanPrice plan={plan} />
 
-      {library || shown.length > 0 || plan.cardItems.length > 0 ? (
+      {library || labs || shown.length > 0 || plan.cardItems.length > 0 ? (
         <ul className="ma-plan__features" aria-label="ماذا تحصل">
           {library ? (
             <li>
               <FeatureIcon name="library" />
               <strong className="pt-1 font-bold">{library}</strong>
+            </li>
+          ) : null}
+          {labs ? (
+            <li>
+              <FeatureIcon name="flask-conical" />
+              <strong className="pt-1 font-bold">{labs}</strong>
             </li>
           ) : null}
           {shown.map((feature) => (

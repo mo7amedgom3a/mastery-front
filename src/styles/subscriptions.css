@@ -5,6 +5,7 @@
  * with a live offer, or a plan the admin featured — gets an animated coral glow. The kit forbids
  * glows and gradients (golden rule 2); this is the one place they are allowed. The glow sits on
  * a wrapper so the card itself stays a flat kit card, and it stops under reduced motion.
+ * The labs hub reuses the same glow for its free-lab banner (product decision, Dec 2026).
  */
 
 @property --plan-glow-angle {

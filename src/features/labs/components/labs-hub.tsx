@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 import { useResetLabs } from "../api";
-import { useLiveCatalog } from "../engines/use-live-catalog";
+import { useLiveCatalog, useLiveLabAccess } from "../engines/use-live-catalog";
+import { FREE_LAB_SLUG } from "../model/access";
 import { comingSoonLabs, labs } from "../model/catalog";
 import type { LabDefinition } from "../model/types";
 import { LabPanel, Pill } from "./bits";
+import { FreeLabBanner } from "./free-lab-banner";
 import { BadgeGrid, LabCard, LabStatTiles, SkillRadar, useLabsSnapshot } from "./labs-progress";
 import { JourneyStrip } from "./workspace/journey-strip";
 
@@ -31,7 +33,12 @@ export function LabsHub() {
   const snapshot = useLabsSnapshot();
   const reset = useResetLabs();
   const liveCatalog = useLiveCatalog();
-  const groups = liveCatalog ? groupByCategory(liveCatalog) : bundledGroups;
+  const accessFor = useLiveLabAccess();
+  const catalog = liveCatalog ?? labs;
+  // The free lab leads the page as a banner (live: the API's free labs; bundled: the showcase slug).
+  const isFree = (lab: LabDefinition) => (liveCatalog ? Boolean(accessFor(lab.slug)?.isFree) : (lab.slug as string) === FREE_LAB_SLUG);
+  const freeLab = catalog.find(isFree) ?? null;
+  const groups = freeLab ? groupByCategory(catalog.filter((lab) => lab.slug !== freeLab.slug)) : liveCatalog ? groupByCategory(liveCatalog) : bundledGroups;
 
   return (
     <div className="ma-container flex flex-col gap-8 py-8 md:py-12">
@@ -44,6 +51,8 @@ export function LabsHub() {
           لا فيديوهات هنا. ادخل بيئة عمل محاكاة، حقق أهدافًا حقيقية بالأرقام، وتعامل مع عملاء وزملاء يتفاعلون مع قراراتك. في النهاية يقيّم المراقب أداءك على كل مهارة.
         </p>
       </header>
+
+      {freeLab ? <FreeLabBanner lab={freeLab} attempts={snapshot.attempts} /> : null}
 
       <LabStatTiles snapshot={snapshot} />
 
@@ -61,7 +70,7 @@ export function LabsHub() {
             </h3>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {group.labs.map((lab) => (
-                <LabCard key={lab.slug} lab={lab} attempts={snapshot.attempts} headingLevel="h4" />
+                <LabCard key={lab.slug} lab={lab} attempts={snapshot.attempts} headingLevel="h4" access={accessFor(lab.slug)} />
               ))}
             </div>
           </div>

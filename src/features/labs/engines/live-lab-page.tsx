@@ -14,6 +14,8 @@ import type { LiveLabRuntime, LiveScenarioSummary } from "../api/contract";
 import { labErrorMessage } from "../api/errors";
 import { liveLabQueries } from "../api/services/labs";
 import { LabPanel } from "../components/bits";
+import { LabLockedPanel } from "../components/lab-locked-panel";
+import { isLabLocked } from "../model/access";
 import { renderLiveRunner } from "./registry";
 
 function pickScenario(runtime: LiveLabRuntime): string | null {
@@ -85,11 +87,16 @@ export function LiveLabPage({ slug }: { slug: string }) {
   const runtime = base.data;
   const needsPick = Boolean(runtime && !runtime.scenario && runtime.scenarios.length);
   const choose = runtime?.definition.scenario_selection === "choose" && (runtime?.scenarios.length ?? 0) > 1;
-  const autoKey = useMemo(() => (runtime && needsPick && !choose ? pickScenario(runtime) : null), [runtime, needsPick, choose]);
+  const locked = isLabLocked(runtime?.access);
+  const autoKey = useMemo(() => (runtime && needsPick && !choose && !locked ? pickScenario(runtime) : null), [runtime, needsPick, choose, locked]);
   const picked = useQuery({ ...liveLabQueries.detail(slug, autoKey, previewToken), enabled: Boolean(autoKey) });
 
   if (base.isPending) return <Message>جارٍ تحميل المختبر…</Message>;
   if (base.isError || !runtime) return <Message>{labErrorMessage(base.error) || "تعذّر العثور على المختبر أو أنه غير منشور."}</Message>;
+  // Locked labs come without scenario content: show the paywall instead of picking a scenario. A
+  // session start refused with `lab_locked` patches `access` into this cache (see useLabSession).
+  const lockedAccess = isLabLocked(runtime.access) ? runtime.access : isLabLocked(picked.data?.access) ? picked.data.access : null;
+  if (lockedAccess && !previewToken) return <LabLockedPanel runtime={runtime} access={lockedAccess} />;
   if (needsPick && choose) return <ScenarioPicker runtime={runtime} scenarios={runtime.scenarios} />;
   const active = runtime.scenario ? runtime : picked.data;
   if (!active) {

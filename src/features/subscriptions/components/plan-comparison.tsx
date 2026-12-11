@@ -1,0 +1,175 @@
+import { Check, Minus } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { AppLink } from "@/components/ui/app-link";
+import { formatNumber } from "@/lib/format";
+
+import { labsLine, PLAN_TYPE_LABELS, type Audience, type CatalogFeatureVM, type PlanVM } from "../model/plans";
+
+import { FeatureIcon } from "./feature-icon";
+
+type Row = { key: string; label: ReactNode; cell: (plan: PlanVM) => ReactNode };
+
+const missing = <Minus aria-label="غير متاحة" className="mx-auto size-5 fill-none text-fg-muted" />;
+
+function programs(plan: PlanVM): ReactNode {
+  const perLearner = plan.audience === "company" ? " لكل موظف" : "";
+  if (plan.planType === "full_library") {
+    return plan.libraryCount ? `المكتبة كاملة (${formatNumber(plan.libraryCount)} برنامجاً)` : "المكتبة كاملة";
+  }
+  if (plan.planType === "choose_x" && plan.selectionAllowance) {
+    return `${formatNumber(plan.selectionAllowance)} برامج من اختيارك${perLearner}`;
+  }
+  return plan.resources.length > 0 ? `${formatNumber(plan.resources.length)} برامج محددة` : missing;
+}
+
+function baseRows(audience: Audience): Row[] {
+  const rows: Row[] = [
+    {
+      key: "price",
+      label: "السعر",
+      cell: (plan) => (
+        <span className="flex flex-col items-center gap-0.5">
+          <span dir="ltr" className="font-bold">
+            {plan.price}
+          </span>
+          {plan.perSeat ? <span className="text-xs text-fg-muted">لكل موظف</span> : null}
+          {plan.perMonth ? <span className="text-xs text-fg-muted">{plan.perMonth}</span> : null}
+        </span>
+      ),
+    },
+    { key: "interval", label: "الفوترة", cell: (plan) => (plan.interval === "year" ? "سنوية" : "شهرية") },
+    { key: "type", label: "نوع الباقة", cell: (plan) => PLAN_TYPE_LABELS[plan.planType] },
+    { key: "programs", label: "البرامج", cell: programs },
+    { key: "labs", label: "المختبرات التفاعلية", cell: (plan) => labsLine(plan.labs) ?? missing },
+  ];
+  if (audience === "company") {
+    rows.push({
+      key: "seats",
+      label: "حجم الفريق",
+      cell: (plan) =>
+        plan.perSeat ? `${formatNumber(plan.minSeats)}–${formatNumber(plan.maxSeats)} موظفاً` : `حتى ${formatNumber(plan.maxSeats)}`,
+    });
+  }
+  return rows;
+}
+
+function featureRows(plans: PlanVM[], catalog: CatalogFeatureVM[]): Row[] {
+  return catalog
+    .filter((feature) => plans.some((plan) => plan.features.some((f) => f.key === feature.key)))
+    .map((feature) => ({
+      key: `feature-${feature.key}`,
+      label: (
+        <span className="flex items-center gap-3">
+          <FeatureIcon name={feature.icon} />
+          <span>
+            <span className="block font-bold">{feature.title}</span>
+            {feature.description ? <span className="block text-sm text-fg-muted">{feature.description}</span> : null}
+          </span>
+        </span>
+      ),
+      cell: (plan) => {
+        const included = plan.features.find((f) => f.key === feature.key);
+        if (!included) return missing;
+        return included.value ? (
+          <span className="text-sm font-bold">{included.value}</span>
+        ) : (
+          <Check aria-label="متاحة" className="mx-auto size-5 fill-none text-accent" />
+        );
+      },
+    }));
+}
+
+/**
+ * Every published plan of one audience side by side — price, billing, programmes, team size and the
+ * catalog features — so a visitor can compare monthly and yearly plans without toggling.
+ */
+export function PlanComparisonTable({
+  plans,
+  catalog,
+  audience,
+  title,
+  id,
+}: {
+  plans: PlanVM[];
+  catalog: CatalogFeatureVM[];
+  audience: Audience;
+  title: string;
+  id: string;
+}) {
+  const sorted = plans
+    .filter((plan) => plan.audience === audience)
+    .toSorted((a, b) => (a.interval === b.interval ? a.amount - b.amount : a.interval === "month" ? -1 : 1));
+  if (sorted.length < 2) return null;
+  const anyLabs = sorted.some((plan) => labsLine(plan.labs));
+  const rows = [...baseRows(audience).filter((row) => row.key !== "labs" || anyLabs), ...featureRows(sorted, catalog)];
+
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <h3 id={id} className="m-0 text-xl font-bold">
+        {title}
+      </h3>
+      <div className="overflow-x-auto rounded-panel border border-line">
+        <table className="ma-compare">
+          <caption className="sr-only">{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">الباقة</th>
+              {sorted.map((plan) => (
+                <th key={plan.id} scope="col" className="min-w-40">
+                  <span className="block font-bold text-fg">{plan.title}</span>
+                  {plan.featured ? <span className="ma-tag ma-tag--coral mt-1">الأكثر طلباً</span> : null}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row" className="font-normal">
+                  {row.label}
+                </th>
+                {sorted.map((plan) => (
+                  <td key={plan.id} className="text-center">
+                    {row.cell(plan)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row" className="font-normal">
+                <span className="sr-only">التفاصيل</span>
+              </th>
+              {sorted.map((plan) => (
+                <td key={plan.id} className="text-center">
+                  <AppLink href={plan.href} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
+                    تفاصيل الباقة
+                  </AppLink>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** The comparison of each audience present in `plans` (`/subscriptions` passes individual plans only). */
+export function PlanComparisonSection({ plans, catalog }: { plans: PlanVM[]; catalog: CatalogFeatureVM[] }) {
+  const individual = plans.filter((plan) => plan.audience === "individual").length >= 2;
+  const company = plans.filter((plan) => plan.audience === "company").length >= 2;
+  if (!individual && !company) return null;
+  return (
+    <section id="compare" aria-labelledby="compare-title" className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <h2 id="compare-title" className="m-0 text-2xl font-bold md:text-3xl">
+          قارن بين الباقات
+        </h2>
+        <p className="m-0 text-fg-muted">كل الباقات جنباً إلى جنب: السعر والفوترة والبرامج والمزايا.</p>
+      </header>
+      <PlanComparisonTable plans={plans} catalog={catalog} audience="individual" title="باقات الأفراد" id="compare-individual" />
+      <PlanComparisonTable plans={plans} catalog={catalog} audience="company" title="باقات الشركات" id="compare-company" />
+    </section>
+  );
+}

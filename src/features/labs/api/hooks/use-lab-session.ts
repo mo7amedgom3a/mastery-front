@@ -1,9 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
-import type { LabAction, LabCompletionRequest, LabSession } from "../contract";
-import { labErrorMessage } from "../errors";
+import type { LabAction, LabCompletionRequest, LabSession, LiveLabRuntime } from "../contract";
+import { isLabLockedError, labErrorMessage } from "../errors";
+import { labKeys } from "../services/labs";
 import { abandonLabSession, completeLabSession, sendLabAction, startLabSession } from "../services/sessions";
 import type { LabResult } from "../../model/types";
 import { useLabRunTarget } from "./lab-run-context";
@@ -35,6 +37,7 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
   const sessionRef = useRef<LabSession | null>(null);
   const startRef = useRef<Promise<LabSession> | null>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const queryClient = useQueryClient();
 
   const ensure = useCallback(async (): Promise<LabSession> => {
     if (sessionRef.current) return sessionRef.current;
@@ -44,13 +47,25 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
       assignment_id: options.assignment_id,
       scenario_key: scenarioKey,
       preview_token: previewToken,
-    }).then((started) => {
-      sessionRef.current = started;
-      setSession(started);
-      return started;
-    });
+    }).then(
+      (started) => {
+        sessionRef.current = started;
+        setSession(started);
+        return started;
+      },
+      (cause: unknown) => {
+        if (isLabLockedError(cause)) {
+          // The lab needs a plan: mark the cached runtime locked so the lab page swaps to the paywall.
+          startRef.current = null;
+          queryClient.setQueriesData<LiveLabRuntime>({ queryKey: labKeys.detail(slug) }, (data) =>
+            data && typeof data === "object" && "card" in data ? { ...data, access: cause.access } : data,
+          );
+        }
+        throw cause;
+      },
+    );
     return startRef.current;
-  }, [slug, scenarioKey, previewToken, options.preview, options.source, options.assignment_id]);
+  }, [slug, scenarioKey, previewToken, options.preview, options.source, options.assignment_id, queryClient]);
 
   const start = useCallback(async (): Promise<LabSession> => {
     setError(null);

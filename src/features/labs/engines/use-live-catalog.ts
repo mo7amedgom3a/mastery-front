@@ -7,8 +7,9 @@ import { useAuthStore } from "@/lib/auth/store";
 
 import { claimAnonymousLabs } from "../api/anonymous";
 import { getLabsApiMode } from "../api/client";
-import type { LiveLabSummary } from "../api/contract";
+import type { LabAccess, LiveLabSummary } from "../api/contract";
 import { liveLabQueries } from "../api/services/labs";
+import { apiLabSlug } from "../model/access";
 import { labs } from "../model/catalog";
 import type { LabDefinition, LabSlug } from "../model/types";
 
@@ -42,8 +43,8 @@ function cardFor(item: LiveLabSummary): LabDefinition {
  */
 export function useLiveCatalog(): LabDefinition[] | null {
   const live = getLabsApiMode() === "live";
-  const query = useQuery({ ...liveLabQueries.list(), enabled: live });
   const signedIn = useAuthStore((state) => state.status) === "authenticated";
+  const query = useQuery({ ...liveLabQueries.list(signedIn ? "member" : "guest"), enabled: live });
 
   // Move pre-login runs to the account once, after sign-in (a signed-out claim is a 401).
   useEffect(() => {
@@ -59,5 +60,24 @@ export function useLiveCatalog(): LabDefinition[] | null {
   const extra = query.data.items
     .filter((item) => !bundled.has(item.slug) && item.slug !== "deal-recovery")
     .map(cardFor);
-  return [...visible, ...extra];
+  // Free labs first (the API sorts them first too); the order is otherwise kept.
+  const free = new Set(query.data.items.filter((item) => item.is_free).map((item) => item.slug));
+  return [...visible, ...extra].toSorted((a, b) => Number(free.has(apiLabSlug(b.slug))) - Number(free.has(apiLabSlug(a.slug))));
+}
+
+export type LiveLabAccess = { isFree: boolean; access: LabAccess | null };
+
+/**
+ * Live mode: who may run each lab, by hub card slug (`deal-recovery-*` cards follow `deal-recovery`).
+ * Shares the list query with `useLiveCatalog`; empty in mock mode or while loading (cards show no lock).
+ */
+export function useLiveLabAccess(): (slug: string) => LiveLabAccess | null {
+  const live = getLabsApiMode() === "live";
+  const signedIn = useAuthStore((state) => state.status) === "authenticated";
+  const query = useQuery({ ...liveLabQueries.list(signedIn ? "member" : "guest"), enabled: live });
+  const items = query.data?.items ?? [];
+  return (slug: string) => {
+    const item = items.find((entry) => entry.slug === apiLabSlug(slug));
+    return item ? { isFree: Boolean(item.is_free), access: item.access ?? null } : null;
+  };
 }

@@ -80,6 +80,13 @@ const nextConfig: NextConfig = {
       // One listing for every product type: the search page, filtered. Sources match the bare
       // path only, so detail pages (`/courses/{slug}`) are untouched; a query string on the old
       // URL is passed through (`/courses?category=20` keeps its category).
+      // /subscriptions is individual plans only; company plans are on the B2B landing.
+      {
+        source: "/subscriptions",
+        has: [{ type: "query", key: "audience", value: "company" }],
+        destination: "/business/b2b#plans",
+        permanent: false,
+      },
       { source: "/courses", destination: "/search?type=course", permanent: true },
       { source: "/diplomas", destination: "/search?type=diploma", permanent: true },
       { source: "/packages", destination: "/search?type=package", permanent: true },

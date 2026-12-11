@@ -453,6 +453,30 @@ export type LabCompletionResult = {
 
 // ---------- live API (backend `app/modules/labs`) ----------
 
+/** `free`: open to everyone; `unlocked`: the learner's plan, assignment or course opens it; `locked`: needs a plan. */
+export type LabAccessState = "free" | "unlocked" | "locked";
+
+/** Why a lab is locked: `sign_in_required`, `subscription_required`, … (free labs say `free`). */
+export type LabAccessReason = "sign_in_required" | "subscription_required" | (string & {});
+
+/** A published plan that opens a lab, and how (`all` labs, `included` in the plan, or one to pick). */
+export type LabUnlockPlanRef = {
+  plan_id: string;
+  slug: string;
+  title: string;
+  audience_type: "individual" | "company" | (string & {});
+  billing_interval: string;
+  price: string;
+  currency_code: string;
+  access_mode: "all" | "included" | "selectable";
+};
+
+export type LabAccess = {
+  state: LabAccessState;
+  reason: LabAccessReason | null;
+  unlock_plans: LabUnlockPlanRef[];
+};
+
 export type LiveScenarioSummary = { key: string; title: string; weight: number; sort_order: number };
 
 /** Runtime projection of one scenario document; `content` is shaped by the lab's engine. */
@@ -502,6 +526,8 @@ export type LiveLabRuntime = {
   scenarios: LiveScenarioSummary[];
   scenario: LiveScenario | null;
   preview?: boolean;
+  /** Who may run it. Locked runtimes carry the card and briefing only (no scenario content). */
+  access?: LabAccess;
   /** The admin engine the lab is built on (public part), or null for labs without one. */
   engine_profile?: ResolvedEngineDoc | null;
 };
@@ -513,6 +539,9 @@ export type LiveLabSummary = LiveLabCard & {
   scorer: "server" | "client";
   attempt_count: number;
   best_score: number | null;
+  /** Free labs are open to everyone (guests included) and listed first. */
+  is_free?: boolean;
+  access?: LabAccess;
 };
 
 export type LiveLabList = { items: LiveLabSummary[]; total: number };

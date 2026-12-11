@@ -40,6 +40,10 @@ import {
   type MarketState,
 } from "../src/features/labs/model/market-sim";
 import { labs } from "../src/features/labs/model/catalog";
+import { apiLabSlug, unlockPlanPrice } from "../src/features/labs/model/access";
+import { LabApiError, toLabLockedError } from "../src/features/labs/api/errors";
+import { ApiError } from "../src/lib/api/client";
+import { labsLine } from "../src/features/subscriptions/model/plans";
 import { rankCards } from "../src/features/labs/model/recommendations";
 import { clock } from "../src/features/labs/model/scoring";
 import { objectionScenarios } from "../src/features/labs/content/objections";
@@ -919,6 +923,27 @@ test("catalog: the six journey labs are registered; finance and governance left 
     assert.ok(lab.phases.length >= 2);
   }
   assert.ok(labs.length >= 18, `${labs.length} labs`);
+});
+
+test("locked labs: lab_locked maps to a typed error with access (live and mock transports)", () => {
+  const detail = { code: "lab_locked", message: "This lab is part of a subscription plan", access: { state: "locked", reason: "sign_in_required", unlock_plans: [] } };
+  const live = toLabLockedError(new ApiError(403, "API request failed: 403", { detail }));
+  assert.ok(live);
+  assert.equal(live.code, "lab_locked");
+  assert.equal(live.access.reason, "sign_in_required");
+  assert.ok(toLabLockedError(new LabApiError("locked", { status: 403, code: "forbidden", detail })));
+  assert.equal(toLabLockedError(new ApiError(403, "nope", { detail: "Forbidden" })), null);
+  assert.equal(apiLabSlug("deal-recovery-food"), "deal-recovery");
+  assert.match(unlockPlanPrice({ price: "29.00", currency_code: "USD", billing_interval: "month" }), /29.*شهرياً/);
+});
+
+test("plan labs line: all, included, allowance, both, none", () => {
+  const lab = { labId: "x", slug: "x", title: "x" };
+  assert.equal(labsLine({ mode: "all", allowance: 0, included: [] }), "كل المختبرات التفاعلية");
+  assert.equal(labsLine({ mode: "custom", allowance: 0, included: [lab, lab, lab] }), "3 مختبرات تفاعلية");
+  assert.equal(labsLine({ mode: "custom", allowance: 5, included: [] }), "اختر 5 مختبرات");
+  assert.equal(labsLine({ mode: "custom", allowance: 2, included: [lab, lab, lab] }), "3 مختبرات تفاعلية + اختر مختبرين");
+  assert.equal(labsLine({ mode: "none", allowance: 0, included: [] }), null);
 });
 
 console.log(`\n${passed} labs checks passed`);

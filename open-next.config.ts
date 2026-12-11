@@ -18,9 +18,11 @@ export default defineCloudflareConfig({
   }),
   // `revalidateTag` (src/app/api/revalidate/route.ts, called by the admin after a publish) is
   // recorded in sharded Durable Objects (binding NEXT_TAG_CACHE_DO_SHARDED); without a tag cache it
-  // would be a no-op. The DOs live next to the Worker's placement; shard answers are cached for 5 s
-  // per data center, so an admin publish shows up within a few seconds.
-  tagCache: doShardedTagCache({ baseShardSize: 12, regionalCache: true, regionalCacheTtlSec: 5 }),
+  // would be a no-op. The DOs live next to the Worker's placement. No regional cache of shard answers:
+  // tags sit on different shards, and a cached "not revalidated" answer for one shard let a page be
+  // re-rendered from a mix of new and old data (and kept for its whole ISR window) right after a publish.
+  // Every hit asks the DOs directly, so an admin edit shows on the very next visit.
+  tagCache: doShardedTagCache({ baseShardSize: 12, regionalCache: false }),
   // Background revalidation is deduplicated by a Durable Object (binding NEXT_CACHE_DO_QUEUE).
   queue: doQueue,
 });

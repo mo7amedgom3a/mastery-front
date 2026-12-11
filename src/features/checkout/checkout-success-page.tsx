@@ -187,11 +187,11 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
         {team ? (
           <>
             <h2 className="m-0 text-3xl leading-[1.4] font-bold">
-              مرحباً بفريق {team.companyName ?? "شركتك"} في <bdi dir="ltr">eMastery Business</bdi>
+              مرحباً بفريق {team.companyName ?? "شركتك"} في ماستري الأعمال
             </h2>
             <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
               تمّ الدفع وفُعّل اشتراك {team.seats} موظفاً{subscription ? ` في ${subscription.plan_title}` : ""}. الخطوة التالية:
-              سيتواصل معك فريق Mastery B2B لبدء التهيئة وإعداد برامج فريقك. أرسلنا الفاتورة إلى بريدك الإلكتروني.
+              يتواصل معك مستشار التدريب لإعداد برامج فريقك. أرسلنا الفاتورة إلى بريدك الإلكتروني.
             </p>
           </>
         ) : subscription ? (

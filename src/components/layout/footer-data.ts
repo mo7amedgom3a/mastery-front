@@ -22,11 +22,11 @@ export type FooterNavColumn = {
  * Similar to Udemy Business trust banner.
  */
 export const enterpriseBannerData = {
-  tag: "ماستري للأعمال",
+  tag: "ماستري الأعمال",
   title: "تعتمد كبرى الشركات والجهات على ماستري لتطوير مهارات فرق العمل",
   description:
     "حلول تدريب مخصصة للمؤسسات، مسارات مهنية وفق احتياج كل قسم، ولوحات متابعة وتقارير لمدراء التدريب مع نخبة من الخبراء الممارسين.",
-  primaryAction: { label: "اكتشف حلول الشركات", href: routes.business },
+  primaryAction: { label: "اكتشف ماستري الأعمال", href: routes.businessB2b },
   secondaryAction: { label: "طلب عرض تدريبي", href: routes.businessRequest() },
   highlights: [
     { label: "أكثر من 15,000+ موظف ومحترف تم تدريبهم" },
@@ -99,10 +99,9 @@ export const navigationColumns: readonly FooterNavColumn[] = [
   {
     title: "حلول الشركات والاشتراكات",
     links: [
-      { label: "ماستري للأعمال (للشركات)", href: routes.business },
-      { label: "منصة ماستري للشركات", href: routes.businessB2b },
-      { label: "خطط واشتراكات الأفراد", href: routes.subscriptionsFor("individual") },
-      { label: "اشتراكات فرق العمل والشركات", href: routes.subscriptionsFor("company") },
+            { label: "ماستري الأعمال", href: routes.businessB2b },
+      { label: "اشتراكات الأفراد", href: routes.subscriptions },
+      { label: "باقات الشركات", href: routes.subscriptionsFor("company") },
       { label: "باقات التدريب الجاهزة", href: routes.packages },
       { label: "حزم دبلومات واستشارات", href: routes.section("bundles") },
       { label: "طلب عرض تدريبي لمؤسستك", href: routes.businessRequest() },
@@ -132,6 +131,7 @@ export const navigationColumns: readonly FooterNavColumn[] = [
   {
     title: "المساعدة والقانونية",
     links: [
+      { label: "التحقق من الشهادة", href: routes.verify },
       { label: "سلة المشتريات", href: routes.cart },
       { label: "سياسة الخصوصية", href: routes.privacy },
       { label: "الشروط والأحكام", href: routes.terms },

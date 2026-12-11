@@ -51,9 +51,10 @@ export async function getLabRecommendations(slug: string): Promise<LabRecommenda
 }
 
 export const liveLabQueries = {
-  list: () =>
+  /** `viewer` keys the cache by auth state: guests and subscribers see different `access`. */
+  list: (viewer = "guest") =>
     queryOptions({
-      queryKey: [...labKeys.all, "live-list"],
+      queryKey: [...labKeys.all, "live-list", viewer],
       queryFn: () => listLiveLabs(),
       staleTime: 60_000,
     }),

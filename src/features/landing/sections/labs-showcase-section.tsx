@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { routes } from "@/config/routes";
 import { journey } from "@/features/labs/content/nuqta/company";
+import { FREE_LAB_SLUG } from "@/features/labs/model/access";
 import { findLab, labs } from "@/features/labs/model/catalog";
 import { skillLabels, type LabDefinition } from "@/features/labs/model/types";
 import { cn } from "@/lib/cn";
@@ -213,10 +214,13 @@ export function LabsShowcaseSection() {
 
       {/* 6. CTA. */}
       <div className="ma-container mt-12 flex flex-wrap items-center gap-4">
-        <ButtonLink href={routes.labs} variant="primary" size="lg">
-          ابدأ أول مختبر مجانًا
+        <ButtonLink href={routes.lab(FREE_LAB_SLUG)} variant="primary" size="lg">
+          جرّب معمل مجاني
         </ButtonLink>
-        <p className="m-0 text-sm text-fg-muted">بدون تسجيل. تقدّمك ونتائجك تُحفظ على جهازك.</p>
+        <ButtonLink href={routes.labs} variant="soft" size="lg">
+          كل المختبرات
+        </ButtonLink>
+        <p className="m-0 text-sm text-fg-muted">المعمل المجاني بدون تسجيل، وباقي المختبرات ضمن الاشتراك.</p>
       </div>
     </section>
   );

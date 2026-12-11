@@ -14,7 +14,7 @@ export const b2bCopy = {
   banner: {
     title: "هل تبحث عن تدريب لموظفي شركتك؟",
     lead: "حلول تدريب متكاملة للشركات والجهات: برامج مخصّصة، خبراء معتمدون، ومتابعة بالتقارير.",
-    action: { label: "اكتشف حلول الشركات", href: routes.business },
+    action: { label: "اكتشف حلول الشركات", href: routes.businessB2b },
   },
 } as const;
 

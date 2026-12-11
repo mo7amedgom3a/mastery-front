@@ -6,6 +6,7 @@ import {
   Briefcase,
   Calendar,
   Download,
+  FlaskConical,
   Gift,
   GraduationCap,
   Headset,
@@ -47,6 +48,7 @@ const ICONS: Record<string, LucideIcon> = {
   "message-circle": MessageCircle,
   trophy: Trophy,
   briefcase: Briefcase,
+  "flask-conical": FlaskConical,
 };
 
 export function FeatureIcon({ name }: { name: string | null }) {

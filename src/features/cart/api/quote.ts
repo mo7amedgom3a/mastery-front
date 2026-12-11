@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { SHOP_KEY_PATTERN, type AddonCode, type Quote, type QuoteRequest } from "@/lib/shop/contract";
 
 import { getAddonOffers } from "@/lib/api/certificates";
+import { CATALOG_CACHE_TAG } from "@/lib/api/server-cache";
 import { catalogSlug } from "@/lib/shop/product-links";
 import { parseShopKey } from "@/lib/shop/contract";
 
@@ -65,7 +66,7 @@ async function addonOffers(keys: string[]): Promise<Map<string, AddonOfferDef[]>
   );
   if (slugToKey.size === 0) return new Map();
   try {
-    const { items } = await getAddonOffers([...slugToKey.keys()], { next: { revalidate: 60 } });
+    const { items } = await getAddonOffers([...slugToKey.keys()], { next: { revalidate: 60, tags: [CATALOG_CACHE_TAG] } });
     return new Map(
       items.flatMap((entry) => {
         const key = slugToKey.get(entry.slug);

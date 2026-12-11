@@ -11,7 +11,7 @@ import { SubscriptionsPage } from "@/features/subscriptions/subscriptions-page";
 export const revalidate = 120;
 
 const title = "اشتراكات ماستري";
-const description = "باقات اشتراك شهرية وسنوية للأفراد والشركات: دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي.";
+const description = "باقات اشتراك شهرية وسنوية للأفراد: دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي.";
 
 export const metadata: Metadata = {
   title,

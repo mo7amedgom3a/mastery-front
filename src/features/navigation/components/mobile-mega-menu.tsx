@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { mobileSearchLink, navEntries, type NavEntry } from "@/components/layout/nav-items";
 import { AppLink } from "@/components/ui/app-link";
 
-import { mapSolutionsMenu } from "../model/mappers";
+import { mapExploreColumns } from "../model/mappers";
 import { useExploreMenu } from "./menu-context";
 
 const topLinkClass = "flex min-h-16 items-center text-2xl font-bold text-fg no-underline";
@@ -25,25 +25,26 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function SolutionsSection({ label, close }: { label: string; close: () => void }) {
-  const menu = useExploreMenu();
-  const { categories, types } = mapSolutionsMenu(menu?.groups ?? [], menu?.categoryCounts);
+function ExploreSection({ label, close }: { label: string; close: () => void }) {
+  const columns = mapExploreColumns(useExploreMenu());
 
   return (
     <Section label={label}>
-      <p className={groupTitleClass}>حسب نوع البرنامج</p>
-      {types.map((type) => (
-        <AppLink key={type.type} href={type.href} onClick={close} className={subLinkClass}>
-          <span>{type.label}</span>
-          {type.count ? <span className="text-xs tabular-nums">{type.count}</span> : null}
-        </AppLink>
-      ))}
-      {categories.length > 0 ? <p className={groupTitleClass}>حسب المجال</p> : null}
-      {categories.map((category) => (
-        <AppLink key={category.slug} href={category.href} onClick={close} className={subLinkClass}>
-          <span>{category.name}</span>
-          <span className="text-xs tabular-nums">{category.count}</span>
-        </AppLink>
+      {columns.map((column) => (
+        <div key={column.id}>
+          <p className={`${groupTitleClass} flex items-center gap-2`}>
+            {column.title}
+            {column.badge ? <span className="ma-tag ma-tag--coral">{column.badge}</span> : null}
+          </p>
+          {column.links.map((link) => (
+            <AppLink key={`${link.href}-${link.label}`} href={link.href} onClick={close} className={subLinkClass}>
+              <span className="truncate">{link.label}</span>
+            </AppLink>
+          ))}
+          <AppLink href={column.href} onClick={close} className={`${subLinkClass} font-semibold text-fg underline underline-offset-4`}>
+            عرض الكل
+          </AppLink>
+        </div>
       ))}
     </Section>
   );
@@ -100,7 +101,7 @@ export function MobileMegaMenu({ popoverId }: { popoverId: string }) {
               {entry.label}
             </AppLink>
           ) : entry.kind === "catalog" ? (
-            <SolutionsSection label={entry.label} close={close} />
+            <ExploreSection label={entry.label} close={close} />
           ) : (
             <PanelSection entry={entry} close={close} />
           )}

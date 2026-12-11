@@ -277,7 +277,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
             onChange={(event) => setChecked(event.target.checked)}
           />
           <span>
-            راجعت عدد الموظفين ({seats}) والإجمالي، وأوافق على تجديد الاشتراك {renews}.
+            راجعت عدد الموظفين ({seats}) والإجمالي، وأوافق على قيمة الاشتراك.
           </span>
         </label>
       }

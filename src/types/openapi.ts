@@ -6716,6 +6716,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/labs/{lab_slug}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published plans that unlock a lab (paywall and pricing highlight) */
+        get: operations["plans_for_lab_api_v1_subscriptions_labs__lab_slug__plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/me/{subscription_id}/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Labs */
+        get: operations["get_my_labs_api_v1_subscriptions_me__subscription_id__labs_get"];
+        put?: never;
+        /** Select My Lab */
+        post: operations["select_my_lab_api_v1_subscriptions_me__subscription_id__labs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/me/{subscription_id}/labs/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace My Lab */
+        post: operations["replace_my_lab_api_v1_subscriptions_me__subscription_id__labs_replace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/me/{subscription_id}/seats": {
         parameters: {
             query?: never;
@@ -10151,6 +10203,40 @@ export interface paths {
          * @description Shown on the storefront right away. Requires `admin:catalog:write`.
          */
         put: operations["admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published labs */
+        get: operations["labs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runtime definition of a published lab (or a draft with an admin preview token) */
+        get: operations["labs_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -21005,6 +21091,8 @@ export interface components {
              * @description Full-library plans only: how many published courses and diplomas it grants today.
              */
             library_count?: number | null;
+            /** @description Practice labs this plan unlocks. */
+            labs?: components["schemas"]["PlanLabsOut"];
         };
         /** SubscriptionSeatOut */
         SubscriptionSeatOut: {
@@ -26833,6 +26921,365 @@ export interface components {
              * @constant
              */
             source: "lms";
+        };
+        /** LabListOut */
+        LabListOut: {
+            /** Items */
+            items: components["schemas"]["LabSummaryOut"][];
+            /** Total */
+            total: number;
+        };
+        /** LabSummaryOut */
+        LabSummaryOut: {
+            /** Slug */
+            slug: string;
+            /** Engine Key */
+            engine_key: string;
+            /** Title */
+            title: string;
+            /** Tagline */
+            tagline: string;
+            /** Field Category Id */
+            field_category_id: number | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Difficulty */
+            difficulty: string;
+            /** Minutes */
+            minutes: number;
+            /** Color */
+            color: string;
+            /** Skills */
+            skills: string[];
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Version */
+            version: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "scheduled" | "published" | "paused" | "archived";
+            /**
+             * Scorer
+             * @enum {string}
+             */
+            scorer: "server" | "client";
+            /**
+             * Attempt Count
+             * @default 0
+             */
+            attempt_count: number;
+            /** Best Score */
+            best_score?: number | null;
+            /**
+             * Is Free
+             * @default false
+             */
+            is_free: boolean;
+            access?: components["schemas"]["LabAccessOut"];
+        };
+        /**
+         * LabAccessOut
+         * @description `free`: open to everyone; `unlocked`: the learner's plan, assignment or course opens it; `locked`: needs a plan.
+         */
+        LabAccessOut: {
+            /**
+             * State
+             * @default free
+             * @enum {string}
+             */
+            state: "free" | "unlocked" | "locked";
+            /** Reason */
+            reason?: string | null;
+            /** Unlock Plans */
+            unlock_plans?: components["schemas"]["UnlockPlanRefOut"][];
+        };
+        /** UnlockPlanRefOut */
+        UnlockPlanRefOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Audience Type */
+            audience_type: string;
+            /** Billing Interval */
+            billing_interval: string;
+            /** Price */
+            price: string;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Access Mode
+             * @default included
+             * @enum {string}
+             */
+            access_mode: "all" | "included" | "selectable";
+        };
+        /** UnlockPlanOut */
+        UnlockPlanOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /**
+             * Audience Type
+             * @enum {string}
+             */
+            audience_type: "individual" | "company";
+            /** Billing Interval */
+            billing_interval: string;
+            /** Price */
+            price: string;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Access Mode
+             * @enum {string}
+             */
+            access_mode: "all" | "included" | "selectable";
+        };
+        /** LabRuntimeOut */
+        LabRuntimeOut: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Version */
+            version: number;
+            /** Engine */
+            engine: string;
+            /**
+             * Scorer
+             * @enum {string}
+             */
+            scorer: "server" | "client";
+            /** Card */
+            card: {
+                [key: string]: unknown;
+            };
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioSummaryOut"][];
+            scenario?: components["schemas"]["ScenarioRuntimeOut"] | null;
+            /**
+             * Preview
+             * @default false
+             */
+            preview: boolean;
+            /** Engine Profile */
+            engine_profile?: {
+                [key: string]: unknown;
+            } | null;
+            access?: components["schemas"]["LabAccessOut"];
+        };
+        /** ScenarioRuntimeOut */
+        ScenarioRuntimeOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Schema Version */
+            schema_version: number;
+            /**
+             * Catalog Version
+             * @default 1
+             */
+            catalog_version: number;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+        };
+        /** ScenarioSummaryOut */
+        ScenarioSummaryOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Weight */
+            weight: number;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** SelectLabRequest */
+        SelectLabRequest: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+        };
+        /**
+         * PlanLabsOut
+         * @description Practice labs a plan offers. `all`: every lab; `custom`: `included` labs plus `allowance` picks from `selectable`.
+         */
+        PlanLabsOut: {
+            /**
+             * Mode
+             * @default none
+             * @enum {string}
+             */
+            mode: "none" | "all" | "custom";
+            /**
+             * Allowance
+             * @default 0
+             */
+            allowance: number;
+            /** Included */
+            included?: components["schemas"]["PlanLabOut"][];
+            /** Selectable */
+            selectable?: components["schemas"]["PlanLabOut"][];
+        };
+        /** PlanLabOut */
+        PlanLabOut: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Access Mode
+             * @default included
+             * @enum {string}
+             */
+            access_mode: "included" | "selectable";
+            /** Status */
+            status?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** ReplaceLabRequest */
+        ReplaceLabRequest: {
+            /**
+             * Selection Id
+             * Format: uuid
+             */
+            selection_id: string;
+            /**
+             * New Lab Id
+             * Format: uuid
+             */
+            new_lab_id: string;
+        };
+        /** LabSelectionStateResponse */
+        LabSelectionStateResponse: {
+            /**
+             * Subscription Id
+             * Format: uuid
+             */
+            subscription_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "all" | "custom";
+            /** Allowance */
+            allowance: number;
+            /** Used */
+            used: number;
+            /** Remaining */
+            remaining: number;
+            /**
+             * Can Pick
+             * @description False for company seat holders: the company owner picks for the team.
+             */
+            can_pick: boolean;
+            /** Included */
+            included?: components["schemas"]["LabOptionOut"][];
+            /** Selections */
+            selections?: components["schemas"]["LabSelectionOut"][];
+            /**
+             * Available
+             * @description Selectable labs not picked yet.
+             */
+            available?: components["schemas"]["LabOptionOut"][];
+        };
+        /** LabOptionOut */
+        LabOptionOut: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /**
+             * Access Tier
+             * @enum {string}
+             */
+            access_tier: "free" | "plan";
+            /**
+             * Tagline
+             * @default
+             */
+            tagline: string;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /** Category Name */
+            category_name?: string | null;
+        };
+        /** LabSelectionOut */
+        LabSelectionOut: {
+            /**
+             * Selection Id
+             * Format: uuid
+             */
+            selection_id: string;
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Lab Slug */
+            lab_slug?: string | null;
+            /** Lab Title */
+            lab_title?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Selected By Customer Id
+             * Format: uuid
+             */
+            selected_by_customer_id: string;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Can Replace
+             * @default true
+             */
+            can_replace: boolean;
         };
     };
     responses: never;
@@ -41289,6 +41736,144 @@ export interface operations {
             };
         };
     };
+    plans_for_lab_api_v1_subscriptions_labs__lab_slug__plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockPlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_labs_api_v1_subscriptions_me__subscription_id__labs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabSelectionStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_my_lab_api_v1_subscriptions_me__subscription_id__labs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectLabRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabSelectionStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_my_lab_api_v1_subscriptions_me__subscription_id__labs_replace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceLabRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabSelectionStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_company_subscription_seats_api_v1_subscriptions_me__subscription_id__seats_get: {
         parameters: {
             query?: never;
@@ -48710,6 +49295,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    labs_list: {
+        parameters: {
+            query?: {
+                /** @description Field (top-level category legacy id) */
+                field?: number | null;
+                engine?: string | null;
+                q?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-Lab-Anonymous-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+                ma_lab_anon?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    labs_get: {
+        parameters: {
+            query?: {
+                scenario?: string | null;
+                preview?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-Lab-Anonymous-Id"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+                ma_lab_anon?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRuntimeOut"];
                 };
             };
             /** @description Validation Error */

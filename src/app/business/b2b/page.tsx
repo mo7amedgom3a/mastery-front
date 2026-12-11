@@ -34,7 +34,7 @@ export default async function BusinessB2bRoute() {
   return (
     <>
       <B2bJsonLd faqs={b2bFaq.items} />
-      <B2bLandingPage data={data} plans={plans} />
+      <B2bLandingPage data={data} plans={plans} catalog={pricing.catalog} />
     </>
   );
 }

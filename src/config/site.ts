@@ -9,7 +9,7 @@ export const siteConfig = {
     "ماستري أكاديمي: منصة تعليمية عربية في التسويق الرقمي والتجارة الإلكترونية وريادة الأعمال والذكاء الاصطناعي. دورات ودبلومات مع خبراء الصناعة.",
   shareDescription:
     "تعلّم التسويق الرقمي والتجارة الإلكترونية والذكاء الاصطناعي بالعربية مع خبراء الصناعة، وطبّق ما تتعلمه فوراً.",
-  foundingYear: 2017,
+  foundingYear: 2007,
   founders: ["ثابت حجازي", "سهل مهدي"],
   locale: "ar",
   /** Open Graph locale (language_TERRITORY); ar_AR is Facebook's pan-Arabic locale. */

@@ -11,17 +11,14 @@ import { routes } from "@/config/routes";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 import { ContactSalesCard } from "@/features/subscriptions/components/contact-sales-card";
 import { PlanCard } from "@/features/subscriptions/components/plan-card";
-import type { PlanVM } from "@/features/subscriptions/model/plans";
-import { formatNumber } from "@/lib/format";
+import { PlanComparisonTable } from "@/features/subscriptions/components/plan-comparison";
+import type { CatalogFeatureVM, PlanVM } from "@/features/subscriptions/model/plans";
 
 import { B2bMotion } from "./components/b2b-motion";
 import { FieldGrid } from "./components/field-grid";
 import { HeroStoryVideo } from "./components/hero-story-video";
 import { LogoMarquee } from "./components/logo-marquee";
-import { QuoteCarousel } from "./components/quote-carousel";
 import { ServicesStack } from "./components/services-stack";
-import { StatBand } from "./components/stat-band";
-import { StoriesSpotlight } from "./components/stories-spotlight";
 import {
   b2bCompanies,
   b2bCta,
@@ -33,14 +30,20 @@ import {
   b2bPlans,
   b2bProcess,
   b2bServices,
-  b2bStories,
-  b2bTestimonials,
   b2bValue,
 } from "./content/b2b-landing";
 import type { LandingVM } from "./model/b2b-view";
 
 /** `/business/b2b`: the full corporate platform story — every service, the library, proof and process. */
-export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM[] }) {
+export function B2bLandingPage({
+  data,
+  plans,
+  catalog = [],
+}: {
+  data: LandingVM;
+  plans: PlanVM[];
+  catalog?: CatalogFeatureVM[];
+}) {
   const largestTeam = Math.max(0, ...plans.filter((plan) => plan.perSeat).map((plan) => plan.maxSeats));
   const contactFrom = largestTeam > 0 ? largestTeam + 1 : 50;
 
@@ -57,16 +60,6 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
                   {b2bHero.title}
                 </h1>
                 <p className="b2b-hero__lead">{b2bHero.lead}</p>
-                <div className="b2b-hero__actions">
-                  <ButtonLink href={routes.businessRequest()} size="lg">
-                    {b2bHero.primary}
-                    <ArrowUpLeft aria-hidden="true" className="size-5" />
-                  </ButtonLink>
-                  <a href="#services" className="ma-btn ma-btn--soft ma-btn--lg">
-                    {b2bHero.secondary}
-                    <ArrowLeft aria-hidden="true" className="size-5" />
-                  </a>
-                </div>
                 <p className="b2b-hero__note">
                   <Check aria-hidden="true" className="size-4" />
                   {b2bHero.note}
@@ -83,12 +76,6 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
             </div>
 
           </header>
-
-          <div className="b2b-stats-band">
-            <div className="ma-container">
-              <StatBand stats={data.stats} />
-            </div>
-          </div>
 
           <Section id="friction" aria-labelledby="b2b-friction-title">
             <SectionHeader
@@ -172,44 +159,16 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
               title={b2bLibrary.title}
               lead={b2bLibrary.lead}
             />
-            {data.totals.programs > 0 || data.totals.lessons > 0 ? (
-              <p className="b2b-library-totals">
-                {data.totals.programs > 0 ? (
-                  <span>
-                    <b>{formatNumber(data.totals.programs)}</b> برنامجاً
-                  </span>
-                ) : null}
-                <span>
-                  <b>{formatNumber(data.fields.length)}</b> مجالاً تدريبياً
-                </span>
-                {data.totals.lessons > 0 ? (
-                  <span>
-                    <b>{formatNumber(data.totals.lessons)}</b> درساً
-                  </span>
-                ) : null}
-              </p>
-            ) : null}
-            <FieldGrid fields={data.fields} />
+            <FieldGrid fields={data.fields} hideCounts />
             <p className="b2b-fields-note">{b2bLibrary.note}</p>
           </Section>
-
-          {data.stories.length > 0 ? (
-            <StoriesSpotlight
-              stories={data.stories}
-              label={b2bStories.label}
-              title={b2bStories.title}
-              lead={b2bStories.lead}
-              note={b2bStories.note}
-              watchLabel={b2bStories.watch}
-            />
-          ) : null}
 
           {data.companies.length > 0 ? (
             <Section id="companies" tone="alt" aria-labelledby="b2b-companies-title">
               <SectionHeader
                 id="b2b-companies-title"
                 label={b2bCompanies.label}
-                index="06"
+                index="05"
                 title={b2bCompanies.title}
                 lead={b2bCompanies.lead}
               />
@@ -218,25 +177,12 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
             </Section>
           ) : null}
 
-          <Section id="testimonials" aria-labelledby="b2b-testimonials-title">
-            <SectionHeader
-              id="b2b-testimonials-title"
-              label={b2bTestimonials.label}
-              index="07"
-              title={b2bTestimonials.title}
-              lead={b2bTestimonials.lead}
-            />
-            <QuoteCarousel quotes={b2bTestimonials.items} label={b2bTestimonials.label} />
-            <p className="b2b-section-note">{b2bTestimonials.note}</p>
-          </Section>
-
           <Section id="plans" tone="alt" aria-labelledby="b2b-plans-title">
             <SectionHeader
               id="b2b-plans-title"
               label={b2bPlans.label}
-              index="08"
+              index="06"
               title={b2bPlans.title}
-              lead={b2bPlans.lead}
             />
             <div className="mt-10 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
               {plans.map((plan) => (
@@ -244,10 +190,14 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
               ))}
               <ContactSalesCard fromSeats={contactFrom} />
             </div>
-            <div className="mt-8 flex justify-center">
-              <ButtonLink href={routes.subscriptionsFor("company")} variant="secondary">
-                {b2bPlans.action}
-              </ButtonLink>
+            <div className="mt-10">
+              <PlanComparisonTable
+                plans={plans}
+                catalog={catalog}
+                audience="company"
+                title="قارن بين باقات الشركات"
+                id="b2b-compare-title"
+              />
             </div>
           </Section>
 
@@ -255,7 +205,7 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
             <div className="ma-container">
               <div className="b2b-process__head">
                 <div>
-                  <p className="b2b-process__overline">{b2bProcess.label} / 09</p>
+                  <p className="b2b-process__overline">{b2bProcess.label} / 07</p>
                   <h2 id="b2b-process-title" className="b2b-process__title">
                     {b2bProcess.title}
                   </h2>
@@ -299,10 +249,6 @@ export function B2bLandingPage({ data, plans }: { data: LandingVM; plans: PlanVM
                   ))}
                 </ul>
                 <div className="b2b-cta__actions">
-                  <ButtonLink href={routes.businessRequest()} size="lg">
-                    {b2bCta.primary}
-                    <ArrowUpLeft aria-hidden="true" className="size-5" />
-                  </ButtonLink>
                   <AppLink href={routes.subscriptionsFor("company")} className="ma-btn ma-btn--soft ma-btn--lg">
                     {b2bCta.secondary}
                     <ArrowLeft aria-hidden="true" className="size-5" />

@@ -32354,6 +32354,262 @@
         }
       }
     },
+    "/api/v1/subscriptions/labs/{lab_slug}/plans": {
+      "get": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Published plans that unlock a lab (paywall and pricing highlight)",
+        "operationId": "plans_for_lab_api_v1_subscriptions_labs__lab_slug__plans_get",
+        "parameters": [
+          {
+            "name": "lab_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lab Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnlockPlanOut"
+                  },
+                  "title": "Response Plans For Lab Api V1 Subscriptions Labs  Lab Slug  Plans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/me/{subscription_id}/labs": {
+      "get": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Get My Labs",
+        "operationId": "get_my_labs_api_v1_subscriptions_me__subscription_id__labs_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Subscription Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabSelectionStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Select My Lab",
+        "operationId": "select_my_lab_api_v1_subscriptions_me__subscription_id__labs_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Subscription Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectLabRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabSelectionStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/me/{subscription_id}/labs/replace": {
+      "post": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Replace My Lab",
+        "operationId": "replace_my_lab_api_v1_subscriptions_me__subscription_id__labs_replace_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Subscription Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceLabRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabSelectionStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/subscriptions/me/{subscription_id}/seats": {
       "get": {
         "tags": [
@@ -47339,6 +47595,295 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OnboardingContactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labs": {
+      "get": {
+        "tags": [
+          "Labs"
+        ],
+        "summary": "Published labs",
+        "operationId": "labs_list",
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Field (top-level category legacy id)",
+              "title": "Field"
+            },
+            "description": "Field (top-level category legacy id)"
+          },
+          {
+            "name": "engine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Engine"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-Lab-Anonymous-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Lab-Anonymous-Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          },
+          {
+            "name": "ma_lab_anon",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Lab Anon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labs/{slug}": {
+      "get": {
+        "tags": [
+          "Labs"
+        ],
+        "summary": "Runtime definition of a published lab (or a draft with an admin preview token)",
+        "operationId": "labs_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "scenario",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-Lab-Anonymous-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Lab-Anonymous-Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          },
+          {
+            "name": "ma_lab_anon",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Lab Anon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRuntimeOut"
                 }
               }
             }
@@ -79620,6 +80165,10 @@
             ],
             "title": "Library Count",
             "description": "Full-library plans only: how many published courses and diplomas it grants today."
+          },
+          "labs": {
+            "$ref": "#/components/schemas/PlanLabsOut",
+            "description": "Practice labs this plan unlocks."
           }
         },
         "type": "object",
@@ -97956,6 +98505,785 @@
         ],
         "title": "LmsCertificateOut",
         "description": "A certificate issued by the LMS (the legacy platform). Verifiable by code; no B2C PDF."
+      },
+      "LabListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LabSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "LabListOut"
+      },
+      "LabSummaryOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "engine_key": {
+            "type": "string",
+            "title": "Engine Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "field_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "in_review",
+              "scheduled",
+              "published",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "scorer": {
+            "type": "string",
+            "enum": [
+              "server",
+              "client"
+            ],
+            "title": "Scorer"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "title": "Attempt Count",
+            "default": 0
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "is_free": {
+            "type": "boolean",
+            "title": "Is Free",
+            "default": false
+          },
+          "access": {
+            "$ref": "#/components/schemas/LabAccessOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "engine_key",
+          "title",
+          "tagline",
+          "field_category_id",
+          "category_name",
+          "difficulty",
+          "minutes",
+          "color",
+          "skills",
+          "lab_id",
+          "version",
+          "status",
+          "scorer"
+        ],
+        "title": "LabSummaryOut"
+      },
+      "LabAccessOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "unlocked",
+              "locked"
+            ],
+            "title": "State",
+            "default": "free"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "unlock_plans": {
+            "items": {
+              "$ref": "#/components/schemas/UnlockPlanRefOut"
+            },
+            "type": "array",
+            "title": "Unlock Plans"
+          }
+        },
+        "type": "object",
+        "title": "LabAccessOut",
+        "description": "`free`: open to everyone; `unlocked`: the learner's plan, assignment or course opens it; `locked`: needs a plan."
+      },
+      "UnlockPlanRefOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "audience_type": {
+            "type": "string",
+            "title": "Audience Type"
+          },
+          "billing_interval": {
+            "type": "string",
+            "title": "Billing Interval"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode",
+            "default": "included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "slug",
+          "title",
+          "audience_type",
+          "billing_interval",
+          "price",
+          "currency_code"
+        ],
+        "title": "UnlockPlanRefOut"
+      },
+      "UnlockPlanOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "company"
+            ],
+            "title": "Audience Type"
+          },
+          "billing_interval": {
+            "type": "string",
+            "title": "Billing Interval"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "slug",
+          "title",
+          "audience_type",
+          "billing_interval",
+          "price",
+          "currency_code",
+          "access_mode"
+        ],
+        "title": "UnlockPlanOut"
+      },
+      "LabRuntimeOut": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "scorer": {
+            "type": "string",
+            "enum": [
+              "server",
+              "client"
+            ],
+            "title": "Scorer"
+          },
+          "card": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Card"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioSummaryOut"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioRuntimeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preview": {
+            "type": "boolean",
+            "title": "Preview",
+            "default": false
+          },
+          "engine_profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Profile"
+          },
+          "access": {
+            "$ref": "#/components/schemas/LabAccessOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id",
+          "version",
+          "engine",
+          "scorer",
+          "card",
+          "definition",
+          "scenarios"
+        ],
+        "title": "LabRuntimeOut"
+      },
+      "ScenarioRuntimeOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "catalog_version": {
+            "type": "integer",
+            "title": "Catalog Version",
+            "default": 1
+          },
+          "content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "schema_version",
+          "content"
+        ],
+        "title": "ScenarioRuntimeOut"
+      },
+      "ScenarioSummaryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "weight": {
+            "type": "integer",
+            "title": "Weight"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "weight",
+          "sort_order"
+        ],
+        "title": "ScenarioSummaryOut"
+      },
+      "SelectLabRequest": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id"
+        ],
+        "title": "SelectLabRequest"
+      },
+      "PlanLabsOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "all",
+              "custom"
+            ],
+            "title": "Mode",
+            "default": "none"
+          },
+          "allowance": {
+            "type": "integer",
+            "title": "Allowance",
+            "default": 0
+          },
+          "included": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLabOut"
+            },
+            "type": "array",
+            "title": "Included"
+          },
+          "selectable": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLabOut"
+            },
+            "type": "array",
+            "title": "Selectable"
+          }
+        },
+        "type": "object",
+        "title": "PlanLabsOut",
+        "description": "Practice labs a plan offers. `all`: every lab; `custom`: `included` labs plus `allowance` picks from `selectable`."
+      },
+      "PlanLabOut": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode",
+            "default": "included"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id"
+        ],
+        "title": "PlanLabOut"
+      },
+      "ReplaceLabRequest": {
+        "properties": {
+          "selection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Selection Id"
+          },
+          "new_lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "New Lab Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selection_id",
+          "new_lab_id"
+        ],
+        "title": "ReplaceLabRequest"
+      },
+      "LabSelectionStateResponse": {
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subscription Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "all",
+              "custom"
+            ],
+            "title": "Mode"
+          },
+          "allowance": {
+            "type": "integer",
+            "title": "Allowance"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "can_pick": {
+            "type": "boolean",
+            "title": "Can Pick",
+            "description": "False for company seat holders: the company owner picks for the team."
+          },
+          "included": {
+            "items": {
+              "$ref": "#/components/schemas/LabOptionOut"
+            },
+            "type": "array",
+            "title": "Included"
+          },
+          "selections": {
+            "items": {
+              "$ref": "#/components/schemas/LabSelectionOut"
+            },
+            "type": "array",
+            "title": "Selections"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/LabOptionOut"
+            },
+            "type": "array",
+            "title": "Available",
+            "description": "Selectable labs not picked yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "subscription_id",
+          "mode",
+          "allowance",
+          "used",
+          "remaining",
+          "can_pick"
+        ],
+        "title": "LabSelectionStateResponse"
+      },
+      "LabOptionOut": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "access_tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Access Tier"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline",
+            "default": ""
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "default": 0
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id",
+          "slug",
+          "title",
+          "status",
+          "access_tier"
+        ],
+        "title": "LabOptionOut"
+      },
+      "LabSelectionOut": {
+        "properties": {
+          "selection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Selection Id"
+          },
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "lab_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Slug"
+          },
+          "lab_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "selected_by_customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Selected By Customer Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "can_replace": {
+            "type": "boolean",
+            "title": "Can Replace",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "selection_id",
+          "lab_id",
+          "status",
+          "selected_by_customer_id"
+        ],
+        "title": "LabSelectionOut"
       }
     },
     "securitySchemes": {

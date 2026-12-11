@@ -4,9 +4,9 @@ import { siteConfig } from "@/config/site";
 export const heroCopy = {
   kicker: `أكاديمية ماستري · منذ ${siteConfig.foundingYear}`,
   title: "نبني قادة العصر الرقمي",
-  lead: "تعلّم التسويق والإدارة والقيادة وريادة الأعمال بالعربية، من خبراء يمارسون ما يدرّسونه — دورات مسجّلة، دبلومات مباشرة، باقات واستشارات فردية.",
+  lead: "تعلّم التسويق والإدارة والقيادة وريادة الأعمال بالعربية، من خبراء يمارسون ما يدرّسونه — دورات مسجّلة، دبلومات مباشرة، باقات واستشارات فردية، وتجارب محاكاة مخصّصة لك.",
   primary: { label: "استكشف الدورات", href: routes.courses },
-  secondary: { label: "حلول تدريب الشركات", href: routes.business },
+  secondary: { label: "درّب فريقك", href: routes.businessB2b },
 } as const;
 
 export const aboutCopy = {

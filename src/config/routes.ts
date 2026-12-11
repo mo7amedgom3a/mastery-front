@@ -115,8 +115,12 @@ export const routes = {
   businessRequestDone: route("/business/request/done"),
   /** Subscription plans (pricing) and one plan's page, keyed by its catalog slug. */
   subscriptions: route("/subscriptions"),
-  subscriptionsFor: (audience: "individual" | "company") => route(`/subscriptions?audience=${audience}`),
+  /** Individual plans are `/subscriptions` (B2C only); company plans live on the B2B landing's plans section. */
+  subscriptionsFor: (audience: "individual" | "company") =>
+    route(audience === "company" ? "/business/b2b#plans" : "/subscriptions"),
   subscription: (slug: string) => route(`/subscriptions/${encodeURIComponent(slug)}`),
+  /** The plans that open one lab, highlighted on the pricing page. */
+  subscriptionsForLab: (labSlug: string) => route(`/subscriptions?lab=${encodeURIComponent(labSlug)}`),
   /** A company plan's checkout flow: team details, then review with the live price (`/subscriptions/{slug}/team/details`). */
   subscriptionTeam: (slug: string, step: "details" | "review") =>
     route(`/subscriptions/${encodeURIComponent(slug)}/team/${step}`),

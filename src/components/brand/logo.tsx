@@ -24,7 +24,7 @@ export function Logo({ className, height = 24, priority, tone = "theme", variant
   if (variant === "business") {
     // The kit files stay untouched; "Business" sits beside them, sized to the word mark.
     return (
-      <span role="img" aria-label="eMastery Business" className="ma-logo-business" style={{ "--logo-h": `${height}px` } as CSSProperties}>
+      <span role="img" aria-label="ماستري الأعمال" className="ma-logo-business" style={{ "--logo-h": `${height}px` } as CSSProperties}>
         <span aria-hidden="true" className="contents">
           <Logo className={className} height={height} priority={priority} tone={tone} />
         </span>

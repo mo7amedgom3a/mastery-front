@@ -1,13 +1,13 @@
 import type { OnboardingContact } from "@/lib/api/subscriptions";
 
 /**
- * Company plans are onboarded by the Mastery B2B team: after paying, the company is contacted to set up
+ * Company plans are onboarded by a training advisor (مستشار التدريب): after paying, the company is contacted to set up
  * its team's programs instead of picking courses itself. Copy shared by the plan page, the team review
  * step, the checkout success page and "اشتراكي".
  */
 export const onboardingCopy = {
-  title: "سيتواصل معك فريق Mastery B2B",
-  message: "سيتواصل معك فريق Mastery B2B لبدء التهيئة وإعداد برامج فريقك. لا تحتاج إلى اختيار الدورات بنفسك.",
+  title: "يتواصل معك مستشار التدريب",
+  message: "يتواصل معك مستشار التدريب لإعداد برامج فريقك. لا تحتاج إلى اختيار الدورات بنفسك.",
   contactHeading: "مسؤول التهيئة",
   email: "البريد الإلكتروني",
   phone: "اتصال",
@@ -15,10 +15,10 @@ export const onboardingCopy = {
   howTitle: "كيف تبدأ",
   steps: [
     "اختر حجم فريقك وأتمّ الدفع",
-    "يتواصل معك فريق Mastery B2B خلال يوم عمل",
+    "يتواصل معك مستشار التدريب خلال يوم عمل",
     "نجهّز معاً برامج فريقك ونضيف الموظفين",
   ],
-  reviewNote: "بعد الدفع، يتواصل معك فريق Mastery B2B لبدء التهيئة وإعداد برامج فريقك.",
+  reviewNote: "يتواصل معك مستشار التدريب.",
   choosePerLearner: (n: number) => `حتى ${n} برامج لكل موظف، نختارها معك أثناء التهيئة`,
   planDetails: "تفاصيل الباقة",
   planType: "نوع الباقة",

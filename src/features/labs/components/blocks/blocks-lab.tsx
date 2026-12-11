@@ -623,7 +623,10 @@ function Markdownish({ value }: { value: string }) {
           {part.split("\n").map((line, lineIndex) => (
             <span key={lineIndex}>
               {lineIndex ? <br /> : null}
-              {line.replace(/^\s*[-*]\s+/, "• ")}
+              {line
+                .replace(/^\s*[-*]\s+/, "• ")
+                .split(/\*\*(.+?)\*\*/g)
+                .map((chunk, chunkIndex) => (chunkIndex % 2 ? <strong key={chunkIndex}>{chunk}</strong> : chunk))}
             </span>
           ))}
         </p>

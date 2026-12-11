@@ -36,14 +36,45 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
 
           <MegaMenu />
 
+          {/* Fills the gap between the menu and the icons (Coursera-style). A plain GET form: no client JS,
+              so static pages don't ship the search page's autocomplete. Below 1280px the icon takes over. */}
+          <form
+            role="search"
+            aria-label="البحث في البرامج"
+            action={routes.search}
+            method="get"
+            className="relative mx-auto w-full max-w-lg min-w-0 flex-1 max-xl:hidden"
+          >
+            <label htmlFor="header-search" className="sr-only">
+              ماذا تريد أن تتعلّم؟
+            </label>
+            <input
+              id="header-search"
+              name="q"
+              type="search"
+              placeholder="ماذا تريد أن تتعلّم؟"
+              maxLength={200}
+              enterKeyHint="search"
+              autoComplete="off"
+              className="h-11 w-full rounded-full border border-line-strong bg-surface-alt ps-5 pe-12 text-sm text-fg placeholder:text-fg-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            />
+            <button
+              type="submit"
+              aria-label="ابحث"
+              className="absolute end-1 top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-accent text-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              <Search aria-hidden="true" className="size-4 fill-none" />
+            </button>
+          </form>
+
           {/* Four groups: the icon tools, the subscribe call to action, the account action, the drawer toggle. */}
           <div className="ma-nav__actions items-center">
             <div role="group" aria-label="أدوات الموقع" className="flex items-center gap-1">
-              {/* The drawer has its own search entry. */}
+              {/* Between 1024 and 1280px, where the search field is hidden; the drawer has its own search entry. */}
               <AppLink
                 href={routes.search}
                 aria-label="البحث في البرامج"
-                className="ma-btn ma-btn--bare ma-btn--icon size-11 max-lg:hidden"
+                className="ma-btn ma-btn--bare ma-btn--icon size-11 max-lg:hidden xl:hidden"
               >
                 <Search aria-hidden="true" className="size-5 fill-none" />
               </AppLink>

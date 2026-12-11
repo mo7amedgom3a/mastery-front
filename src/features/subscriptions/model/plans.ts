@@ -1,7 +1,7 @@
 import type { Route } from "next";
 
 import { routes } from "@/config/routes";
-import type { SubscriptionFeature, SubscriptionPlan } from "@/lib/api/subscriptions";
+import type { SubscriptionFeature, SubscriptionPlan, SubscriptionPlanLab } from "@/lib/api/subscriptions";
 import { formatMoney } from "@/lib/format";
 
 export type Audience = "individual" | "company";
@@ -16,6 +16,11 @@ export type PlanFeatureVM = {
   value: string | null;
   highlighted: boolean;
 };
+
+export type PlanLabVM = { labId: string; slug: string | null; title: string };
+
+/** Interactive labs in a plan: `all` of them, or `custom` (`included` for everyone + pick `allowance` from `selectable`). */
+export type PlanLabsVM = { mode: "none" | "all" | "custom"; allowance: number; included: PlanLabVM[]; selectable: PlanLabVM[] };
 
 export type PlanResourceVM = { productId: string; title: string; type: string; selectable: boolean };
 
@@ -53,6 +58,7 @@ export type PlanVM = {
   minSeats: number;
   /** VAT added at checkout on seats × price (0 = none). */
   taxPercent: number;
+  labs: PlanLabsVM;
 };
 
 const toNumber = (value: string | number | null | undefined) => Number(value ?? 0) || 0;
@@ -65,7 +71,7 @@ export const PLAN_TYPE_LABELS: Record<PlanVM["planType"], string> = {
 
 /** The plan-type tag. Company plans are onboarded by the B2B team, so they never read "اختر برامجك". */
 export function planTypeLabel(plan: Pick<PlanVM, "planType" | "audience">): string {
-  return plan.audience === "company" ? "تهيئة مع فريق Mastery B2B" : PLAN_TYPE_LABELS[plan.planType];
+  return plan.audience === "company" ? "يتواصل معك مستشار التدريب" : PLAN_TYPE_LABELS[plan.planType];
 }
 
 export const RESOURCE_TYPE_LABELS: Record<string, string> = {
@@ -124,7 +130,49 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     perSeat: Boolean(plan.per_seat),
     minSeats: plan.min_seats ?? 1,
     taxPercent: toNumber(plan.tax_percent),
+    labs: toPlanLabsVM(plan.labs),
   };
+}
+
+function toPlanLabsVM(labs: SubscriptionPlan["labs"]): PlanLabsVM {
+  const toLab = (lab: SubscriptionPlanLab): PlanLabVM => ({ labId: lab.lab_id, slug: lab.slug ?? null, title: lab.title ?? lab.slug ?? "" });
+  const sorted = (list: SubscriptionPlanLab[] | undefined) => (list ?? []).toSorted((a, b) => a.sort_order - b.sort_order).map(toLab);
+  return {
+    mode: labs?.mode ?? "none",
+    allowance: labs?.allowance ?? 0,
+    included: sorted(labs?.included),
+    selectable: sorted(labs?.selectable),
+  };
+}
+
+/** "مختبر تفاعلي واحد", "مختبران تفاعليان", "3 مختبرات تفاعلية", "11 مختبراً تفاعلياً". */
+function labsCount(count: number): string {
+  if (count === 1) return "مختبر تفاعلي واحد";
+  if (count === 2) return "مختبران تفاعليان";
+  if (count <= 10) return `${count} مختبرات تفاعلية`;
+  return `${count} مختبراً تفاعلياً`;
+}
+
+/** "اختر مختبراً واحداً", "اختر مختبرين", "اختر 3 مختبرات", "اختر 11 مختبراً". */
+function labsPick(count: number): string {
+  if (count === 1) return "اختر مختبراً واحداً";
+  if (count === 2) return "اختر مختبرين";
+  if (count <= 10) return `اختر ${count} مختبرات`;
+  return `اختر ${count} مختبراً`;
+}
+
+/**
+ * What a plan opens in the labs: «كل المختبرات التفاعلية», «3 مختبرات تفاعلية», «اختر 2 مختبرات» or both
+ * («3 مختبرات تفاعلية + اختر 2 مختبرات»). Null when the plan has no labs.
+ */
+export function labsLine(labs: Pick<PlanLabsVM, "mode" | "allowance" | "included">): string | null {
+  if (labs.mode === "all") return "كل المختبرات التفاعلية";
+  if (labs.mode !== "custom") return null;
+  const parts = [
+    labs.included.length > 0 ? labsCount(labs.included.length) : null,
+    labs.allowance > 0 ? labsPick(labs.allowance) : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" + ") : null;
 }
 
 export type CatalogFeatureVM = { key: string; icon: string | null; title: string; description: string | null };

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AccessCard } from "@/features/orders/components/order-sections";
 import { CancelSubscriptionDialog } from "@/features/subscriptions/components/cancel-subscription-dialog";
+import { LabPickerPanel } from "@/features/subscriptions/components/lab-picker-panel";
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
 import { onboardingCopy } from "@/features/subscriptions/content/onboarding-copy";
 import { PLAN_TYPE_LABELS } from "@/features/subscriptions/model/plans";
@@ -311,6 +312,9 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
       ) : live && subscription.plan_type === "choose_x" ? (
         <ChooseXPanel subscription={subscription} />
       ) : null}
+
+      {/* Interactive labs in the plan (nothing renders for plans without labs). */}
+      {live ? <LabPickerPanel subscriptionId={subscription.subscription_id} /> : null}
 
       {/* Company plans: programs appear here once the B2B team sets them up during onboarding. */}
       {company && !access.isPending && !access.data?.length ? null : (
