@@ -82,9 +82,8 @@ test("there is no mode toggle and no mode is sent; each answer follows the agent
   await expect(group.getByRole("button", { name: "تأخر التقارير", exact: true })).toBeVisible();
   const recommendNow = group.getByRole("button", { name: "اعرض التوصيات الآن", exact: true });
   await expect(recommendNow).toBeVisible();
-  // The timeline says which way the agent went.
-  await expect(page.getByTestId("advisor-trace").nth(0)).toContainText("قرّرت أجاوبك مباشرة");
-  await expect(page.getByTestId("advisor-trace").last()).toContainText("قرّرت أفهم احتياجك أولاً");
+  // The agent's steps are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
   expect(requests[1]).toMatchObject({ conversation_id: id });
   expect(requests[1]).not.toHaveProperty("mode");
 

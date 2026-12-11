@@ -282,9 +282,8 @@ test("real diagnosis asks closed questions, streams and shows its steps", async 
     expect(events.filter((event) => event.type === "token").length, "the answer streams in pieces").toBeGreaterThan(1);
     expect(events.some((event) => event.type === "thought"), "reasoning shows a thought").toBeTruthy();
     expect(answer.clarification?.slots ?? []).not.toContain("customer_type");
-    const trace = page.getByTestId("advisor-trace").last();
-    await expect(trace).toBeVisible();
-    await expect(trace.locator("summary")).toContainText("فكّرت في");
+    // The agent's tool steps and thoughts are not shown to the visitor.
+    await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
     if (!answer.clarification_needed) break;
     const options = answer.clarification!.options;
     expect(options.length, "closed question with 2-4 options").toBeGreaterThanOrEqual(2);
@@ -309,10 +308,8 @@ test("real direct answer streams a catalog answer with visible steps and says 'I
   const understand = python.find((event) => event.type === "step" && event.stage === "understand");
   expect(understand?.public, "understanding is visible to the widget").toBeTruthy();
   expect(python.filter((event) => event.type === "token").length).toBeGreaterThan(1);
-  const trace = page.getByTestId("advisor-trace").last();
-  await trace.locator("summary").click();
-  await expect(trace).toContainText("فهم الطلب");
-  await expect(trace).toContainText("البحث في الكتالوج");
+  // The agent's tool steps and thoughts are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
   const cooking = await askEvents(page, "عايز كورس طبخ");
   const answer = finalOf(cooking);
   await saveTranscript(testInfo, [finalOf(python), answer]);

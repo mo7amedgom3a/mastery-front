@@ -10,8 +10,8 @@ import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorCatalogGuide } from "./advisor-catalog-guide";
 import { AdvisorMarkdown } from "./advisor-markdown";
 import { AdvisorNeedsAnalysis } from "./advisor-needs-analysis";
+import { AdvisorLearningPathCard } from "./advisor-learning-path-card";
 import { AdvisorProductCard } from "./advisor-product-card";
-import { AdvisorTrace, traceLabel } from "./advisor-trace";
 
 function focusInput(): void {
   const input = document.getElementById("ma-advisor-input");
@@ -60,9 +60,6 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
   const thinking = streaming && !message.text;
   const products = message.products ?? [];
   const followUps = message.status === "done" ? (message.followUps ?? []) : [];
-  const trace = message.trace ?? [];
-  // While nothing is written yet, say what the agent is doing right now.
-  const active = [...trace].reverse().find((step) => step.status === "running") ?? trace.at(-1);
   // A question (or an "I don't know" reply) is answered by picking a choice or typing one.
   const choosing = Boolean(message.clarification) || message.source === "unknown" || message.source === "no_match";
   // During a needs diagnosis the visitor may skip the remaining questions.
@@ -72,11 +69,10 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
     <div className="flex items-start gap-2">
       <AdvisorAgent variant="compact" mood={message.status === "streaming" ? "speaking" : "idle"} className="mt-1 size-9 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <AdvisorTrace steps={trace} running={streaming} />
         <div className="max-w-full self-start rounded-panel rounded-ss-chip border border-line bg-surface-alt px-3.5 py-2.5" aria-busy={message.status === "streaming"}>
           {thinking ? (
             <p className="m-0 animate-pulse text-sm leading-7 text-fg-muted" role="status">
-              {active ? `${traceLabel(active)}…` : advisorCopy.thinking}
+              {advisorCopy.thinking}
             </p>
           ) : message.status === "error" ? (
             <div className="flex flex-col items-start gap-2">
@@ -98,6 +94,8 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
         </div>
 
         {message.needsAnalysis ? <AdvisorNeedsAnalysis analysis={message.needsAnalysis} products={products} /> : null}
+
+        {message.learningPath ? <AdvisorLearningPathCard path={message.learningPath} /> : null}
 
         {products.length ? (
           <div className={cn("grid gap-2", expanded && "sm:grid-cols-2")}>

@@ -79,7 +79,7 @@ const CATALOG_INTENTS = new Set(["course_search", "product_details", "study_plan
 const SELF_GUIDED_SOURCES = new Set(["unknown", "no_match"]);
 
 function needsCatalogGuide(answer: AdvisorAnswer): boolean {
-  if (answer.mode === "reasoning" || answer.clarification_needed || answer.needs_analysis) return false;
+  if (answer.mode === "reasoning" || answer.clarification_needed || answer.needs_analysis || answer.learning_path) return false;
   if (SELF_GUIDED_SOURCES.has(answer.source)) return false;
   if (!answer.answer.trim() || answer.source === "degraded") return true;
   return answer.products.length === 0 && CATALOG_INTENTS.has(answer.intent);
@@ -127,6 +127,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           clarification: Boolean(answer.clarification),
           showCatalog: needsCatalogGuide(answer),
           source: answer.source,
+          learningPath: answer.learning_path ?? undefined,
         });
         set({ conversationId: answer.conversation_id, mood: "joy" });
         clearTimeout(joyTimer);

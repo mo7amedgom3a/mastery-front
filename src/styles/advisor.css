@@ -90,7 +90,6 @@
   animation: ma-advisor-caret 1s steps(2, start) infinite;
 }
 @keyframes ma-advisor-caret { to { visibility: hidden; } }
-.ma-advisor-trace summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ma-advisor-caret { animation: none; }
 }

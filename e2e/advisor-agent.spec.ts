@@ -106,17 +106,15 @@ test("gibberish gets an honest 'I don't know' with choices, never a recommendati
   await expect(page.getByText("ما لقيت لك نتيجة مطابقة")).toHaveCount(0);
   await expect(page.getByText("اختر إجابة أو اكتبها بنفسك")).toBeVisible();
   for (const option of options) await expect(panel(page).getByRole("button", { name: option, exact: true })).toBeVisible();
-  const trace = page.getByTestId("advisor-trace").last();
-  await trace.locator("summary").click();
-  await expect(trace).toContainText("ما قدرت أفهم الطلب");
-  await expect(trace).toContainText("«بتنببنتنتب»");
+  // The agent's tool steps and thoughts are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
 
   // "Type your own answer" hands the keyboard to the input.
   await page.getByRole("button", { name: "اكتب إجابتك بنفسك" }).click();
   await expect(page.locator("#ma-advisor-input")).toBeFocused();
 });
 
-test("the answer streams progressively while the agent's steps fill in live", async ({ page }) => {
+test("the answer streams progressively without showing the agent's steps", async ({ page }) => {
   const reply = "اخترت لك خيارين في بايثون من الكتالوج:\n• أساسيات لغة البرمجة PYTHON — 79.00 USD\n• استشارة في أساسيات لغة البرمجة PYTHON — 129.00 USD\nإذا قلت لي ميزانيتك أطلع لك الأنسب سعرًا.";
   await scriptStream(
     page,
@@ -142,17 +140,8 @@ test("the answer streams progressively while the agent's steps fill in live", as
   await open(page);
   await send(page, "عايز اتعلم بايثن من الصفر");
 
-  // Before any text: the bubble names the current step, not a static "لحظة أشوف لك…".
-  const trace = page.getByTestId("advisor-trace").last();
-  await expect(trace).toHaveAttribute("open", "");
-  await expect(trace).toContainText("فهم الطلب");
-  await expect(trace).toContainText("صحّحت «بايثن» ← Python");
-  await expect(trace).toContainText("يبحث عن برنامج");
-  await expect(trace).toContainText("البحث في الكتالوج");
-  await expect(trace).toContainText("نتيجتين");
-  await expect(trace).toContainText("المستوى مبتدئ");
-  // Hidden plumbing (normalize, a cache miss) is not a visible step.
-  await expect(trace.locator("li")).toHaveCount(4);
+  // The agent's tool steps and thoughts are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
 
   // Text arrives in pieces: part of it is visible while the run is still going.
   await expect(lastAnswer(page)).toContainText("اخترت لك خيارين");
@@ -160,12 +149,6 @@ test("the answer streams progressively while the agent's steps fill in live", as
   await expect(lastAnswer(page)).not.toContainText("الأنسب سعرًا");
   await expect(lastAnswer(page)).toContainText("الأنسب سعرًا");
   await expect(lastAnswer(page)).toHaveAttribute("aria-busy", "false");
-
-  // Once done the timeline folds into one line and can be reopened.
-  await expect(trace).not.toHaveAttribute("open", "");
-  await expect(trace.locator("summary")).toContainText("فكّرت في 4 خطوات");
-  await trace.locator("summary").click();
-  await expect(trace.getByText("البحث في الكتالوج")).toBeVisible();
 });
 
 test("a closed question can be answered by a chip or by typing", async ({ page }) => {
@@ -198,10 +181,8 @@ test("a closed question can be answered by a chip or by typing", async ({ page }
   await expect(group).toBeVisible();
   for (const option of options) await expect(group.getByRole("button", { name: option, exact: true })).toBeVisible();
   await expect(group.getByRole("button", { name: "اكتب إجابتك بنفسك" })).toBeVisible();
-  const trace = page.getByTestId("advisor-trace").last();
-  await trace.locator("summary").click();
-  await expect(trace).toContainText("سؤال لك");
-  await expect(trace).toContainText("ناقص أعرف مستواك");
+  // The agent's tool steps and thoughts are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
 
   // Pick a choice: its text is the next message, in the same conversation.
   await group.getByRole("button", { name: "عندي أساس بسيط", exact: true }).click();
@@ -235,8 +216,6 @@ test("a topic the catalog doesn't cover says so, with no products or catalog gui
   await expect(lastAnswer(page)).toContainText("ما أعرف عندنا محتوى عن «الطبخ»");
   await expect(page.getByText("ما لقيت لك نتيجة مطابقة")).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: "التسويق المتكامل", exact: true })).toBeVisible();
-  const trace = page.getByTestId("advisor-trace").last();
-  await trace.locator("summary").click();
-  await expect(trace).toContainText("بدون نتائج");
-  await expect(trace).toContainText("ما لقيت شي مناسب في الكتالوج");
+  // The agent's tool steps and thoughts are not shown to the visitor.
+  await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
 });

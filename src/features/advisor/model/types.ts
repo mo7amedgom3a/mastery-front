@@ -51,6 +51,23 @@ export type AdvisorClarification = {
   allow_free_text: boolean;
 };
 
+/** The learning path the planner built from this chat; the student reviews and accepts it at `url`. */
+export type AdvisorLearningPath = {
+  status: "proposed" | "question" | "in_progress";
+  url: string;
+  path_id?: string | null;
+  title?: string | null;
+  phases?: number | null;
+  steps?: number | null;
+  currency_code?: string | null;
+  total_list?: number | null;
+  total_offer?: number | null;
+  discount_percent?: number | null;
+  question?: string | null;
+  options?: string[];
+  message?: string | null;
+};
+
 export type AdvisorAnswer = {
   mode?: AdvisorMode;
   needs_analysis?: NeedsAnalysis | null;
@@ -64,6 +81,7 @@ export type AdvisorAnswer = {
   follow_up_questions: string[];
   clarification_needed: boolean;
   clarification?: AdvisorClarification | null;
+  learning_path?: AdvisorLearningPath | null;
 };
 
 export type AdvisorSuggestion = {
@@ -150,4 +168,6 @@ export type ChatMessage =
       trace?: TraceStep[];
       /** Why the answer has no products: the advisor didn't understand, or the catalog has nothing on it. */
       source?: string;
+      /** The learning path the planner built from this chat. */
+      learningPath?: AdvisorLearningPath;
     };
