@@ -91997,6 +91997,26 @@
             "type": "boolean",
             "title": "Cached",
             "default": false
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "stored"
+            ],
+            "title": "Source",
+            "default": "live"
+          },
+          "lms_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Error"
           }
         },
         "type": "object",
@@ -92121,6 +92141,29 @@
               }
             ],
             "title": "Entitlement Id"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempts"
+          },
+          "attempted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
           }
         },
         "type": "object",

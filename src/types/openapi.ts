@@ -24940,6 +24940,14 @@ export interface components {
              * @default false
              */
             cached: boolean;
+            /**
+             * Source
+             * @default live
+             * @enum {string}
+             */
+            source: "live" | "stored";
+            /** Lms Error */
+            lms_error?: string | null;
         };
         /** LmsQuizOut */
         LmsQuizOut: {
@@ -24963,6 +24971,10 @@ export interface components {
             product_slug?: string | null;
             /** Entitlement Id */
             entitlement_id?: string | null;
+            /** Attempts */
+            attempts?: number | null;
+            /** Attempted At */
+            attempted_at?: string | null;
         };
         /** LmsSummaryResponse */
         LmsSummaryResponse: {

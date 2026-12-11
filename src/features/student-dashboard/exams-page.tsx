@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { isLmsReauthError, LMS_REAUTH_COPY, lmsQueries, type LmsQuiz } from "@/lib/api/lms";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 import { safeLmsImage } from "./model/learning";
@@ -24,7 +24,10 @@ const FILTERS: { value: ExamFilter; label: string }[] = [
   { value: "failed", label: "لم ينجح" },
 ];
 
-/** Live LMS quiz history: recorded results only; the LMS has no upcoming-exam endpoint here. */
+/**
+ * LMS quiz history: recorded results only; the LMS has no upcoming-exam endpoint here. Read live when the LMS
+ * session works, otherwise the results the learner sync last stored (`source: "stored"`).
+ */
 export function ExamsPage() {
   const [filter, setFilter] = useState<ExamFilter>("all");
   const quizzes = useQuery(lmsQueries.quizzes());
@@ -41,6 +44,8 @@ export function ExamsPage() {
     filter === "passed" ? quiz.passed === true : filter === "failed" ? quiz.passed === false : true,
   );
   const reauth = isLmsReauthError(quizzes.error);
+  const stored = quizzes.data?.source === "stored";
+  const storedNeedsReauth = stored && quizzes.data?.lms_error === "lms_reauth_required";
 
   return (
     <div className="@container flex flex-col gap-6">
@@ -63,6 +68,20 @@ export function ExamsPage() {
               إعادة المحاولة
             </Button>
           )}
+        </div>
+      ) : null}
+
+      {stored ? (
+        <div role="note" className="flex flex-col items-start gap-2 rounded-panel border border-line p-4">
+          <p className="m-0 text-sm text-fg-muted">
+            هذه آخر نتائجك المحفوظة من منصة التعلّم.{" "}
+            {storedNeedsReauth ? LMS_REAUTH_COPY.short : "سنعرض أحدث النتائج عند عودة الاتصال بمنصة التعلّم."}
+          </p>
+          {storedNeedsReauth ? (
+            <ButtonLink href={routes.studentAccess} variant="soft" size="sm">
+              {LMS_REAUTH_COPY.action}
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
 
@@ -147,6 +166,13 @@ function QuizCard({ quiz }: { quiz: LmsQuiz }) {
           </span>
           <h2 className="m-0 line-clamp-2 text-lg leading-7 font-bold">{quiz.quiz_title ?? "اختبار"}</h2>
           <p className="m-0 line-clamp-1 text-sm text-fg-muted">{quiz.course_title ?? "برنامج من منصة التعلّم"}</p>
+          {quiz.attempts || quiz.attempted_at ? (
+            <p className="m-0 text-[13px] text-fg-muted">
+              {quiz.attempts && quiz.attempts > 1 ? `${formatNumber(quiz.attempts)} محاولات، أفضلها معروضة` : null}
+              {quiz.attempts && quiz.attempts > 1 && quiz.attempted_at ? " · " : null}
+              {quiz.attempted_at ? `آخر محاولة ${formatDate(quiz.attempted_at)}` : null}
+            </p>
+          ) : null}
         </div>
       </div>
 
