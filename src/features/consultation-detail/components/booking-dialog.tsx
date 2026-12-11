@@ -66,9 +66,24 @@ function errorCode(error: unknown): string | null {
 function bookingErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 409) {
-      return errorCode(error) === "checkout_in_progress"
-        ? "ما زلنا نجهّز صفحة الدفع. حاول مجدداً بعد لحظات."
-        : "لم يعد هذا الموعد متاحاً. اختر موعداً آخر.";
+      switch (errorCode(error)) {
+        case "checkout_in_progress":
+          return "ما زلنا نجهّز صفحة الدفع. حاول مجدداً بعد لحظات.";
+        case "own_consultation":
+          return "لا يمكنك حجز استشارتك الخاصة. سجّل الدخول بحساب آخر لتجربة الحجز.";
+        case "customer_overlap":
+          return "لديك استشارة أخرى في هذا الوقت. اختر موعداً آخر.";
+        case "too_soon":
+          return "هذا الموعد قريب جداً. اختر موعداً لاحقاً.";
+        case "slot_started":
+          return "بدأ هذا الموعد بالفعل. اختر موعداً آخر.";
+        case "terms_changed":
+          return "تغيّرت شروط الاستشارة. حدّث الصفحة وراجعها مجدداً.";
+        case "credits_exhausted":
+          return "لم تعد لديك جلسات مجانية كافية في اشتراكك. حدّث الصفحة لإتمام الحجز بالدفع.";
+        default:
+          return "لم يعد هذا الموعد متاحاً. اختر موعداً آخر.";
+      }
     }
     if (error.status === 404) return "هذه الاستشارة غير متاحة للحجز حالياً.";
     if (error.status === 422) return "تعذّر حجز هذا الموعد. حدّث الصفحة واختر الموعد مجدداً.";
