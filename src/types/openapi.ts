@@ -24236,6 +24236,11 @@ export interface components {
             needs_name: boolean;
             /** Items */
             items: components["schemas"]["MyCertificateOut"][];
+            /**
+             * Lms Items
+             * @default []
+             */
+            lms_items: components["schemas"]["LmsCertificateOut"][];
         };
         /**
          * ShippingAddressIn
@@ -26790,6 +26795,32 @@ export interface components {
              * @description The room opens this long before the start.
              */
             join_window_minutes: number;
+        };
+        /**
+         * LmsCertificateOut
+         * @description A certificate issued by the LMS (the legacy platform). Verifiable by code; no B2C PDF.
+         */
+        LmsCertificateOut: {
+            /** Public Code */
+            public_code: string;
+            /** Title */
+            title: string | null;
+            /** Product Type */
+            product_type: string;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Slug */
+            product_slug: string | null;
+            /** Issued At */
+            issued_at: string | null;
+            /** Verify Url */
+            verify_url: string;
+            /**
+             * Source
+             * @default lms
+             * @constant
+             */
+            source: "lms";
         };
     };
     responses: never;

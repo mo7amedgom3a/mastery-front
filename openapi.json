@@ -89807,6 +89807,14 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "lms_items": {
+            "items": {
+              "$ref": "#/components/schemas/LmsCertificateOut"
+            },
+            "type": "array",
+            "title": "Lms Items",
+            "default": []
           }
         },
         "type": "object",
@@ -97825,6 +97833,86 @@
           "customer_cancel_cutoff_hours",
           "join_window_minutes"
         ]
+      },
+      "LmsCertificateOut": {
+        "properties": {
+          "public_code": {
+            "type": "string",
+            "title": "Public Code"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug"
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued At"
+          },
+          "verify_url": {
+            "type": "string",
+            "title": "Verify Url"
+          },
+          "source": {
+            "type": "string",
+            "const": "lms",
+            "title": "Source",
+            "default": "lms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "public_code",
+          "title",
+          "product_type",
+          "product_id",
+          "product_slug",
+          "issued_at",
+          "verify_url"
+        ],
+        "title": "LmsCertificateOut",
+        "description": "A certificate issued by the LMS (the legacy platform). Verifiable by code; no B2C PDF."
       }
     },
     "securitySchemes": {

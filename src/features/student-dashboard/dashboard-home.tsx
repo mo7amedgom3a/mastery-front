@@ -125,7 +125,10 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const validCertificates = certificates.data
     ? certificates.data.items.filter((certificate) => certificate.status !== "revoked")
     : null;
-  const certificateCount = validCertificates ? validCertificates.length : null;
+  // LMS-issued certificates count too.
+  const certificateCount = validCertificates
+    ? validCertificates.length + (certificates.data?.lms_items?.length ?? 0)
+    : null;
   const cpdHours = validCertificates
     ? validCertificates.reduce((sum, certificate) => sum + (certificate.cpd ? (certificate.cpd_hours ?? 0) : 0), 0)
     : null;

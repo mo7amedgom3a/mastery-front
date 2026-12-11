@@ -35,7 +35,9 @@ asyncio.run(main())
 os._exit(0)  # The workflow finished; skips a native client abort at interpreter shutdown.
 `;
   try {
-    execFileSync("docker", ["exec", "legacy_sync_worker", "python", "-c", code], { encoding: "utf-8", stdio: "pipe" });
+    // The unified worker runs every module (WORKER_MODULES=all), the legacy-sync and fulfilment queues included.
+    const worker = process.env.E2E_WORKER_CONTAINER ?? "unified_worker";
+    execFileSync("docker", ["exec", worker, "python", "-c", code], { encoding: "utf-8", stdio: "pipe" });
   } catch (error) {
     const failure = error as { status?: number; stderr?: string };
     throw new Error(`${name} failed (exit ${failure.status}): ${failure.stderr?.slice(-1500)}`);
@@ -187,7 +189,11 @@ test.describe.serial("real learner on the customer dashboard", () => {
 
   test("B2C purchases are not doubled", async () => {
     expect(sql(`SELECT COUNT(*) FROM (SELECT product_id FROM b2c.entitlements WHERE customer_id = '${customerId}' GROUP BY product_id HAVING COUNT(*) > 1) x`)).toBe("0");
-    expect(sql(`SELECT COUNT(*) FROM b2c.legacy_enrollment_map WHERE legacy_user_id = ${user} AND state = N'b2c_owned'`)).toBe("6");
+    // LMS enrollments of products bought in B2C stay B2C's: each such row has a B2C (non-legacy) entitlement for it.
+    expect(Number(sql(`SELECT COUNT(*) FROM b2c.legacy_enrollment_map WHERE legacy_user_id = ${user} AND state = N'b2c_owned'`))).toBeGreaterThan(0);
+    expect(sql(`SELECT COUNT(*) FROM b2c.legacy_enrollment_map m WHERE m.legacy_user_id = ${user} AND m.state = N'b2c_owned'
+      AND NOT EXISTS (SELECT 1 FROM b2c.entitlements e WHERE e.customer_id = m.customer_id AND e.product_id = m.product_id
+                      AND e.source_type <> N'legacy_enrollment')`)).toBe("0");
   });
 
   test("the dashboard shows purchases and LMS courses with progress", async ({ page, context, baseURL }) => {

@@ -11,6 +11,8 @@ type AddonOffersOperation = "certificate_addon_offers_api_v1_catalog_certificate
 
 export type MyCertificatesResponse = SuccessResponse<MyCertificatesOperation>;
 export type MyCertificate = SuccessResponse<MyCertificateOperation>;
+/** A certificate the LMS issued (legacy platform); verified by its LMS code, no PDF here. */
+export type LmsCertificate = NonNullable<MyCertificatesResponse["lms_items"]>[number];
 export type CertificateVerification = SuccessResponse<VerifyOperation>;
 export type AddonOffersResponse = SuccessResponse<AddonOffersOperation>;
 export type AddonOffer = AddonOffersResponse["items"][number]["addons"][number];
