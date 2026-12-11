@@ -96,10 +96,12 @@ export function PlanCard({
   /** `/subscriptions?lab=…`: this plan opens the lab the visitor came from. */
   highlighted?: boolean;
 }) {
-  const highlights = plan.features.filter((f) => f.highlighted);
-  const shown = highlights.length > 0 ? highlights : plan.features.slice(0, 5);
   const library = libraryLine(plan);
   const labs = labsLine(plan.labs);
+  // The library and labs lines are drawn from the plan itself, so the catalog features saying the same are skipped.
+  const features = plan.features.filter((f) => !(library && f.key === "full_library") && !(labs && f.icon === "flask-conical"));
+  const highlights = features.filter((f) => f.highlighted);
+  const shown = highlights.length > 0 ? highlights : features.slice(0, 5);
   const card = (
     <article className={highlighted ? "ma-plan h-full ring-2 ring-accent" : "ma-plan h-full"} aria-labelledby={`plan-${plan.id}`}>
       <div className="flex flex-col gap-3">
@@ -154,7 +156,7 @@ export function PlanCard({
       <div className="ma-plan__cta flex flex-col gap-2">
         {preview ? <PreviewNotice /> : action ?? (
           <ButtonLink href={plan.href} variant={plan.spotlight ? "primary" : "secondary"} block>
-            {plan.audience === "company" ? "ابدأ لفريقك" : "اشترك الآن"}
+            {plan.audience === "company" ? "ابدأ لفريقك" : `ابدأ ${plan.title}`}
           </ButtonLink>
         )}
         {preview ? null : (

@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 
 import type { Interval, PlanVM } from "../model/plans";
 import { PlanCard } from "./plan-card";
+import { SingleCourseCard } from "./single-course-card";
 
 function Choice({ selected, onSelect, children }: { selected: boolean; onSelect: () => void; children: ReactNode }) {
   return (
@@ -105,6 +106,7 @@ export function PricingExplorer({ plans }: { plans: PlanVM[] }) {
         </p>
       ) : (
         <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {unlocking.length > 0 ? null : <SingleCourseCard />}
           {visible.map((plan) => (
             <PlanCard key={plan.id} plan={plan} highlighted={Boolean(unlock?.planIds.has(plan.id))} />
           ))}

@@ -11,6 +11,7 @@ import type { PricingPageData } from "./api/load-plans";
 import { PlanCard } from "./components/plan-card";
 import { PlanComparisonSection } from "./components/plan-comparison";
 import { PricingExplorer } from "./components/pricing-explorer";
+import { SingleCourseCard } from "./components/single-course-card";
 
 const PROMISES = [
   { icon: RefreshCcw, text: "ألغِ متى شئت، ويبقى وصولك حتى نهاية الفترة المدفوعة" },
@@ -37,6 +38,7 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
         <Suspense
           fallback={
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <SingleCourseCard />
               {plans
                 .filter((p) => p.interval === "year")
                 .map((plan) => (
