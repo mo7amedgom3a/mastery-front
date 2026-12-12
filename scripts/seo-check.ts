@@ -189,7 +189,9 @@ async function checkSitemapPages() {
   console.log("\nSitemap page types (as GPTBot)");
   const sitemap = await get("/sitemap.xml");
   check("/sitemap.xml 200", sitemap.response.status === 200);
-  const urls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  const urls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].replace(/&amp;/g, "&"));
+  // Next writes URLs verbatim: a raw `&` makes the whole sitemap invalid XML for Google.
+  check("sitemap is well-formed XML (no raw &)", !/&(?!(amp|lt|gt|quot|apos);)/.test(sitemap.text));
   check("sitemap has URLs", urls.length > 0, `${urls.length}`);
   check("sitemap has <lastmod>", sitemap.text.includes("<lastmod>"));
   check("sitemap uses xhtml alternates", sitemap.text.includes('hreflang="ar"'));

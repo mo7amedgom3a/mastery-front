@@ -43,6 +43,37 @@ function languages(url: string) {
   return { languages: { ar: url, "x-default": url } };
 }
 
+/**
+ * Next writes sitemap URLs into the XML verbatim, so a raw `&` (the category listings'
+ * `?type=course&category=…`) makes the whole file invalid XML. Escape every URL once, here.
+ */
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function escapeEntry(entry: SitemapEntry): SitemapEntry {
+  const languages = entry.alternates?.languages;
+  return {
+    ...entry,
+    url: xmlEscape(entry.url),
+    ...(languages
+      ? {
+          alternates: {
+            languages: Object.fromEntries(
+              Object.entries(languages).map(([lang, href]) => [lang, typeof href === "string" ? xmlEscape(href) : href]),
+            ),
+          },
+        }
+      : {}),
+    ...(entry.images ? { images: entry.images.map(xmlEscape) } : {}),
+  };
+}
+
 function absoluteImage(value: unknown): string | null {
   return typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
 }
@@ -154,7 +185,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     products.set(url, { url, changeFrequency: "weekly", priority: 0.5, alternates: languages(url) });
   }
 
-  return [
+  const entries: MetadataRoute.Sitemap = [
     {
       url: home,
       // The landing page reflects the newest product/article; never a per-request `new Date()`.
@@ -190,4 +221,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entry(routes.blogAuthor(profile.slug), { changeFrequency: "monthly", priority: 0.7 }),
     ),
   ];
+  return entries.map(escapeEntry);
 }
