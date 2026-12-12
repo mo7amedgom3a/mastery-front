@@ -2,6 +2,7 @@ import { Award, BookOpen, CalendarCheck, Clock, Info, Layers, MonitorSmartphone,
 import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
+import { BuyNowButton } from "@/features/checkout/components/buy-now-button";
 import { routes } from "@/config/routes";
 import { formatCount } from "@/lib/format";
 
@@ -63,13 +64,34 @@ export function BundlePurchaseCard({ bundle, share }: { bundle: BundleDetailVM; 
         ) : null}
 
         <div className="mt-5 lg:short:mt-4">
-          <ButtonLink href={routes.registerThen(bundle.href)} block>
-            اشترك في الحزمة
-          </ButtonLink>
-          <p className="m-0 mt-3 flex items-start gap-2 text-sm leading-6 text-fg-muted">
-            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            الدفع الإلكتروني للحزم يتوفر قريباً. أنشئ حسابك الآن وسنعيدك إلى هذه الصفحة.
-          </p>
+          {bundle.priceAmount !== null && bundle.priceAmount > 0 ? (
+            // Card (Stripe) or Tamara, through the same "buy now" dialog as every other product. The
+            // shop only keys legacy kinds, so the bundle travels as a package-kind item with its own
+            // catalog product id, which is all checkout reads.
+            <BuyNowButton
+              item={{
+                key: `bundle:${bundle.slug}`,
+                kind: "package",
+                id: 0,
+                slug: bundle.slug,
+                productId: bundle.productId,
+                title: bundle.title,
+                href: bundle.href,
+                image: bundle.image,
+                priceAmount: bundle.priceAmount,
+              }}
+            />
+          ) : (
+            <>
+              <ButtonLink href={routes.registerThen(bundle.href)} block>
+                اشترك في الحزمة
+              </ButtonLink>
+              <p className="m-0 mt-3 flex items-start gap-2 text-sm leading-6 text-fg-muted">
+                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                السعر متاح عند الاشتراك. أنشئ حسابك الآن وسنعيدك إلى هذه الصفحة.
+              </p>
+            </>
+          )}
         </div>
         {share ? <div className="mt-3">{share}</div> : null}
 

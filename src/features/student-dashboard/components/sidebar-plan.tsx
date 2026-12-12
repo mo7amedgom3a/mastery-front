@@ -18,9 +18,10 @@ import { ProgressTrack } from "./progress-track";
  */
 export function SidebarPlan() {
   const subscriptions = useQuery(subscriptionQueries.mine());
+  // Only a live plan is shown; a cancelled or expired one falls back to the "subscribe" card.
   const subscription =
     subscriptions.data?.find((item) => item.status === "active" || item.status === "trialing") ??
-    subscriptions.data?.[0] ??
+    subscriptions.data?.find((item) => item.status === "past_due") ??
     null;
   const perks = useQuery({ ...subscriptionQueries.perks(), enabled: Boolean(subscription) });
 
@@ -46,6 +47,7 @@ export function SidebarPlan() {
     );
   }
 
+  const pastDue = subscription.status === "past_due";
   const canceling = subscription.cancel_at_period_end;
   const totalCredits = perks.data?.credits_per_period ?? 0;
   const remainingCredits = perks.data?.credits_remaining ?? 0;
@@ -58,12 +60,12 @@ export function SidebarPlan() {
     >
       <span className="flex items-center justify-between gap-2 text-sm font-semibold">
         <span className="truncate">{subscription.plan_title ?? "اشتراكك"}</span>
-        <span className={cn("ma-tag shrink-0", canceling ? "ma-tag--pink" : "ma-tag--green")}>
-          {canceling ? "لن يتجدد" : "فعّال"}
+        <span className={cn("ma-tag shrink-0", pastDue || canceling ? "ma-tag--pink" : "ma-tag--green")}>
+          {pastDue ? "الدفع متأخر" : canceling ? "لن يتجدد" : "فعّال"}
         </span>
       </span>
       <span className="text-xs leading-5 text-fg-muted">
-        {canceling ? "ينتهي" : "يتجدد"} في {formatDate(subscription.current_period_end)}
+        {pastDue ? "حدّث وسيلة الدفع لاستعادة الوصول" : `${canceling ? "ينتهي" : "يتجدد"} في ${formatDate(subscription.current_period_end)}`}
       </span>
       {hasPerks ? (
         <ProgressTrack

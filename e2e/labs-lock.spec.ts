@@ -88,8 +88,11 @@ async function mockLabs(page: Page) {
 test("the hub badges the free lab and locks the others", async ({ page }) => {
   await mockLabs(page);
   await page.goto("/labs");
-  const free = page.locator("article", { has: page.getByRole("heading", { name: "أسبوع إطلاق المنتج" }) });
-  await expect(free.getByText("مجاني", { exact: true })).toBeVisible();
+  // The free lab leads the page as a banner (FreeLabBanner), not as a badged card.
+  const banner = page.locator("section", { has: page.locator("#labs-free") });
+  await expect(banner.getByRole("heading", { name: "أسبوع إطلاق المنتج" })).toBeVisible();
+  await expect(banner.getByText("مجاني للجميع")).toBeVisible();
+  await expect(banner.getByRole("link", { name: "ابدأ التجربة المجانية" })).toHaveAttribute("href", `/labs/${FREE}`);
   const locked = page.locator("article", { has: page.getByRole("heading", { name: "أول مجلس إدارة" }) });
   await expect(locked.getByText("ضمن الاشتراك")).toBeVisible();
   await expect(locked.getByRole("link")).toHaveAttribute("href", `/labs/${LOCKED}`);
