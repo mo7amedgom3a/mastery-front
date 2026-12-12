@@ -18,7 +18,7 @@ import { formatNumber } from "@/lib/format";
 const STATUS_LABEL: Record<string, string> = { published: "منشور", draft: "غير منشور", archived: "مؤرشف" };
 
 function ProductCard({ product }: { product: ExpertProduct }) {
-  const href = product.status === "published" ? productHref(product, product.title) : null;
+  const href = product.status === "published" ? productHref(product) : null;
   const image = safeImage(product.image);
   const title = product.title ?? productTypeLabel(product.product_type);
   return (

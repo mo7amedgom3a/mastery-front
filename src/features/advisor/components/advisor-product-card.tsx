@@ -13,7 +13,7 @@ import type { AdvisorMode, AdvisorProduct } from "../model/types";
  * the root layout, so the chat is still there on the product page.
  */
 export function AdvisorProductCard({ product, position, mode = "fast" }: { product: AdvisorProduct; position: number; mode?: AdvisorMode }) {
-  const href = productHref(product, product.title);
+  const href = productHref(product);
   if (!href) return null;
   const amount = product.price_amount === null ? null : Number(product.price_amount);
   const price = amount === 0 ? advisorCopy.free : (formatPrice(amount, product.currency_code) ?? advisorCopy.priceOnRequest);

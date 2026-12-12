@@ -74,7 +74,7 @@ function EventCard({
   const Icon = meta.icon;
   const swatch = event.source === "plan" ? planSwatch((event.extra as { color?: string }).color) : meta.swatch;
   const product = event.product;
-  const productLink = product ? productHref(product, product.title) : null;
+  const productLink = product ? productHref(product) : null;
   const done = event.source === "todo" && Boolean(event.is_done);
   const progress = event.source === "plan" ? (event.extra as { todo_total?: number; todo_done?: number }) : null;
 

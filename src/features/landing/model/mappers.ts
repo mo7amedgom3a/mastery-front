@@ -132,7 +132,7 @@ export function mapCourse(dto: CourseDto, filterKeys: string[] = [], instructors
     title: cleanText(dto.name) ?? "",
     summary: toPlainText(dto.description ?? dto.intro, 140),
     image: dto.image || dto.square_image || null,
-    href: dto.is_diploma ? routes.diploma(dto.id, dto.link_name) : routes.course(dto.id, dto.link_name),
+    href: dto.is_diploma ? routes.diploma(dto.id) : routes.course(dto.id),
     category: cleanText(dto.category_name),
     duration: formatDurationFromSeconds(dto.duration),
     instructor: instructorLabel(trainers?.map((trainer) => trainer.name)),

@@ -48,7 +48,7 @@ export function ProductStatsPage({ productId }: { productId: string }) {
 }
 
 function StatsBody({ stats }: { stats: ExpertProductStats }) {
-  const href = stats.status === "published" ? productHref(stats, stats.title ?? stats.slug) : null;
+  const href = stats.status === "published" ? productHref(stats) : null;
   const months = stats.monthly.map((row) => ({ ...row, label: monthName.format(new Date(`${row.month}-01T00:00:00Z`)) }));
   const hasOrders = stats.monthly.some((row) => row.orders > 0);
   const progress = stats.progress;

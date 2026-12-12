@@ -14,15 +14,6 @@ import type { Route } from "next";
  */
 const route = (path: string) => path as Route;
 
-/**
- * Detail-page segment: `{id}-{link_name}`, e.g. `4-Instagram_E-Commerce_Strategy`. The id is what the
- * API looks up; the name is for people and search engines, and pages redirect to fix it when wrong.
- */
-export function productSlug(id: number, linkName?: string | null): string {
-  const name = linkName?.trim().replace(/\s+/g, "_");
-  return name ? `${id}-${name}` : String(id);
-}
-
 /** The id at the start of a detail-page segment; null when the segment doesn't start with one. */
 export function parseProductSlug(segment: string): number | null {
   const match = segment.match(/^(\d+)(?:-|$)/);
@@ -69,8 +60,11 @@ export const routes = {
   registerThen: (next: string) => route(`/register?next=${encodeURIComponent(next)}`),
   search: route("/search"),
   courses: route("/search?type=course"),
-  course: (id: number, linkName?: string | null) =>
-    route(`/courses/${encodeURIComponent(productSlug(id, linkName))}`),
+  /**
+   * A course page: `/courses/{id}`, the page's canonical URL. Old `/courses/{id}-{link_name}` links still
+   * work (the page redirects them), but links point straight at the canonical so no click pays a redirect.
+   */
+  course: (id: number) => route(`/courses/${id}`),
   /** Courses of one legacy category; search category slugs are `legacy-category-{id}`. */
   category: (id: number | string) =>
     route(`/search?type=course&category=legacy-category-${encodeURIComponent(String(id))}`),
@@ -81,8 +75,8 @@ export const routes = {
   searchCategory: (slug: string) =>
     route(`/search?category=${encodeURIComponent(slug).replaceAll("%2F", "/")}`),
   diplomas: route("/search?type=diploma"),
-  diploma: (id: number, linkName?: string | null) =>
-    route(`/diplomas/${encodeURIComponent(productSlug(id, linkName))}`),
+  /** A diploma page: `/diplomas/{id}`, its canonical URL (see `course`). */
+  diploma: (id: number) => route(`/diplomas/${id}`),
   /** Every trainer and expert, searchable by name and field (`?q=&field=&kind=`). */
   experts: route("/experts"),
   /** One profile page for a trainer, a consultant, or someone who is both. */

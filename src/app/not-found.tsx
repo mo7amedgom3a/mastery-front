@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { NotFoundRecovery } from "@/components/layout/not-found-recovery";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
@@ -52,6 +53,7 @@ export default function NotFound() {
         </section>
       </main>
       <SiteFooter />
+      <NotFoundRecovery />
     </>
   );
 }

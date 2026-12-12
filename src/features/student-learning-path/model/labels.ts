@@ -52,7 +52,7 @@ export function insightRank(kind: string): number {
 export function stepHref(step: LearningPathStep): Route | null {
   if (step.kind === "lab" && step.lab_slug) return routes.lab(step.lab_slug);
   if (step.owned && step.kind !== "consultation") return routes.studentAccess;
-  if (step.product_slug && step.product_type) return productHref({ product_type: step.product_type, slug: step.product_slug }, step.title);
+  if (step.product_slug && step.product_type) return productHref({ product_type: step.product_type, slug: step.product_slug });
   return null;
 }
 

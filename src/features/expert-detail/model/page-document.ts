@@ -39,7 +39,7 @@ export function programCardIndex(cards: readonly CatalogCard[]): Map<string, Pro
   const index = new Map<string, ProgramCardVM>();
   for (const card of cards) {
     const title = cleanText(card.title) ?? card.slug;
-    const href = productHref(card, title);
+    const href = productHref(card);
     const kind = KIND[card.product_type] ?? KIND.course;
     if (!href) continue;
     index.set(card.slug, {

@@ -36,7 +36,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   other: "أخرى",
 };
 
-/** A page's tracked link for one platform. `path` is a storefront path such as `/courses/12-…`. */
+/** A page's tracked link for one platform. `path` is a storefront path such as `/courses/12`. */
 export function trackedLink(
   origin: string,
   path: string,

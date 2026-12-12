@@ -49,8 +49,8 @@ export function kindOf(dto: DetailDto): ProductKind {
   return dto.course.is_diploma ? "diploma" : "course";
 }
 
-export function productHref(kind: ProductKind, id: number, linkName?: string | null) {
-  return kind === "diploma" ? routes.diploma(id, linkName) : routes.course(id, linkName);
+export function productHref(kind: ProductKind, id: number) {
+  return kind === "diploma" ? routes.diploma(id) : routes.course(id);
 }
 
 /** Shorter than this, a block is a CMS placeholder ("ماهي الباقة ؟"), not content. */
@@ -224,7 +224,7 @@ export function mapProductDetail(
     content: contentBlocks,
     curriculum,
     trainers,
-    href: productHref(kind, course.id, course.link_name),
+    href: productHref(kind, course.id),
     indexable: course.active,
   };
 }

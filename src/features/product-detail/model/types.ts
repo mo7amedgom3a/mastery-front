@@ -96,7 +96,7 @@ export type ProductDetailVM = {
   content: StudioSectionVM[] | null;
   curriculum: UnitVM[];
   trainers: TrainerVM[];
-  /** Canonical URL path, e.g. `/courses/4-Instagram_E-Commerce_Strategy`. */
+  /** Canonical URL path, e.g. `/courses/4`. */
   href: Route;
   indexable: boolean;
 };

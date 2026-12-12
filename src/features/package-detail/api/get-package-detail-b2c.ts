@@ -2,6 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 
+import { getCatalogIndex } from "@/features/product-detail/api/get-catalog-index";
+import type { CatalogIndex } from "@/features/product-detail/model/types";
 import { getCatalogProduct } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/client";
 import { cachedRead, freshRead } from "@/lib/api/server-cache";
@@ -42,6 +44,23 @@ export async function getB2CPackageDetailBySlug(
     throw error;
   }
   // The page published from the Course Studio (404 when there is none).
-  const content = await getProductContent(dto.product.product_id, options).catch(() => null);
-  return mapB2CPackageDetail(dto, id, content);
+  const [content, catalog] = await Promise.all([
+    getProductContent(dto.product.product_id, options).catch(() => null),
+    preview ? null : getCatalogIndex().catch(() => null),
+  ]);
+  return withLiveMemberLinks(mapB2CPackageDetail(dto, id, content), catalog);
+}
+
+/**
+ * A package can still hold a course that was since unpublished; its page is a 404, so the member is
+ * shown without a link. Only when the catalog index actually loaded: a failed index keeps every link.
+ */
+function withLiveMemberLinks(data: PackageDetailData, catalog: CatalogIndex | null): PackageDetailData {
+  if (!catalog || catalog.courses.size === 0) {
+    return data;
+  }
+  const items = data.product.items.map((item) =>
+    item.href && !catalog.courses.has(`${item.kind}:${item.id}`) ? { ...item, href: null } : item,
+  );
+  return { ...data, product: { ...data.product, items } };
 }
