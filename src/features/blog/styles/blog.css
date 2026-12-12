@@ -601,6 +601,24 @@
     radial-gradient(90% 80% at 10% 100%, color-mix(in srgb, var(--crimson) 14%, transparent), transparent 65%),
     var(--bg-soft);
 }
+/* No cover image: the card shows its own title instead of an icon. */
+.blog-theme .cover-placeholder--title {
+  padding: clamp(16px, 6%, 36px);
+  color: var(--fg);
+  text-align: center;
+}
+.blog-theme .cover-placeholder__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  max-width: 28ch;
+  font-size: clamp(1.05rem, 2.2vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+}
 .blog-theme .index-thumb.cover-placeholder {
   width: 72px;
   height: 72px;

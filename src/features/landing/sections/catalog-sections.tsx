@@ -1,9 +1,11 @@
 "use client";
 
 import { CalendarClock, Clock, Layers, UserRound } from "lucide-react";
+import type { Route } from "next";
 import { useState } from "react";
 
 import { actionsFor } from "@/components/shop/card-actions-for";
+import { AppLink } from "@/components/ui/app-link";
 import { FilterChips } from "@/components/ui/filter-chips";
 import type { ProductCardMeta } from "@/components/ui/product-card";
 import { routes } from "@/config/routes";
@@ -11,12 +13,18 @@ import { compositionLabel } from "@/features/bundle-detail/model/mappers";
 import type { BundleCardVM } from "@/features/bundle-detail/model/types";
 import { formatCount, formatNumber } from "@/lib/format";
 
+import { BundleCover } from "../components/bundle-cover";
 import { ProductRailSection } from "../components/product-rail-section";
 import { MAX_CARDS } from "../model/mappers";
 import type { ConsultationCardVM, CourseCardVM, FilterVM, PackageCardVM } from "../model/types";
 
 const COURSE_FORMS = { one: "دورة واحدة", two: "دورتان", few: "دورات", many: "دورة" };
 const SESSION_FORMS = { one: "جلسة واحدة", two: "جلستان", few: "جلسات", many: "جلسة" };
+
+/** "View all" under a rail: the search for the selected chip when it has one, else the whole listing. */
+function viewAllFor(filter: FilterVM | null, kind: string, all: { label: string; href: Route }) {
+  return filter?.href ? { label: `كل ${kind} ${filter.label}`, href: filter.href } : all;
+}
 
 /** Selected chip (null = all) and the cards it shows. */
 function useFilter<T extends { filterKeys: string[] }>(items: T[], filters: FilterVM[]) {
@@ -59,9 +67,7 @@ export function CoursesSection({
           ? `أكثر من ${formatNumber(total)} دورة مسجّلة في التسويق والإدارة والمبيعات والمالية وغيرها — ابدأ بما يناسب هدفك.`
           : undefined
       }
-      viewAll={
-        filter?.href ? { label: `كل دورات ${filter.label}`, href: filter.href } : { label: "كل الدورات", href: routes.courses }
-      }
+      viewAll={viewAllFor(filter, "دورات", { label: "كل الدورات", href: routes.courses })}
       railKey={filter?.key}
       cards={visible.map((course, position) => ({
         key: course.id,
@@ -96,7 +102,7 @@ export function DiplomasSection({ diplomas, filters }: { diplomas: CourseCardVM[
       title="دبلومات احترافية بدفعات مباشرة"
       lead="برامج متكاملة متعددة الوحدات تُقدَّم على دفعات مع الخبراء — سجّل في الدفعة القادمة."
       tone="alt"
-      viewAll={{ label: "كل الدبلومات", href: routes.diplomas }}
+      viewAll={viewAllFor(filter, "دبلومات", { label: "كل الدبلومات", href: routes.diplomas })}
       railKey={filter?.key}
       cards={visible.map((diploma, position) => ({
         key: diploma.id,
@@ -130,7 +136,7 @@ export function PackagesSection({ packages, filters }: { packages: PackageCardVM
       label="الباقات"
       title="باقات تجمع عدة دورات حول هدف واحد"
       lead="مسارات جاهزة في التسويق والمالية والمبيعات والتميز الوظيفي، تحصل فيها على عدد من الدورات معاً."
-      viewAll={{ label: "كل الباقات", href: routes.packages }}
+      viewAll={viewAllFor(filter, "باقات", { label: "كل الباقات", href: routes.packages })}
       railKey={filter?.key}
       cards={visible.map((pkg, position) => {
         const courses = pkg.courseCount > 0 ? formatCount(pkg.courseCount, COURSE_FORMS) : null;
@@ -167,7 +173,6 @@ export function BundlesSection({ bundles, filters }: { bundles: BundleCardVM[]; 
       label="حزم ماستري"
       title="حزم تجمع الدبلومات والدورات والاستشارات في مسار واحد"
       lead="مسارات متكاملة صمّمها خبراء ماستري حول هدف مهني واضح: دبلوم ودورات مختارة مع استشارة فردية، باشتراك واحد وسعر أقل."
-      tone="alt"
       railKey={filter?.key}
       cards={visible.map((bundle, position) => {
         const composition = compositionLabel(bundle.composition);
@@ -176,6 +181,8 @@ export function BundlesSection({ bundles, filters }: { bundles: BundleCardVM[]; 
           href: bundle.href,
           title: bundle.title,
           image: bundle.image,
+          // Drawn from the bundle's contents; uploaded covers varied too much to read as one family.
+          cover: <BundleCover bundle={bundle} tone={bundles.indexOf(bundle)} />,
           color: "sky",
           tag: "حزمة",
           summary: bundle.summary,
@@ -208,8 +215,9 @@ export function ConsultationsSection({
       id="consultations"
       label="الاستشارات"
       title="استشارات فردية مع الخبراء"
+      tone="alt"
       lead="احجز جلسة مع خبير في مجالك واحصل على إجابات مخصّصة لمشروعك أو مسيرتك المهنية."
-      viewAll={{ label: "كل الاستشارات", href: routes.consultations }}
+      viewAll={viewAllFor(filter, "استشارات", { label: "كل الاستشارات", href: routes.consultations })}
       railKey={filter?.key}
       cards={visible.map((consultation, position) => {
         const meta: ProductCardMeta[] = [];
@@ -235,8 +243,7 @@ export function ConsultationsSection({
             (consultation.consultant ? `جلسة فردية عبر اجتماع مرئي مع ${consultation.consultant}.` : null),
           meta,
           price: consultation.price,
-          // Saved by legacy numeric id; B2C-only consultations have no wishlist key.
-          actions: consultation.id > 0 ? actionsFor("consultation", consultation) : undefined,
+          actions: <ConsultationActions consultation={consultation} />,
           tracking: { surface: "landing-consultations", position },
         };
       })}
@@ -248,5 +255,25 @@ export function ConsultationsSection({
         onSelect={select}
       />
     </ProductRailSection>
+  );
+}
+
+/**
+ * Wishlist heart plus "احجز الآن", which opens the consultation page with the booking dialog open.
+ * Above the card's stretched title link (`relative z-10`) so it is its own click target.
+ */
+function ConsultationActions({ consultation }: { consultation: ConsultationCardVM }) {
+  return (
+    <div className="relative z-10 flex items-center gap-2">
+      {/* Saved by legacy numeric id; B2C-only consultations have no wishlist key. */}
+      {consultation.id > 0 ? actionsFor("consultation", consultation) : null}
+      <AppLink
+        href={routes.consultationBooking(consultation.slug ?? consultation.id)}
+        aria-label={`احجز الآن: «${consultation.title}»`}
+        className="ma-btn ma-btn--sm ma-btn--primary min-h-11 px-3 text-sm"
+      >
+        احجز الآن
+      </AppLink>
+    </div>
   );
 }

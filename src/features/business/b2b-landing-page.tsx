@@ -270,7 +270,7 @@ export function B2bLandingPage({
           </section>
         </B2bMotion>
       </main>
-      <SiteFooter />
+      <SiteFooter showEnterpriseBanner={false} />
     </>
   );
 }

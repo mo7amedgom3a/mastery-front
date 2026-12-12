@@ -11,6 +11,8 @@ type BlogCoverProps = {
   loading?: "eager" | "lazy";
   /** Only for the page's first, largest image. */
   priority?: boolean;
+  /** The post's title, written on a card's placeholder when there is no image. */
+  title?: string;
 };
 
 /**
@@ -18,7 +20,7 @@ type BlogCoverProps = {
  * not load (BUG-005: prod covers pointed at missing files). The placeholder fills the same box, so
  * a card keeps its shape either way.
  */
-export function BlogCover({ src, alt, variant = "card", loading = "lazy", priority = false }: BlogCoverProps) {
+export function BlogCover({ src, alt, variant = "card", loading = "lazy", priority = false, title }: BlogCoverProps) {
   const [failed, setFailed] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const thumb = variant === "thumb";
@@ -30,6 +32,13 @@ export function BlogCover({ src, alt, variant = "card", loading = "lazy", priori
   }, [src]);
 
   if (!src || failed) {
+    if (!thumb && title) {
+      return (
+        <span className="cover-placeholder cover-placeholder--title" aria-hidden="true">
+          <span className="cover-placeholder__title">{title}</span>
+        </span>
+      );
+    }
     return (
       <span className={thumb ? "index-thumb cover-placeholder" : "cover-placeholder"} aria-hidden="true">
         <Newspaper className={thumb ? "size-6" : "size-10"} strokeWidth={1.5} />

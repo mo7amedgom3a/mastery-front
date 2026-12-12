@@ -89,3 +89,82 @@ export const experts: readonly Expert[] = [
     color: "cream",
   },
 ];
+
+/** A hero backdrop tile: the hero only paints the portrait on a brand colour, it never shows names. */
+export type HeroPortrait = Pick<Expert, "id" | "imageSmall" | "color">;
+
+/**
+ * Studio portraits supplied directly (not on the legacy host), cropped to the same 600:811 box and
+ * committed as `hero-guest-*.webp`. They appear only in the hero collage until their names and
+ * fields are known; then they can move into `experts` above.
+ */
+const heroGuests: readonly HeroPortrait[] = [
+  { id: "hero-guest-1", imageSmall: "/landing/experts/hero-guest-1-256.webp", color: "purple" },
+  { id: "hero-guest-2", imageSmall: "/landing/experts/hero-guest-2-256.webp", color: "sky" },
+  { id: "hero-guest-3", imageSmall: "/landing/experts/hero-guest-3-256.webp", color: "coral" },
+  { id: "hero-guest-4", imageSmall: "/landing/experts/hero-guest-4-256.webp", color: "teal" },
+];
+
+/**
+ * Hero collage line-up: the new studio portraits interleaved with the curated experts. The experts
+ * use their `-studio` variants (same person on the studio backdrop, see
+ * `scripts/studio-backdrop-experts.mjs`) so the collage reads as one photo shoot.
+ */
+export const heroPortraits: readonly HeroPortrait[] = experts.flatMap((expert, index) => {
+  const studio: HeroPortrait = {
+    id: expert.id,
+    imageSmall: `/landing/experts/${expert.id}-studio-256.webp`,
+    color: expert.color,
+  };
+  const guest = heroGuests[index];
+  return guest ? [guest, studio] : [studio];
+});
+
+/** A portrait in the experts section's rail: name, field and the studio-backdrop portrait. */
+export type LineupPortrait = { id: string; name: string; field: string; image: string; color: BrandColor };
+
+/**
+ * The four studio photos from the hero, matched to the directory by face (directory keys in
+ * comments). Their files keep the `hero-guest-*` names the hero uses.
+ */
+const studioGuests: readonly LineupPortrait[] = [
+  { id: "shaher-shahdi", name: "د. شاهر شهدي", field: "خبير الإدارة والأعمال", image: "/landing/experts/hero-guest-1-480.webp", color: "purple" }, // 102
+  { id: "omar-abdelrahim", name: "أ. عمر عبدالرحيم", field: "خبير الفاعلية الشخصية", image: "/landing/experts/hero-guest-2-480.webp", color: "sky" }, // 145
+  { id: "nahla-saber", name: "د. نهلة صابر", field: "خبيرة الفاعلية الشخصية والموارد البشرية", image: "/landing/experts/hero-guest-3-480.webp", color: "coral" }, // 34
+  { id: "karim-essam", name: "أ. كريم عصام", field: "خبير الذكاء الاصطناعي والإعلام", image: "/landing/experts/hero-guest-4-480.webp", color: "teal" }, // 130
+];
+
+/**
+ * More directory experts (most published programmes first), on the studio backdrop by
+ * `scripts/studio-backdrop-experts.mjs` (its DIRECTORY list). Fields are their main category.
+ */
+const moreExperts: readonly LineupPortrait[] = (
+  [
+  { id: "ehab-yacoub", name: "أ. إيهاب يعقوب", field: "خبير الإدارة والمبيعات", color: "yellow" },
+  { id: "nayef-alawbathani", name: "أ. نايف العوبثاني", field: "خبير الموارد البشرية والتدريب", color: "green" },
+  { id: "ibrahim-salama", name: "أ. إبراهيم سلامة", field: "خبير المبيعات وخدمة العملاء", color: "lilac" },
+  { id: "khaled-alhaddad", name: "أ. خالد الحداد", field: "خبير المبيعات والمالية", color: "pink" },
+  { id: "abdulrahman-zidan", name: "أ. عبدالرحمن زيدان", field: "خبير التسويق المتكامل", color: "cream" },
+  { id: "ayman-elsayed", name: "م. أيمن السيد", field: "خبير المبيعات وخدمة العملاء", color: "coral" },
+  { id: "medhat-yassin", name: "أ. مدحت ياسين", field: "خبير التسويق المتكامل", color: "sky" },
+  { id: "mohamed-sharkawy", name: "د. محمد عبدالوهاب شرقاوي", field: "خبير التأمين والتسويق", color: "purple" },
+  ] satisfies Omit<LineupPortrait, "image">[]
+).map((expert) => ({ ...expert, image: `/landing/experts/${expert.id}-studio-480.webp` }));
+
+/**
+ * The experts section's line-up: the curated experts, the studio guests and the directory
+ * experts, interleaved so the rail alternates between the groups. Every portrait is on the same
+ * studio backdrop.
+ */
+export const studioLineup: readonly LineupPortrait[] = (() => {
+  const curated = experts.map((expert) => ({
+    id: expert.id,
+    name: expert.name,
+    field: expert.field,
+    image: `/landing/experts/${expert.id}-studio-480.webp`,
+    color: expert.color,
+  }));
+  const groups = [curated, [...studioGuests], [...moreExperts]];
+  const longest = Math.max(...groups.map((group) => group.length));
+  return Array.from({ length: longest }, (_, index) => groups.flatMap((group) => (group[index] ? [group[index]] : []))).flat();
+})();

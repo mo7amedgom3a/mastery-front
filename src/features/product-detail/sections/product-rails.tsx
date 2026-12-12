@@ -64,6 +64,13 @@ export function RelatedRail({ cards }: RailProps) {
   );
 }
 
+/** Copy of the "similar programmes" rail, also the personalised rail's fallback. */
+export const SIMILAR_RAIL_COPY = {
+  label: "مقترحة لك",
+  title: "قد يعجبك أيضاً",
+  lead: "اقتراحات مبنية على المهارات والمجالات التي يغطيها هذا البرنامج.",
+};
+
 /** Items the recommendation engine scores as similar (shared skills, tags and categories). */
 export function RecommendedRail({ cards }: RailProps) {
   return (

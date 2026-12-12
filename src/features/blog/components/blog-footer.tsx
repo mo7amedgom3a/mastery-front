@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { routes } from "@/config/routes";
@@ -12,10 +13,27 @@ export function BlogFooter() {
     <footer className="mt-auto border-t" style={{ borderColor: "var(--line)" }}>
       <div className="wrap flex flex-col gap-8 py-10 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
-            <span className="brand-mark" aria-hidden="true">
-              م
-            </span>
+          <div className="flex flex-col items-start gap-2">
+            {/* The company lockup, switching with the blog theme like the header's. */}
+            <Link href={routes.blog} className="brand-link" aria-label="ماستري أكاديمي — مدونة ماستري">
+              <Image
+                src="/brand/ma-logo-coral-ink.svg"
+                alt="ماستري أكاديمي"
+                width={300}
+                height={34}
+                unoptimized
+                className="blog-logo blog-logo-light"
+              />
+              <Image
+                src="/brand/ma-logo-coral-white.svg"
+                alt=""
+                width={300}
+                height={34}
+                unoptimized
+                aria-hidden="true"
+                className="blog-logo blog-logo-dark"
+              />
+            </Link>
             <span className="brand-name">مدونة ماستري</span>
           </div>
           <p className="type-caption-13 mt-3 max-w-72" style={{ color: "var(--muted)" }}>

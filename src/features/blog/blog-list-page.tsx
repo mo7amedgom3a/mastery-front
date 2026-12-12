@@ -47,7 +47,7 @@ function FeaturedPost({ post }: { post: BlogCardVM }) {
   return (
     <article className="featured">
       <Link href={post.href} className="cover block" aria-label={post.title} tabIndex={-1}>
-        <BlogCover src={post.cover} alt={post.coverAlt} loading="eager" priority />
+        <BlogCover src={post.cover} alt={post.coverAlt} title={post.title} loading="eager" priority />
       </Link>
 
       <div data-reveal>
@@ -79,7 +79,7 @@ function PostCard({ post, index }: { post: BlogCardVM; index: number }) {
     <article data-reveal style={{ ["--d" as string]: `${Math.min(index, 6) * 0.05}s` }}>
       <Link href={post.href} className="post-card">
         <span className="cover block">
-          <BlogCover src={post.cover} alt={post.coverAlt} />
+          <BlogCover src={post.cover} alt={post.coverAlt} title={post.title} />
         </span>
         <span className="t">{post.title}</span>
         {post.summary ? (

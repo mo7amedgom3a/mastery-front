@@ -13,6 +13,7 @@ import React, { type ReactNode } from "react";
 
 import { ProductCard } from "@/components/ui/product-card";
 import { programCardsOf } from "@/features/expert-detail/model/page-document";
+import { SafeImg } from "@/components/ui/safe-img";
 import { cn } from "@/lib/cn";
 import {
   galleryItems,
@@ -184,7 +185,7 @@ function InstructorCardBlock({ block }: { block: StudioBlock }) {
     >
       <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-alt border border-line">
         {avatarUrl ? (
-          <img src={avatarUrl} alt={name} className="size-full object-cover" />
+          <SafeImg src={avatarUrl} alt={name} className="size-full object-cover" fallback={<UserRound className="size-6 text-fg-muted" aria-hidden="true" />} />
         ) : (
           <UserRound className="size-6 text-fg-muted" aria-hidden="true" />
         )}
@@ -206,18 +207,18 @@ function BannerBlock({ block }: { block: StudioBlock }) {
   return (
     <div
       data-block-id={block.id}
-      className="relative overflow-hidden rounded-panel border border-line bg-surface p-6 md:p-8 min-h-36 flex flex-col justify-end"
+      className="relative isolate overflow-hidden rounded-panel border border-line bg-surface text-fg has-[>img]:text-white p-6 md:p-8 min-h-36 flex flex-col justify-end"
     >
       {url && (
-        <img
+        <SafeImg
           src={url}
           alt={alt}
           className="absolute inset-0 size-full object-cover brightness-[0.4] -z-10"
         />
       )}
-      <div className={cn("flex flex-col gap-1", url ? "text-white" : "text-fg")}>
+      <div className="flex flex-col gap-1">
         {headline && <h3 className="m-0 text-2xl font-bold">{headline}</h3>}
-        {subheadline && <p className={cn("m-0 text-base", url ? "text-gray-200" : "text-fg-muted")}>{subheadline}</p>}
+        {subheadline && <p className="m-0 text-base opacity-80">{subheadline}</p>}
       </div>
     </div>
   );
@@ -235,9 +236,9 @@ function AssetGalleryBlock({ block }: { block: StudioBlock }) {
       {items.map((item, index) => (
         <div
           key={`${item.url}-${index}`}
-          className="group overflow-hidden rounded-panel border border-line bg-surface aspect-video"
+          className="group overflow-hidden rounded-panel border border-line bg-surface aspect-video empty:hidden"
         >
-          <img
+          <SafeImg
             src={item.url}
             alt={item.alt || ""}
             loading="lazy"
@@ -327,7 +328,7 @@ function VideoBlock({ block }: { block: StudioBlock }) {
       />
     );
   } else if (poster) {
-    player = <img src={poster} alt={caption} loading="lazy" className="aspect-video size-full object-cover" />;
+    player = <SafeImg src={poster} alt={caption} loading="lazy" className="aspect-video size-full object-cover" />;
   }
   if (!player) return null;
 
@@ -486,7 +487,7 @@ function SingleBlock({ block }: { block: StudioBlock }) {
       const caption = String(block.props?.caption ?? "");
       return (
         <figure data-block-id={block.id} className="m-0 flex flex-col gap-2">
-          <img
+          <SafeImg
             src={url}
             alt={alt}
             loading="lazy"

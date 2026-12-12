@@ -22,7 +22,11 @@ export type CatalogLanding = SuccessResponse<LandingOperation>;
 
 type CourseDto = LandingPageResponse["courses"]["items"][number];
 type PackageDto = LandingPageResponse["packages"]["items"][number];
-type ConsultationDto = LandingPageResponse["consultations"]["items"][number] & { slug?: string };
+type ConsultationDto = LandingPageResponse["consultations"]["items"][number] & {
+  slug?: string;
+  /** The catalog card's category name; catalog cards carry no category ids. */
+  category_name?: string | null;
+};
 
 const PAGE_SIZE = 200;
 /** Stops a misbehaving `total` from paging forever. */
@@ -142,5 +146,6 @@ export function cardToConsultationDto(card: CatalogCard): ConsultationDto | null
     instructor_id: null,
     expert_key: card.instructor_key,
     category_ids: [],
+    category_name: card.category,
   };
 }

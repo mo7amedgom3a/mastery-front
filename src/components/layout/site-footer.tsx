@@ -65,10 +65,11 @@ function ExternalLink({
  * 4. Accreditation & Mobile Apps
  * 5. Bottom Utility Bar & Safe Payment Providers
  */
-export function SiteFooter() {
+export function SiteFooter({ showEnterpriseBanner = true }: { showEnterpriseBanner?: boolean } = {}) {
   return (
     <footer className="ma-footer" data-theme="dark">
-      {/* 1. Enterprise Trust Banner */}
+      {/* 1. Enterprise Trust Banner (hidden on the B2B pages, which already pitch the same offer) */}
+      {showEnterpriseBanner ? (
       <div className="ma-container mb-12">
         <div className="flex flex-col gap-8 rounded-panel bg-coral p-6 text-ink md:p-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex max-w-2xl flex-col gap-3">
@@ -112,6 +113,7 @@ export function SiteFooter() {
           </div>
         </div>
       </div>
+      ) : null}
 
       {/* 2. Top Skills & Directory Grid (Udemy-style 4-column directory) */}
       <div className="ma-container border-b border-line pb-12">

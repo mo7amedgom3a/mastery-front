@@ -5,7 +5,7 @@ import { studioSections, type StudioDocument } from "@/features/product-detail/m
 import type { InfoSectionVM, TrainerVM } from "@/features/product-detail/model/types";
 import type { CatalogBundleDetail, CatalogProductResponse } from "@/lib/api/catalog";
 import type { ProductContentResponse } from "@/lib/api/product-content";
-import { cleanText, formatCount, formatMinutes, toPlainText, toTextBlocks } from "@/lib/format";
+import { cleanText, formatCount, formatDurationFromSeconds, formatMinutes, toPlainText, toTextBlocks } from "@/lib/format";
 import { noPricing, toPricing } from "@/lib/pricing";
 
 import { bundlePricing } from "../content/pricing";
@@ -111,6 +111,12 @@ export function mapBundleCard(
     image: meta?.cover?.url || meta?.banner?.url || detail.image || null,
     href: routes.bundle(product.slug),
     composition: compositionOf(detail.bundle_members),
+    // The API lists members in the bundle's own order.
+    members: detail.bundle_members.flatMap((member) => {
+      const title = cleanText(member.title);
+      return title ? [{ kind: parseMember(member).kind, title }] : [];
+    }),
+    access: accessLabel(product.access_duration_days),
     price: pricing.price,
     priceAmount: pricing.priceAmount,
     filterKeys: detail.categories.map((category) => cleanText(category.name)).filter((name) => name !== null),
@@ -142,7 +148,8 @@ export type MemberSource =
   | { type: "package"; detail: CatalogProductResponse }
   | null;
 
-type MappedMember = { member: BundleMemberVM; trainers: TrainerVM[] };
+/** `seconds`: the member's content length, for the bundle's total (0 when unknown or a session). */
+type MappedMember = { member: BundleMemberVM; trainers: TrainerVM[]; seconds: number };
 
 function mapMember(dto: MemberDto, source: MemberSource, position: number): MappedMember {
   const { kind, id } = parseMember(dto);
@@ -186,6 +193,7 @@ function mapMember(dto: MemberDto, source: MemberSource, position: number): Mapp
         price: vm.price,
       },
       trainers: vm.trainers,
+      seconds: source.detail.duration_seconds ?? 0,
     };
   }
 
@@ -202,7 +210,22 @@ function mapMember(dto: MemberDto, source: MemberSource, position: number): Mapp
         duration: [formatCount(1, SESSION_FORMS), length].filter(Boolean).join(" · ") || null,
         price: toPricing(price?.amount ?? null, price?.compare_at_amount ?? null),
       },
-      trainers: [],
+      // The consultant joins the bundle's trainers, so their avatar shows in the hero strip too.
+      trainers: consultation?.consultant_name
+        ? [
+            {
+              // Consultants have no trainer id here; negative ids never collide with trainers'.
+              id: -position,
+              name: consultation.consultant_name,
+              initial: consultation.consultant_name.trim().charAt(0),
+              avatar: consultation.consultant_avatar ?? null,
+              bio: toTextBlocks(consultation.consultant_bio ?? null),
+              summary: toPlainText(consultation.consultant_bio ?? null, 160),
+              href: consultation.expert_key ? routes.expert(consultation.expert_key, consultation.consultant_name) : null,
+            },
+          ]
+        : [],
+      seconds: 0,
     };
   }
 
@@ -218,10 +241,11 @@ function mapMember(dto: MemberDto, source: MemberSource, position: number): Mapp
         price: toPricing(price?.amount ?? null, price?.compare_at_amount ?? null),
       },
       trainers: [],
+      seconds: 0,
     };
   }
 
-  return { member: base, trainers: [] };
+  return { member: base, trainers: [], seconds: 0 };
 }
 
 function aboutSections(detail: CatalogBundleDetail): InfoSectionVM[] {
@@ -258,10 +282,13 @@ export function mapBundleDetail(
     else groups.push({ kind: member.kind, title: bundleGroupTitles[member.kind], members: [member] });
   }
 
-  const trainers = new Map<number, TrainerVM>();
+  // Once each, by name: a consultant may also teach one of the courses under a different id.
+  const trainers = new Map<string, TrainerVM>();
   for (const trainer of mapped.flatMap((entry) => entry.trainers)) {
-    if (!trainers.has(trainer.id)) trainers.set(trainer.id, trainer);
+    const key = trainer.name.trim();
+    if (!trainers.has(key)) trainers.set(key, trainer);
   }
+  const seconds = mapped.reduce((sum, entry) => sum + entry.seconds, 0);
 
   // The page published from the admin Studio: `meta` (cover, banner, title, summary) + BlockNote blocks.
   const doc = studioDocument(content);
@@ -289,8 +316,12 @@ export function mapBundleDetail(
     members,
     groups,
     composition: compositionOf(detail.bundle_members),
-    trainers: [...trainers.values()],
+    // Catalog course trainers all carry id 1 (see mapB2CProductDetail), so ids are reassigned by
+    // position: they key the hero strip and the trainers section.
+    trainers: [...trainers.values()].map((trainer, index) => ({ ...trainer, id: index + 1 })),
     access: accessLabel(product.access_duration_days),
+    duration: formatDurationFromSeconds(seconds),
+    lessonCount: members.reduce((sum, member) => sum + member.lessonCount, 0),
     ...bundlePricing(detail.price),
     href: routes.bundle(product.slug),
   };

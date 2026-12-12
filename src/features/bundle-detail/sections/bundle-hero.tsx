@@ -1,27 +1,35 @@
-import { CalendarCheck, ChevronLeft, Layers, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronLeft, Clock, Layers, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { TrainerStrip } from "@/features/product-detail/components/trainer-strip";
+import { formatCount } from "@/lib/format";
 
 import type { BundleDetailVM } from "../model/types";
 
-/** Headline facts shown in the hero and on the share card, in display order. */
+const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درساً" };
+
+/** Headline facts shown in the hero and on the share card, in display order (as on the package page). */
 export function bundleFacts(bundle: BundleDetailVM): { key: string; icon: LucideIcon; label: string }[] {
   return [
     ...bundle.composition.map((part) => ({ key: part.kind, icon: Layers, label: part.label })),
+    ...(bundle.duration ? [{ key: "duration", icon: Clock, label: bundle.duration }] : []),
+    ...(bundle.lessonCount > 0 ? [{ key: "lessons", icon: BookOpen, label: formatCount(bundle.lessonCount, LESSON_FORMS) }] : []),
     ...(bundle.access ? [{ key: "access", icon: CalendarCheck, label: bundle.access }] : []),
   ];
 }
 
 /**
  * Bundle hero, in the package page's visual language: breadcrumb, title, summary, what the bundle
- * holds as fact tiles, and share. Server-rendered; the H1 is the LCP element.
+ * holds as fact tiles, and share; the trainers and consultants of every member straddle its bottom
+ * edge as an avatar strip. Server-rendered; the H1 is the LCP element.
  */
 export function BundleHero({ bundle, share }: { bundle: BundleDetailVM; share?: ReactNode }) {
   return (
+    <>
     <section aria-labelledby="product-title" className="bg-surface-alt text-fg">
-      <div className="ma-container pt-8 pb-16 md:pt-12 md:pb-20">
+      <div className={bundle.trainers.length > 0 ? "ma-container pt-8 pb-24 md:pt-12 md:pb-28" : "ma-container pt-8 pb-16 md:pt-12 md:pb-20"}>
         <nav aria-label="مسار التصفح">
           <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm text-fg-muted">
             <li>
@@ -79,5 +87,7 @@ export function BundleHero({ bundle, share }: { bundle: BundleDetailVM; share?: 
         </div>
       </div>
     </section>
+    <TrainerStrip trainers={bundle.trainers} label="مدربو الحزمة" />
+    </>
   );
 }

@@ -56,7 +56,7 @@ export function expertKeyOfRef(ref: string): string | null {
 const expertRoute = (key: string | number, name?: string | null) =>
   route(`/experts/${encodeURIComponent(expertSlug(key, name))}`);
 
-export type LandingSectionId = "offerings" | "courses" | "diplomas" | "packages" | "bundles" | "consultations" | "business" | "about" | "experts" | "faq";
+export type LandingSectionId = "offerings" | "courses" | "diplomas" | "packages" | "bundles" | "consultations" | "plans" | "business" | "about" | "experts" | "faq";
 
 export const routes = {
   home: "/" as Route,
@@ -105,6 +105,8 @@ export const routes = {
   bundle: (slug: string) => route(`/bundles/${encodeURIComponent(slug)}`),
   consultations: route("/search?type=consultation"),
   consultation: (id: number | string) => route(`/consultations/${encodeURIComponent(String(id))}`),
+  /** The consultation page with its booking dialog already open ("احجز الآن" on cards). */
+  consultationBooking: (id: number | string) => route(`/consultations/${encodeURIComponent(String(id))}?book=1`),
   business: route("/business"),
   /** The full B2B story: every corporate service, the training library, stories and the request flow. */
   businessB2b: route("/business/b2b"),

@@ -24,6 +24,10 @@ export type BundleCardVM = {
   image: string | null;
   href: Route;
   composition: BundleCompositionVM[];
+  /** Every member's kind and title, in the bundle's order: the card's cover lists them. */
+  members: { kind: BundleMemberKind; title: string }[];
+  /** "وصول لمدة عام"; null when the bundle sets no limit. */
+  access: string | null;
   price: Pricing;
   priceAmount: number | null;
   filterKeys: string[];
@@ -84,6 +88,10 @@ export type BundleDetailVM = {
   trainers: TrainerVM[];
   /** "وصول لمدة عام"; null when the bundle sets no limit. */
   access: string | null;
+  /** Content length of every course and diploma in it, formatted; null when none is known. */
+  duration: string | null;
+  /** Lessons across every course and diploma in it. */
+  lessonCount: number;
   price: Pricing;
   priceAmount: number | null;
   savings: BundleSavings | null;

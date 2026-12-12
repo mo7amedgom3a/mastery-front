@@ -10,12 +10,13 @@ import { StickySidebar } from "@/features/product-detail/components/sticky-sideb
 import { ContentBlocks } from "@/features/product-detail/components/content-blocks";
 import { StudioBanner } from "@/features/product-detail/components/studio-banner";
 import { AboutSection } from "@/features/product-detail/sections/about-section";
+import { PersonalizedRail } from "@/features/product-detail/sections/personalized-rail";
 
 import { consultationFaqs } from "./content/faqs";
 import type { ConsultationDetailData } from "./model/types";
 import { BookingCard } from "./sections/booking-card";
 import { ConsultationHero } from "./sections/consultation-hero";
-import { ConsultationsRail, ProgramsRail } from "./sections/consultation-rails";
+import { ConsultationsRail, programsRailCopy } from "./sections/consultation-rails";
 import { ExpertSection } from "./sections/expert-section";
 import { ConsultationJsonLd } from "./seo/json-ld";
 
@@ -88,7 +89,13 @@ export function ConsultationDetailView({
         </div>
 
         <ConsultationsRail cards={relatedConsultations} />
-        <ProgramsRail cards={programs} expertName={expert?.name ?? null} />
+        {/* Behaviour-based for visitors with a history, else the expert's and related programmes. */}
+        <PersonalizedRail
+          fallback={programs}
+          fallbackCopy={programsRailCopy(expert?.name ?? null)}
+          exclude={[`consultation:${consultation.id}`, ...relatedConsultations.map((card) => card.key)]}
+          surface="consultation"
+        />
         <FaqSection faqs={consultationFaqs} title="أسئلة شائعة عن الاستشارات" />
         <CtaBand />
       </main>

@@ -68,9 +68,8 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
             <span aria-hidden="true" className="size-2 animate-pulse bg-ink motion-reduce:animate-none" />
             {livePageCopy.kicker}
           </motion.span>
-          <motion.h1 variants={rise} className="t-hero m-0 mt-6">
-            {livePageCopy.title}
-          </motion.h1>
+          {/* Visible from the first paint: the heading is the LCP element, so it doesn't wait for hydration. */}
+          <h1 className="t-hero m-0 mt-6">{livePageCopy.title}</h1>
           <motion.p variants={rise} className="t-lead m-0 mt-6 max-w-[38rem]">
             {livePageCopy.lead}
           </motion.p>

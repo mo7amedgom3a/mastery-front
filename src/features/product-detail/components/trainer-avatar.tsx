@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
 
 import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
 import { cn } from "@/lib/cn";
@@ -15,6 +18,8 @@ type TrainerAvatarProps = {
 
 /** Kit `.ma-avatar` scaled up: the trainer's photo, or their initial on a brand colour. */
 export function TrainerAvatar({ trainer, size, index = 0, className }: TrainerAvatarProps) {
+  // A missing photo falls back to the initial instead of a broken image.
+  const [failed, setFailed] = useState(false);
   return (
     <span
       className={cn(
@@ -24,8 +29,8 @@ export function TrainerAvatar({ trainer, size, index = 0, className }: TrainerAv
       )}
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
-      {trainer.avatar ? (
-        <Image src={trainer.avatar} alt="" fill sizes={`${size}px`} className="object-cover" />
+      {trainer.avatar && !failed ? (
+        <Image src={trainer.avatar} alt="" fill sizes={`${size}px`} className="object-cover" onError={() => setFailed(true)} />
       ) : (
         <span aria-hidden="true">{trainer.initial}</span>
       )}

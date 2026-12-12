@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Image from "next/image";
 
-import { CardCarousel } from "@/components/motion/card-carousel";
+import { Marquee } from "@/components/motion/marquee";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg, brandColorAt, type BrandColor } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
@@ -11,13 +11,14 @@ import { routes } from "@/config/routes";
 import { nameKey, type ExpertCardVM } from "@/features/experts-directory/model";
 import { cn } from "@/lib/cn";
 
-import { experts as curated } from "../content/experts";
+import { studioLineup } from "../content/experts";
 
 type LineupExpert = { id: string; name: string; field: string; image: string | null; color: BrandColor; href: Route | null };
 
 /**
- * The line-up: the experts featured in the admin (in its order), else the curated portraits, each linked to
- * its profile when the directory has the same name.
+ * The line-up: the experts featured in the admin (in its order), else the studio line-up (curated,
+ * studio guests and more directory experts, all on the same backdrop), each linked to its profile
+ * when the directory has the same name.
  */
 function lineup(directory: readonly ExpertCardVM[]): LineupExpert[] {
   const featured = directory.filter((expert) => expert.featured && expert.avatar);
@@ -32,7 +33,7 @@ function lineup(directory: readonly ExpertCardVM[]): LineupExpert[] {
     }));
   }
   const byName = new Map(directory.map((expert) => [nameKey(expert.name), expert]));
-  return curated.map((expert) => ({ ...expert, href: byName.get(nameKey(expert.name))?.href ?? null }));
+  return studioLineup.map((expert) => ({ ...expert, href: byName.get(nameKey(expert.name))?.href ?? null }));
 }
 
 /** MasterClass-style "meet the instructors": large portraits, name and credential. */
@@ -56,17 +57,24 @@ export function ExpertsSection({
             : "نخبة من الخبراء والمدرّبين العرب في التسويق والإدارة والمالية والإبداع."
         }
       />
-      <CardCarousel label="خبراء أكاديمية ماستري" className="reveal mt-12 short:mt-6">
-        {experts.map((expert) => {
+      {/* Animated rail: scrolls on its own, pauses on hover or keyboard focus so a name can be
+          clicked; with reduced motion it becomes a plain scrollable row (see `.marquee`). */}
+      <Marquee
+        items={experts}
+        getKey={(expert) => expert.id}
+        label="خبراء أكاديمية ماستري"
+        duration={Math.max(40, experts.length * 5)}
+        className="reveal mt-12 short:mt-6"
+        itemClassName="w-[15rem] md:w-[18rem]"
+        renderItem={(expert) => {
           const portrait = (
-            // Three per view makes portraits wide; the height cap keeps the whole row on one screen.
-            <div className={cn("relative aspect-[600/811] max-h-[min(60svh,34rem)] w-full overflow-hidden rounded-panel", brandBg[expert.color])}>
+            <div className={cn("relative aspect-[600/811] w-full overflow-hidden rounded-panel", brandBg[expert.color])}>
               {expert.image ? (
                 <Image
                   src={expert.image}
                   alt={`صورة ${expert.name}`}
                   fill
-                  sizes="(min-width: 1200px) 390px, (min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw"
+                  sizes="(min-width: 900px) 288px, 240px"
                   // Curated portraits are already 480 px WebP files; directory avatars still go
                   // through the optimizer.
                   unoptimized={expert.image.startsWith("/landing/experts/")}
@@ -76,7 +84,7 @@ export function ExpertsSection({
             </div>
           );
           return (
-            <figure key={expert.id} className="group m-0 flex flex-col gap-4">
+            <figure className="group m-0 flex flex-col gap-4">
               {expert.href ? (
                 <AppLink href={expert.href} tabIndex={-1} aria-hidden="true">
                   {portrait}
@@ -96,8 +104,8 @@ export function ExpertsSection({
               </figcaption>
             </figure>
           );
-        })}
-      </CardCarousel>
+        }}
+      />
       <div className="mt-8 flex justify-center">
         <ButtonLink href={routes.experts} variant="secondary">
           كل المدربين والخبراء

@@ -6,20 +6,23 @@ import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 import { heroCopy } from "../content/copy";
-import { experts, type Expert } from "../content/experts";
+import { heroPortraits, type HeroPortrait } from "../content/experts";
 
 const COLUMN_COUNT = 3;
 
-/** Each column shows the full line-up, rotated so neighbouring columns never align. */
-function buildColumns(items: readonly Expert[], count: number): Expert[][] {
-  const step = Math.max(1, Math.floor(items.length / count));
-  return Array.from({ length: count }, (_, column) => {
-    const offset = (column * step) % items.length;
-    return [...items.slice(offset), ...items.slice(0, offset)];
-  });
+/**
+ * Deals the line-up round-robin, so every portrait lives in exactly one column: the same person
+ * never scrolls past in two columns at once. Each column still loops its own share (the marquee
+ * repeats a track below itself), and four or more ~300 px tiles per column are taller than the
+ * hero, so a column never shows one person twice either.
+ */
+function buildColumns(items: readonly HeroPortrait[], count: number): HeroPortrait[][] {
+  const columns: HeroPortrait[][] = Array.from({ length: count }, () => []);
+  items.forEach((item, index) => columns[index % count].push(item));
+  return columns;
 }
 
-const columns = buildColumns(experts, COLUMN_COUNT);
+const columns = buildColumns(heroPortraits, COLUMN_COUNT);
 
 /**
  * Cinematic hero: headline + CTA pair over an infinite vertical grid of expert portraits.

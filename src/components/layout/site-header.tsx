@@ -67,7 +67,7 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
             </button>
           </form>
 
-          {/* Four groups: the icon tools, the subscribe call to action, the account action, the drawer toggle. */}
+          {/* Three groups: the icon tools, the account action, the drawer toggle. The nav's «اشترك» item is the subscribe entry. */}
           <div className="ma-nav__actions items-center">
             <div role="group" aria-label="أدوات الموقع" className="flex items-center gap-1">
               {/* Between 1024 and 1280px, where the search field is hidden; the drawer has its own search entry. */}
@@ -81,15 +81,6 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
               <HeaderShopLinks />
               <ThemeToggle className="max-md:hidden" />
             </div>
-            {/* Business pages are the subscribe flow already; below 1280px the wider lockup needs the room. */}
-            <ButtonLink
-              href={brand === "business" ? routes.subscriptionsFor("company") : routes.subscriptions}
-              variant="primary"
-              size="sm"
-              className={brand === "business" ? "min-h-11 max-xl:hidden" : "min-h-11 max-md:hidden"}
-            >
-              اشترك الآن
-            </ButtonLink>
             <HeaderAccount placement="bar" />
             <MobileNavButton
               popoverId={MOBILE_NAV_ID}

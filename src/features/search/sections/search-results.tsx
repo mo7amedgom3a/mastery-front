@@ -179,6 +179,8 @@ function ResultGrid({ state, results, heading }: { state: SearchState; results: 
                 {...props}
                 tags={card.tags}
                 sizes={CARD_SIZES}
+                // The first row holds the LCP image on mobile and desktop alike.
+                eager={index < 2}
                 stretch={!consultationsOnly}
               />
             </li>

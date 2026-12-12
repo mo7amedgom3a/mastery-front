@@ -45,9 +45,6 @@ export function ProductRailSection({
         label={label}
         title={title}
         lead={lead}
-        action={
-          viewAll ? <ViewAllLink href={viewAll.href} label={viewAll.label} /> : null
-        }
       />
       {children}
       <CardCarousel key={railKey} label={title} className="reveal mt-12 short:mt-6">
@@ -55,6 +52,12 @@ export function ProductRailSection({
           <ProductCard key={key} {...card} />
         ))}
       </CardCarousel>
+      {viewAll ? (
+        // Under the cards: the visitor has seen the selection, and this opens the full search for it.
+        <div className="mt-10 flex justify-center short:mt-6">
+          <ViewAllLink href={viewAll.href} label={viewAll.label} variant="secondary" />
+        </div>
+      ) : null}
     </Section>
   );
 }

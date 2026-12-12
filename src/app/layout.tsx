@@ -85,6 +85,16 @@ export const metadata: Metadata = {
     title: `${siteConfig.name} | ${siteConfig.nameEn}`,
     description: siteConfig.shareDescription,
   },
+  // Search Console / Bing Webmaster ownership tags, set only when the codes are configured
+  // (the DNS TXT method needs none of this).
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+      : {}),
+  },
   // Icons come from app/icon.svg and app/apple-icon.png; the manifest from app/manifest.ts.
 };
 

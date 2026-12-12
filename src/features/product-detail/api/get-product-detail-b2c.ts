@@ -2,14 +2,21 @@ import "server-only";
 
 import { cache } from "react";
 
-import { getCatalogProduct } from "@/lib/api/catalog";
+import { getCatalogProduct, getCatalogRelatedResources } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/client";
+import { getInstructorNames } from "@/lib/api/instructor-names";
 import { getProductContent } from "@/lib/api/product-content";
-import { cachedRead, freshRead } from "@/lib/api/server-cache";
+import { getProductRecommendations } from "@/lib/api/recommendations";
+import { cachedRead, freshRead, valueOf } from "@/lib/api/server-cache";
 
+import { detailRails } from "../model/mappers";
 import { introVideoSource, mapB2CProductDetail } from "../model/mappers-b2c";
-import { verifyIntroVideo } from "./intro-video";
 import type { ProductDetailData } from "../model/types";
+import { getCatalogIndex } from "./get-catalog-index";
+import { verifyIntroVideo } from "./intro-video";
+
+/** Items asked of each recommendation list; two rails of 8 are filled from both after dedupe. */
+const RAIL_SOURCE_LIMIT = 16;
 
 /** Keep in sync with the detail pages' `revalidate`. */
 const PRODUCT_REVALIDATE_SECONDS = 300;
@@ -34,9 +41,29 @@ export const getB2CProductDetail = cache(
       throw error;
     }
 
-    const content = await getProductContent(dto.product.product_id, options).catch(() => null);
-    const data = mapB2CProductDetail(dto, id, content);
-    data.product.introVideo = await verifyIntroVideo(introVideoSource(dto, content), preview);
-    return data;
+    const resourceId = dto.product.resource_id;
+    // The rails are extras: any of these failing leaves them empty, never the page.
+    const [content, related, recommended, catalog, instructors] = await Promise.allSettled([
+      getProductContent(dto.product.product_id, options).catch(() => null),
+      resourceId ? getCatalogRelatedResources(resourceId, { limit: RAIL_SOURCE_LIMIT }, options) : null,
+      getProductRecommendations(`${kind}-${id}`, { limit: RAIL_SOURCE_LIMIT }, options),
+      getCatalogIndex(),
+      // Shared across every product page, like the catalog index.
+      getInstructorNames(cachedRead(PRODUCT_REVALIDATE_SECONDS, ["catalog-index"])),
+    ]);
+    const studio = valueOf(content, `${tag} page`);
+    const data = mapB2CProductDetail(dto, id, studio);
+    data.product.introVideo = await verifyIntroVideo(introVideoSource(dto, studio), preview);
+    return {
+      ...data,
+      ...detailRails({
+        kind,
+        id,
+        related: valueOf(related, `${tag} related`)?.items ?? [],
+        recommended: valueOf(recommended, `${tag} recommendations`)?.items ?? [],
+        catalog: valueOf(catalog, "catalog index"),
+        instructors: valueOf(instructors, "instructor names"),
+      }),
+    };
   },
 );

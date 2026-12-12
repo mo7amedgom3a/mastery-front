@@ -3,16 +3,18 @@ import type { MetadataRoute } from "next";
 import { getSiteUrl, isIndexable } from "@/config/env";
 
 // Per-visitor pages (also noindexed in their metadata) have nothing for a crawler.
+// Rules match by prefix, so a bare "/expert" would also block the public /experts and /marketers
+// pages: the dashboard roots are anchored with `$` (end of URL, honoured by Google and Bing).
 const PRIVATE_PATHS = [
   "/api/",
   "/students/",
-  "/expert",
+  "/expert$",
   "/expert/",
-  "/marketer",
+  "/marketer$",
   "/marketer/",
   "/preview/",
   "/egress/",
-  "/planner",
+  "/planner$",
   "/planner/",
   "/cart",
   "/wishlist",

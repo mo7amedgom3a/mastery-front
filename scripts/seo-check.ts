@@ -224,6 +224,37 @@ async function checkSitemapPages() {
   }
 }
 
+/** Whether the `User-Agent: *` group of robots.txt disallows a path (Google's longest-match rule, `*` and `$`). */
+function robotsBlocks(robots: string, path: string): boolean {
+  const rules: { allow: boolean; pattern: string }[] = [];
+  let inStar = false;
+  let groupHasRules = false;
+  for (const raw of robots.split("\n")) {
+    const line = raw.trim();
+    const [key, ...rest] = line.split(":");
+    const value = rest.join(":").trim();
+    const field = key.toLowerCase();
+    if (field === "user-agent") {
+      if (groupHasRules) inStar = false;
+      groupHasRules = false;
+      if (value === "*") inStar = true;
+    } else if (field === "allow" || field === "disallow") {
+      groupHasRules = true;
+      if (inStar && value) rules.push({ allow: field === "allow", pattern: value });
+    }
+  }
+  const toRegex = (pattern: string) =>
+    // `*` is any run of characters; a trailing `$` (left unescaped) anchors the end of the URL.
+    new RegExp(`^${pattern.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}`);
+  let best: { allow: boolean; length: number } | null = null;
+  for (const rule of rules) {
+    if (!toRegex(rule.pattern).test(path)) continue;
+    const length = rule.pattern.length;
+    if (!best || length > best.length || (length === best.length && rule.allow)) best = { allow: rule.allow, length };
+  }
+  return best !== null && !best.allow;
+}
+
 async function checkFiles() {
   console.log("\nCrawl files");
   const robots = await get("/robots.txt");
@@ -234,6 +265,14 @@ async function checkFiles() {
     for (const path of ["/expert/", "/marketer/", "/preview/", "/egress/", "/students/"]) {
       check(`robots.txt disallows ${path}`, robots.text.includes(`Disallow: ${path}`));
     }
+    // Rules match by prefix: a bare "/expert" also blocks /experts. No sitemap URL may be disallowed.
+    const sitemap = await get("/sitemap.xml");
+    const paths = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => {
+      const url = new URL(match[1].replace(/&amp;/g, "&"));
+      return `${url.pathname}${url.search}`;
+    });
+    const blocked = paths.filter((path) => robotsBlocks(robots.text, path));
+    check("robots.txt allows every sitemap URL", blocked.length === 0, blocked.slice(0, 5).join(", "));
   }
 
   const llms = await get("/llms.txt");

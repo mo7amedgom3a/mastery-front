@@ -278,7 +278,7 @@ const RECOMMENDATION_SLUG = /^(course|diploma|package)-(\d+)$/;
  * other card; items missing from the catalog, or without artwork, are dropped (same rule as the rails).
  */
 export function recommendationCard(
-  dto: RecommendationDto,
+  dto: Pick<RecommendationDto, "slug">,
   catalog: CatalogIndex | null,
   instructors?: InstructorNames,
 ): RailCardVM | null {
@@ -306,6 +306,40 @@ export function dedupe(cards: RailCardVM[], seen: Set<string>): RailCardVM[] {
     kept.push(card);
   }
   return kept;
+}
+
+/**
+ * The two rails under a B2C course or diploma page, from the B2C recommendation engine: «برامج ذات
+ * صلة» from the resource's related list (same kind first), then «قد يعجبك أيضاً» from the product's
+ * recommendations, topped up with related items the first rail had no room for. Never the product
+ * itself, never a card twice.
+ */
+export function detailRails({
+  kind,
+  id,
+  related,
+  recommended,
+  catalog,
+  instructors,
+}: {
+  kind: "course" | "diploma";
+  id: number;
+  related: readonly Pick<RecommendationDto, "slug">[];
+  recommended: readonly Pick<RecommendationDto, "slug">[];
+  catalog: CatalogIndex | null;
+  instructors: InstructorNames | null;
+}): Pick<ProductDetailData, "related" | "recommended"> {
+  const toCards = (items: readonly Pick<RecommendationDto, "slug">[]) =>
+    items
+      .map((item) => recommendationCard(item, catalog, instructors ?? undefined))
+      .filter((card): card is RailCardVM => card !== null);
+  const relatedCards = toCards(related);
+  // Stable: the engine's order within each group, this page's kind first.
+  const sameKindFirst = [...relatedCards.filter((card) => card.kind === kind), ...relatedCards.filter((card) => card.kind !== kind)];
+  const seen = new Set([`${kind}:${id}`]);
+  const relatedRail = dedupe(sameKindFirst, seen);
+  const recommendedRail = dedupe([...toCards(recommended), ...sameKindFirst], seen);
+  return { related: relatedRail, recommended: recommendedRail };
 }
 
 export type ProductDetailSources = {

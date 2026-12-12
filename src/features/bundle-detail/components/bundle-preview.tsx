@@ -51,6 +51,8 @@ function draftBundle(base: AdminBundle): BundleDetailVM {
     readme: null, content: null, banner: null, skills: [], categories: [], members, groups,
     composition: compositionOf(base.members), trainers: [],
     access: base.access_duration_days ? `وصول لمدة ${base.access_duration_days} يوم` : null,
+    // Admin draft data has no member details to total.
+    duration: null, lessonCount: 0,
     ...bundlePricing({ amount: Number(base.amount) }), href: routes.bundle(base.slug),
   };
 }

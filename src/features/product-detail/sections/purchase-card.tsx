@@ -39,15 +39,7 @@ export function PurchaseCard({
       aria-label={`الاشتراك في ${kindLabel[product.kind]}`}
       className="overflow-hidden rounded-panel border border-line-strong bg-surface"
     >
-      {product.image ? (
-        <div className="relative aspect-video w-full overflow-hidden border-b border-line bg-surface-alt">
-          <img
-            src={product.image}
-            alt={product.title}
-            className="size-full object-cover"
-          />
-        </div>
-      ) : null}
+      {/* No cover image: the card opens on the price. */}
       <div className="p-6 lg:short:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
         {price.free ? (

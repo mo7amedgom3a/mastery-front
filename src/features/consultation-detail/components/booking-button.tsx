@@ -51,6 +51,18 @@ export function BookingButton({ booking, className }: { booking: BookingVM; clas
     };
   }, [booking.id]);
 
+  // "احجز الآن" on a consultation card links here with `?book=1`: open the dialog straight away
+  // (only the visible copy of the button), then drop the flag so a reload doesn't reopen it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("book") !== "1") return;
+    if (buttonRef.current?.offsetParent == null) return;
+    url.searchParams.delete("book");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    void loadDialog();
+    setSession({ initialStart: null });
+  }, []);
+
   const preload = () => void loadDialog();
 
   return (

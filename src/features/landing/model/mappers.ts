@@ -1,3 +1,5 @@
+import type { Route } from "next";
+
 import { routes } from "@/config/routes";
 import type { BundleLandingVM } from "@/features/bundle-detail/model/types";
 import type { LiveTrainingVM } from "@/features/live-training/model/types";
@@ -37,6 +39,8 @@ type SearchItemDto = SearchResponse["items"][number];
 /** Legacy consultations use a numeric id; B2C-created ones add their catalog slug (id 0). */
 export type ConsultationDto = LandingPageResponse["consultations"]["items"][number] & {
   slug?: string;
+  /** Catalog cards name their category instead of listing ids (see `cardToConsultationDto`). */
+  category_name?: string | null;
 };
 type CategoryDto = LandingPageResponse["categories"][number];
 type FaqDto = LandingPageResponse["faqs"][number];
@@ -201,15 +205,33 @@ function mapStats(insights: InsightsDto | null | undefined): StatVM[] {
   return candidates.filter((stat) => stat.value > 0).slice(0, 4);
 }
 
-/** Filter chips from item labels, most-used first; labels are both the key and the text. */
-function labelFilters(items: { filterKeys: string[] }[]): FilterVM[] {
+/**
+ * Filter chips from item labels, most-used first; labels are both the key and the text. `hrefFor`
+ * gives a chip its "view all" target (the search page for that category), when there is one.
+ */
+function labelFilters(items: { filterKeys: string[] }[], hrefFor?: (label: string) => Route | undefined): FilterVM[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     for (const key of item.filterKeys) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts]
     .toSorted(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, "ar"))
-    .map(([key]) => ({ key, label: key }));
+    .map(([key]) => ({ key, label: key, href: hrefFor?.(key) }));
+}
+
+/** Search category slug of a legacy category, as `routes.category` builds it. */
+const searchCategorySlug = (id: number) => `legacy-category-${id}`;
+
+/** Index labels are top-level category names: the search page for one type inside that category. */
+function categoryHrefByName(
+  type: "diploma" | "package",
+  categories: CategoryVM[],
+): (label: string) => Route | undefined {
+  const byName = new Map(categories.map((category) => [category.name, category.id]));
+  return (label) => {
+    const id = byName.get(label);
+    return id === undefined ? undefined : routes.categoryOf(type, searchCategorySlug(id));
+  };
 }
 
 export type CategoryCourses = { categoryId: number; items: CourseDto[] };
@@ -281,8 +303,16 @@ function mapConsultationRail(
     }
     return current;
   };
+  // Catalog cards name their category instead of listing ids; match it to the category tree.
+  const idByName = new Map<string, number>();
+  for (const category of allCategories) {
+    const name = cleanText(category.name);
+    if (name && !idByName.has(name)) idByName.set(name, category.id);
+  }
   const consultations = leadExpertsFirst(items.filter(isPublishableConsultation)).map((dto) => {
-    const keys = [...new Set((dto.category_ids ?? []).map((id) => String(topLevel(id))))];
+    const named = idByName.get(cleanText(dto.category_name) ?? "");
+    const ids = [...(dto.category_ids ?? []), ...(named === undefined ? [] : [named])];
+    const keys = [...new Set(ids.map((id) => String(topLevel(id))))];
     return mapConsultation(dto, keys);
   });
   const filled = new Set(consultations.flatMap((consultation) => consultation.filterKeys));
@@ -290,7 +320,11 @@ function mapConsultationRail(
     consultations,
     filters: categories
       .filter((category) => filled.has(String(category.id)))
-      .map((category) => ({ key: String(category.id), label: category.name })),
+      .map((category) => ({
+        key: String(category.id),
+        label: category.name,
+        href: routes.categoryOf("consultation", searchCategorySlug(category.id)),
+      })),
   };
 }
 
@@ -373,9 +407,9 @@ export function mapLandingData({
     courseFilters: courseRails.filters,
     coursesTotal: landing?.courses.total ?? 0,
     diplomas,
-    diplomaFilters: labelFilters(diplomas),
+    diplomaFilters: labelFilters(diplomas, categoryHrefByName("diploma", categories)),
     packages,
-    packageFilters: labelFilters(packages),
+    packageFilters: labelFilters(packages, categoryHrefByName("package", categories)),
     bundles: bundles?.bundles ?? [],
     bundleFilters: bundles?.filters ?? [],
     consultations: consultationRail.consultations,

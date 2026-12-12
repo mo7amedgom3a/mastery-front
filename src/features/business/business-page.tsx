@@ -237,7 +237,7 @@ export function BusinessPage({ data, plans }: { data: LandingVM; plans: PlanVM[]
           </section>
         </B2bMotion>
       </main>
-      <SiteFooter />
+      <SiteFooter showEnterpriseBanner={false} />
       <BusinessJsonLd faqs={copy.faq.items} />
     </>
   );

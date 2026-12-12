@@ -1,5 +1,4 @@
 import { ArrowLeft, BookOpen, ChevronDown, Clock, UserRound } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
@@ -57,17 +56,6 @@ function ItemRow({
     item.lessonCount > 0 ? { icon: BookOpen, label: formatCount(item.lessonCount, LESSON_FORMS) } : null,
   ].filter((entry) => entry !== null);
   const titleId = `package-item-${item.key.replace(":", "-")}`;
-  const artwork = item.image ? (
-    <Image
-      src={item.image}
-      alt=""
-      fill
-      sizes="(min-width: 768px) 224px, (min-width: 640px) 192px, 100vw"
-      className="object-cover transition-transform duration-300 hover:scale-[1.03] motion-reduce:transition-none"
-    />
-  ) : null;
-  // `self-start`: the row grows when the outline opens; the artwork keeps its 16:10 box.
-  const artworkClass = "relative block aspect-[16/10] w-full shrink-0 self-start overflow-hidden bg-surface-alt sm:w-48 md:w-56";
 
   return (
     <article aria-labelledby={titleId} className="relative flex gap-4 rounded-panel border border-line bg-surface p-4 md:gap-6 md:p-5">
@@ -77,16 +65,8 @@ function ItemRow({
       >
         {item.position}
       </span>
+      {/* Text only: the programme's own page carries its artwork. */}
       <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row md:gap-6">
-        {item.href ? (
-          <AppLink href={item.href} tabIndex={-1} aria-hidden="true" className={artworkClass}>
-            {artwork}
-          </AppLink>
-        ) : (
-          <div aria-hidden="true" className={artworkClass}>
-            {artwork}
-          </div>
-        )}
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="ma-cluster gap-2">

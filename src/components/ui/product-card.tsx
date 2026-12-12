@@ -45,9 +45,13 @@ export type ProductCardProps = {
    * which keeps grid rows even without cutting a portrait's name.
    */
   media?: "wide" | "natural" | "contain";
+  /** Drawn in the artwork frame instead of an image (e.g. a bundle's contents). */
+  cover?: ReactNode;
   /** Stretch to the grid row height. False lets a natural-height artwork set the card height. */
   stretch?: boolean;
   sizes?: string;
+  /** Load the artwork at once with high priority: for the first cards above the fold (the LCP image). */
+  eager?: boolean;
   className?: string;
   /** Where the card is rendered (e.g. "search", "related") and its position in the list, for click analytics. */
   tracking?: { surface?: string; position?: number };
@@ -72,11 +76,14 @@ export function ProductCard({
   actions,
   ctaLabel,
   media = "wide",
+  cover,
   stretch = true,
   sizes = DEFAULT_SIZES,
+  eager = false,
   className,
   tracking,
 }: ProductCardProps) {
+  const loading = eager ? ({ loading: "eager", fetchPriority: "high" } as const) : {};
   return (
     <article
       className={cn(
@@ -92,7 +99,9 @@ export function ProductCard({
           brandBg[color],
         )}
       >
-        {image && media === "natural" ? (
+        {cover ? (
+          cover
+        ) : image && media === "natural" ? (
           // width/height only seed the srcset and the pre-load box; `h-auto` lets the loaded image's
           // real proportions set the height, so it always fills the width without cropping.
           <Image
@@ -101,6 +110,7 @@ export function ProductCard({
             width={640}
             height={640}
             sizes={sizes}
+            {...loading}
             className="block h-auto w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : image ? (
@@ -109,6 +119,7 @@ export function ProductCard({
             alt=""
             fill
             sizes={sizes}
+            {...loading}
             className={cn(
               "transition-transform duration-500 ease-out motion-reduce:transition-none",
               media === "contain"

@@ -1,12 +1,14 @@
-import { Award, CalendarCheck, Info, Layers, MonitorSmartphone, PiggyBank } from "lucide-react";
-import Image from "next/image";
+import { Award, BookOpen, CalendarCheck, Clock, Info, Layers, MonitorSmartphone, PiggyBank } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { formatCount } from "@/lib/format";
 
 import { compositionLabel } from "../model/mappers";
 import type { BundleDetailVM } from "../model/types";
+
+const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درساً" };
 
 /**
  * Price, savings and what's included. The cart only knows legacy items for now, so the call to
@@ -17,6 +19,8 @@ export function BundlePurchaseCard({ bundle, share }: { bundle: BundleDetailVM; 
   const items = compositionLabel(bundle.composition);
   const facts = [
     items ? { icon: Layers, label: items } : null,
+    bundle.duration ? { icon: Clock, label: `${bundle.duration} من المحتوى` } : null,
+    bundle.lessonCount > 0 ? { icon: BookOpen, label: formatCount(bundle.lessonCount, LESSON_FORMS) } : null,
     bundle.access ? { icon: CalendarCheck, label: bundle.access } : null,
     { icon: MonitorSmartphone, label: "من الهاتف أو الحاسوب" },
     { icon: Award, label: "شهادة إتمام لكل برنامج" },
@@ -24,17 +28,6 @@ export function BundlePurchaseCard({ bundle, share }: { bundle: BundleDetailVM; 
 
   return (
     <aside aria-label="الاشتراك في الحزمة" className="overflow-hidden rounded-panel border border-line-strong bg-surface">
-      {bundle.image ? (
-        <div className="relative aspect-video w-full overflow-hidden border-b border-line bg-surface-alt">
-          <Image
-            src={bundle.image}
-            alt={bundle.title}
-            fill
-            sizes="(min-width: 1024px) 22rem, 100vw"
-            className="object-cover"
-          />
-        </div>
-      ) : null}
       <div className="p-6 lg:short:p-5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
           {price.current ? (

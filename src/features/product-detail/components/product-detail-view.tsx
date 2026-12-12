@@ -20,7 +20,8 @@ import { CertificateSection } from "../sections/certificate-section";
 import { CurriculumSection } from "../sections/curriculum-section";
 import { DetailHero } from "../sections/detail-hero";
 import { InstructorSection } from "../sections/instructor-section";
-import { RecommendedRail, RelatedRail } from "../sections/product-rails";
+import { PersonalizedRail } from "../sections/personalized-rail";
+import { RelatedRail, SIMILAR_RAIL_COPY } from "../sections/product-rails";
 import { PurchaseCard } from "../sections/purchase-card";
 import { ProductJsonLd } from "../seo/json-ld";
 
@@ -124,7 +125,13 @@ export function ProductDetailView({
 
         <CertificateSection />
         <RelatedRail cards={related} />
-        <RecommendedRail cards={recommended} />
+        {/* Behaviour-based for visitors with a history (account or browser), else similar programmes. */}
+        <PersonalizedRail
+          fallback={recommended}
+          fallbackCopy={SIMILAR_RAIL_COPY}
+          exclude={[`${product.kind}:${product.id}`, ...related.map((card) => card.key)]}
+          surface="recommended"
+        />
         <FaqSection faqs={faqs} title={`أسئلة شائعة عن ال${noun}`} />
         <CtaBand />
       </main>

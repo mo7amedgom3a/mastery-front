@@ -4,6 +4,7 @@ import { Building2, FlaskConical } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { CardCarousel } from "@/components/motion/card-carousel";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 
@@ -62,15 +63,35 @@ function useLabUnlock(labSlug: string | null): LabUnlock | null {
 /**
  * Individual plans (B2C), monthly ↔ yearly, then the matching plan cards. Company plans are on the B2B
  * landing (`/business/b2b#plans`); the full comparison is `PlanComparisonSection`, below this on the page.
+ * Reads `?lab=` and `?billing=` from the URL; `PlanPicker` is the same thing without them.
  */
 export function PricingExplorer({ plans }: { plans: PlanVM[] }) {
   const params = useSearchParams();
+  return <PlanPicker plans={plans} labSlug={params.get("lab")} billing={params.get("billing") === "month" ? "month" : null} />;
+}
+
+/**
+ * The plan cards with the monthly ↔ yearly switch. Needs no request data, so a page can prerender it
+ * (the landing page does); `labSlug` highlights the plans that open one lab.
+ */
+export function PlanPicker({
+  plans,
+  labSlug = null,
+  billing = null,
+  layout = "grid",
+}: {
+  plans: PlanVM[];
+  labSlug?: string | null;
+  billing?: Interval | null;
+  /** `carousel`: one swipeable row (the landing page); `grid`: every card at once (the pricing page). */
+  layout?: "grid" | "carousel";
+}) {
   const individual = plans.filter((p) => p.audience === "individual");
   const intervals = new Set(individual.map((p) => p.interval));
-  const unlock = useLabUnlock(params.get("lab"));
+  const unlock = useLabUnlock(labSlug);
   const unlocking = unlock ? individual.filter((p) => unlock.planIds.has(p.id)) : [];
   // Yearly first when it exists: that's where the offers are. Coming from a lab, the interval that has its plans.
-  const [picked, setPicked] = useState<Interval | null>(params.get("billing") === "month" ? "month" : null);
+  const [picked, setPicked] = useState<Interval | null>(billing);
   const unlockInterval: Interval | null = unlocking.some((p) => p.interval === "year") ? "year" : unlocking[0]?.interval ?? null;
   const interval: Interval = picked && intervals.has(picked) ? picked : unlockInterval ?? (intervals.has("year") ? "year" : "month");
   const visible = individual.filter((p) => p.interval === interval).toSorted((a, b) => a.amount - b.amount);
@@ -104,6 +125,14 @@ export function PricingExplorer({ plans }: { plans: PlanVM[] }) {
         <p className="m-0 rounded-panel border border-line p-6 text-center text-fg-muted">
           لا توجد باقات متاحة هنا حالياً. تواصل معنا وسنقترح عليك ما يناسبك.
         </p>
+      ) : layout === "carousel" ? (
+        // Keyed by interval: switching billing starts the row again at its first card.
+        <CardCarousel key={interval} label="باقات الاشتراك">
+          {unlocking.length > 0 ? null : <SingleCourseCard />}
+          {visible.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} highlighted={Boolean(unlock?.planIds.has(plan.id))} />
+          ))}
+        </CardCarousel>
       ) : (
         <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
           {unlocking.length > 0 ? null : <SingleCourseCard />}

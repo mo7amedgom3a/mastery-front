@@ -19,20 +19,13 @@ export function ConsultationsRail({ cards }: RailProps) {
   );
 }
 
-/** Courses, diplomas and packages: what the expert teaches, then related and recommended programs. */
-export function ProgramsRail({ cards, expertName }: RailProps & { expertName: string | null }) {
-  return (
-    <ProductRailSection
-      id="recommended"
-      label="مقترحة لك"
-      title="دورات ودبلومات مقترحة"
-      lead={
-        expertName
-          ? `برامج يقدّمها ${expertName} وأخرى قريبة من موضوع الاستشارة، لتبني عليها ما تخرج به من الجلسة.`
-          : "برامج قريبة من موضوع الاستشارة، لتبني عليها ما تخرج به من الجلسة."
-      }
-      tone="alt"
-      cards={cards.map((card, position) => toCard(card, { surface: "consultation", position }))}
-    />
-  );
+/** Copy of the programmes rail (the expert's own, then related), also the personalised rail's fallback. */
+export function programsRailCopy(expertName: string | null) {
+  return {
+    label: "مقترحة لك",
+    title: "دورات ودبلومات مقترحة",
+    lead: expertName
+      ? `برامج يقدّمها ${expertName} وأخرى قريبة من موضوع الاستشارة، لتبني عليها ما تخرج به من الجلسة.`
+      : "برامج قريبة من موضوع الاستشارة، لتبني عليها ما تخرج به من الجلسة.",
+  };
 }

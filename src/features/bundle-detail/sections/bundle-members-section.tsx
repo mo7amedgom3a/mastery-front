@@ -1,5 +1,4 @@
 import { ArrowLeft, BookOpen, CalendarClock, ChevronDown, Clock, UserRound } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
@@ -65,21 +64,6 @@ function MemberRow({
     member.lessonCount > 0 ? { icon: BookOpen, label: formatCount(member.lessonCount, LESSON_FORMS) } : null,
   ].filter((entry) => entry !== null);
   const titleId = `bundle-member-${member.position}`;
-  const artwork = member.image ? (
-    <Image
-      src={member.image}
-      alt=""
-      fill
-      sizes="(min-width: 768px) 224px, (min-width: 640px) 192px, 100vw"
-      // Consultant artwork sets the expert's name at its bottom edge: never crop it.
-      className={
-        member.kind === "consultation"
-          ? "object-contain"
-          : "object-cover transition-transform duration-300 hover:scale-[1.03] motion-reduce:transition-none"
-      }
-    />
-  ) : null;
-  const artworkClass = "relative block aspect-[16/10] w-full shrink-0 self-start overflow-hidden bg-surface-alt sm:w-48 md:w-56";
   const kind = memberKindLabel[member.kind];
 
   return (
@@ -90,16 +74,8 @@ function MemberRow({
       >
         {member.position}
       </span>
+      {/* Text only: the programme's own page carries its artwork. */}
       <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row md:gap-6">
-        {member.href ? (
-          <AppLink href={member.href} tabIndex={-1} aria-hidden="true" className={artworkClass}>
-            {artwork}
-          </AppLink>
-        ) : (
-          <div aria-hidden="true" className={artworkClass}>
-            {artwork}
-          </div>
-        )}
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="ma-cluster gap-2">
