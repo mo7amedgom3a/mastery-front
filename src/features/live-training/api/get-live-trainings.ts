@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { ApiError } from "@/lib/api/client";
 import { getLiveDiploma, listLiveDiplomas } from "@/lib/api/live-diplomas";
 import { CATALOG_CACHE_TAG } from "@/lib/api/server-cache";
 
@@ -26,13 +27,20 @@ export const getLiveTrainingDtos = cache(async (): Promise<LiveTrainingDto[]> =>
   return all.toSorted(byLiveOrder(Date.now())).map(toListItem);
 });
 
-/** One training with its page content, by slug; null when unknown or unpublished. */
+/**
+ * One training with its page content, by slug; null when unknown or unpublished (the API's 404).
+ * Any other failure (timeout, 5xx, rate limit) throws: the page's `notFound()` would otherwise be
+ * stored by ISR, and visitors would get a 404 for a live training until the next re-render.
+ */
 export const getLiveTrainingDetailDto = cache(async (slug: string): Promise<LiveTrainingDetailDto | null> => {
   try {
     const diploma = await getLiveDiploma(slug, read);
     return fromLiveDiploma(diploma);
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
   }
 });
 

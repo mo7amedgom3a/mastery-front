@@ -41,7 +41,7 @@ export async function getQuote(request: QuoteRequest): Promise<Quote> {
       candidate.number > (saved?.number ?? 0)).sort((a, b) => b.number - a.number)[0];
     selected.set(line.key, { ...item, cohortId: cohort?.cohortId ?? null,
       cohortNumber: cohort?.number ?? null, cohortStartsAt: cohort?.startsAt ?? null,
-      cohortEndsAt: cohort?.endsAt ?? null, seatsAvailable: cohort?.seatsAvailable ?? 0,
+      cohortEndsAt: cohort?.endsAt ?? null, seatsAvailable: cohort ? cohort.seatsAvailable : 0,
       purchasable: Boolean(cohort) });
   }
   return buildQuote({

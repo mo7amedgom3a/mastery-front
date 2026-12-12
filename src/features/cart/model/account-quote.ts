@@ -87,7 +87,7 @@ export function accountQuote(quote: CheckoutQuoteResponse, items: ReadonlyMap<st
       item.cohortNumber = cohort?.number ?? null;
       item.cohortStartsAt = cohort?.startsAt ?? null;
       item.cohortEndsAt = cohort?.endsAt ?? null;
-      item.seatsAvailable = cohort?.seatsAvailable ?? 0;
+      item.seatsAvailable = cohort ? cohort.seatsAvailable : 0;
       item.purchasable = Boolean(cohort?.canEnroll);
     }
     return [

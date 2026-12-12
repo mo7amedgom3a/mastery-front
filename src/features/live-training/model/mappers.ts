@@ -131,9 +131,11 @@ function lastEndsAt(diploma: LiveDiploma): string {
   return cohortEnds[cohortEnds.length - 1] ?? diploma.starts_at ?? "";
 }
 
-/** Cohort label from the diploma's cohort numbers, e.g. "الدفعة 21". */
+/** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now, else the newest cohort. */
 function cohortLabel(diploma: LiveDiploma): string | null {
-  const numbers = (diploma.cohorts ?? []).map((cohort) => cohort.cohort_number).filter((n) => n > 0);
+  const cohorts = diploma.cohorts ?? [];
+  const enrollable = cohorts.filter((cohort) => cohort.can_enroll);
+  const numbers = (enrollable.length > 0 ? enrollable : cohorts).map((cohort) => cohort.cohort_number).filter((n) => n > 0);
   return numbers.length > 0 ? `الدفعة ${Math.max(...numbers)}` : null;
 }
 

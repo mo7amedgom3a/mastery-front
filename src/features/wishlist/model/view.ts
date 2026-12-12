@@ -114,7 +114,7 @@ export function toWishlistItems(entries: readonly WishlistEntry[], resolved: Res
           cohortChanged: Boolean(entry.previousCohortId || (entry.cohortId && chosen && entry.cohortId !== chosen.cohortId)),
           cohortId: chosen?.cohortId ?? entry.cohortId,
           cohortNumber: chosen?.number ?? null, cohortStartsAt: chosen?.startsAt ?? null,
-          cohortEndsAt: chosen?.endsAt ?? null, seatsAvailable: chosen?.seatsAvailable ?? 0,
+          cohortEndsAt: chosen?.endsAt ?? null, seatsAvailable: chosen ? chosen.seatsAvailable : 0,
           purchasable: item.purchasable && Boolean(chosen) };
       }
       return { ...item, productId: entry.productId, addedAt: entry.addedAt };

@@ -13846,7 +13846,7 @@ export interface components {
             /** Weeks Count */
             weeks_count: number;
             /** Seat Capacity */
-            seat_capacity: number;
+            seat_capacity: number | null;
             /**
              * Cohort Id
              * Format: uuid
@@ -13860,7 +13860,7 @@ export interface components {
             /** Seats Taken */
             seats_taken: number;
             /** Seats Available */
-            seats_available: number;
+            seats_available: number | null;
             /** Can Enroll */
             can_enroll: boolean;
             /** Sessions */
@@ -16971,7 +16971,7 @@ export interface components {
              * @description Compatibility field; cohort seat_capacity controls sales.
              * @default 0
              */
-            seat_capacity: number;
+            seat_capacity: number | null;
             /** Starts At */
             starts_at?: string | null;
             /**
@@ -17027,7 +17027,7 @@ export interface components {
             /** Seats Taken */
             seats_taken: number;
             /** Seats Available */
-            seats_available: number;
+            seats_available: number | null;
             /** Cohorts */
             cohorts?: components["schemas"]["CohortView"][];
             /**

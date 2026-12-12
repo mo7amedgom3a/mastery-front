@@ -52,6 +52,8 @@ export default function BookingActions(props: Props) {
 /** A cohort's seat bar: how many seats are still open out of its capacity. */
 function CohortSeats({ cohort }: { cohort: Cohort }) {
   const capacity = cohort.seat_capacity;
+  // No seat limit: nothing to count, so show no seat bar at all.
+  if (capacity === null) return null;
   if (capacity <= 0) {
     return <p className="m-0 text-xs text-fg-muted">{detailCopy.cohort.capacityUnknown}</p>;
   }

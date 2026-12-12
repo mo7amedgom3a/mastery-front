@@ -214,7 +214,7 @@ function LiveCohorts({ base }: { base: Base }) {
               </div>
               <p className="mt-1 text-sm text-fg-muted">
                 {formatDateTime(str(cohort.starts_at) ?? "")} → {formatDateTime(str(cohort.ends_at) ?? "")}
-                {capacity > 0 ? ` · ${taken}/${capacity} مقعد` : ""}
+                {capacity > 0 ? ` · ${taken}/${capacity} مقعد` : cohort.seat_capacity === null ? " · بلا حد للمقاعد" : ""}
               </p>
             </div>
           );

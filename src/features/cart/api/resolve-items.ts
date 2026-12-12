@@ -104,7 +104,7 @@ export async function resolveItems(keys: readonly string[]): Promise<ResolveItem
           purchasable: diploma.status === "published" && Boolean(cohort) && amount > 0,
           cohortId: cohort?.cohort_id ?? null, cohortNumber: cohort?.cohort_number ?? null,
           cohortStartsAt: cohort?.starts_at ?? null, cohortEndsAt: cohort?.ends_at ?? null,
-          seatsAvailable: cohort?.seats_available ?? 0,
+          seatsAvailable: cohort ? cohort.seats_available : 0,
           cohorts: (diploma.cohorts ?? []).map((c) => ({ cohortId: c.cohort_id, number: c.cohort_number,
             startsAt: c.starts_at, endsAt: c.ends_at, seatsAvailable: c.seats_available,
             canEnroll: c.can_enroll })) });
