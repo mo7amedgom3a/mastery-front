@@ -181,10 +181,10 @@ export function toCatalogFeatureVM(feature: SubscriptionFeature): CatalogFeature
   return { key: feature.key, icon: feature.icon ?? null, title: feature.title, description: feature.description ?? null };
 }
 
-/** "الوصول لكل المكتبة (120 دورة ودبلوم)" — what a full-library plan grants, or null for other plans. */
+/** "الوصول لكل المكتبة (120 برنامجاً)": courses, diplomas and professional certificates; null for other plans. */
 export function libraryLine(plan: PlanVM): string | null {
   if (plan.planType !== "full_library") return null;
-  return plan.libraryCount ? `الوصول لكل المكتبة (${plan.libraryCount} دورة ودبلوم)` : "الوصول لكل دورات ودبلومات المكتبة";
+  return plan.libraryCount ? `الوصول لكل المكتبة (${plan.libraryCount} برنامجاً)` : "الوصول لكل برامج المكتبة";
 }
 
 /** "ينتهي العرض في 31 أكتوبر" — the end date in Arabic, or null for an open-ended offer. */

@@ -84,7 +84,7 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
                 <div className="flex flex-col gap-2">
                   <h2 className="m-0 text-xl font-bold">{library}</h2>
                   <p className="m-0 leading-7 text-fg-muted">
-                    كل دورة ودبلوم منشور على ماستري متاح لك طوال مدة اشتراكك، وكل ما يُنشر لاحقاً يُضاف إلى اشتراكك تلقائياً.
+                    كل دورة ودبلوم وشهادة احترافية منشورة على ماستري متاحة لك طوال مدة اشتراكك، وكل ما يُنشر لاحقاً يُضاف إلى اشتراكك تلقائياً.
                   </p>
                 </div>
               </section>
