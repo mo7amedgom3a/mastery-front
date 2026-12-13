@@ -112,11 +112,10 @@ export function DashboardShell({
             aria-label={`ماستري أكاديمي — ${subtitle}`}
             className="flex min-w-0 items-center gap-2.5 no-underline"
           >
+            {/* Logo and dashboard name on one line, the name as a small badge (BUG-051). */}
             <Image src="/brand/ma-mark-coral.svg" alt="" width={53} height={22} unoptimized className="shrink-0" />
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-[17px] font-bold text-fg">ماستري</span>
-              <span className="text-[11px] text-fg-muted">{subtitle}</span>
-            </span>
+            <span className="text-[17px] leading-none font-bold text-fg">ماستري</span>
+            <span className="ma-tag ma-tag--soft shrink-0 whitespace-nowrap">{subtitle}</span>
           </AppLink>
           <button
             ref={closeRef}
@@ -137,10 +136,8 @@ export function DashboardShell({
             className="mx-3 mb-2 flex min-h-[42px] items-center gap-2.5 rounded-ctl border border-line bg-surface px-3 text-sm text-fg-muted no-underline hover:border-line-strong hover:text-fg"
           >
             <Search aria-hidden="true" className="size-4 shrink-0 fill-none" />
+            {/* Ctrl/⌘ K still opens it; the hint is gone (BUG-050). */}
             <span className="min-w-0 flex-1 truncate">ابحث أو انتقل</span>
-            <kbd dir="ltr" className="rounded border border-line px-1 font-mono text-[11px] leading-[18px] text-fg-muted">
-              Ctrl K
-            </kbd>
           </button>
         ) : null}
 

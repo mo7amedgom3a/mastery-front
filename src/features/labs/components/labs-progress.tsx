@@ -3,7 +3,7 @@
 import { Award, Clock, Lock, Sparkles, Trophy } from "lucide-react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { brandBg, fieldColor } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, kitColor, type ChartConfig } from "@/components/ui/chart";
 import { routes } from "@/config/routes";
@@ -142,7 +142,8 @@ export function LabCard({
   const free = Boolean(access?.isFree);
   return (
     <article className={cn("relative flex h-full flex-col overflow-hidden rounded-panel border bg-surface", locked ? "border-dashed border-line-strong" : "border-line")}>
-      <div className={cn("relative flex flex-col gap-2 p-5 text-ink", brandBg[lab.color], locked && "saturate-50")}>
+      {/* Colour = field: every card of one field shares it (BUG-031). */}
+      <div className={cn("relative flex flex-col gap-2 p-5 text-ink", brandBg[fieldColor(lab.categoryName)], locked && "saturate-50")}>
         <span className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-semibold">{lab.categoryName}</span>
           {free ? (

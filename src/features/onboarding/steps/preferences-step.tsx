@@ -11,6 +11,7 @@ import { useAuthStore } from "@/lib/auth/store";
 
 import { ChoiceChip } from "../components/choice-chip";
 import { StepFrame } from "../components/step-frame";
+import { inScope } from "../model/catalog-scope";
 import { productTypeLabel, tagLabel } from "../model/labels";
 import { toggleId, useOnboardingStore } from "../model/onboarding-store";
 import { clearOnboardingSkip } from "../model/skip";
@@ -24,6 +25,10 @@ export function PreferencesStep({ options }: { options: OnboardingOptionsRespons
   const tags = useOnboardingStore((state) => state.tags);
   const productTypes = useOnboardingStore((state) => state.productTypes);
   const update = useOnboardingStore((state) => state.update);
+  const categoryIds = useOnboardingStore((state) => state.categoryIds);
+  // Topics and programme types offered in the chosen fields only.
+  const topics = (options.tags ?? []).filter((tag) => inScope(tag, categoryIds));
+  const types = (options.product_types ?? []).filter((type) => inScope(type, categoryIds));
 
   const save = useMutation({
     mutationFn: () => submitOnboarding(useOnboardingStore.getState()),
@@ -52,7 +57,7 @@ export function PreferencesStep({ options }: { options: OnboardingOptionsRespons
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-3 p-0 font-bold">المواضيع</legend>
         <div className="flex flex-wrap gap-2">
-          {(options.tags ?? []).map((tag) => (
+          {topics.map((tag) => (
             <ChoiceChip
               key={tag.tag}
               selected={tags.includes(tag.tag)}
@@ -67,7 +72,7 @@ export function PreferencesStep({ options }: { options: OnboardingOptionsRespons
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-3 p-0 font-bold">أنواع البرامج</legend>
         <div className="flex flex-wrap gap-2">
-          {(options.product_types ?? []).map((type) => (
+          {types.map((type) => (
             <ChoiceChip
               key={type.code}
               selected={productTypes.includes(type.code)}

@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProgramPolicy } from "@/features/marketers/model/policy";
 
+import { useMyMarketerApplication } from "./api/my-application";
+import { MarketerApplicationStatus } from "./components/application-status";
 import { useApplyHydrated } from "./model/apply-store";
 import type { ApplyStepId } from "./model/steps";
 import { AddressStep } from "./steps/address-step";
@@ -13,11 +15,14 @@ import { PlanStep } from "./steps/plan-step";
 import { PolicyStep } from "./steps/policy-step";
 import { YouStep } from "./steps/you-step";
 
-/** One step of the marketer application, once the saved answers are loaded. */
+/** One step of the marketer application, once the saved answers are loaded. Someone who already applied sees
+ * their application's status instead of a new form (QA BUG-006). */
 export function ApplyStepPage({ step, policy }: { step: ApplyStepId; policy: ProgramPolicy | null }) {
   const hydrated = useApplyHydrated();
+  const application = useMyMarketerApplication();
 
-  if (!hydrated) {
+  if (application.phase === "found") return <MarketerApplicationStatus partner={application.partner} />;
+  if (!hydrated || application.phase === "checking") {
     return (
       <div role="status" className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <span className="sr-only">جارٍ التحميل…</span>

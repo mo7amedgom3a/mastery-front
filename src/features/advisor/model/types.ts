@@ -41,6 +41,8 @@ export type AdvisorProduct = {
   duration_minutes: number | null;
   image_url: string | null;
   skills: string[];
+  /** Another relevant result, listed after the advisor's own picks. */
+  related?: boolean;
 };
 
 /** A question the advisor needs answered before it recommends; `options` are quick replies. */

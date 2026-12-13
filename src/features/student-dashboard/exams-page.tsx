@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Trophy } from "lucide-react";
+import { ClipboardList, History, Trophy } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 
 import { safeLmsImage } from "./model/learning";
 import { ContinueLearningButton } from "./components/continue-learning-button";
+import { QuizAttemptsDialog } from "./components/quiz-attempts-dialog";
 import { StatGrid } from "./components/stat-grid";
 
 type ExamFilter = "all" | "passed" | "failed";
@@ -121,7 +122,7 @@ export function ExamsPage() {
       ) : quizzes.isError ? null : visible.length > 0 ? (
         <ul className="m-0 grid list-none gap-5 p-0 @xl:grid-cols-2">
           {visible.map((quiz, index) => (
-            <li key={`${quiz.lms_course_id ?? "quiz"}-${quiz.quiz_title ?? index}`}>
+            <li key={`${quiz.lms_course_id ?? "quiz"}-${quiz.lms_quiz_id ?? quiz.quiz_title ?? index}`}>
               <QuizCard quiz={quiz} />
             </li>
           ))}
@@ -149,6 +150,8 @@ export function ExamsPage() {
 function QuizCard({ quiz }: { quiz: LmsQuiz }) {
   const image = safeLmsImage(quiz.course_image_url);
   const passed = quiz.passed === true;
+  const [showAttempts, setShowAttempts] = useState(false);
+  const quizId = quiz.lms_quiz_id ?? null;
 
   return (
     <article className="flex h-full flex-col gap-4 rounded-panel border border-line bg-surface p-5">
@@ -204,6 +207,15 @@ function QuizCard({ quiz }: { quiz: LmsQuiz }) {
           block
           label="فتح الدورة"
         />
+      ) : null}
+
+      {quizId !== null ? (
+        <Button variant="ghost" size="sm" block onClick={() => setShowAttempts(true)}>
+          <History aria-hidden="true" className="size-4 fill-none" /> عرض المحاولات
+        </Button>
+      ) : null}
+      {showAttempts && quizId !== null ? (
+        <QuizAttemptsDialog quizId={quizId} title={quiz.quiz_title ?? "اختبار"} onClose={() => setShowAttempts(false)} />
       ) : null}
     </article>
   );

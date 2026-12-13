@@ -9,7 +9,8 @@ import { SocialLinks } from "../components/social-links";
 import { expertFacts, type ExpertFactKey } from "../model/facts";
 import type { ExpertVM } from "../model/types";
 
-const AVATAR_SIZE = 128;
+// Large and beside the name from tablets up; 160px on phones (BUG-028).
+const AVATAR_SIZE = 240;
 const factIcon: Record<ExpertFactKey, LucideIcon> = {
   courses: BookOpen,
   diplomas: GraduationCap,
@@ -57,11 +58,12 @@ export function ExpertHero({ expert, share }: { expert: ExpertVM; share?: ReactN
           </ol>
         </nav>
 
-        <div className="mt-8 md:mt-12">
-          <TrainerAvatar trainer={expert} size={AVATAR_SIZE} index={expert.colorIndex} />
+        <div className="mt-8 grid items-center gap-6 md:mt-12 md:grid-cols-[auto_minmax(0,1fr)] md:gap-12">
+        <div>
+          <TrainerAvatar trainer={expert} size={AVATAR_SIZE} index={expert.colorIndex} className="max-md:!size-40 ring-4 ring-surface" />
         </div>
 
-        <div className="mt-6 flex flex-col items-start">
+        <div className="flex min-w-0 flex-col items-start">
           {roles.length > 0 || expert.specialties.length > 0 ? (
             <ul aria-label="الصفة ومجالات الخبرة" className="ma-cluster m-0 list-none gap-2 p-0">
               {roles.map((role) => (
@@ -126,6 +128,7 @@ export function ExpertHero({ expert, share }: { expert: ExpertVM; share?: ReactN
               })}
             </ul>
           ) : null}
+        </div>
         </div>
       </div>
     </section>

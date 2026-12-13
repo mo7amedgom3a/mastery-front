@@ -3,18 +3,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { describedBy, Field } from "@/features/auth/components/field";
 import { CountrySearchSelect } from "@/components/ui/country-search-select";
+import { SearchSelect } from "@/components/ui/search-select";
 
 import { locationQueries } from "../api/locations";
 import { useRequestStore } from "../model/request-store";
 import { TextField } from "./text-field";
 
-/** The city `<select>` option that switches to typing the city. */
-const TYPE_CITY = "__type__";
-
 /**
- * Country search select from the full country list, then a city `<select>` for that country.
+ * Country search select from the full country list, then a searchable city list for that country.
  * When the city lookup fails or knows no cities, the city is typed instead.
  */
 export function CountryCityFields() {
@@ -60,37 +57,30 @@ export function CountryCityFields() {
           label="المدينة"
           required
           autoComplete="address-level2"
+          placeholder="اكتب اسم المدينة"
           disabled={!countryCode}
           hint={!countryCode ? "اختر الدولة أولاً" : cities.isError ? "تعذّر تحميل المدن، اكتب اسم المدينة." : undefined}
         />
       ) : (
-        <Field id={cityId} label="المدينة" error={errors.city} required>
-          <select
-            id={cityId}
-            name="city"
-            className="ma-select"
-            dir="auto"
-            value={city}
-            disabled={cities.isPending}
-            {...describedBy(cityId, errors.city)}
-            onChange={(event) => {
-              if (event.target.value === TYPE_CITY) {
-                setTypingCity(true);
-                update({ city: "" });
-              } else update({ city: event.target.value });
-            }}
-          >
-            <option value="" disabled>
-              {cities.isPending ? "جارٍ تحميل المدن…" : "اختر المدينة"}
-            </option>
-            {cityList.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-            <option value={TYPE_CITY}>مدينة غير موجودة؟ اكتبها</option>
-          </select>
-        </Field>
+        <SearchSelect
+          id={cityId}
+          label="المدينة"
+          required
+          value={city}
+          options={cityList}
+          placeholder={cities.isPending ? "جارٍ تحميل المدن…" : "اختر المدينة"}
+          searchPlaceholder="ابحث عن مدينتك…"
+          disabled={cities.isPending}
+          error={errors.city}
+          onChange={(picked) => update({ city: picked })}
+          footerAction={{
+            label: "مدينة غير موجودة؟ اكتبها",
+            onSelect: () => {
+              setTypingCity(true);
+              update({ city: "" });
+            },
+          }}
+        />
       )}
     </>
   );

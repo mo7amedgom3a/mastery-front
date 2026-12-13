@@ -20,12 +20,13 @@ export function buildAnswers(questions: OnboardingQuestionsResponse, answers: On
   const result: Answer[] = [];
 
   const goal = byCode.get("learning_goal");
-  if (goal && answers.goal.trim()) {
+  if (goal && (answers.goal.trim() || answers.categoryIds.length > 0)) {
     result.push({
       question_id: goal.question_id,
-      answer_text: answers.goal.trim(),
+      answer_text: answers.goal.trim() || null,
       selected_skill_ids: [],
-      raw_answer: { domain: answers.domain },
+      // The chosen categories travel here; the recommendations stay inside them (BUG-048).
+      raw_answer: { domain: answers.domain, category_ids: answers.categoryIds },
     });
   }
 

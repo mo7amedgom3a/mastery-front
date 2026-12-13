@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -65,7 +66,9 @@ function ExternalLink({
  * 4. Accreditation & Mobile Apps
  * 5. Bottom Utility Bar & Safe Payment Providers
  */
-export function SiteFooter({ showEnterpriseBanner = true }: { showEnterpriseBanner?: boolean } = {}) {
+// The companies banner is off by default: the QA review found the page end too long, and the homepage
+// already has its own companies section (BUG-012). Pass `showEnterpriseBanner` to bring it back.
+export function SiteFooter({ showEnterpriseBanner = false }: { showEnterpriseBanner?: boolean } = {}) {
   return (
     <footer className="ma-footer" data-theme="dark">
       {/* 1. Enterprise Trust Banner (hidden on the B2B pages, which already pitch the same offer) */}
@@ -115,38 +118,44 @@ export function SiteFooter({ showEnterpriseBanner = true }: { showEnterpriseBann
       </div>
       ) : null}
 
-      {/* 2. Top Skills & Directory Grid (Udemy-style 4-column directory) */}
-      <div className="ma-container border-b border-line pb-12">
-        <div className="mb-6 flex flex-col gap-1">
-          <h2 className="m-0 text-base font-bold text-fg">استكشف المهارات والمجالات الأكثر طلباً</h2>
-          <p className="ma-footer__small m-0 text-xs text-fg-muted">
-            تصفح برامج ماستري عبر المهارات التخصصية، الوسوم الشائعة، وعمليات البحث الأكثر صلة.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {skillDirectoryColumns.map((col) => (
-            <div key={col.title} className="flex flex-col gap-3">
-              <h3 className="m-0 text-sm font-bold text-fg">{col.title}</h3>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <AppLink
-                      href={link.href}
-                      className="text-xs text-fg-muted transition-colors hover:text-fg"
-                    >
-                      {link.label}
-                    </AppLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+      {/* 2. Skills directory: collapsed by default so it doesn't lengthen every page, but always in the
+          HTML so search engines still follow the links (BUG-012). */}
+      <div className="ma-container border-b border-line pb-8">
+        <details className="group">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-col gap-1">
+              <span role="heading" aria-level={2} className="text-base font-bold text-fg">استكشف المهارات والمجالات الأكثر طلباً</span>
+              <span className="ma-footer__small text-xs text-fg-muted">
+                تصفح برامج ماستري عبر المهارات التخصصية، الوسوم الشائعة، وعمليات البحث الأكثر صلة.
+              </span>
+            </span>
+            <ChevronDown aria-hidden="true" className="size-5 shrink-0 fill-none transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-6 grid grid-cols-2 gap-8 lg:grid-cols-4">
+            {skillDirectoryColumns.map((col) => (
+              <div key={col.title} className="flex flex-col gap-3">
+                <h3 className="m-0 text-sm font-bold text-fg">{col.title}</h3>
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <AppLink
+                        href={link.href}
+                        className="inline-block py-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
+                      >
+                        {link.label}
+                      </AppLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
       </div>
 
       {/* 3. Main Navigation & Brand Overview */}
-      <div className="ma-container mt-12 grid gap-12 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))]">
-        <div className="flex flex-col gap-6">
+      <div className="ma-container mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))] lg:gap-12">
+        <div className="col-span-2 flex flex-col gap-6 md:col-span-4 lg:col-span-1">
           <Logo tone="on-dark" className="w-48" />
           <p className="ma-footer__small m-0 max-w-xs">
             منصة عربية للتعلّم عن بُعد في التسويق والإدارة والقيادة وريادة الأعمال، منذ {siteConfig.foundingYear}.
@@ -172,10 +181,10 @@ export function SiteFooter({ showEnterpriseBanner = true }: { showEnterpriseBann
         {navigationColumns.map((column) => (
           <nav key={column.title} aria-label={column.title}>
             <h3 className="m-0 mb-4 text-sm font-bold text-fg">{column.title}</h3>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <AppLink href={link.href} className="text-sm">
+                  <AppLink href={link.href} className="inline-block py-1.5 text-sm">
                     {link.label}
                   </AppLink>
                 </li>
@@ -223,7 +232,8 @@ export function SiteFooter({ showEnterpriseBanner = true }: { showEnterpriseBann
       </div>
 
       {/* 5. Copyright & Safe Payments Bar */}
-      <div className="ma-container mt-8 flex flex-col-reverse gap-4 border-t border-line pt-6 md:flex-row md:items-center md:justify-between">
+      {/* Bottom room so the floating advisor button never sits on the last row (BUG-001). */}
+      <div className="ma-container mt-8 flex flex-col-reverse gap-4 border-t border-line pt-6 pb-16 md:flex-row md:items-center md:justify-between">
         <p className="ma-footer__small m-0">
           © {new Date().getFullYear()} {siteConfig.name}. جميع الحقوق محفوظة.
         </p>

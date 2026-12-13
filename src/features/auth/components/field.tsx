@@ -8,19 +8,23 @@ type FieldProps = {
   /** Shown under the control while there is no error. */
   hint?: string;
   required?: boolean;
+  /** Marks the field «(اختياري)» so required and optional fields are told apart (BUG-006, BUG-019). */
+  optional?: boolean;
   children: ReactNode;
 };
 
 /** Kit `.ma-field`: label, control, and a hint or error the control points at via `aria-describedby`. */
-export function Field({ id, label, error, hint, required, children }: FieldProps) {
+export function Field({ id, label, error, hint, required, optional, children }: FieldProps) {
   return (
     <div className={cn("ma-field", error && "is-error")}>
       <label htmlFor={id} className="ma-label">
-        {label}{required ? <> <span className="ms-1 text-pink" aria-label="مطلوب">*</span></> : null}
+        {label}
+        {required ? <span className="ms-1 text-pink" aria-label="مطلوب">*</span> : null}
+        {optional && !required ? <span className="ms-1 text-sm font-normal text-fg-muted">(اختياري)</span> : null}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="ma-help m-0">
+        <p id={`${id}-error`} className="ma-help m-0" role="alert">
           {error}
         </p>
       ) : hint ? (

@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import type { CatalogCategoriesResponse, OnboardingSkill } from "@/lib/api/catalog";
 
 import { TrainerApplicationForm } from "./components/trainer-application-form";
+import { TrainerCollage } from "./components/trainer-collage";
 import { trainersPageCopy as copy } from "./content/copy";
 import { TrainersJsonLd } from "./seo/json-ld";
 
@@ -20,13 +21,16 @@ export function TrainersPage({ specialities, categories, skills }: { specialitie
       <SiteHeader />
       <main id="main" tabIndex={-1} className="outline-none">
         <header data-theme="dark" className="bg-surface-alt text-fg">
-          <div className="ma-container flex flex-col items-start py-16 md:py-20">
-            <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
-            <h1 className="t-hero m-0 mt-6">{copy.title}</h1>
-            <p className="t-lead m-0 mt-6 max-w-[40rem]">{copy.lead}</p>
-            <a href="#apply" className={cn(buttonClass({ variant: "primary", size: "lg" }), "mt-8")}>
-              {copy.primaryAction}
-            </a>
+          <div className="ma-container grid items-center gap-12 py-16 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:py-20">
+            <div className="flex flex-col items-start">
+              <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
+              <h1 className="t-hero m-0 mt-6">{copy.title}</h1>
+              <p className="t-lead m-0 mt-6 max-w-[40rem]">{copy.lead}</p>
+              <a href="#apply" className={cn(buttonClass({ variant: "primary", size: "lg" }), "mt-8")}>
+                {copy.primaryAction}
+              </a>
+            </div>
+            <TrainerCollage />
           </div>
         </header>
 

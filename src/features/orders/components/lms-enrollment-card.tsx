@@ -2,6 +2,7 @@ import { CalendarCheck, CalendarX, GraduationCap, Infinity as Lifetime, PlayCirc
 import Image from "next/image";
 
 import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
+import { LearningProgress } from "@/features/student-dashboard/components/learning-progress";
 import { ContinueLearningButton } from "@/features/student-dashboard/components/continue-learning-button";
 import { safeLmsImage } from "@/features/student-dashboard/model/learning";
 import type { LmsEnrollment } from "@/lib/api/lms";
@@ -16,7 +17,7 @@ const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
  * A course the LMS enrolled the student in that has no B2C purchase behind it (most often from before
  * this site). «كمّل التعلّم» opens it by its LMS id; the backend checks the enrollment in the LMS.
  */
-export function LmsEnrollmentCard({ enrollment, index = 0 }: { enrollment: LmsEnrollment; index?: number }) {
+export function LmsEnrollmentCard({ enrollment, index = 0, progress = null }: { enrollment: LmsEnrollment; index?: number; progress?: number | null }) {
   const image = safeLmsImage(enrollment.image_url);
   const typeLabel = enrollment.is_diploma ? "دبلومة" : "دورة";
   const TypeIcon = enrollment.is_diploma ? GraduationCap : PlayCircle;
@@ -64,6 +65,7 @@ export function LmsEnrollmentCard({ enrollment, index = 0 }: { enrollment: LmsEn
             </dd>
           </div>
         </dl>
+        <LearningProgress percent={progress ?? 0} />
       </div>
       <div className="ma-card__foot">
         <ContinueLearningButton lmsCourseId={enrollment.lms_course_id} title={title} />

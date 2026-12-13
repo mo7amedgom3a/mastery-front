@@ -74,6 +74,6 @@ test("LMS certificates are listed, verifiable and counted", async ({ page, conte
   await courseCard.click();
   await expect(page).toHaveURL(new RegExp(`/verify/${COURSE_CODE}$`));
   await expect(page.getByRole("heading", { name: "شهادة صحيحة وسارية" })).toBeVisible();
-  await expect(page.getByText("شهادة صادرة من منصة ماستري السابقة.")).toBeVisible();
+  await expect(page.getByText("شهادة صادرة من منصة ماستري.")).toBeVisible();
   await expect(page.getByText(courseCert.title!.trim()).first()).toBeVisible();
 });

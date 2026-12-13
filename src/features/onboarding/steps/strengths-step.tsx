@@ -4,13 +4,16 @@ import type { OnboardingSkill } from "@/lib/api/catalog";
 
 import { SkillPicker } from "../components/skill-picker";
 import { StepFrame } from "../components/step-frame";
+import { scopeSkills } from "../model/catalog-scope";
 import { toggleId, useOnboardingStore } from "../model/onboarding-store";
 
 /** Skills the customer already has (optional); kept with the onboarding answers. */
 export function StrengthsStep({ skills }: { skills: readonly OnboardingSkill[] }) {
   const selected = useOnboardingStore((state) => state.currentSkillIds);
   const targets = useOnboardingStore((state) => state.targetSkillIds);
-  const domain = useOnboardingStore((state) => state.domain);
+  const categoryIds = useOnboardingStore((state) => state.categoryIds);
+  // Only the skills taught in the chosen fields.
+  const scoped = scopeSkills(skills, categoryIds);
   const update = useOnboardingStore((state) => state.update);
 
   return (
@@ -22,10 +25,10 @@ export function StrengthsStep({ skills }: { skills: readonly OnboardingSkill[] }
       nextLabel={selected.length > 0 ? "التالي" : "تخطَّ هذه الخطوة"}
     >
       <SkillPicker
-        skills={skills}
+        skills={scoped}
         selected={selected}
         exclude={targets}
-        firstDomain={domain}
+       
         onToggle={(skillId) => update({ currentSkillIds: toggleId(selected, skillId) })}
       />
     </StepFrame>

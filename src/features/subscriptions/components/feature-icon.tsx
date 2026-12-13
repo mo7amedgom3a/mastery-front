@@ -5,6 +5,7 @@ import {
   Brain,
   Briefcase,
   Calendar,
+  Check,
   Download,
   FlaskConical,
   Gift,
@@ -52,7 +53,8 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export function FeatureIcon({ name }: { name: string | null }) {
-  const Icon = (name && ICONS[name]) || Sparkles;
+  // A feature without a chosen icon gets a plain check, not the same decorative icon on every row (BUG-030).
+  const Icon = (name && ICONS[name]) || Check;
   return (
     <span className="ma-plan__icon">
       <Icon aria-hidden="true" />

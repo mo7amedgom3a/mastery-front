@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { LEVEL_LABELS, productTypeLabel, tagLabel } from "@/features/onboarding/model/labels";
+import { categoryNames } from "@/features/onboarding/model/catalog-scope";
 import type { OnboardingAnswers } from "@/features/onboarding/model/onboarding-store";
 import { prefillOnboarding } from "@/features/onboarding/model/prefill";
 import { ONBOARDING_STEPS } from "@/features/onboarding/model/steps";
@@ -51,7 +52,8 @@ export function LearningProfileCard({ answers, options, completed }: LearningPro
   const skills = options?.skills ?? [];
   const skillName = (id: string) => skills.find((skill) => skill.skill_id.toLowerCase() === id.toLowerCase())?.name;
   const names = (ids: string[]) => ids.map(skillName).filter((name): name is string => Boolean(name));
-  const domain = skills.find((skill) => skill.slug === answers.domain)?.name ?? answers.domain;
+  // The chosen categories by their current names, else the names saved with the profile.
+  const domain = categoryNames(options, answers.categoryIds).join("، ") || answers.domain || "";
   const typeName = (code: string) =>
     productTypeLabel(code, options?.product_types?.find((type) => type.code === code)?.name);
 
@@ -77,7 +79,7 @@ export function LearningProfileCard({ answers, options, completed }: LearningPro
     <div className="flex flex-col gap-7">
       <dl className="m-0 grid gap-5 sm:grid-cols-2">
         <Fact icon={Target} label="هدفك" value={answers.goal || "—"} />
-        <Fact icon={Compass} label="المجال" value={domain || "—"} />
+        <Fact icon={Compass} label="المجالات" value={domain || "—"} />
         <Fact icon={Gauge} label="مستواك" value={answers.level ? (LEVEL_LABELS[answers.level]?.label ?? answers.level) : "—"} />
         <Fact
           icon={CalendarClock}

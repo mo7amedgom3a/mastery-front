@@ -244,6 +244,8 @@ type AccessCardProps = {
   instructor?: string | null;
   /** Position in the list, for the media's fallback colour. */
   index?: number;
+  /** The live LMS completion % (the home page's number); wins over the synced snapshot (`progress_pct`). */
+  liveProgress?: number | null;
 };
 
 const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
@@ -266,10 +268,10 @@ function elapsedPercent(startsAt: string | null | undefined, expiresAt: string |
 }
 
 /**
- * Something the student can open: artwork, type and name, how long access lasts (a bar of the time
- * used for time-limited access), and the way into it.
+ * Something the student can open: artwork, type and name, how long access lasts (days left as text),
+ * completion, and the way into it.
  */
-export function AccessCard({ entitlement, now, title: knownTitle, image, instructor, index = 0 }: AccessCardProps) {
+export function AccessCard({ entitlement, now, title: knownTitle, image, instructor, index = 0, liveProgress }: AccessCardProps) {
   const link = productLink(entitlement.product_slug);
   const typeLabel = link?.kind ?? (entitlement.product_type ? productTypeLabel(entitlement.product_type) : null);
   // The API falls back to the catalog slug (`course-4`) for untranslated products; never show it.
@@ -298,6 +300,10 @@ export function AccessCard({ entitlement, now, title: knownTitle, image, instruc
   const detailsHref = composite && inCatalog ? studentProgramHref(entitlement.product_type, entitlement.product_slug) : null;
   const consultationHref =
     entitlement.product_type === "consultation" ? studentConsultationHref(entitlement.product_slug) : null;
+  const learnable = !composite && entitlement.product_type !== "consultation";
+  // Every course card shows its completion (active, paused and expired alike; BUG-022): live LMS first (what the
+  // home page shows), then the synced snapshot, then 0% before the first lesson. Revoked access shows none.
+  const progress = learnable && !revoked ? (liveProgress ?? entitlement.progress_pct ?? 0) : null;
 
   return (
     <article className="ma-card relative h-full">
@@ -356,24 +362,10 @@ export function AccessCard({ entitlement, now, title: knownTitle, image, instruc
             </div>
           </div>
         ) : null}
-        <LearningProgress percent={entitlement.progress_pct} lastActivity={entitlement.last_activity_at} />
+        {/* One bar only: completion. Every learnable card shows it, 0% before the first lesson. */}
+        <LearningProgress percent={progress} lastActivity={entitlement.last_activity_at} />
         {used !== null && remaining !== null ? (
-          <div className="ma-progress">
-            <div className="ma-progress__row">
-              <span>{remaining === 0 ? "ينتهي وصولك اليوم" : `يتبقّى ${formatCount(remaining, DAY_FORMS)}`}</span>
-              <span>{used}%</span>
-            </div>
-            <div
-              className="ma-progress__track"
-              role="progressbar"
-              aria-label="المدة المستخدمة من الوصول"
-              aria-valuenow={used}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div className="ma-progress__bar" style={{ width: `${used}%` }} />
-            </div>
-          </div>
+          <p className="m-0 text-sm text-fg-muted">{remaining === 0 ? "ينتهي وصولك اليوم" : `يتبقّى ${formatCount(remaining, DAY_FORMS)}`}</p>
         ) : null}
       </div>
       {composite && detailsHref ? (

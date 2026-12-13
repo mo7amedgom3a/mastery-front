@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, GraduationCap, Headset, Heart, House, LogOut, Receipt, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, ChevronDown, Globe, GraduationCap, Headset, Heart, House, LogOut, Receipt, UserRound, type LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -23,6 +23,8 @@ export const accountLinks: readonly AccountLink[] = [
   { href: routes.studentNotifications, label: "الإشعارات", icon: Bell },
   { href: routes.studentWishlist, label: "المفضلة", icon: Heart },
   { href: routes.studentSupport, label: "الدعم الفني", icon: Headset },
+  // The way back to the public site from the dashboard (BUG-047).
+  { href: routes.home, label: "الموقع الرئيسي", icon: Globe },
 ];
 
 /** The name to show: the profile's (it may have been edited since sign-in), else the session's, else the e-mail. */

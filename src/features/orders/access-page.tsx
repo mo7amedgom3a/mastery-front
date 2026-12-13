@@ -20,11 +20,12 @@ import { ConsultationAccessCard } from "./components/consultation-card";
 import { LmsEnrollmentCard } from "./components/lms-enrollment-card";
 import { AccessCard } from "./components/order-sections";
 
-/** "Inactive" groups what support paused or ended (suspended and revoked access). */
+/** Two tabs only. Revoked access (withdrawn grant, refund) is not shown anywhere: a withdrawn course disappears
+ * from the student's account (QA BUG-018/024). Access support paused (suspended) stays under «الفعّال», where its
+ * card says it is paused and how to get it back; there is no separate «الموقوف» tab. */
 const FILTERS = [
-  { status: "active", label: "الفعّال", statuses: ["active"] },
+  { status: "active", label: "الفعّال", statuses: ["active", "suspended"] },
   { status: "expired", label: "المنتهي", statuses: ["expired"] },
-  { status: "inactive", label: "الموقوف", statuses: ["suspended", "revoked"] },
 ] as const;
 
 type Filter = (typeof FILTERS)[number]["status"];
@@ -54,6 +55,12 @@ const GRID = "m-0 grid list-none gap-5 p-0 @xl:grid-cols-2 @4xl:grid-cols-3";
  * What the student can open, with when access started and when it ends. Filtered by status, and by
  * product type through `?type=` (so a link from the dashboard home lands already filtered).
  */
+
+/** The LMS reports completion as a number (sometimes a string); a whole 0–100 percent, or null. */
+function livePercent(value: unknown): number | null {
+  const number = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+  return Number.isFinite(number) ? Math.min(100, Math.max(0, Math.round(number))) : null;
+}
 export function AccessPage() {
   const [filter, setFilter] = useState<Filter>("active");
   // Client-side narrowing of the loaded page: a program (bundle/package), a category, or a name.
@@ -107,14 +114,31 @@ export function AccessPage() {
   const artwork = useCatalogArtwork(items.flatMap((item) => (item.product_slug ? [item.product_slug] : [])));
   // The LMS is the only place with a real cover for a course; the catalog art is the fallback.
   const lmsCourses = useQuery(lmsQueries.courses({ page: 1, page_size: 50 }));
+  // Live completion per access card, the same LMS numbers the home page (/students) shows. An access that delivers
+  // several LMS courses (a diploma) shows their average.
   const lmsByEntitlement = useMemo(() => {
-    const map = new Map<string, { image: string | null; instructor: string | null }>();
+    const map = new Map<string, { image: string | null; instructor: string | null; progress: number | null; parts: number[] }>();
     for (const course of lmsCourses.data?.items ?? []) {
       if (!course.entitlement_id) continue;
-      map.set(course.entitlement_id, {
+      const entry = map.get(course.entitlement_id) ?? {
         image: safeLmsImage(course.image_url),
         instructor: course.trainer?.trim() || null,
-      });
+        progress: null,
+        parts: [],
+      };
+      const percent = livePercent(course.progress_percent);
+      if (percent != null) entry.parts.push(percent);
+      entry.progress = entry.parts.length ? Math.round(entry.parts.reduce((sum, value) => sum + value, 0) / entry.parts.length) : null;
+      map.set(course.entitlement_id, entry);
+    }
+    return map;
+  }, [lmsCourses.data]);
+  // Live LMS completion by course, for cards the synced snapshot doesn't cover yet (new or LMS-only courses).
+  const lmsProgressByCourse = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const course of lmsCourses.data?.items ?? []) {
+      const percent = livePercent(course.progress_percent);
+      if (percent != null) map.set(course.lms_course_id, percent);
     }
     return map;
   }, [lmsCourses.data]);
@@ -292,9 +316,7 @@ export function AccessPage() {
               ? "لا توجد نتائج مطابقة لهذه التصفية."
               : filter === "active"
                 ? "لا يوجد لديك وصول فعّال حالياً."
-                : filter === "expired"
-                  ? "لا يوجد وصول منتهٍ."
-                  : "لا يوجد وصول موقوف."}
+                : "لا يوجد وصول منتهٍ."}
           </p>
           {narrowed ? (
             <button
@@ -323,7 +345,7 @@ export function AccessPage() {
         >
           {visibleLms.map((enrollment, index) => (
             <li key={`lms:${enrollment.lms_course_id}`} className="min-w-0">
-              <LmsEnrollmentCard enrollment={enrollment} index={index} />
+              <LmsEnrollmentCard enrollment={enrollment} index={index} progress={lmsProgressByCourse.get(enrollment.lms_course_id) ?? null} />
             </li>
           ))}
           {visible.map((entitlement, index) => {
@@ -348,6 +370,7 @@ export function AccessPage() {
                     image={lms?.image ?? known?.image}
                     instructor={known?.instructor ?? lms?.instructor}
                     index={index}
+                    liveProgress={lms?.progress ?? null}
                   />
                 )}
               </li>

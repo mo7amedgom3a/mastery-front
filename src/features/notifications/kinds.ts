@@ -47,6 +47,7 @@ const SPECS: Record<string, NotificationKindSpec> = {
   certificate_issued: { icon: Award, category: "learning", tone: "accent", important: true },
   planner_reminder: { icon: CalendarClock, category: "learning", tone: "info", important: false },
   learning_path_ready: { icon: Waypoints, category: "learning", tone: "accent", important: false },
+  voucher_issued: { icon: TicketPercent, category: "payments", tone: "success", important: true },
   learning_path_offer: { icon: TicketPercent, category: "learning", tone: "success", important: false },
   learning_path_offer_review: { icon: TicketPercent, category: "learning", tone: "info", important: false },
   learning_path_behind: { icon: CalendarClock, category: "learning", tone: "accent", important: false },

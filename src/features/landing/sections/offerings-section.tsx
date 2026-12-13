@@ -37,26 +37,28 @@ function OfferingPanel({ offering, position }: { offering: Offering; position: n
   );
 }
 
-/** Every way to learn at Mastery, as timed step tabs. All panels are in the HTML for crawlers. */
+/** Every way to learn at Mastery, as timed step tabs. All panels are in the HTML for crawlers.
+    The page's main section, right after the hero, set on a framed panel so it stands out (BUG-011). */
 export function OfferingsSection() {
   return (
-    <Section id="offerings" aria-labelledby="offerings-title" data-landing-surface="base" deferRender>
+    <Section id="offerings" aria-labelledby="offerings-title" data-landing-surface="base">
       <SectionHeader
         id="offerings-title"
         label="ماذا نقدّم"
         title="كل طرق التعلّم في منصة واحدة"
-        lead="دورات مسجّلة، ودبلومات مسجّلة أو بثاً مباشراً، وباقات واستشارات فردية — وبرامج تدريب مخصّصة للشركات."
+        lead="دورات مسجّلة، ودبلومات مسجّلة أو بثاً مباشراً، وباقات وحزم واستشارات فردية، وبودكاست مجاني — وبرامج تدريب مخصّصة للشركات."
       />
-      <AutoplayTabs
-        idPrefix="offerings"
-        label="خدمات أكاديمية ماستري"
-        pauseable
-        className="mt-14 short:mt-8"
-        tabs={offerings.map(({ id, label }) => ({ id, label }))}
-        panels={offerings.map((offering, index) => (
-          <OfferingPanel key={offering.id} offering={offering} position={index + 1} />
-        ))}
-      />
+      <div className="mt-10 rounded-panel border border-line bg-surface-alt p-5 md:mt-12 md:p-10 short:mt-8">
+        <AutoplayTabs
+          idPrefix="offerings"
+          label="خدمات أكاديمية ماستري"
+          pauseable
+          tabs={offerings.map(({ id, label }) => ({ id, label }))}
+          panels={offerings.map((offering, index) => (
+            <OfferingPanel key={offering.id} offering={offering} position={index + 1} />
+          ))}
+        />
+      </div>
     </Section>
   );
 }

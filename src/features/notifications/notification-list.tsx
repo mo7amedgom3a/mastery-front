@@ -1,11 +1,12 @@
 "use client";
 
-import { MailCheck } from "lucide-react";
+import { BellOff, MailCheck } from "lucide-react";
 import type { Route } from "next";
 import { useEffect, useMemo, useState } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CustomerNotification } from "@/lib/api/notifications";
 import { cn } from "@/lib/cn";
@@ -226,13 +227,21 @@ export function NotificationCenter() {
           ))}
         </ul>
       ) : (
-        <p className="m-0 p-3 text-sm text-fg-muted">
+        // A full empty state with what will show up here (BUG-077).
+        <EmptyState
+          icon={BellOff}
+          title={
+            items.length === 0
+              ? "لا توجد إشعارات بعد"
+              : filter === "unread"
+                ? "قرأت كل إشعاراتك"
+                : "لا توجد إشعارات في هذا القسم"
+          }
+        >
           {items.length === 0
-            ? "لا توجد إشعارات بعد."
-            : filter === "unread"
-              ? "لا توجد إشعارات غير مقروءة."
-              : "لا توجد إشعارات في هذا القسم."}
-        </p>
+            ? "ستصلك هنا تحديثات طلباتك وتذاكر الدعم والشهادات والجلسات المباشرة."
+            : "جرّب قسماً آخر، أو اعرض كل الإشعارات."}
+        </EmptyState>
       )}
 
       {hasMore ? (

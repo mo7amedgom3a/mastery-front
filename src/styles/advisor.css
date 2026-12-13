@@ -59,18 +59,23 @@
 /* Above the sticky nav (50), below dialogs (70) and toasts (80): docs/04-layout.md. */
 .ma-advisor-launcher {
   position: fixed; z-index: 60; inset-block-end: 16px; inset-inline-end: 16px;
-  display: grid; place-items: center; width: 64px; height: 64px; padding: 4px;
-  border: 0; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--text); cursor: pointer;
-  outline: 1px solid var(--line-strong); transition: background var(--dur) var(--ease);
+  display: grid; place-items: center; width: 60px; height: 60px; padding: 10px; box-sizing: border-box;
+  border: 0; border-radius: var(--radius-full); background: var(--surface); color: var(--text); cursor: pointer;
+  /* A solid disc with a soft lift, visible on light and dark pages alike (BUG-014). */
+  outline: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.12);
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.ma-advisor-launcher:hover { background: var(--surface); }
+.ma-advisor-launcher:hover { background: var(--surface-alt); transform: translateY(-1px); }
+/* Smaller on phones so it covers less of the page (BUG-001). */
+@media (max-width: 599px) { .ma-advisor-launcher { width: 52px; height: 52px; padding: 8px; inset-block-end: 12px; inset-inline-end: 12px; } }
 .ma-advisor-launcher:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .ma-advisor-panel {
   position: fixed; z-index: 60; inset-block-end: 92px; inset-inline-end: 16px;
   display: flex; flex-direction: column; overflow: hidden;
   width: min(400px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 112px));
-  border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
 }
 .ma-advisor-panel.is-expanded { width: min(960px, calc(100vw - 32px)); height: min(860px, calc(100dvh - 112px)); }
 @media (max-width: 599px) {

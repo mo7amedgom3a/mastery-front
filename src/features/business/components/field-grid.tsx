@@ -1,7 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 
 import { AppLink } from "@/components/ui/app-link";
-import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
@@ -22,11 +21,11 @@ export function FieldGrid({
     return null;
   }
   return (
-    <ul className={cn("b2b-fields", compact && "b2b-fields--compact")} data-b2b-stagger>
-      {fields.map((field, index) => (
+    <ul className={cn("b2b-fields mt-10", compact && "b2b-fields--compact")} data-b2b-stagger>
+      {fields.map((field) => (
         <li key={field.code}>
           <AppLink href={field.href} className="b2b-field">
-            <span aria-hidden="true" className={cn("b2b-field__dot", brandBg[brandColorAt(index)])} />
+            <span aria-hidden="true" className="b2b-field__dot bg-accent" />
             <span className="b2b-field__name">{field.name}</span>
             {!hideCounts && field.count > 0 ? (
               <span className="b2b-field__count" aria-label={`${formatNumber(field.count)} برنامج`}>

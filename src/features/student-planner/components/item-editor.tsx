@@ -25,8 +25,19 @@ import { ProductPicker, type PickedProduct } from "./product-picker";
 const KINDS: readonly PlannerItemKind[] = ["todo", "study", "note"];
 const KIND_HINTS: Record<PlannerItemKind, string> = {
   todo: "شيء تنجزه في هذا اليوم، وتشطبه عند الانتهاء.",
-  study: "وقت محجوز للتعلّم، يمكنك ربطه بكورس أو دبلومة.",
+  study: "وقت تحجزه في يوم واحد لتتعلّم فيه، ويمكنك ربطه بكورس أو دبلومة.",
   note: "ملاحظة تثبّتها على هذا اليوم.",
+};
+/** The edit dialog names what is edited, and has no type tabs (BUG-061). */
+const EDIT_TITLES: Record<PlannerItemKind, string> = {
+  todo: "تعديل المهمة",
+  study: "تعديل وقت التعلّم",
+  note: "تعديل الملاحظة",
+};
+const CREATE_TITLES: Record<PlannerItemKind, string> = {
+  todo: "إضافة مهمة",
+  study: "إضافة وقت تعلّم",
+  note: "إضافة ملاحظة",
 };
 
 export type ItemEditorTarget =
@@ -83,6 +94,9 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
   );
   const [reminder, setReminder] = useState<number | null>(editing ? ((editing.extra as Extra).reminder_minutes_before ?? null) : null);
   const [problem, setProblem] = useState<string | null>(null);
+  const today = dayKey(new Date());
+  // Past days are off (BUG-058); an existing item already in the past may keep its day.
+  const minDay = start && dayKey(start) < today ? dayKey(start) : today;
 
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: plannerKeys.all });
@@ -112,6 +126,10 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
       setProblem("اكتب عنواناً.");
       return;
     }
+    if (day < minDay) {
+      setProblem("لا يمكن اختيار يوم مضى. اختر اليوم أو يوماً قادماً.");
+      return;
+    }
     const startsAt = allDay ? combine(day, "00:00") : combine(day, startTime);
     const endsAt = !allDay && endTime ? combine(day, endTime) : null;
     if (endsAt && endsAt <= startsAt) {
@@ -137,26 +155,28 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
   };
 
   return (
-    <PlannerDialog title={editing ? "تعديل العنصر" : "إضافة إلى التقويم"} subtitle={KIND_HINTS[kind]} onClose={onClose}>
+    <PlannerDialog title={editing ? EDIT_TITLES[kind] : CREATE_TITLES[kind]} subtitle={KIND_HINTS[kind]} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div role="tablist" aria-label="نوع العنصر" className="ma-tabs">
-          {KINDS.map((option) => {
-            const Icon = SOURCE_META[option].icon;
-            return (
-              <button
-                key={option}
-                type="button"
-                role="tab"
-                aria-selected={kind === option}
-                onClick={() => setKind(option)}
-                className="flex items-center gap-2"
-              >
-                <Icon aria-hidden="true" className="size-4 fill-none" />
-                {SOURCE_META[option].label}
-              </button>
-            );
-          })}
-        </div>
+        {editing ? null : (
+          <div role="tablist" aria-label="نوع العنصر" className="ma-tabs">
+            {KINDS.map((option) => {
+              const Icon = SOURCE_META[option].icon;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={kind === option}
+                  onClick={() => setKind(option)}
+                  className="flex items-center gap-2"
+                >
+                  <Icon aria-hidden="true" className="size-4 fill-none" />
+                  {SOURCE_META[option].label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="ma-field">
           <label htmlFor={ids.title} className="ma-label">
@@ -190,6 +210,8 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
               type="date"
               className="ma-input"
               value={day}
+              min={minDay}
+              aria-invalid={day < minDay || undefined}
               onChange={(e) => e.target.value && setDay(e.target.value)}
               required
             />
@@ -245,7 +267,7 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
           </div>
           <div className="ma-field">
             <label htmlFor={ids.reminder} className="ma-label">
-              تذكير بالبريد
+              تذكير بالبريد لهذا العنصر
             </label>
             <select
               id={ids.reminder}

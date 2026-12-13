@@ -7,7 +7,9 @@ import {
   BriefcaseBusiness,
   CalendarClock,
   CalendarDays,
+  ArrowRight,
   ChartPie,
+  Compass,
   ClipboardCheck,
   FlaskConical,
   Gift,
@@ -17,7 +19,6 @@ import {
   House,
   Receipt,
   Repeat,
-  Search,
   ShoppingCart,
   TrendingUp,
   UserRound,
@@ -47,6 +48,9 @@ type StudentNavItem = {
   quiet?: boolean;
   /** Shown only to customers linked to a consultant. */
   expertOnly?: boolean;
+  /** Reached from the header (cart icon, avatar menu, bell), so left out of the sidebar but still
+      named in the breadcrumb and the search palette (BUG-074). */
+  headerOnly?: boolean;
 };
 type StudentNavGroup = { label: string; items: readonly StudentNavItem[] };
 
@@ -64,15 +68,16 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
       { href: routes.studentInsights, label: "رؤى التعلّم", icon: ChartPie },
       { href: routes.studentCertificates, label: "شهاداتي", icon: Award },
       { href: routes.studentConsultations, label: "استشاراتي", icon: CalendarClock },
-      { href: routes.search, label: "البحث", icon: Search },
+      // Opens the catalog, so it is named for that; the sidebar already has a search box (BUG-073).
+      { href: routes.search, label: "تصفّح البرامج", icon: Compass },
     ],
   },
   {
     label: "المشتريات والرصيد",
     items: [
-      { href: routes.studentCart, label: "السلة", icon: ShoppingCart, count: "cart" },
-      { href: routes.studentWishlist, label: "المفضلة", icon: Heart, count: "wishlist", quiet: true },
-      { href: routes.studentOrders, label: "طلباتي", icon: Receipt },
+      { href: routes.studentCart, label: "السلة", icon: ShoppingCart, count: "cart", headerOnly: true },
+      { href: routes.studentWishlist, label: "المفضلة", icon: Heart, count: "wishlist", quiet: true, headerOnly: true },
+      { href: routes.studentOrders, label: "طلباتي", icon: Receipt, headerOnly: true },
       { href: routes.studentVouchers, label: "قسائم الرصيد", icon: WalletCards },
       { href: routes.studentReferrals, label: "ادعُ صديقًا", icon: Gift },
     ],
@@ -81,9 +86,10 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
     label: "الحساب",
     items: [
       { href: routes.studentSubscription, label: "اشتراكي", icon: Repeat },
-      { href: routes.studentNotifications, label: "الإشعارات", icon: Bell, count: "notifications" },
+      { href: routes.studentNotifications, label: "الإشعارات", icon: Bell, count: "notifications", headerOnly: true },
+      // Also in the avatar menu, but kept in the sidebar so the profile is one click from anywhere.
       { href: routes.studentProfile, label: "الملف الشخصي", icon: UserRound },
-      { href: routes.studentSupport, label: "الدعم الفني", icon: Headset },
+      { href: routes.studentSupport, label: "الدعم الفني", icon: Headset, headerOnly: true },
       { href: routes.expertDashboard, label: "لوحة الخبير", icon: BriefcaseBusiness, expertOnly: true },
     ],
   },
@@ -138,7 +144,7 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
               {group.label}
             </h2>
             <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {group.items.filter((item) => !item.expertOnly || isExpert).map((item) => {
+              {group.items.filter((item) => !item.headerOnly && (!item.expertOnly || isExpert)).map((item) => {
                 const current = isCurrent(pathname, item);
                 const count = item.count ? counts[item.count] : 0;
                 const Icon = item.icon;
@@ -182,6 +188,17 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
           </div>
         );
       })}
+      {/* The way back to the public site from anywhere in the dashboard (BUG-047). */}
+      <div className="border-t border-line pt-4">
+        <AppLink
+          href={routes.home}
+          onClick={onNavigate}
+          className="flex min-h-[42px] items-center gap-3 rounded-ctl px-3 text-[15px] font-medium whitespace-nowrap text-fg-muted no-underline transition-colors hover:bg-surface hover:text-fg"
+        >
+          <ArrowRight aria-hidden="true" className="size-5 shrink-0 fill-none" />
+          الموقع الرئيسي
+        </AppLink>
+      </div>
     </nav>
   );
 }

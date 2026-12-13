@@ -8,7 +8,7 @@ type SegmentedProgressProps = {
   className?: string;
 };
 
-/** The demo's hero progress: 20 equal segments filled from the start. */
+/** The hero progress: 20 equal segments filled from the start, coral as the one accent (BUG-052). */
 export function SegmentedProgress({ value, segments = 20, label, className }: SegmentedProgressProps) {
   const safe = Math.max(0, Math.min(100, Math.round(value)));
   const filled = Math.round((safe / 100) * segments);
@@ -30,7 +30,7 @@ export function SegmentedProgress({ value, segments = 20, label, className }: Se
         {Array.from({ length: segments }, (_, index) => (
           <span
             key={index}
-            className={cn("h-3.5 rounded-[4px]", index < filled ? "bg-ink" : "bg-ink/15")}
+            className={cn("h-3.5 rounded-[4px]", index < filled ? "bg-coral" : "bg-fg/10")}
           />
         ))}
       </div>

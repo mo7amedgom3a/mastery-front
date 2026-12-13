@@ -2,7 +2,7 @@
 
 import { FlaskConical, RotateCcw } from "lucide-react";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { brandBg, fieldColor } from "@/components/ui/brand-colors";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -65,10 +65,11 @@ export function LabsHub() {
         {groups.map((group) => (
           <div key={group.name} className="flex flex-col gap-3">
             <h3 className="m-0 flex items-center gap-2 text-base font-bold text-fg-muted">
+              <span aria-hidden="true" className={cn("size-3 rounded-full", brandBg[fieldColor(group.name)])} />
               {group.name}
               <span className="rounded-chip bg-surface-alt px-2 py-0.5 text-[12px] tabular-nums">{group.labs.length}</span>
             </h3>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {group.labs.map((lab) => (
                 <LabCard key={lab.slug} lab={lab} attempts={snapshot.attempts} headingLevel="h4" access={accessFor(lab.slug)} />
               ))}

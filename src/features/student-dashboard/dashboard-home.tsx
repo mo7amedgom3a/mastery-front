@@ -216,7 +216,8 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
             </div>
             <DashboardActionLink href={routes.search} label="تصفّح البرامج" />
           </div>
-          <RecommendationGrid limit={6} compactLoader={!ownsNothing} />
+          {/* One row of 4; «تصفّح البرامج» above leads to the rest (BUG-054). */}
+          <RecommendationGrid limit={4} compactLoader={!ownsNothing} />
         </section>
       </div>
     </div>

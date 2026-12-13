@@ -5,6 +5,7 @@ import { WalletCards } from "lucide-react";
 
 import { Money } from "@/components/shop/money";
 import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { commerceQueries, type MyVoucherResponse } from "@/lib/api/commerce";
@@ -47,10 +48,18 @@ export function VouchersPage() {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-panel border border-line p-6">
-        <WalletCards aria-hidden="true" className="size-8 text-accent" />
-        <p className="m-0 text-fg-muted">لا توجد لديك قسائم رصيد بعد. ستظهر هنا عندما نمنحك رصيداً لاستخدامه عند الدفع.</p>
-      </div>
+      // BUG-075: title, explanation and a next step, like the orders page.
+      <EmptyState
+        icon={WalletCards}
+        title="لا توجد قسائم رصيد بعد"
+        action={
+          <ButtonLink href={routes.studentReferrals} variant="soft" size="sm">
+            ادعُ صديقاً واربح رصيداً
+          </ButtonLink>
+        }
+      >
+        القسائم رصيد تستخدمه عند الدفع. تظهر هنا عندما نمنحك رصيداً، مثل مكافآت دعوة الأصدقاء أو التعويضات.
+      </EmptyState>
     );
   }
 

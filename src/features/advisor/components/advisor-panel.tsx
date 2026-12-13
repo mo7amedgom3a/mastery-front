@@ -149,7 +149,7 @@ export function AdvisorPanel() {
                   type="button"
                   onClick={() => void ask(item.question, { suggested: true })}
                   disabled={busy}
-                  className="ma-btn ma-btn--soft ma-btn--sm h-auto min-h-11 py-2 text-start leading-6 whitespace-normal"
+                  className="ma-btn ma-btn--soft ma-btn--sm h-auto min-h-11 py-2 text-start text-sm leading-6 whitespace-normal"
                 >
                   <BidiText text={item.question} />
                 </button>
@@ -188,7 +188,7 @@ export function AdvisorPanel() {
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={advisorCopy.placeholder}
-          className="ma-input max-h-36 min-h-11 flex-1 resize-none py-2 leading-7 [field-sizing:content]"
+          className="ma-input max-h-36 min-h-11 flex-1 resize-none py-2 text-sm leading-7 max-sm:text-base [field-sizing:content]"
         />
         <button type="submit" disabled={busy || !draft.trim()} aria-label={advisorCopy.send} className="ma-btn ma-btn--primary ma-btn--icon size-11 shrink-0">
           <Send aria-hidden="true" className="size-5 fill-none rtl:-scale-x-100" />
@@ -227,7 +227,7 @@ function AdvisorTabButton({
       aria-controls="ma-advisor-tabpanel"
       onClick={() => onSelect(tab)}
       className={cn(
-        "ma-btn ma-btn--bare ma-btn--sm min-h-9 flex-1 justify-center gap-1.5 text-xs",
+        "ma-btn ma-btn--bare ma-btn--sm min-h-10 flex-1 justify-center gap-1.5 text-sm",
         active ? "bg-accent/10 text-accent" : "text-fg-muted",
       )}
     >

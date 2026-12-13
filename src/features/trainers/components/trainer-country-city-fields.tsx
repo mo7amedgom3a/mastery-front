@@ -64,6 +64,7 @@ export function TrainerCountryCityFields({
         id={countryId}
         name="country"
         label="دولة الإقامة"
+        required
         value={selectedCountryName}
         valueKey="name"
         countries={countries.data ?? []}
@@ -82,6 +83,7 @@ export function TrainerCountryCityFields({
         <Field
           id={cityId}
           label="المدينة"
+          required
           error={cityError}
           hint={!selectedCountryCode ? "اختر دولة الإقامة أولاً" : undefined}
         >
@@ -101,7 +103,7 @@ export function TrainerCountryCityFields({
           />
         </Field>
       ) : (
-        <Field id={cityId} label="المدينة" error={cityError}>
+        <Field id={cityId} label="المدينة" required error={cityError}>
           <select
             id={cityId}
             name="city"

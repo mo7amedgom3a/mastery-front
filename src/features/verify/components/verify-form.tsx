@@ -30,7 +30,7 @@ export function VerifyForm({ initial = "" }: { initial?: string }) {
         <input
           id={id}
           dir="ltr"
-          className="ma-input font-mono uppercase"
+          className="ma-input h-12 py-0 tracking-wider uppercase tabular-nums"
           placeholder="MA-XXXX-XXXX"
           autoComplete="off"
           spellCheck={false}
@@ -39,8 +39,10 @@ export function VerifyForm({ initial = "" }: { initial?: string }) {
           onChange={(event) => setCode(event.target.value)}
         />
       </div>
-      <Button type="submit" disabled={!cleaned}>
-        <Search aria-hidden="true" className="size-4" /> تحقّق
+      {/* Same height as the field beside it (BUG-018). */}
+      <Button type="submit" disabled={!cleaned} className="h-12 min-h-12 px-6">
+        <Search aria-hidden="true" className="size-4 fill-none" />
+        تحقّق
       </Button>
     </form>
   );

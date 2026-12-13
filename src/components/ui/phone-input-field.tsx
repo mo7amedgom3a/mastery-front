@@ -50,6 +50,14 @@ export function getPhonePlaceholder(callingCode: string): string {
   return sample;
 }
 
+/** Keeps what a phone number may contain: digits (Arabic-Indic digits become 0-9), spaces and dashes. */
+function phoneCharacters(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[^\d\s-]/g, "");
+}
+
 function splitPhoneNumber(raw: string, codes: PhoneCode[]): { code: string; local: string } {
   const trimmed = raw.trim();
   if (!trimmed) return { code: "+966", local: "" };
@@ -142,6 +150,7 @@ export function PhoneInputField({
   const [uncontrolledCode, setUncontrolledCode] = useState(initialDefaultCode);
   const [uncontrolledLocal, setUncontrolledLocal] = useState(() => splitPhoneNumber(defaultValue, allCodes).local);
   const [manualCode, setManualCode] = useState<string | null>(null);
+  const [blurError, setBlurError] = useState<string>();
 
   // Sync calling code when countryCode prop changes
   const [prevTargetCode, setPrevTargetCode] = useState(targetCallingCode);
@@ -186,17 +195,19 @@ export function PhoneInputField({
   };
 
   const fullPhone = localNumber.trim() ? `${callingCode} ${localNumber.trim()}` : "";
+  // A number checked when the field is left, so a mistake shows before submitting (BUG-020, BUG-024).
+  const shownError = error ?? blurError;
   const dynamicPlaceholder = placeholder ?? getPhonePlaceholder(callingCode);
 
   return (
-    <Field id={id} label={label} error={error} hint={hint} required={required}>
+    <Field id={id} label={label} error={shownError} hint={hint} required={required}>
       {name ? <input type="hidden" name={name} value={fullPhone} /> : null}
       <div className="flex gap-2" dir="ltr">
         <select
           aria-label="رمز الدولة"
           value={callingCode}
           disabled={disabled}
-          className="ma-select w-36 sm:w-48 shrink-0 text-sm font-medium"
+          className="ma-select w-36 shrink-0 font-medium sm:w-48"
           onChange={(event) => updateNumber(event.target.value, localNumber)}
         >
           {nearby.length > 0 ? (
@@ -226,8 +237,15 @@ export function PhoneInputField({
           placeholder={dynamicPlaceholder}
           value={localNumber}
           className="ma-input flex-1 text-start"
-          {...describedBy(id, error, hint)}
-          onChange={(event) => updateNumber(callingCode, event.target.value)}
+          {...describedBy(id, shownError, hint)}
+          onChange={(event) => {
+            setBlurError(undefined);
+            updateNumber(callingCode, phoneCharacters(event.target.value));
+          }}
+          onBlur={() => {
+            const digits = localNumber.replace(/\D/g, "");
+            setBlurError(digits && (digits.length < 6 || digits.length > 15) ? "اكتب رقم جوال صحيحاً بالأرقام فقط، مثل 5XXXXXXXX" : undefined);
+          }}
         />
       </div>
     </Field>

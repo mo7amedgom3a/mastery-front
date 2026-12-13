@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
+import { CharCounter } from "@/components/ui/char-counter";
 import { routes } from "@/config/routes";
 import {
   createSupportTicket,
@@ -15,6 +16,9 @@ import {
   uploadSupportAttachment,
   type SupportAttachment,
 } from "@/lib/api/support";
+
+const DESCRIPTION_MIN = 10;
+const DESCRIPTION_MAX = 2000;
 
 export function SupportCreatePage() {
   const router = useRouter();
@@ -95,7 +99,7 @@ export function SupportCreatePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!categoryId || !subject.trim() || !description.trim()) return;
+    if (!categoryId || !subject.trim() || description.trim().length < DESCRIPTION_MIN) return;
 
     let relatedType: "ORDER" | "PRODUCT" | "SUBSCRIPTION" | "CONSULTATION" | undefined;
     let relatedId: string | undefined;
@@ -195,7 +199,8 @@ export function SupportCreatePage() {
             <label className="text-sm font-bold">
               الأولوية (محددة تلقائياً حسب التصنيف)
             </label>
-            <div className="flex items-center gap-2 rounded-field border border-line bg-surface-muted/50 px-3 h-11">
+            {/* Same radius and height as the other fields (BUG-084). */}
+            <div className="flex h-11 items-center gap-2 rounded-ctl border border-line bg-surface-muted px-3">
               <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold ${
                 priority === "URGENT"
                   ? "bg-rose-500/10 text-rose-500 border border-rose-500/30"
@@ -246,13 +251,16 @@ export function SupportCreatePage() {
             id="ticket-description"
             required
             rows={5}
-            minLength={10}
-            maxLength={10000}
+            minLength={DESCRIPTION_MIN}
+            maxLength={DESCRIPTION_MAX}
+            aria-describedby="ticket-description-count"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="وضّح الخطوات التي قمت بها، ورسائل الخطأ إن وجدت، وأي معلومات تساعدنا في التحقق السريع…"
             className="ma-input w-full p-3 text-sm leading-relaxed"
           />
+          {/* The limits are visible before typing, with a live count (BUG-083). */}
+          <CharCounter id="ticket-description-count" length={description.length} min={DESCRIPTION_MIN} max={DESCRIPTION_MAX} />
         </div>
 
         {/* Attachments Section */}
@@ -340,7 +348,7 @@ export function SupportCreatePage() {
           <Button
             type="submit"
             variant="primary"
-            disabled={createMutation.isPending || uploading || !categoryId || !subject.trim() || !description.trim()}
+            disabled={createMutation.isPending || uploading || !categoryId || !subject.trim() || description.trim().length < DESCRIPTION_MIN}
             className="h-11 px-6 text-sm gap-2"
           >
             {createMutation.isPending ? (

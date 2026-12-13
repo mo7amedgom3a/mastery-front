@@ -95,6 +95,7 @@ export function PlanPicker({
   const unlockInterval: Interval | null = unlocking.some((p) => p.interval === "year") ? "year" : unlocking[0]?.interval ?? null;
   const interval: Interval = picked && intervals.has(picked) ? picked : unlockInterval ?? (intervals.has("year") ? "year" : "month");
   const visible = individual.filter((p) => p.interval === interval).toSorted((a, b) => a.amount - b.amount);
+  const cardCount = visible.length + (unlocking.length > 0 ? 0 : 1);
   const saving = bestYearlySaving(individual);
 
   return (
@@ -134,7 +135,15 @@ export function PlanPicker({
           ))}
         </CardCarousel>
       ) : (
-        <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+        // One or two cards sit centred at a comfortable width instead of hugging one side (BUG-029).
+        <div
+          className={cn(
+            "grid items-stretch gap-6",
+            cardCount === 1 && "mx-auto w-full max-w-md",
+            cardCount === 2 && "mx-auto w-full max-w-4xl md:grid-cols-2",
+            cardCount >= 3 && "md:grid-cols-2 lg:grid-cols-3",
+          )}
+        >
           {unlocking.length > 0 ? null : <SingleCourseCard />}
           {visible.map((plan) => (
             <PlanCard key={plan.id} plan={plan} highlighted={Boolean(unlock?.planIds.has(plan.id))} />

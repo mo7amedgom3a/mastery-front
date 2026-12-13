@@ -12,27 +12,21 @@ import { createPlannerPlan, deletePlannerPlan, plannerKeys, updatePlannerPlan, t
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
 
-import { addDays, dateFromKey, dayKey, PLAN_COLORS, planSwatch, type PlanColor } from "../model/calendar";
+import { addDays, dateFromKey, dayKey } from "../model/calendar";
 import { PlannerDialog } from "./planner-dialog";
 import { ProductPicker, type PickedProduct } from "./product-picker";
 
 export type PlanEditorTarget = { mode: "create"; day: string } | { mode: "edit"; plan: PlannerPlan };
 
-const COLOR_LABELS: Record<PlanColor, string> = {
-  lilac: "بنفسجي",
-  sky: "سماوي",
-  green: "أخضر",
-  yellow: "أصفر",
-  pink: "وردي",
-  teal: "فيروزي",
-};
 
 export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onClose: () => void }) {
   const queryClient = useQueryClient();
   const titleId = useId();
   const goalId = useId();
   const plan = target.mode === "edit" ? target.plan : null;
-  const firstDay = plan ? plan.starts_on : target.mode === "create" ? target.day : dayKey(new Date());
+  const today = dayKey(new Date());
+  // A new plan cannot start in the past (BUG-058): a past day picked in the calendar moves to today.
+  const firstDay = plan ? plan.starts_on : target.mode === "create" && target.day > today ? target.day : today;
 
   const [title, setTitle] = useState(plan?.title ?? "");
   const [goal, setGoal] = useState(plan?.goal ?? "");
@@ -40,7 +34,6 @@ export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onCl
     from: dateFromKey(firstDay),
     to: plan ? dateFromKey(plan.ends_on) : addDays(dateFromKey(firstDay), 13),
   });
-  const [color, setColor] = useState<PlanColor>((plan?.color as PlanColor) ?? "lilac");
   const [product, setProduct] = useState<PickedProduct | null>(
     plan?.product
       ? {
@@ -91,12 +84,15 @@ export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onCl
     if (!title.trim()) return setProblem("اكتب اسماً للخطة.");
     if (!range?.from) return setProblem("اختر مدة الخطة من التقويم.");
     const to = range.to ?? range.from;
+    if (dayKey(to) < today) return setProblem("لا يمكن أن تنتهي الخطة في يوم مضى. اختر يوماً من اليوم فصاعداً.");
+    if (!plan && dayKey(range.from) < today) return setProblem("اختر يوم بداية من اليوم فصاعداً.");
     save.mutate({
       title: title.trim(),
       goal: goal.trim() || null,
       starts_on: dayKey(range.from),
       ends_on: dayKey(to),
-      color,
+      // Plans all take the «الخطط» colour now (BUG-066); an older plan keeps what it had.
+      color: plan?.color ?? "lilac",
       product_id: product?.product_id ?? null,
     });
   };
@@ -104,7 +100,7 @@ export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onCl
   return (
     <PlannerDialog
       title={plan ? "تعديل خطة التعلّم" : "خطة تعلّم جديدة"}
-      subtitle="حدّد هدفاً ومدة، ثم أضف إليها مهام ووقت تعلّم في أيامها."
+      subtitle="هدف على عدة أيام أو أسابيع. بعد حفظها أضف إليها مهام ووقت تعلّم، ويضبط تذكير البريد لكل مهمة على حدة."
       onClose={onClose}
     >
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -137,6 +133,8 @@ export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onCl
               selected={range}
               onSelect={setRange}
               defaultMonth={range?.from}
+              // Past days are off; an existing plan that already started keeps its start day.
+              disabled={{ before: dateFromKey(plan && plan.starts_on < today ? plan.starts_on : today) }}
               classNames={{
                 range_middle: "[&>button]:bg-surface-alt [&>button]:text-fg [&>button]:border-transparent",
               }}
@@ -154,30 +152,6 @@ export function PlanEditor({ target, onClose }: { target: PlanEditorTarget; onCl
           <ProductPicker value={product} onChange={setProduct} />
         </div>
 
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="ma-label mb-2">اللون</legend>
-          <div className="flex flex-wrap gap-2">
-            {PLAN_COLORS.map((option) => (
-              <label key={option} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="plan-color"
-                  value={option}
-                  checked={color === option}
-                  onChange={() => setColor(option)}
-                  className="peer sr-only"
-                />
-                <span
-                  className={cn(
-                    "block size-9 rounded-full border-2 border-transparent peer-checked:border-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
-                    planSwatch(option),
-                  )}
-                />
-                <span className="sr-only">{COLOR_LABELS[option]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
 
         {problem ? (
           <p role="alert" className="m-0 border-s-4 border-pink ps-3 text-sm font-medium">

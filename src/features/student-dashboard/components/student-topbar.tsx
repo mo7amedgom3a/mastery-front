@@ -63,12 +63,6 @@ export function StudentTopbar({ open, onOpenMenu, onOpenSearch }: StudentTopbarP
         >
           <Search aria-hidden="true" className="size-4 shrink-0 fill-none" />
           <span className="whitespace-nowrap">ابحث في لوحتك</span>
-          <kbd
-            dir="ltr"
-            className="ms-1 rounded border border-line px-1 font-mono text-[11px] leading-[18px] text-fg-muted"
-          >
-            Ctrl K
-          </kbd>
         </button>
         <button
           type="button"

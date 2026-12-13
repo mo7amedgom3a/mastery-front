@@ -99,9 +99,10 @@ export function SupportListPage() {
               setOffset(0);
             }}
             placeholder="ابحث برقم التذكرة أو الموضوع…"
-            className="ma-input h-10 w-full pe-9 text-xs"
+            className="ma-input h-11 min-h-11 w-full pe-10 text-sm"
           />
-          <Search aria-hidden="true" className="pointer-events-none absolute end-3 top-2.5 size-4 text-fg-muted" />
+          {/* Centred on the field's height, in line with the placeholder (BUG-081). */}
+          <Search aria-hidden="true" className="ma-input-icon pointer-events-none end-3 size-4 fill-none text-fg-muted" />
         </div>
       </div>
 

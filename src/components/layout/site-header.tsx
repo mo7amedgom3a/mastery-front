@@ -37,7 +37,7 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
           <MegaMenu />
 
           {/* Fills the gap between the menu and the icons (Coursera-style). A plain GET form: no client JS,
-              so static pages don't ship the search page's autocomplete. Below 1280px the icon takes over. */}
+              so static pages don't ship the search page's autocomplete. Below 1440px the icon takes over. */}
           <form
             role="search"
             aria-label="البحث في البرامج"
@@ -56,7 +56,7 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
               maxLength={200}
               enterKeyHint="search"
               autoComplete="off"
-              className="h-11 w-full rounded-full border border-line-strong bg-surface-alt ps-5 pe-12 text-sm text-fg placeholder:text-fg-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="h-11 w-full rounded-full border border-line bg-surface-alt ps-5 pe-12 text-sm text-fg placeholder:text-fg-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
             <button
               type="submit"
@@ -70,11 +70,12 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
           {/* Three groups: the icon tools, the account action, the drawer toggle. The nav's «اشترك» item is the subscribe entry. */}
           <div className="ma-nav__actions items-center">
             <div role="group" aria-label="أدوات الموقع" className="flex items-center gap-1">
-              {/* Between 1024 and 1280px, where the search field is hidden; the drawer has its own search entry. */}
+              {/* Every width where the search field is hidden (below 1440px), phones included, so search
+                  is always one tap away (BUG-001). */}
               <AppLink
                 href={routes.search}
                 aria-label="البحث في البرامج"
-                className="ma-btn ma-btn--bare ma-btn--icon size-11 max-lg:hidden xl:hidden"
+                className="ma-btn ma-btn--bare ma-btn--icon size-11 xl:hidden"
               >
                 <Search aria-hidden="true" className="size-5 fill-none" />
               </AppLink>

@@ -3,7 +3,7 @@ import type { Route } from "next";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
 
-export type OfferingId = "courses" | "diplomas" | "packages" | "consultations" | "business";
+export type OfferingId = "courses" | "diplomas" | "live" | "packages" | "bundles" | "consultations" | "podcast" | "business";
 
 export type Offering = {
   id: OfferingId;
@@ -40,6 +40,15 @@ export const offerings: readonly Offering[] = [
     // poster: "تخصّص",
   },
   {
+    id: "live",
+    label: "البث المباشر",
+    title: "دورات ودبلومات بث مباشر بمواعيد محددة",
+    body: "احضر مع المدرّب مباشرة على دفعات بمواعيد معلنة، واسأل وناقش وطبّق مع زملائك، ثم ارجع للتسجيل متى شئت.",
+    points: ["جلسات حيّة مع المدرّب", "دفعات بمواعيد واضحة", "تسجيل الجلسات للمراجعة"],
+    cta: { label: "شاهد البث القادم", href: routes.live },
+    color: "pink",
+  },
+  {
     id: "packages",
     label: "الباقات",
     title: "باقات تجمع عدة دورات في مسار واحد",
@@ -50,6 +59,15 @@ export const offerings: readonly Offering[] = [
     // poster: "باقات",
   },
   {
+    id: "bundles",
+    label: "الحزم",
+    title: "حزم تجمع دبلوماً ودورات واستشارة",
+    body: "حزم ماستري تجمع منتجات مختلفة — دبلوم ودورات واستشارة — في عرض واحد بسعر أوفر من شراء كل منها وحده.",
+    points: ["منتجات مختلفة في عرض واحد", "سعر أوفر من الشراء المنفرد", "مختارة حول هدف واضح"],
+    cta: { label: "تصفّح الحزم", href: routes.section("bundles") },
+    color: "sky",
+  },
+  {
     id: "consultations",
     label: "الاستشارات",
     title: "جلسات فردية مع خبير في مجالك",
@@ -58,6 +76,15 @@ export const offerings: readonly Offering[] = [
     cta: { label: "احجز استشارة", href: routes.consultations },
     color: "lilac",
     // poster: "استشر",
+  },
+  {
+    id: "podcast",
+    label: "البودكاست",
+    title: "بودكاست كرسي ماستري",
+    body: "حلقات مجانية يحاور فيها خبراء ماستري قادة ومتخصصين في مجالاتهم، تسمعها أو تشاهدها لتأخذ خبرة عملية مختصرة.",
+    points: ["حلقات مجانية", "حوارات مع خبراء الممارسة", "خبرة مختصرة تسمعها في أي وقت"],
+    cta: { label: "شاهد الحلقات", href: routes.section("expert-videos") },
+    color: "purple",
   },
   {
     id: "business",

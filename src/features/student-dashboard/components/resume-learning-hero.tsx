@@ -13,7 +13,8 @@ type ResumeLearningHeroProps = {
   program: LearningProgram | null;
 };
 
-/** The demo's coral «تابع من حيث توقفت» hero, fed by live LMS progress or the owned snapshot. */
+/** «تابع من حيث توقفت», fed by live LMS progress or the owned snapshot.
+ * A neutral card; coral only marks the label, the progress and the main button (BUG-052). */
 export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
   if (!program) return <StartLearningHero />;
 
@@ -27,11 +28,14 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
   return (
     <section
       aria-labelledby="resume-learning-title"
-      className="flex min-h-[clamp(280px,34vh,400px)] flex-col gap-6 rounded-panel bg-coral p-6 text-ink md:p-8"
+      className="flex min-h-[clamp(280px,34vh,400px)] flex-col gap-6 rounded-panel border border-line bg-surface p-6 text-fg md:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-        <span>تابع من حيث توقفت</span>
-        <span>{program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="size-2 rounded-full bg-coral" />
+          تابع من حيث توقفت
+        </span>
+        <span className="text-fg-muted">{program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
       </div>
 
       <div className="flex flex-1 flex-col gap-6 md:flex-row md:items-stretch md:gap-8">
@@ -44,7 +48,7 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
             >
               {program.title}
             </h2>
-            <p className="m-0 text-[15px] leading-7 text-ink/75">
+            <p className="m-0 text-[15px] leading-7 text-fg-muted">
               {program.typeLabel}
               {program.instructor ? (
                 <>
@@ -66,7 +70,7 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {program.detailsHref ? (
-              <ButtonLink href={program.detailsHref} variant="on-color" size="lg" block={false}>
+              <ButtonLink href={program.detailsHref} variant="primary" size="lg" block={false}>
                 عرض التفاصيل
               </ButtonLink>
             ) : launchable ? (
@@ -74,7 +78,7 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
                 entitlementId={program.entitlementId}
                 lmsCourseId={program.lmsCourseId}
                 title={program.title}
-                variant="on-color"
+                variant="primary"
                 size="lg"
                 block={false}
                 label={program.status === "completed" ? "راجع المحتوى" : "كمّل التعلّم"}
@@ -82,9 +86,8 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
             ) : null}
             <ButtonLink
               href={routes.studentAccess}
-              variant="ghost"
+              variant="soft"
               size="lg"
-              className="bg-ink/10 text-ink hover:bg-ink/20"
             >
               كل برامجي
             </ButtonLink>
@@ -111,17 +114,17 @@ function StartLearningHero() {
   return (
     <section
       aria-labelledby="start-learning-title"
-      className="flex min-h-[280px] flex-col justify-center gap-5 rounded-panel bg-coral p-6 text-ink md:p-8"
+      className="flex min-h-[280px] flex-col justify-center gap-5 rounded-panel border border-line bg-surface p-6 text-fg md:p-8"
     >
       <div className="flex flex-col gap-2">
         <h2 id="start-learning-title" className="m-0 text-3xl leading-[1.2] font-bold md:text-4xl">
           ابدأ أول برنامج
         </h2>
-        <p className="m-0 max-w-[52ch] text-[15px] leading-7 text-ink/75">
+        <p className="m-0 max-w-[52ch] text-[15px] leading-7 text-fg-muted">
           اختر دورة أو دبلوماً أو باقة، وسيظهر تقدّمك هنا.
         </p>
       </div>
-      <ButtonLink href={routes.search} variant="on-color" size="lg" className="self-start">
+      <ButtonLink href={routes.search} variant="primary" size="lg" className="self-start">
         تصفّح البرامج
       </ButtonLink>
     </section>

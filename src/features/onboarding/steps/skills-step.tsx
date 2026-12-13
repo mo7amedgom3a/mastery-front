@@ -5,6 +5,7 @@ import { formatCount } from "@/lib/format";
 
 import { SkillPicker } from "../components/skill-picker";
 import { StepFrame } from "../components/step-frame";
+import { scopeSkills } from "../model/catalog-scope";
 import { toggleId, useOnboardingStore } from "../model/onboarding-store";
 
 const SKILL_FORMS = { one: "مهارة واحدة", two: "مهارتان", few: "مهارات", many: "مهارة" };
@@ -13,7 +14,9 @@ const SKILL_FORMS = { one: "مهارة واحدة", two: "مهارتان", few: 
 export function SkillsStep({ skills }: { skills: readonly OnboardingSkill[] }) {
   const selected = useOnboardingStore((state) => state.targetSkillIds);
   const current = useOnboardingStore((state) => state.currentSkillIds);
-  const domain = useOnboardingStore((state) => state.domain);
+  const categoryIds = useOnboardingStore((state) => state.categoryIds);
+  // Only the skills taught in the chosen fields.
+  const scoped = scopeSkills(skills, categoryIds);
   const update = useOnboardingStore((state) => state.update);
 
   const toggle = (skillId: string) =>
@@ -33,7 +36,7 @@ export function SkillsStep({ skills }: { skills: readonly OnboardingSkill[] }) {
       <p aria-live="polite" className="m-0 text-sm text-fg-muted">
         {selected.length > 0 ? `اخترت ${formatCount(selected.length, SKILL_FORMS)}` : "اختر مهارة واحدة على الأقل"}
       </p>
-      <SkillPicker skills={skills} selected={selected} onToggle={toggle} firstDomain={domain} />
+      <SkillPicker skills={scoped} selected={selected} onToggle={toggle} />
     </StepFrame>
   );
 }

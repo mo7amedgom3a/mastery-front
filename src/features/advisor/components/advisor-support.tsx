@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Headset, Loader2, Plus, Send } from "lucide-r
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { BidiText, textDir } from "@/components/content/bidi";
+import { CharCounter } from "@/components/ui/char-counter";
 import { TicketStatusTag } from "@/features/support/components/ticket-status-tag";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -408,6 +409,9 @@ export function AdvisorSupport() {
   );
 }
 
+const DESCRIPTION_MIN = 10;
+const DESCRIPTION_MAX = 2000;
+
 function SupportTicketForm({
   mode,
   categories,
@@ -427,53 +431,82 @@ function SupportTicketForm({
   const set = (key: keyof FormValues) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [key]: event.target.value }));
 
+  // The first problem, named precisely, instead of one generic «هذا الحقل مطلوب».
+  const firstProblem = (): string | null => {
+    if (mode === "guest" && !EMAIL_PATTERN.test(values.email.trim())) return supportCopy.emailInvalid;
+    if (!values.categoryId) return supportCopy.categoryRequired;
+    if (values.subject.trim().length < 3) return supportCopy.subjectShort;
+    if (values.description.trim().length < DESCRIPTION_MIN) return supportCopy.descriptionShort;
+    return null;
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (mode === "guest" && !EMAIL_PATTERN.test(values.email.trim())) {
-      setFieldError(supportCopy.required);
-      return;
-    }
-    if (!values.categoryId || values.subject.trim().length < 3 || values.description.trim().length < 10) {
-      setFieldError(supportCopy.required);
-      return;
-    }
-    setFieldError(null);
+    const problem = firstProblem();
+    setFieldError(problem);
+    if (problem) return;
     void onSubmit(values);
   };
 
+  const label = "text-sm font-medium text-fg";
+  const required = <span className="ms-1 text-pink" aria-label="مطلوب">*</span>;
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
       {mode === "guest" ? (
         <>
-          <label className="ma-field">
-            <span className="text-xs font-semibold text-fg-muted">{supportCopy.nameLabel}</span>
-            <input className="ma-input min-h-11" value={values.name} onChange={set("name")} autoComplete="name" />
-          </label>
           <div className="ma-field">
-            <label htmlFor="ma-support-email" className="text-xs font-semibold text-fg-muted">
+            <label htmlFor="ma-support-name" className={label}>
+              {supportCopy.nameLabel}
+              <span className="ms-1 font-normal text-fg-muted">{supportCopy.optional}</span>
+            </label>
+            <input
+              id="ma-support-name"
+              className="ma-input min-h-11 text-sm"
+              value={values.name}
+              onChange={set("name")}
+              placeholder={supportCopy.namePlaceholder}
+              autoComplete="name"
+            />
+          </div>
+          <div className="ma-field">
+            <label htmlFor="ma-support-email" className={label}>
               {supportCopy.emailLabel}
+              {required}
             </label>
             <input
               id="ma-support-email"
               type="email"
               dir="ltr"
-              className="ma-input min-h-11"
+              className="ma-input min-h-11 text-start text-sm"
               value={values.email}
               onChange={set("email")}
+              placeholder={supportCopy.emailPlaceholder}
               autoComplete="email"
               aria-describedby="ma-support-email-hint"
+              aria-invalid={fieldError === supportCopy.emailInvalid || undefined}
               required
             />
-            <span id="ma-support-email-hint" className="mt-1 block text-[11px] text-fg-muted">
+            <span id="ma-support-email-hint" className="ma-help">
               {supportCopy.emailHint}
             </span>
           </div>
         </>
       ) : null}
 
-      <label className="ma-field">
-        <span className="text-xs font-semibold text-fg-muted">{supportCopy.categoryLabel}</span>
-        <select className="ma-input min-h-11" value={values.categoryId} onChange={set("categoryId")} required>
+      <div className="ma-field">
+        <label htmlFor="ma-support-category" className={label}>
+          {supportCopy.categoryLabel}
+          {required}
+        </label>
+        <select
+          id="ma-support-category"
+          className="ma-select min-h-11 text-sm"
+          value={values.categoryId}
+          onChange={set("categoryId")}
+          aria-invalid={fieldError === supportCopy.categoryRequired || undefined}
+          required
+        >
           <option value="">{supportCopy.categoryPlaceholder}</option>
           {categories.map((category) => (
             <option key={category.category_id} value={category.category_id}>
@@ -481,36 +514,53 @@ function SupportTicketForm({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="ma-field">
-        <span className="text-xs font-semibold text-fg-muted">{supportCopy.subjectLabel}</span>
+      <div className="ma-field">
+        <label htmlFor="ma-support-subject" className={label}>
+          {supportCopy.subjectLabel}
+          {required}
+        </label>
         <input
-          className="ma-input min-h-11"
+          id="ma-support-subject"
+          className="ma-input min-h-11 text-sm"
           value={values.subject}
           onChange={set("subject")}
           placeholder={supportCopy.subjectPlaceholder}
           maxLength={300}
+          aria-invalid={fieldError === supportCopy.subjectShort || undefined}
           required
         />
-      </label>
+      </div>
 
-      <label className="ma-field">
-        <span className="text-xs font-semibold text-fg-muted">{supportCopy.descriptionLabel}</span>
+      <div className="ma-field">
+        <label htmlFor="ma-support-description" className={label}>
+          {supportCopy.descriptionLabel}
+          {required}
+        </label>
         <textarea
+          id="ma-support-description"
           dir="rtl"
           rows={4}
-          className="ma-input min-h-24 resize-y py-2 leading-7"
+          className="ma-input min-h-24 py-2 text-sm max-sm:text-base"
           value={values.description}
           onChange={set("description")}
           placeholder={supportCopy.descriptionPlaceholder}
-          maxLength={10000}
+          maxLength={DESCRIPTION_MAX}
+          aria-describedby="ma-support-description-count"
+          aria-invalid={fieldError === supportCopy.descriptionShort || undefined}
           required
         />
-      </label>
+        <CharCounter
+          id="ma-support-description-count"
+          length={values.description.length}
+          max={DESCRIPTION_MAX}
+          min={DESCRIPTION_MIN}
+        />
+      </div>
 
       {fieldError || error ? (
-        <p role="alert" className="m-0 text-xs font-semibold text-danger">
+        <p role="alert" className="m-0 text-sm font-medium text-danger">
           {error ?? fieldError}
         </p>
       ) : null}

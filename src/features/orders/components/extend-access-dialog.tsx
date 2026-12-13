@@ -5,6 +5,7 @@ import { CalendarPlus, Lock, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Money } from "@/components/shop/money";
+import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
 import { commerceQueries, startExtensionCheckout, type ExtensionOptionResponse } from "@/lib/api/commerce";
@@ -104,9 +105,14 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
             تعذّر تحميل خيارات التمديد.
           </p>
         ) : eligible.length === 0 ? (
-          <p className="m-0 text-fg-muted">
-            {options.data?.[0]?.reason ? "التمديد غير متاح لهذا البرنامج حالياً." : "لا توجد خيارات تمديد لهذا البرنامج."}
-          </p>
+          <div role="status" className="ma-alert ma-alert--warning m-0">
+            <p className="ma-alert__text m-0">
+              التمديد غير متاح لهذه الدورة حالياً، تواصل مع الدعم.{" "}
+              <AppLink href={routes.studentSupportNew} className="font-bold underline">
+                افتح تذكرة دعم
+              </AppLink>
+            </p>
+          </div>
         ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="sr-only">اختر مدة التمديد</legend>
@@ -136,6 +142,8 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
             {error}
           </p>
         ) : null}
+{options.isSuccess && eligible.length === 0 ? null : (
+          <>
         <button
           type="button"
           onClick={() => void pay()}
@@ -147,6 +155,8 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
           {busy ? "جارٍ تجهيز الدفع…" : "ادفع بالبطاقة"}
         </button>
         <p className="m-0 text-sm leading-6 text-fg-muted">تتم عملية الدفع في صفحة Stripe الآمنة، وتُضاف المدة إلى تاريخ انتهاء وصولك بعد الدفع.</p>
+          </>
+        )}
       </div>
     </dialog>
   );

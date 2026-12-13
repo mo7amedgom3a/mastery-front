@@ -18,6 +18,7 @@ import { currentReferral } from "@/lib/referral";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import { syncAccountCart } from "@/lib/shop/cart-sync";
 import { useShopStore, type ShopItem } from "@/lib/shop/store";
+import type { AddonCode } from "@/lib/shop/contract";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
 import { checkoutKey, rotateCheckoutKey, savePendingCheckout } from "../model/checkout-session";
@@ -30,7 +31,15 @@ export type CheckoutPayment = { provider: "stripe" } | { provider: "tamara"; pho
 export type CheckoutTarget =
   /** `shippingAddress`: required when the cart holds a printed certificate. */
   | { mode: "cart"; payment?: CheckoutPayment; shippingAddress?: ShippingAddress | null }
-  | { mode: "product"; item: ShopItem; payment?: CheckoutPayment }
+  | {
+      mode: "product";
+      item: ShopItem;
+      payment?: CheckoutPayment;
+      /** Certificate add-ons bought with the product (CPD, printed copy); never discounted. */
+      addons?: AddonCode[];
+      /** Required when `addons` has the printed copy. */
+      shippingAddress?: ShippingAddress | null;
+    }
   /** A live diploma bought straight from its detail page: known product + cohort, no legacy item. */
   | { mode: "diploma"; productId: string; cohortId: string; payment?: CheckoutPayment }
   /** A subscription plan: recurring Stripe billing only; company plans carry their seats. */
@@ -172,12 +181,34 @@ async function prepareCart(
 async function prepareProduct(
   item: ShopItem,
   payment: CheckoutPayment,
+  addons: AddonCode[] = [],
+  shippingAddress?: ShippingAddress | null,
 ): Promise<{ body: CheckoutSessionRequest; fingerprint: string }> {
   const productId = await resolveCatalogProductId(item);
+  const codes = [...new Set(addons)].toSorted();
+  const needsShipping = codes.includes("physical_certificate");
+  if (needsShipping && !shippingAddress) {
+    throw new CheckoutProblem("أدخل عنوان شحن الشهادة المطبوعة ثم أكمل الدفع.");
+  }
   return {
-    body: { product_id: productId, quantity: 1, currency_code: CHECKOUT_CURRENCY, ...paymentFields(payment) },
-    // As for the cart: another provider is another order, under its own key.
-    fingerprint: `product|${payment.provider}|${productId}|1`,
+    body: {
+      product_id: productId,
+      quantity: 1,
+      currency_code: CHECKOUT_CURRENCY,
+      ...paymentFields(payment),
+      ...(codes.length ? { addons: codes } : {}),
+      ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
+    },
+    // As for the cart: another provider is another order, under its own key; so are other add-ons
+    // and another shipping address.
+    fingerprint: [
+      "product",
+      payment.provider,
+      productId,
+      "1",
+      codes.join("+"),
+      needsShipping && shippingAddress ? JSON.stringify(shippingAddress) : "",
+    ].join("|"),
   };
 }
 
@@ -222,6 +253,9 @@ function messageFor(error: unknown, provider: CheckoutPayment["provider"]): stri
         : "تغيّرت سلتك أو لم تعد متاحة للدفع. حدّث الصفحة وحاول مجدداً.";
     }
     if (error.status === 422) {
+      if (errorCode(error) === "shipping_country_not_supported") {
+        return "الشهادة المطبوعة تُشحن داخل المملكة العربية السعودية فقط. اختر عنواناً في السعودية أو أزل النسخة المطبوعة.";
+      }
       const detail = error.details.detail;
       return typeof detail === "string" && /Team size|Company name/.test(detail)
         ? "راجع حجم الفريق واسم الشركة ثم حاول مجدداً."
@@ -296,7 +330,7 @@ export function useStartCheckout() {
           target.mode === "cart"
             ? await prepareCart(payment, target.shippingAddress)
             : target.mode === "product"
-              ? await prepareProduct(target.item, payment)
+              ? await prepareProduct(target.item, payment, target.addons, target.shippingAddress)
               : await prepareDiploma(target.productId, target.cohortId, payment);
         fingerprint = prepared.fingerprint;
         session = await openSession((key) => createCheckoutSession(prepared.body, key), fingerprint);

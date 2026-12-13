@@ -1,26 +1,23 @@
 "use client";
 
-import { CalendarRange, Pencil, Plus } from "lucide-react";
+import { CalendarRange, Pencil } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import type { PlannerPlan } from "@/lib/api/planner";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
 
-import { planSwatch } from "../model/calendar";
+import { SOURCE_META } from "../model/calendar";
 
 export function PlanStrip({
   plans,
   selectedId,
   onSelect,
   onEdit,
-  onCreate,
 }: {
   plans: readonly PlannerPlan[];
   selectedId: string | null;
   onSelect: (plan: PlannerPlan | null) => void;
   onEdit: (plan: PlannerPlan) => void;
-  onCreate: () => void;
 }) {
   return (
     <section aria-labelledby="planner-plans-title" className="flex flex-col gap-3">
@@ -29,13 +26,9 @@ export function PlanStrip({
           <CalendarRange aria-hidden="true" className="size-4 fill-none text-accent" />
           خطط التعلّم
         </h2>
-        <Button size="sm" variant="soft" onClick={onCreate}>
-          <Plus aria-hidden="true" className="size-4" />
-          خطة جديدة
-        </Button>
       </div>
       {plans.length === 0 ? (
-        <p className="m-0 text-sm text-fg-muted">حدّد مدة لتعلّم شيء ما، مثل إنهاء كورس خلال أسبوعين، ثم وزّع عليها المهام.</p>
+        <p className="m-0 text-sm text-fg-muted">حدّد مدة لتعلّم شيء ما، مثل إنهاء كورس خلال أسبوعين، ثم وزّع عليها المهام. أنشئها من زر «إضافة» ← «خطة تعلّم».</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {plans.map((plan) => {
@@ -49,7 +42,7 @@ export function PlanStrip({
                   aria-pressed={active}
                   className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 border-0 bg-transparent p-3 text-start font-[inherit] text-fg"
                 >
-                  <span aria-hidden="true" className={cn("mt-1 size-3 shrink-0 rounded-full", planSwatch(plan.color))} />
+                  <span aria-hidden="true" className={cn("mt-1 size-3 shrink-0 rounded-full", SOURCE_META.plan.swatch)} />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className={cn("truncate font-medium", plan.status === "completed" && "line-through text-fg-muted")}>
                       {plan.title}

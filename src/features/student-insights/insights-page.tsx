@@ -4,8 +4,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { ChartNoAxesColumn } from "lucide-react";
+
+import { Button, ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { routes } from "@/config/routes";
 import { INSIGHTS_RANGES, insightsQueries, type InsightsRange } from "@/lib/api/insights";
 import { cn } from "@/lib/cn";
 import { formatDayLong } from "./model/format";
@@ -58,12 +62,14 @@ export function InsightsPage() {
   };
 
   const data = overview.data;
+  // Nothing learned yet: explain what will appear instead of empty charts (BUG-068).
+  const isNew = Boolean(data && data.activity.last_active_on === null && data.learning.total === 0);
 
   return (
     <div className="@container flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <RangeFilter value={range} onChange={setRange} />
-        {data ? (
+        <RangeFilter value={range} onChange={setRange} disabled={isNew} />
+        {data && !isNew ? (
           <p className="m-0 text-[13px] text-fg-muted">
             {`من ${formatDayLong(data.starts_on)} إلى ${formatDayLong(data.ends_on)}`}
           </p>
@@ -82,6 +88,24 @@ export function InsightsPage() {
         >
           تعذّر تحميل رؤاك الآن. تحقّق من اتصالك ثم حاول مجدداً.
         </PanelEmpty>
+      ) : isNew ? (
+        <div className="grid gap-6 @4xl:grid-cols-2">
+          <EmptyState
+            icon={ChartNoAxesColumn}
+            title="رؤاك تظهر بعد أن تبدأ التعلّم"
+            className="@4xl:col-span-2"
+            action={
+              <ButtonLink href={routes.search} variant="primary" size="sm">
+                تصفّح البرامج
+              </ButtonLink>
+            }
+          >
+            ابدأ أول كورس أو مختبر، وستظهر هنا دقائق تعلّمك وأيام نشاطك ومهاراتك وتقدّمك. اختيار الفترة يتاح عند وجود بيانات.
+          </EmptyState>
+          <div className="@4xl:col-span-2">
+            <RecommendationsPanel recommendations={data.recommendations} />
+          </div>
+        </div>
       ) : (
         <div
           aria-busy={overview.isPlaceholderData}
@@ -94,17 +118,21 @@ export function InsightsPage() {
             <ActivityPanel activity={data.activity} range={range} />
           </div>
           <RhythmPanel activity={data.activity} />
-          <ProfilePanel profile={data.profile} />
+          {/* As tall as its content, not stretched to the rhythm card (BUG-072). */}
+          <div className="self-start">
+            <ProfilePanel profile={data.profile} />
+          </div>
           <div className="@4xl:col-span-2">
             <CoursesPanel learning={data.learning} />
           </div>
           <InterestsPanel interests={data.interests} />
           <CategoriesPanel categories={data.categories} />
+          {/* Skills and planner side by side, so neither leaves an empty half row (BUG-069, BUG-070). */}
           <SkillsPanel skills={data.skills} />
+          <PlannerPanel weeks={data.planner} />
           <div className="@4xl:col-span-2 min-w-0">
             <LabsInsightsSection range={range} />
           </div>
-          <PlannerPanel weeks={data.planner} />
           <div className="@4xl:col-span-2">
             <QuizPanel />
           </div>

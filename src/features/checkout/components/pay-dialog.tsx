@@ -2,19 +2,22 @@
 
 import { Lock, ShieldCheck, X } from "lucide-react";
 import { QueryClientContext } from "@tanstack/react-query";
-import { useContext, useEffect, useId, useRef } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Money } from "@/components/shop/money";
+import { CartLineAddons } from "@/features/cart/components/cart-line-addons";
 import { PaymentMethodPicker } from "@/features/cart/components/payment-method-picker";
+import { EMPTY_SHIPPING, shippingAddress, ShippingAddressForm, type ShippingDraft } from "@/features/cart/components/shipping-address-form";
 import { TamaraWidget } from "@/features/cart/components/tamara-widget";
 import { usePaymentChoice } from "@/features/cart/components/use-payment-choice";
 import { CHECKOUT_CURRENCY } from "@/lib/api/commerce";
 import { cn } from "@/lib/cn";
+import type { AddonCode } from "@/lib/shop/contract";
 import type { ShopItem } from "@/lib/shop/store";
 
-import type { useStartCheckout } from "../api/use-start-checkout";
-import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
+import { useProductAddons } from "../api/product-addons";
+import type { useStartCheckout } from "../api/use-start-checkout";import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
 
 export type PayDialogProps = {
   item: ShopItem;
@@ -40,7 +43,15 @@ export default function PayDialogWithQueries(props: PayDialogProps) {
 function PayDialog({ item, checkout, onClose }: PayDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const price = item.priceAmount;
+  const offers = useProductAddons(item);
+  const [chosen, setChosen] = useState<AddonCode[]>([]);
+  const [shipping, setShipping] = useState<ShippingDraft>(EMPTY_SHIPPING);
+  // Only add-ons the product still offers count (offers load after the dialog opens).
+  const selected = offers.filter((offer) => chosen.includes(offer.code));
+  const addonsAmount = selected.reduce((sum, offer) => sum + offer.amount, 0);
+  const needsShipping = selected.some((offer) => offer.requiresShipping);
+  const address = needsShipping ? shippingAddress(shipping) : null;
+  const price = item.priceAmount !== null ? item.priceAmount + addonsAmount : null;
   const payment = usePaymentChoice(price !== null ? { amount: price, currency: CHECKOUT_CURRENCY } : undefined);
   const tamara = payment.payment.provider === "tamara";
 
@@ -86,8 +97,24 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
         <div className="flex flex-col gap-3 border-b border-line-strong pb-5">
           <div className="flex items-baseline justify-between gap-4">
             <p className="m-0 min-w-0 font-bold">{item.title}</p>
-            {price !== null ? <Money amount={price} className="shrink-0 text-xl font-bold" /> : null}
+            {item.priceAmount !== null ? <Money amount={item.priceAmount} className="shrink-0 text-xl font-bold" /> : null}
           </div>
+          <CartLineAddons
+            addons={offers.map((offer) => ({ ...offer, selected: chosen.includes(offer.code) }))}
+            lineTitle={item.title}
+            disabled={checkout.busy}
+            onToggle={(code, on) => {
+              checkout.clearError();
+              setChosen((current) => (on ? [...new Set([...current, code])] : current.filter((value) => value !== code)));
+            }}
+          />
+          {selected.length > 0 && price !== null ? (
+            <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
+              <p className="m-0 font-bold">الإجمالي</p>
+              <Money amount={price} className="shrink-0 text-xl font-bold" />
+            </div>
+          ) : null}
+          {needsShipping ? <ShippingAddressForm value={shipping} onChange={setShipping} disabled={checkout.busy} /> : null}
           {/* Guidelines §2.1: once Tamara is chosen, its product widget sits directly below the price.
               Loading it with the dialog would also load it for card payers, who never need it. */}
           {tamara && payment.widgetOptions ? <TamaraWidget options={payment.widgetOptions} placement="cart" /> : null}
@@ -121,8 +148,16 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
           ) : null}
           <button
             type="button"
-            onClick={() => void checkout.start({ mode: "product", item, payment: payment.payment })}
-            disabled={checkout.busy || payment.incomplete || price === null}
+            onClick={() =>
+              void checkout.start({
+                mode: "product",
+                item,
+                payment: payment.payment,
+                addons: selected.map((offer) => offer.code),
+                shippingAddress: address,
+              })
+            }
+            disabled={checkout.busy || payment.incomplete || price === null || (needsShipping && !address)}
             aria-busy={checkout.busy}
             className={cn("ma-btn ma-btn--primary ma-btn--lg ma-btn--block gap-2", checkout.busy && "is-loading")}
           >

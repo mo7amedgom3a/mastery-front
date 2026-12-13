@@ -51,7 +51,7 @@ export function OnboardingStepPage({ step }: { step: OnboardingStepId }) {
   const skills = options.data.skills ?? [];
   switch (step) {
     case "goal":
-      return <GoalStep skills={skills} />;
+      return <GoalStep options={options.data} />;
     case "skills":
       return <SkillsStep skills={skills} />;
     case "strengths":

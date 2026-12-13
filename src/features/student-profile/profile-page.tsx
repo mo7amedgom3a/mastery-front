@@ -12,7 +12,7 @@ import { RecommendationGrid } from "@/features/student-dashboard/components/reco
 import { setAccountProfile } from "@/lib/account/use-account-profile";
 import { AVATAR_MAX_BYTES, AVATAR_TYPES } from "@/lib/api/avatar";
 import { catalogQueries } from "@/lib/api/catalog";
-import { customerKeys, customerQueries, uploadAvatar, type CustomerProfileResponse } from "@/lib/api/customers";
+import { customerKeys, customerQueries, removeAvatar, uploadAvatar, type CustomerProfileResponse } from "@/lib/api/customers";
 import { cn } from "@/lib/cn";
 
 import { LearningProfileCard } from "./components/learning-profile-card";
@@ -68,6 +68,17 @@ function ProfileHeader({ profile, name, percent }: { profile: CustomerProfileRes
       }),
   });
 
+  const remove = useMutation({
+    mutationFn: removeAvatar,
+    onMutate: () => setError(null),
+    onSuccess: (updated) => {
+      setAccountProfile(updated);
+      queryClient.setQueryData(customerKeys.me(), updated);
+    },
+    onError: (failure) => setError(failure.message || "تعذّر حذف الصورة حالياً."),
+  });
+  const busy = upload.isPending || remove.isPending;
+
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -90,14 +101,14 @@ function ProfileHeader({ profile, name, percent }: { profile: CustomerProfileRes
             name={name}
             src={preview ?? profile.avatar_url}
             size={88}
-            className={cn("text-3xl ring-4 ring-surface", upload.isPending && "opacity-60")}
+            className={cn("text-3xl ring-4 ring-surface", busy && "opacity-60")}
           />
           <input
             id={inputId}
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={choose}
-            disabled={upload.isPending}
+            disabled={busy}
             className="peer sr-only"
           />
           {/* The hidden input keeps focus; the camera button shows it. */}
@@ -117,8 +128,35 @@ function ProfileHeader({ profile, name, percent }: { profile: CustomerProfileRes
             {profile.email}
           </p>
           <p aria-live="polite" className="m-0 text-sm text-fg-muted">
-            {upload.isPending ? "جارٍ رفع الصورة…" : upload.isSuccess ? "تم تحديث صورتك." : "PNG أو JPG أو WebP، حتى 5 ميجابايت"}
+            {upload.isPending
+              ? "جارٍ رفع الصورة…"
+              : remove.isPending
+                ? "جارٍ حذف الصورة…"
+                : remove.isSuccess && !profile.avatar_url
+                  ? "تم حذف صورتك."
+                  : upload.isSuccess
+                    ? "تم تحديث صورتك."
+                    : "PNG أو JPG أو WebP، حتى 5 ميجابايت"}
           </p>
+          {/* Change and remove side by side; removing brings back the initials (BUG-080). */}
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <label
+              htmlFor={inputId}
+              className={cn("cursor-pointer text-sm font-medium text-fg underline underline-offset-4", busy && "pointer-events-none opacity-50")}
+            >
+              تغيير الصورة
+            </label>
+            {profile.avatar_url ? (
+              <button
+                type="button"
+                onClick={() => remove.mutate()}
+                disabled={busy}
+                className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-sm font-medium text-fg-muted underline underline-offset-4 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                حذف الصورة
+              </button>
+            ) : null}
+          </div>
           {error ? (
             <p role="alert" className="m-0 border-s-4 border-pink ps-3 text-sm font-medium">
               {error}

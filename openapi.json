@@ -69335,6 +69335,13 @@
       },
       "OnboardingOptionsResponse": {
         "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingCategoryResponse"
+            },
+            "title": "Categories"
+          },
           "skills": {
             "items": {
               "$ref": "#/components/schemas/SkillSummaryResponse"
@@ -74273,6 +74280,14 @@
           "count": {
             "type": "integer",
             "title": "Count"
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "title": "Category Ids"
           }
         },
         "type": "object",
@@ -78129,6 +78144,11 @@
             },
             "type": "array",
             "title": "Category Ids"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -80834,6 +80854,14 @@
           "count": {
             "type": "integer",
             "title": "Count"
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "title": "Category Ids"
           }
         },
         "type": "object",
@@ -98010,6 +98038,18 @@
             },
             "type": "array",
             "title": "Messages"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief"
           }
         },
         "type": "object",
@@ -99350,6 +99390,35 @@
           "name_ar"
         ],
         "title": "TamaraCountryResponse"
+      },
+      "OnboardingCategoryResponse": {
+        "type": "object",
+        "title": "OnboardingCategoryResponse",
+        "required": [
+          "category_id",
+          "slug",
+          "name",
+          "product_count"
+        ],
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          }
+        }
       }
     },
     "securitySchemes": {

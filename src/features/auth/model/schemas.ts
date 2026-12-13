@@ -13,7 +13,8 @@ export const referralSchema = z.object({
 });
 
 export const verifySchema = z.object({
-  code: z.string().trim().min(4, "أدخل رمز التحقق كما وصلك.").max(20, "رمز التحقق غير صحيح."),
+  // Exactly the 6 digits of the emailed code.
+  code: z.string().trim().regex(/^\d+$/, "رمز التحقق أرقام فقط.").length(6, "أدخل رمز التحقق كاملاً: 6 أرقام."),
   /** How the visitor arrived (affiliate / friend link); attributed on first sign-in. */
   referral: referralSchema.optional(),
 });

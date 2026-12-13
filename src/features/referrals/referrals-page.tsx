@@ -159,7 +159,8 @@ function Joined({ data }: { data: MyReferralsResponse }) {
         <h2 id="affiliate-stats-heading" className="m-0 text-lg font-bold">
           أداء الإحالات والمبيعات
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {/* auto-fit: however many cards, they share the full width evenly (BUG-076). */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
           {marketer ? (
             <>
               <Stat

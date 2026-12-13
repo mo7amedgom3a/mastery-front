@@ -181,8 +181,21 @@ export const supportKeys = {
   ticket: (ticketId: string) => [...supportKeys.all, "ticket", ticketId] as const,
 };
 
-export function getSupportCategories(): Promise<SupportCategory[]> {
-  return customerRequest<SupportCategory[]>("GET", "/api/v1/support/categories", {});
+export async function getSupportCategories(): Promise<SupportCategory[]> {
+  const categories = await customerRequest<SupportCategory[]>("GET", "/api/v1/support/categories", {});
+  return uniqueByArabicName(categories);
+}
+
+/** The categories table holds duplicate rows (same Arabic name); show each name once (BUG-004). */
+function uniqueByArabicName(categories: SupportCategory[]): SupportCategory[] {
+  const seen = new Set<string>();
+  return categories.filter((category) => {
+    const key = category.name_ar.trim().replace(/\s+/g, " ");
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export function getSupportRelatedOptions(): Promise<SupportRelatedOption[]> {

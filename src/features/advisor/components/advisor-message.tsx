@@ -1,11 +1,12 @@
 import { clsx as cn } from "clsx";
-import { Pencil, Sparkles } from "lucide-react";
+import { ChevronDown, Pencil, Sparkles } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 
 import { BidiText, isolateRuns, textDir } from "@/components/content/bidi";
 
 import { advisorCopy } from "../content/copy";
 import { useAdvisorStore } from "../model/store";
-import type { ChatMessage } from "../model/types";
+import type { AdvisorProduct, ChatMessage } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorCatalogGuide } from "./advisor-catalog-guide";
 import { AdvisorMarkdown } from "./advisor-markdown";
@@ -36,6 +37,52 @@ function keepLineBreaks(text: string): string {
       return listHere ? line : `${line}  `;
     })
     .join("\n");
+}
+
+/** Cards shown before "show all": the list is never cut, only folded. */
+const VISIBLE_PRODUCTS = 6;
+
+/** The advisor's picks first, then the other relevant results under their own heading, folded after six cards. */
+function AdvisorProductList({ products, expanded, mode }: { products: AdvisorProduct[]; expanded: boolean; mode: ComponentProps<typeof AdvisorProductCard>["mode"] }) {
+  const [showAll, setShowAll] = useState(false);
+  const picked = products.filter((product) => !product.related);
+  const related = products.filter((product) => product.related);
+  const folded = !showAll && products.length > VISIBLE_PRODUCTS;
+  const visiblePicked = folded ? picked.slice(0, VISIBLE_PRODUCTS) : picked;
+  const visibleRelated = folded ? related.slice(0, Math.max(0, VISIBLE_PRODUCTS - picked.length)) : related;
+  const grid = cn("grid gap-2", expanded && "sm:grid-cols-2");
+  return (
+    <div className="flex flex-col gap-2">
+      {visiblePicked.length ? (
+        <div className={grid}>
+          {visiblePicked.map((product, index) => (
+            <AdvisorProductCard key={product.product_id} product={product} position={index + 1} mode={mode} />
+          ))}
+        </div>
+      ) : null}
+      {visibleRelated.length ? (
+        <>
+          <p className="m-0 mt-1 text-xs font-medium text-fg-muted">{advisorCopy.relatedTitle}</p>
+          <div className={grid}>
+            {visibleRelated.map((product, index) => (
+              <AdvisorProductCard key={product.product_id} product={product} position={picked.length + index + 1} mode={mode} />
+            ))}
+          </div>
+        </>
+      ) : null}
+      {products.length > VISIBLE_PRODUCTS ? (
+        <button
+          type="button"
+          onClick={() => setShowAll((value) => !value)}
+          aria-expanded={showAll}
+          className="ma-btn ma-btn--ghost ma-btn--sm min-h-11 gap-1.5 self-start"
+        >
+          <ChevronDown className={cn("size-3.5 transition-transform", showAll && "rotate-180")} aria-hidden />
+          {showAll ? advisorCopy.showFewerProducts : advisorCopy.showAllProducts(products.length)}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 /** One turn of the chat: the visitor's question, or the advisor's answer with its products and follow-ups. */
@@ -97,13 +144,7 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
 
         {message.learningPath ? <AdvisorLearningPathCard path={message.learningPath} /> : null}
 
-        {products.length ? (
-          <div className={cn("grid gap-2", expanded && "sm:grid-cols-2")}>
-            {products.map((product, index) => (
-              <AdvisorProductCard key={product.product_id} product={product} position={index + 1} mode={message.mode} />
-            ))}
-          </div>
-        ) : null}
+        {products.length ? <AdvisorProductList products={products} expanded={expanded} mode={message.mode} /> : null}
 
         {message.showCatalog && products.length === 0 ? <AdvisorCatalogGuide failed={message.status === "error"} /> : null}
 

@@ -12,16 +12,29 @@ const MAX_MESSAGE_CHARS = 1500;
 const CONNECT_TIMEOUT_MS = 20_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type StreamBody = { message: string; session_id: string | null; mode: "build" | "replan"; locale: "ar" | "en" };
+type StreamBody = {
+  message: string;
+  session_id: string | null;
+  mode: "build" | "replan";
+  locale: "ar" | "en";
+  /** "build_now": skip the remaining needs-analysis questions. */
+  action?: "build_now";
+};
 
 function parseBody(raw: unknown): StreamBody | null {
   if (!raw || typeof raw !== "object") return null;
-  const { message, session_id: sessionId, mode, locale } = raw as Record<string, unknown>;
+  const { message, session_id: sessionId, mode, locale, action } = raw as Record<string, unknown>;
   if (typeof message !== "string") return null;
   const text = message.trim();
   if (!text || text.length > MAX_MESSAGE_CHARS) return null;
   if (sessionId != null && (typeof sessionId !== "string" || !UUID_PATTERN.test(sessionId))) return null;
-  return { message: text, session_id: sessionId ?? null, mode: mode === "replan" ? "replan" : "build", locale: locale === "en" ? "en" : "ar" };
+  return {
+    message: text,
+    session_id: sessionId ?? null,
+    mode: mode === "replan" ? "replan" : "build",
+    locale: locale === "en" ? "en" : "ar",
+    ...(action === "build_now" ? { action: "build_now" as const } : {}),
+  };
 }
 
 /**

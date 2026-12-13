@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronDown, Sparkles, TrendingUp, Wallet, Clock } from "luc
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
-import { buttonClass, ButtonLink } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { getSiteUrl } from "@/config/env";
@@ -13,6 +13,8 @@ import { cn } from "@/lib/cn";
 
 import { APPLY_STEPS } from "@/features/marketer-application/model/steps";
 
+import { EarningsPreview } from "./components/earnings-preview";
+import { MarketerApplyCta } from "./components/marketer-apply-cta";
 import { marketersPageCopy as copy } from "./content/copy";
 
 type ProgramTerms = {
@@ -35,7 +37,8 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
         {/* Hero Section */}
         <header data-theme="dark" className="relative overflow-hidden bg-surface-alt text-fg">
           <div className="absolute inset-0 bg-radial-gradient from-accent/10 to-transparent pointer-events-none" />
-          <div className="ma-container flex flex-col items-start py-16 md:py-24 relative z-10">
+          <div className="ma-container relative z-10 grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+            <div className="flex flex-col items-start">
             <div className="flex flex-wrap items-center gap-3">
               <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
               <span className="inline-flex items-center gap-1.5 rounded-ctl bg-accent/20 px-3 py-1 text-xs font-bold text-accent">
@@ -90,12 +93,12 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-4">
-              <AppLink
+              <MarketerApplyCta
                 href={terms.applications_open ? routes.marketersApply(APPLY_STEPS[0].id) : "#apply"}
                 className={cn(buttonClass({ variant: "primary", size: "lg" }))}
               >
                 {copy.primaryAction}
-              </AppLink>
+              </MarketerApplyCta>
               <a href="#how-it-works" className={cn(buttonClass({ variant: "secondary", size: "lg" }))}>
                 كيف يعمل البرنامج؟
               </a>
@@ -103,6 +106,8 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
                 دخول المسوقين
               </AppLink>
             </div>
+            </div>
+            <EarningsPreview />
           </div>
         </header>
 
@@ -179,10 +184,10 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
                     ))}
                   </ol>
                   <div className="flex flex-wrap items-center gap-3">
-                    <ButtonLink href={routes.marketersApply(APPLY_STEPS[0].id)} variant="primary" size="lg" className="gap-2">
+                    <MarketerApplyCta href={routes.marketersApply(APPLY_STEPS[0].id)} className={cn(buttonClass({ variant: "primary", size: "lg" }), "gap-2")}>
                       ابدأ طلب الانضمام
                       <ArrowLeft aria-hidden="true" className="size-5 fill-none" />
-                    </ButtonLink>
+                    </MarketerApplyCta>
                     <span className="text-sm text-fg-muted">يستغرق نحو 5 دقائق، ويُفعَّل حسابك فورًا.</span>
                   </div>
                 </>

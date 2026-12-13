@@ -11,13 +11,16 @@ import { routes } from "@/config/routes";
 import { blogSubscribeHref } from "../model/links";
 import { ThemeToggle } from "./theme-toggle";
 
+// «الرئيسية» first: the way back to the main site from any blog page (BUG-026).
 const NAV = [
+  { label: "الرئيسية", href: routes.home, match: null },
   { label: "المقالات", href: routes.blog, match: "/blog", exclude: "/blog/authors" },
   { label: "الخبراء", href: routes.blogAuthors, match: "/blog/authors" },
 ] as const;
 
 function isActive(item: (typeof NAV)[number], pathname: string): boolean {
-  if ("exclude" in item && item.exclude && pathname.startsWith(item.exclude)) return false;
+  if (item.match === null) return false;
+  if ("exclude" in item && pathname.startsWith(item.exclude)) return false;
   return pathname.startsWith(item.match);
 }
 

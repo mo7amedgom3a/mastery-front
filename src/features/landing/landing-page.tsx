@@ -10,10 +10,8 @@ import type { LandingData } from "./model/types";
 import { AboutSection } from "./sections/about-section";
 import { BusinessSection } from "./sections/business-section";
 import { BundlesSection, ConsultationsSection, CoursesSection, DiplomasSection, PackagesSection } from "./sections/catalog-sections";
-import { CtaBand } from "./sections/cta-band";
 import { ExpertVideosSection } from "./sections/expert-videos-section";
 import { ExpertsSection } from "./sections/experts-section";
-import { ExpertsTicker } from "./sections/experts-ticker";
 import { FaqSection } from "./sections/faq-section";
 import { HeroSection } from "./sections/hero-section";
 import { LabsShowcaseSection } from "./sections/labs-showcase-section";
@@ -46,13 +44,13 @@ export function LandingPage({
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} className="landing-page outline-none">
-        {/* Opening run: one continuous stack — hero, live banner, stats and ticker. Backgrounds and
-            the stats/ticker rules carry the separation; no page-colour gutters between them. */}
+        {/* QA UI/UX review: «كل طرق التعلّم» comes straight after the hero as the page's main
+            section (BUG-011). The expert-name ticker is hidden: experts already appear in the hero
+            and the experts section (BUG-009). Re-enable by restoring <ExpertsTicker /> here. */}
         <HeroSection />
+        <OfferingsSection />
         <LiveSpotlightCarousel trainings={data.liveTrainings} />
         <StatsSection stats={data.stats} />
-        <ExpertsTicker />
-        <OfferingsSection />
         <LabsShowcaseSection />
         <ExpertVideosSection />
         <CoursesSection courses={data.courses} total={data.coursesTotal} filters={data.courseFilters} />
@@ -66,7 +64,7 @@ export function LandingPage({
         <BusinessSection />
         <TestimonialsSection />
         <FaqSection faqs={faqs} />
-        <CtaBand />
+        {/* «لنبدأ التعلّم اليوم» band hidden to shorten the page end (BUG-012). Restore <CtaBand /> to bring it back. */}
       </main>
       <SiteFooter />
       <LandingJsonLd courses={data.courses.slice(0, MAX_CARDS)} faqs={faqs} liveTraining={data.liveTrainings[0] ?? null} />

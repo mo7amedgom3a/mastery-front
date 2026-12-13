@@ -47,9 +47,9 @@ export function CompanyStep() {
       <p className="m-0 text-sm text-fg-muted"><span className="text-pink">*</span> تعني أن الحقل مطلوب.</p>
       <p className="m-0 text-sm text-fg-muted">نحفظ بيانات التواصل وتقدّم الطلب تلقائياً حتى يتمكن فريقنا من المتابعة إذا لم تكتمل الإجابات.</p>
       <div className="grid gap-5 sm:grid-cols-2">
-        <TextField name="companyName" label="اسم الشركة" autoComplete="organization" required />
-        <TextField name="contactName" label="الاسم الكامل لجهة التواصل" autoComplete="name" required />
-        <TextField name="jobTitle" label="المسمّى الوظيفي" autoComplete="organization-title" required />
+        <TextField name="companyName" label="اسم الشركة" autoComplete="organization" placeholder="اكتب اسم الشركة" required />
+        <TextField name="contactName" label="الاسم الكامل لجهة التواصل" autoComplete="name" placeholder="مثال: أحمد محمد العتيبي" required />
+        <TextField name="jobTitle" label="المسمّى الوظيفي" autoComplete="organization-title" placeholder="مثال: مدير التدريب" required />
         <TextField
           name="companyEmail"
           label="البريد الإلكتروني للعمل"
@@ -81,7 +81,7 @@ export function CompanyStep() {
           error={errors.industry}
         />
         <Reveal show={industry === "other"}>
-          <TextField name="industryOther" label="اكتب مجال عمل الشركة" required />
+          <TextField name="industryOther" label="اكتب مجال عمل الشركة" placeholder="مثال: الخدمات اللوجستية" required />
         </Reveal>
       </div>
 

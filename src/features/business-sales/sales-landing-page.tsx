@@ -20,6 +20,18 @@ const salesTestimonials = testimonials.filter((item) =>
 );
 
 /** Sales training for companies. Course links come only from the public catalog's eligible facets. */
+/** A request button along the page, so a visitor always has a next step (BUG-042). */
+function SectionCta() {
+  return (
+    <div className="sales-section-cta">
+      <ButtonLink href={routes.businessRequest()} variant="primary">
+        اطلب عرضاً لفريقك <ArrowUpLeft aria-hidden="true" className="size-4" />
+      </ButtonLink>
+      <p>استشارة مجانية لتحديد احتياج فريقك.</p>
+    </div>
+  );
+}
+
 export function SalesLandingPage({ salesCategory }: { salesCategory?: CatalogChipVM }) {
   return (
     <>
@@ -111,6 +123,7 @@ export function SalesLandingPage({ salesCategory }: { salesCategory?: CatalogChi
                 استكشف البرامج المنشورة في {salesCategory.label} <ArrowLeft aria-hidden="true" className="size-5" />
               </AppLink>
             ) : null}
+            <SectionCta />
           </Section>
 
           <Section id="approach" aria-labelledby="approach-title">
@@ -159,7 +172,8 @@ export function SalesLandingPage({ salesCategory }: { salesCategory?: CatalogChi
               action={<AppLink href={routes.experts} className="ma-link sales-experts__all">كل المدربين والخبراء <ArrowLeft aria-hidden="true" className="size-5" /></AppLink>}
             />
             <div className="sales-experts" data-sales-experts>
-              {copy.experts.people.map((expert) => (
+              {/* Three trainers keep the page short; «كل المدربين والخبراء» above leads to the rest (BUG-043). */}
+              {copy.experts.people.slice(0, 3).map((expert) => (
                 <AppLink key={expert.key} href={routes.expert(expert.key, expert.profileName)} className="sales-expert">
                   <span className="sales-expert__photo">
                     <Image
@@ -179,6 +193,7 @@ export function SalesLandingPage({ salesCategory }: { salesCategory?: CatalogChi
               ))}
             </div>
             <p className="sales-experts__note">{copy.experts.note}</p>
+            <SectionCta />
           </Section>
 
           <section id="measurement" className="sales-measure" aria-labelledby="measure-title">
@@ -220,6 +235,7 @@ export function SalesLandingPage({ salesCategory }: { salesCategory?: CatalogChi
               ))}
             </div>
             <p className="sales-testimonials__note">{copy.testimonials.note}</p>
+            <SectionCta />
           </Section>
 
           <Section id="start" aria-labelledby="start-title">

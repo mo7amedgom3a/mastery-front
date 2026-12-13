@@ -455,3 +455,108 @@ body {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   QA UI/UX pass (docs/MasteryAcademy_QA_Testing UI-UX design.xlsx), 2026-12.
+   The kit files (tokens.css, components.css) stay verbatim; corrections live here.
+   ========================================================================== */
+
+@theme inline {
+  /* One typeface everywhere: codes, IDs and shortcuts use the page face with even-width digits
+     instead of the system monospace (BUG-018, BUG-056). Real code blocks use `font-code`. */
+  --font-mono: var(--font-arabic);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Names used by older components that were never defined (BUG-084). */
+  --radius-field: var(--radius-control);
+  --color-surface-muted: color-mix(in srgb, var(--text) 4%, var(--surface));
+  /* Status colours as utilities (text-danger was used but never resolved). Text is mixed toward the
+     body colour so it stays readable on white. */
+  --color-danger: color-mix(in srgb, var(--danger) 85%, var(--text));
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+@layer components {
+  /* Kit Latin type styles fall back to the system Arabic face for Arabic text. In RTL pages they
+     take the brand Arabic face and Arabic metrics (BUG-003). */
+  [dir="rtl"] :is(.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .t-body, .t-caption) {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+  [dir="rtl"] :is(.t-display, .t-h1, .t-h2, .t-h3, .t-h4) {
+    line-height: 1.4;
+  }
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Form controls (BUG-032): soft grey border, darker on hover, brand colour on focus ---------- */
+  .ma-input,
+  .ma-select {
+    border-color: color-mix(in srgb, var(--text) 22%, transparent);
+    transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  }
+  .ma-input:hover,
+  .ma-select:hover {
+    border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  }
+  .ma-input:focus-visible,
+  .ma-select:focus-visible {
+    border-color: var(--focus);
+  }
+  /* Invalid fields show it right away, not only after submit (BUG-020, BUG-024). */
+  .ma-input[aria-invalid="true"],
+  .ma-select[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .ma-field.is-error .ma-help {
+    color: color-mix(in srgb, var(--danger) 80%, var(--text));
+  }
+  /* Read-only and disabled fields look locked (BUG-079). */
+  input.ma-input[readonly],
+  textarea.ma-input[readonly],
+  .ma-input:disabled,
+  .ma-select:disabled {
+    background: var(--fill-soft);
+    color: var(--text-muted);
+    border-color: transparent;
+    cursor: not-allowed;
+  }
+  textarea.ma-input,
+  .ma-textarea {
+    min-height: 7rem;
+    resize: vertical;
+    line-height: 1.7;
+  }
+  /* An icon inside a field, centred on the field's height whatever it is. */
+  .ma-input-icon {
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    pointer-events: none;
+  }
+
+  /* Tab rows scroll sideways when they must, without a visible scrollbar (BUG-060). */
+  .ma-tabs {
+    scrollbar-width: none;
+  }
+  .ma-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Selects get one drawn chevron with room for it, so the arrow never touches the text
+   (BUG-017, BUG-055, BUG-082). Unlayered on purpose: padding utilities on a select must not
+   pull the text under the arrow. */
+:is(.ma-select, select.ma-input):not([multiple], [size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2378767f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 16px;
+  background-position: right 1rem center;
+}
+:is(.ma-select, select.ma-input):not([multiple], [size]):dir(rtl) {
+  background-position: left 1rem center;
+}

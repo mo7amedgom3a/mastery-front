@@ -69,6 +69,7 @@ export type TrainerApplicationState =
   | { status: "idle"; values?: TrainerValues }
   | { status: "invalid"; values: TrainerValues; fieldErrors: Partial<Record<TrainerField, string>> }
   | { status: "error"; values: TrainerValues; message: string }
+  | { status: "exists"; application: "new" | "in_review" | "approved" }
   | { status: "success" };
 
 const TEXT_FIELDS = Object.keys(textSchema.shape) as TrainerTextField[];
@@ -150,5 +151,7 @@ export async function submitTrainerApplication(
     portfolioAttachmentIds: values.portfolioAttachmentIds,
   });
 
-  return accepted ? { status: "success" } : { status: "error", values, message: trainerFormCopy.error };
+  if (accepted.ok) return { status: "success" };
+  if (accepted.existing) return { status: "exists", application: accepted.existing };
+  return { status: "error", values, message: trainerFormCopy.error };
 }

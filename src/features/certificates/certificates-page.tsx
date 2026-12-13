@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Award, BadgeCheck, ChevronLeft, Clock3, History } from "lucide-react";
+import { Award, BadgeCheck, ChevronLeft, Clock3, Download, ExternalLink, FileText, History } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { certificateQueries, type LmsCertificate, type MyCertificate } from "@/lib/api/certificates";
+import { certificateQueries, lmsCertificatePdfUrl, type LmsCertificate, type MyCertificate } from "@/lib/api/certificates";
 import { formatDate } from "@/lib/format";
 
 import { CertificateNameForm } from "./components/certificate-name-form";
@@ -22,10 +23,16 @@ const KIND_LABELS: Record<string, string> = {
 
 /**
  * Every certificate the student earned, newest first, plus the English name they're printed with. Certificates
- * the LMS issued before (or outside) this dashboard follow, verifiable by their LMS code.
+ * the LMS issued before (or outside) this dashboard follow, verifiable by their LMS code; their PDF is printed with
+ * the same English name, so without one the name form leads the page (`?needs_name=1` comes from the PDF route).
  */
+const noSubscription = () => () => {};
+const nameRequestedInUrl = () => new URLSearchParams(window.location.search).get("needs_name") === "1";
+
 export function CertificatesPage() {
   const query = useQuery(certificateQueries.mine());
+  // Read from the URL on the client: useSearchParams would need a Suspense boundary around the whole page.
+  const askedForName = useSyncExternalStore(noSubscription, nameRequestedInUrl, () => false);
 
   if (query.isPending) {
     return (
@@ -49,10 +56,12 @@ export function CertificatesPage() {
 
   const { items, certificate_name: name, needs_name: needsName } = query.data;
   const lmsItems = query.data.lms_items ?? [];
+  const hasName = Boolean(name?.trim());
+  const lmsNeedsName = lmsItems.length > 0 && (!hasName || askedForName);
 
   return (
     <div className="flex flex-col gap-8">
-      {needsName ? <CertificateNameForm current={name ?? null} pending /> : null}
+      {needsName || lmsNeedsName ? <CertificateNameForm current={name ?? null} pending /> : null}
 
       {items.length === 0 && lmsItems.length === 0 ? (
         <div className="flex flex-col items-start gap-4 rounded-panel border border-line p-6 md:p-10">
@@ -75,13 +84,13 @@ export function CertificatesPage() {
           ))}
           {lmsItems.map((cert) => (
             <li key={`lms-${cert.public_code}`}>
-              <LmsCertificateCard cert={cert} />
+              <LmsCertificateCard cert={cert} canPrint={hasName} />
             </li>
           ))}
         </ul>
       )}
 
-      {!needsName && items.length > 0 ? (
+      {!needsName && !lmsNeedsName && items.length + lmsItems.length > 0 ? (
         <details className="rounded-panel border border-line p-5">
           <summary className="cursor-pointer font-bold">الاسم المطبوع على شهاداتك</summary>
           <div className="mt-4">
@@ -145,13 +154,10 @@ function CertificateCard({ cert }: { cert: MyCertificate }) {
   );
 }
 
-/** A certificate the LMS issued: no PDF here, so the card opens its public verification page. */
-function LmsCertificateCard({ cert }: { cert: LmsCertificate }) {
+/** A certificate the LMS issued: its PDF (printed with the English name) to view or download, and its public check. */
+function LmsCertificateCard({ cert, canPrint }: { cert: LmsCertificate; canPrint: boolean }) {
   return (
-    <AppLink
-      href={routes.verifyCertificate(cert.public_code)}
-      className="group flex h-full flex-col gap-4 rounded-panel border border-line-strong bg-surface p-5 no-underline transition-colors hover:border-accent"
-    >
+    <article className="flex h-full flex-col gap-4 rounded-panel border border-line-strong bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
           <Award aria-hidden="true" className="size-6" />
@@ -183,9 +189,29 @@ function LmsCertificateCard({ cert }: { cert: LmsCertificate }) {
           </dd>
         </div>
       </dl>
-      <span className="inline-flex items-center gap-1 text-sm font-bold text-accent">
-        التحقق من الشهادة <ChevronLeft aria-hidden="true" className="size-4" />
-      </span>
-    </AppLink>
+      {canPrint ? (
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={lmsCertificatePdfUrl(cert.public_code)}
+            target="_blank"
+            rel="noopener"
+            className={buttonClass({ variant: "soft", size: "sm" })}
+          >
+            <FileText aria-hidden="true" className="size-4" /> عرض
+          </a>
+          <a href={lmsCertificatePdfUrl(cert.public_code, true)} className={buttonClass({ variant: "primary", size: "sm" })}>
+            <Download aria-hidden="true" className="size-4" /> تحميل
+          </a>
+        </div>
+      ) : (
+        <p className="m-0 text-sm text-fg-muted">أضف اسمك بالإنجليزية في الأعلى لعرض الشهادة وتحميلها.</p>
+      )}
+      <AppLink
+        href={routes.verifyCertificate(cert.public_code)}
+        className="inline-flex items-center gap-1 text-sm font-bold text-accent no-underline"
+      >
+        التحقق من الشهادة <ExternalLink aria-hidden="true" className="size-4" />
+      </AppLink>
+    </article>
   );
 }

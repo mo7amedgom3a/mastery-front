@@ -77,3 +77,25 @@ export async function POST(request: NextRequest) {
     return upstreamError(502);
   }
 }
+
+/** Removes the profile picture (BUG-080). Answers the updated profile, without an avatar. */
+export async function DELETE(request: NextRequest) {
+  const denied = rejectCrossOrigin(request);
+  if (denied) return denied;
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  if (!accessToken) return authError(401, "unauthenticated", "سجّل الدخول للمتابعة.");
+  try {
+    const removed = await fetch(`${getApiBaseUrl()}/me/avatar`, {
+      method: "DELETE",
+      headers: backendHeaders(request, accessToken),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (removed.status === 401) return upstreamError(401);
+    if (!removed.ok) return authError(502, "unavailable", "تعذّر حذف الصورة حالياً. حاول مجدداً بعد قليل.");
+    return authJson((await removed.json()) as CustomerProfileResponse);
+  } catch (error) {
+    console.error("[avatar] remove failed", error);
+    return authError(502, "unavailable", "تعذّر حذف الصورة حالياً. حاول مجدداً بعد قليل.");
+  }
+}

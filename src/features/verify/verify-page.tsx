@@ -124,7 +124,7 @@ function VerificationResult({ result, code }: { result: CertificateVerification 
         {result.cpd ? <Item label="اعتماد CPD">{result.cpd_hours ? `${result.cpd_hours} ساعة CPD` : "معتمدة"}</Item> : null}
       </dl>
       {result.legacy ? (
-        <p className="m-0 text-sm text-fg-muted">شهادة صادرة من منصة ماستري السابقة.</p>
+        <p className="m-0 text-sm text-fg-muted">شهادة صادرة من منصة ماستري.</p>
       ) : (
         <figure className="m-0 overflow-hidden rounded-control border border-line bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element -- dynamic PNG from the verification API */}

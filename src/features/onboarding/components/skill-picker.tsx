@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { OnboardingSkill } from "@/lib/api/catalog";
 
 import { ChoiceChip } from "./choice-chip";
@@ -30,10 +32,16 @@ export function SkillPicker({ skills, selected, onToggle, exclude = [], firstDom
     .map((group) => ({ ...group, skills: group.skills.filter((skill) => !exclude.includes(skill.skill_id)) }))
     .filter((group) => group.skills.length > 0)
     .sort((a, b) => Number(b.root.slug === firstDomain) - Number(a.root.slug === firstDomain));
+  const [showAll, setShowAll] = useState(false);
+  // With a chosen domain, list only it (plus any group already holding a pick) until the learner asks for all.
+  const hasDomain = Boolean(firstDomain) && groups.some((group) => group.root.slug === firstDomain);
+  const shown = hasDomain && !showAll
+    ? groups.filter((group) => group.root.slug === firstDomain || group.skills.some((skill) => selected.includes(skill.skill_id)))
+    : groups;
 
   return (
     <div className="flex flex-col gap-6">
-      {groups.map(({ root, skills: options }) => (
+      {shown.map(({ root, skills: options }) => (
         <fieldset key={root.skill_id} className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-3 p-0 font-bold">{root.name}</legend>
           <div className="flex flex-wrap gap-2">
@@ -49,6 +57,11 @@ export function SkillPicker({ skills, selected, onToggle, exclude = [], firstDom
           </div>
         </fieldset>
       ))}
+      {hasDomain && shown.length < groups.length ? (
+        <button type="button" className="ma-btn ma-btn--ghost ma-btn--sm self-start" onClick={() => setShowAll(true)}>
+          عرض كل التخصصات
+        </button>
+      ) : null}
     </div>
   );
 }

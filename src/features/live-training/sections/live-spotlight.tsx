@@ -160,7 +160,12 @@ export function SpotlightInner({ training, variant = "landing", actions, titleId
       ) : training.heroImage ? (
         <div
           aria-hidden="true"
-          className="relative order-first h-[min(24rem,42svh)] overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-[min(40rem,calc(100svh-var(--header-h)-3rem))]"
+          // On the landing banner, phones get a short photo so the title and price stay on the first
+          // screen (BUG-001); the training page keeps the taller hero.
+          className={cn(
+            "relative order-first overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-[min(40rem,calc(100svh-var(--header-h)-3rem))]",
+            isLanding ? "h-[min(13rem,26svh)]" : "h-[min(24rem,42svh)]",
+          )}
         >
           {/* Watermark: the programme name, set huge in the poster face behind the trainer. Sized
               in container units so it stays inside this column instead of running under the copy. */}

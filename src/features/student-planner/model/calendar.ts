@@ -71,12 +71,13 @@ export const SOURCE_META: Record<PlannerEventSource, SourceMeta> = {
   todo: { label: "مهمة", icon: CheckSquare, swatch: "bg-green" },
   study: { label: "وقت تعلّم", icon: BookOpenCheck, swatch: "bg-sky" },
   plan: { label: "خطة تعلّم", icon: CalendarRange, swatch: "bg-lilac" },
+  // Teal, not coral/red: a live session is not an alarm (BUG-063).
   live_cohort: {
     label: "دبلومة مباشرة",
     icon: GraduationCap,
-    swatch: "bg-coral",
+    swatch: "bg-teal",
   },
-  live_session: { label: "محاضرة مباشرة", icon: Radio, swatch: "bg-coral" },
+  live_session: { label: "محاضرة مباشرة", icon: Radio, swatch: "bg-teal" },
   consultation: { label: "استشارة", icon: MessagesSquare, swatch: "bg-pink" },
 };
 
@@ -157,18 +158,3 @@ export const REMINDER_OPTIONS: readonly {
   { value: 1440, label: "قبل يوم" },
   { value: 10080, label: "قبل أسبوع" },
 ];
-
-export const PLAN_COLORS = ["lilac", "sky", "green", "yellow", "pink", "teal"] as const;
-export type PlanColor = (typeof PLAN_COLORS)[number];
-
-export function planSwatch(color: string | null | undefined): string {
-  const known: Record<PlanColor, string> = {
-    lilac: "bg-lilac",
-    sky: "bg-sky",
-    green: "bg-green",
-    yellow: "bg-yellow",
-    pink: "bg-pink",
-    teal: "bg-teal",
-  };
-  return known[(color ?? "lilac") as PlanColor] ?? "bg-lilac";
-}

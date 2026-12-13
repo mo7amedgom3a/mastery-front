@@ -2,12 +2,14 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
+import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { plannerQueries, type PlannerEvent, type PlannerItemKind, type PlannerPlan } from "@/lib/api/planner";
+import { plannerQueries, type PlannerEvent, type PlannerPlan } from "@/lib/api/planner";
 import { cn } from "@/lib/cn";
 
+import type { AddChoice } from "./components/add-menu";
 import { DayAgenda } from "./components/day-agenda";
 import { ItemEditor, type ItemEditorTarget } from "./components/item-editor";
 import { MonthCalendar } from "./components/month-calendar";
@@ -93,9 +95,19 @@ export function PlannerPage() {
     if (plan) setPlanTarget({ mode: "edit", plan });
   };
 
+  // New entries start today at the earliest: past days are closed (BUG-058).
+  const today = dayKey(new Date());
+  const addDay = selectedDay < today ? today : selectedDay;
+  const add = (kind: AddChoice) => {
+    if (kind === "plan") setPlanTarget({ mode: "create", day: addDay });
+    else setItemTarget({ mode: "create", day: addDay, kind, planId: highlight?.plan_id ?? null });
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div role="group" aria-label="إظهار في التقويم" className="flex flex-wrap gap-2">
+      {/* Clear toggle chips: a check and a filled look when on, an outline when off (BUG-062). */}
+      <div role="group" aria-label="إظهار في التقويم" className="flex flex-wrap items-center gap-2">
+        <span className="me-1 text-sm text-fg-muted">إظهار:</span>
         {FILTERS.map((filter) => {
           const on = filters.has(filter.key);
           const meta = SOURCE_META[filter.sources[0]];
@@ -106,11 +118,17 @@ export function PlannerPage() {
               aria-pressed={on}
               onClick={() => toggleFilter(filter.key)}
               className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-[inherit]",
-                on ? "border-fg bg-surface text-fg" : "border-line bg-transparent text-fg-muted",
+                "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium font-[inherit] transition-colors",
+                on
+                  ? "border-fg bg-fg text-surface hover:bg-fg/85"
+                  : "border-line-strong/40 bg-surface text-fg-muted hover:border-fg hover:text-fg",
               )}
             >
-              <span aria-hidden="true" className={cn("size-2.5 rounded-full", meta.swatch, !on && "opacity-40")} />
+              {on ? (
+                <Check aria-hidden="true" className="size-4 fill-none" />
+              ) : (
+                <span aria-hidden="true" className={cn("size-2.5 rounded-full", meta.swatch)} />
+              )}
               {filter.label}
             </button>
           );
@@ -145,8 +163,10 @@ export function PlannerPage() {
                 highlight={highlight ? { from: highlight.starts_on, to: highlight.ends_on } : null}
               />
             )}
-            <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-fg-muted">
-              {(["todo", "study", "note", "live_session", "consultation"] as const).map((source) => (
+            {/* What each colour means in the calendar (BUG-063). */}
+            <p className="m-0 mt-3 text-xs font-bold text-fg">دليل الألوان</p>
+            <ul aria-label="دليل الألوان" className="m-0 mt-1.5 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-fg-muted">
+              {(["todo", "study", "note", "plan", "live_session", "consultation"] as const).map((source) => (
                 <li key={source} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className={cn("size-2 rounded-full", SOURCE_META[source].swatch)} />
                   {SOURCE_META[source].label}
@@ -163,7 +183,6 @@ export function PlannerPage() {
             selectedId={highlight?.plan_id ?? null}
             onSelect={selectPlan}
             onEdit={(plan) => setPlanTarget({ mode: "edit", plan })}
-            onCreate={() => setPlanTarget({ mode: "create", day: selectedDay })}
           />
           <ReminderSettings />
         </div>
@@ -172,14 +191,7 @@ export function PlannerPage() {
           day={selectedDay}
           events={dayEvents}
           loading={calendar.isPending}
-          onAdd={(kind: PlannerItemKind) =>
-            setItemTarget({
-              mode: "create",
-              day: selectedDay,
-              kind,
-              planId: highlight?.plan_id ?? null,
-            })
-          }
+          onAdd={add}
           onEdit={(event) => setItemTarget({ mode: "edit", event })}
           onEditPlan={editPlanById}
         />

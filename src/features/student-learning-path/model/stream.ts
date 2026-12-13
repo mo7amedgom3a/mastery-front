@@ -12,8 +12,29 @@ export type PlannerReply =
 
 export type PlannerInsight = { kind: string; text: string; evidence?: string | null };
 
-/** Every final reply also carries what the planner understood in this turn. */
-export type PlannerFinalReply = PlannerReply & { insights?: PlannerInsight[] };
+/** The needs analysis so far: what the planner knows about the student and what it still needs. */
+export type PlannerBrief = {
+  goal?: string | null;
+  current_level?: string | null;
+  role_context?: string | null;
+  weaknesses?: string[];
+  root_causes?: string[];
+  strengths?: string[];
+  weekly_hours?: string | null;
+  deadline?: string | null;
+  preferred_format?: string | null;
+  prior_learning?: string | null;
+  success_measure?: string | null;
+  declined?: string[];
+  questions_asked?: number;
+  missing_required?: string[];
+  missing_optional?: string[];
+  complete?: boolean;
+  may_build?: boolean;
+};
+
+/** Every final reply also carries what the planner understood in this turn, and the needs analysis so far. */
+export type PlannerFinalReply = PlannerReply & { insights?: PlannerInsight[]; brief?: PlannerBrief };
 
 /** The events `/me/learning-paths/agent/stream` sends to a student (no raw tool data). */
 export type PlannerEvent =
@@ -24,7 +45,14 @@ export type PlannerEvent =
   | { type: "final"; reply: PlannerFinalReply; path: LearningPath | null }
   | { type: "error"; code: "rejected" | "unavailable" | "failed"; message: string };
 
-export type PlannerRequest = { message: string; sessionId: string; mode: PlannerMode; locale: "ar" | "en" };
+export type PlannerRequest = {
+  message: string;
+  sessionId: string;
+  mode: PlannerMode;
+  locale: "ar" | "en";
+  /** Skip the remaining needs-analysis questions and build with what the planner knows. */
+  action?: "build_now";
+};
 
 function post(request: PlannerRequest, signal: AbortSignal): Promise<Response> {
   const headers = new Headers({ "Content-Type": "application/json", Accept: "text/event-stream" });
@@ -34,7 +62,13 @@ function post(request: PlannerRequest, signal: AbortSignal): Promise<Response> {
   return fetch("/api/learning-path/stream", {
     method: "POST",
     headers,
-    body: JSON.stringify({ message: request.message, session_id: request.sessionId, mode: request.mode, locale: request.locale }),
+    body: JSON.stringify({
+      message: request.message,
+      session_id: request.sessionId,
+      mode: request.mode,
+      locale: request.locale,
+      ...(request.action ? { action: request.action } : {}),
+    }),
     signal,
   });
 }

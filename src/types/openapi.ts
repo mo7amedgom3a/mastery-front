@@ -17386,6 +17386,8 @@ export interface components {
         };
         /** OnboardingOptionsResponse */
         OnboardingOptionsResponse: {
+            /** Categories */
+            categories?: components["schemas"]["OnboardingCategoryResponse"][];
             /** Skills */
             skills?: components["schemas"]["SkillSummaryResponse"][];
             /** Tags */
@@ -19101,6 +19103,8 @@ export interface components {
             name: string;
             /** Count */
             count: number;
+            /** Category Ids */
+            category_ids?: string[];
         };
         /**
          * ProductUnitResponse
@@ -20345,6 +20349,11 @@ export interface components {
             sort_order: number;
             /** Category Ids */
             category_ids?: string[];
+            /**
+             * Product Count
+             * @default 0
+             */
+            product_count: number;
         };
         /** SlaStateResponse */
         SlaStateResponse: {
@@ -21307,6 +21316,8 @@ export interface components {
             tag: string;
             /** Count */
             count: number;
+            /** Category Ids */
+            category_ids?: string[];
         };
         /** TamaraCountryResponse */
         TamaraCountryResponse: {
@@ -25093,6 +25104,11 @@ export interface components {
             attempts?: number | null;
             /** Attempted At */
             attempted_at?: string | null;
+            /**
+             * Lms Quiz Id
+             * @description Open its attempts with /me/lms/quiz-attempts?lms_quiz_id=.
+             */
+            lms_quiz_id?: number | null;
         };
         /** LmsSummaryResponse */
         LmsSummaryResponse: {
@@ -26764,6 +26780,10 @@ export interface components {
             session_id: string | null;
             /** Messages */
             messages: components["schemas"]["ConversationMessageOut"][];
+            /** Brief */
+            brief?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * MemoryOut
@@ -27310,6 +27330,20 @@ export interface components {
              * @default true
              */
             can_replace: boolean;
+        };
+        /** OnboardingCategoryResponse */
+        OnboardingCategoryResponse: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Product Count */
+            product_count: number;
         };
     };
     responses: never;

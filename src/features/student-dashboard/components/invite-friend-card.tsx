@@ -20,11 +20,13 @@ export function InviteFriendCard() {
   return (
     <section
       aria-labelledby="invite-friend-title"
-      data-theme="dark"
-      className="flex flex-col gap-3 rounded-panel border border-line bg-ink p-5 text-fg"
+      className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-5 text-fg"
     >
       <div className="flex items-start gap-3">
-        <Gift aria-hidden="true" className="mt-1 size-5 shrink-0 fill-none text-accent" />
+        {/* A light card with a soft-tinted icon, not a dark block (BUG-053). */}
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-yellow/30 text-fg">
+          <Gift className="size-5 fill-none" />
+        </span>
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id="invite-friend-title" className="m-0 text-lg leading-7 font-bold">
             ادعُ صديقًا واربح <Money amount={fromMinor(data.reward_minor)} />

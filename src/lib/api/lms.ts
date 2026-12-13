@@ -31,6 +31,38 @@ export type LmsEnrollment = {
 };
 export type LmsEnrollmentList = { items: LmsEnrollment[]; total: number };
 
+/** One finished LMS quiz attempt, as the learner sync copied it. */
+export type LmsQuizAttempt = {
+  lms_attempt_id: number;
+  lms_quiz_id: number;
+  lms_course_id: number | null;
+  product_id: string | null;
+  product_slug: string | null;
+  quiz_title: string | null;
+  course_title: string | null;
+  attempted_at: string | null;
+  score: number | null;
+  max_score: number | null;
+  score_percent: number | null;
+  passed: boolean | null;
+  questions: number | null;
+  correct_answers: number | null;
+};
+/** One question of an attempt. The learner never gets the right answer's text, only whether theirs was right. */
+export type LmsQuizAnswer = {
+  lms_question_id: number;
+  position: number | null;
+  question: string | null;
+  /** null: the question was left unanswered. */
+  chosen: string | null;
+  is_correct: boolean | null;
+  earned: number | null;
+  max_score: number | null;
+};
+export type LmsQuizAttemptDetail = LmsQuizAttempt & { answers: LmsQuizAnswer[] };
+export type LmsQuizAttemptList = { items: LmsQuizAttempt[]; total: number };
+export type LmsQuizAttemptsParams = { lms_quiz_id?: number; lms_course_id?: number };
+
 type LmsSummaryOperation = "lms_summary_api_v1_me_lms_summary_get";
 type LmsCoursesOperation = "lms_courses_api_v1_me_lms_courses_get";
 type LmsQuizzesOperation = "lms_quizzes_api_v1_me_lms_quizzes_get";
@@ -48,6 +80,8 @@ const lmsPaths = {
   courses: "/api/v1/me/lms/courses",
   quizzes: "/api/v1/me/lms/quizzes",
   enrollments: "/api/v1/me/lms/enrollments",
+  quizAttempts: "/api/v1/me/lms/quiz-attempts",
+  quizAttempt: "/api/v1/me/lms/quiz-attempts/{lms_attempt_id}",
 } as const;
 
 export const lmsKeys = {
@@ -56,6 +90,8 @@ export const lmsKeys = {
   courses: (params?: LmsCoursesParams) => [...lmsKeys.all, "courses", params ?? {}] as const,
   quizzes: () => [...lmsKeys.all, "quizzes"] as const,
   enrollments: () => [...lmsKeys.all, "enrollments"] as const,
+  quizAttempts: (params?: LmsQuizAttemptsParams) => [...lmsKeys.all, "quiz-attempts", params ?? {}] as const,
+  quizAttempt: (id: number) => [...lmsKeys.all, "quiz-attempt", id] as const,
 };
 
 /**
@@ -95,7 +131,38 @@ export function listLmsEnrollments(options?: AuthenticatedRequestOptions): Promi
   return customerRequest<LmsEnrollmentList>("GET", lmsPaths.enrollments, withAuthCookies(options));
 }
 
+export function listLmsQuizAttempts(
+  params?: LmsQuizAttemptsParams,
+  options?: AuthenticatedRequestOptions,
+): Promise<LmsQuizAttemptList> {
+  return customerRequest<LmsQuizAttemptList>("GET", lmsPaths.quizAttempts, {
+    ...withAuthCookies(options),
+    query: params,
+  });
+}
+
+export function getLmsQuizAttempt(attemptId: number, options?: AuthenticatedRequestOptions): Promise<LmsQuizAttemptDetail> {
+  return customerRequest<LmsQuizAttemptDetail>("GET", lmsPaths.quizAttempt, {
+    ...withAuthCookies(options),
+    path: { lms_attempt_id: attemptId },
+  });
+}
+
 export const lmsQueries = {
+  quizAttempts: (params?: LmsQuizAttemptsParams) =>
+    queryOptions({
+      queryKey: lmsKeys.quizAttempts(params),
+      queryFn: ({ signal }) => listLmsQuizAttempts(params, { signal }),
+      staleTime: 60_000,
+      retry: 1,
+    }),
+  quizAttempt: (id: number) =>
+    queryOptions({
+      queryKey: lmsKeys.quizAttempt(id),
+      queryFn: ({ signal }) => getLmsQuizAttempt(id, { signal }),
+      staleTime: 5 * 60_000,
+      retry: 1,
+    }),
   enrollments: () =>
     queryOptions({
       queryKey: lmsKeys.enrollments(),

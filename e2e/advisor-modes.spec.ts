@@ -117,8 +117,8 @@ test("a guest's described need waits for sign-in, then the agent diagnoses it", 
   const modal = page.locator("dialog[open]");
   await modal.getByRole("textbox", { name: "البريد الإلكتروني" }).fill("test@example.test");
   await modal.getByRole("button", { name: "إرسال رمز التحقق", exact: true }).click();
-  await modal.getByRole("textbox", { name: "رمز التحقق", exact: true }).fill("123456");
-  await modal.getByRole("button", { name: "تأكيد الدخول", exact: true }).click();
+  // Six boxes: the whole code typed (or pasted) into the first fills them all and submits.
+  await modal.getByRole("textbox", { name: "رمز التحقق: الرقم 1 من 6", exact: true }).fill("123456");
   await expect(modal).toHaveCount(0);
   await expect(page.getByRole("button", { name: "اعرض التوصيات الآن", exact: true })).toBeVisible();
   expect(requests[0]).toMatchObject({ question: "فريقنا يحتاج إلى تحسين التقارير" });

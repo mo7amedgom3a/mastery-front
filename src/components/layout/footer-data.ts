@@ -114,6 +114,7 @@ export const navigationColumns: readonly FooterNavColumn[] = [
       { label: "الدبلومات المتخصصة", href: routes.diplomas },
       { label: "البث المباشر وورش العمل", href: routes.live },
       { label: "جلسات الاستشارات الفردية", href: routes.consultations },
+      { label: "المختبرات العملية", href: routes.labs },
       { label: "تصفح كل البرامج التدريبية", href: routes.search },
     ],
   },

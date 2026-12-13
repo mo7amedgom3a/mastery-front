@@ -52,6 +52,8 @@ export const navEntries: readonly NavEntry[] = [
   },
   { kind: "link", label: "اشترك", href: routes.subscriptions },
   { kind: "link", label: "درب فريقك", href: routes.businessB2b },
+  // Trainers who want to join look for it in the main bar, not under a menu (BUG-025).
+  { kind: "link", label: "انضم كمدرب", href: routes.trainers },
 ];
 
 /** The drawer has room for a search entry; the desktop bar shows it as an icon instead. */

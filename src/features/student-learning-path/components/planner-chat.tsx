@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Lightbulb, LoaderCircle, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { Check, ClipboardList, Lightbulb, LoaderCircle, RotateCcw, SendHorizontal, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,27 @@ import { getLearningPathConversation, type LearningPath, type LearningPathMessag
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber } from "@/lib/format";
 
-import { streamPlannerTurn, type PlannerEvent, type PlannerInsight, type PlannerMode } from "../model/stream";
+import { streamPlannerTurn, type PlannerBrief, type PlannerEvent, type PlannerInsight, type PlannerMode } from "../model/stream";
 
 const MAX_MESSAGE = 1500;
+const BUILD_NOW_TEXT = "ابنِ المسار الآن بما تعرفه";
+
+/** The needs-analysis slots, in the order the planner asks about them. */
+const BRIEF_LABELS: [keyof PlannerBrief | "budget", string][] = [
+  ["goal", "هدفك"],
+  ["current_level", "مستواك الحالي"],
+  ["role_context", "دورك الحالي"],
+  ["weaknesses", "نقاط تحتاج تقوية"],
+  ["root_causes", "أسبابها"],
+  ["strengths", "نقاط قوتك"],
+  ["weekly_hours", "وقتك الأسبوعي"],
+  ["budget", "ميزانيتك الشهرية"],
+  ["deadline", "الموعد المطلوب"],
+  ["preferred_format", "طريقة التعلّم المفضلة"],
+  ["prior_learning", "ما تعلّمته سابقًا"],
+  ["success_measure", "كيف تقيس النجاح"],
+];
+const REQUIRED_SLOTS = 6;
 const STEP_FORMS = { one: "خطوة واحدة", two: "خطوتان", few: "خطوات", many: "خطوة" } as const;
 
 type ChatMessage =
@@ -90,6 +108,7 @@ export function PlannerChat({
   const [draft, setDraft] = useState(initialDraft ?? "");
   const [busy, setBusy] = useState(false);
   const [understood, setUnderstood] = useState<string[]>([]);
+  const [brief, setBrief] = useState<PlannerBrief | null>(null);
   const [restoring, setRestoring] = useState(true);
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement | null>(null);
@@ -104,6 +123,7 @@ export function PlannerChat({
         if (touched.current || !conversation.session_id || conversation.messages.length === 0) return;
         setSessionId(conversation.session_id);
         setMessages(restoredMessages(conversation.messages));
+        if (conversation.brief) setBrief(conversation.brief as PlannerBrief);
       })
       .catch(() => {
         // No saved conversation to show: the chat simply starts fresh.
@@ -131,6 +151,7 @@ export function PlannerChat({
     } else if (event.type === "final") {
       const { reply } = event;
       const insights = insightTexts(reply.insights);
+      if (reply.brief) setBrief(reply.brief);
       if (reply.kind === "ask") {
         setMessages((items) => [...items, { id: newId(), role: "planner", text: reply.question, options: reply.options, insights }]);
       } else if (reply.kind === "path") {
@@ -148,7 +169,7 @@ export function PlannerChat({
     }
   };
 
-  const send = async (raw: string) => {
+  const send = async (raw: string, action?: "build_now") => {
     const message = raw.trim().slice(0, MAX_MESSAGE);
     if (!message || busy) return;
     touched.current = true;
@@ -160,7 +181,7 @@ export function PlannerChat({
     const controller = new AbortController();
     abort.current = controller;
     try {
-      await streamPlannerTurn({ message, sessionId, mode, locale: "ar" }, onEvent, controller.signal);
+      await streamPlannerTurn({ message, sessionId, mode, locale: "ar", action }, onEvent, controller.signal);
     } catch (error) {
       if (!controller.signal.aborted) setMessages((items) => [...items, { id: newId(), role: "planner", text: errorText(error), tone: "error" }]);
     } finally {
@@ -177,6 +198,7 @@ export function PlannerChat({
     touched.current = true;
     setSessionId(newId());
     setMessages([]);
+    setBrief(null);
     setProgress([]);
     setUnderstood([]);
     setBusy(false);
@@ -188,6 +210,8 @@ export function PlannerChat({
   };
 
   const lastOptions = !busy && messages.at(-1)?.role === "planner" ? (messages.at(-1) as { options?: string[] }).options ?? [] : [];
+  // While the needs analysis still has questions, the student may stop it and get the path now.
+  const canBuildNow = mode === "build" && !busy && messages.at(-1)?.role === "planner" && Boolean(brief?.missing_required?.length);
 
   return (
     <section aria-labelledby="planner-chat-title" className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-4 md:p-5">
@@ -214,6 +238,8 @@ export function PlannerChat({
           </Button>
         ) : null}
       </header>
+
+      {mode === "build" && brief ? <BriefCard brief={brief} /> : null}
 
       <div ref={log} role="log" aria-live="polite" aria-busy={busy} className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto">
         {restoring && messages.length === 0 ? (
@@ -277,7 +303,7 @@ export function PlannerChat({
         ) : null}
       </div>
 
-      {lastOptions.length > 0 ? (
+      {lastOptions.length > 0 || canBuildNow ? (
         <div className="flex flex-wrap gap-2" aria-label="ردود سريعة">
           {lastOptions.map((option) => (
             <button
@@ -289,6 +315,16 @@ export function PlannerChat({
               {option}
             </button>
           ))}
+          {canBuildNow ? (
+            <button
+              type="button"
+              onClick={() => void send(BUILD_NOW_TEXT, "build_now")}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-transparent px-3 py-1.5 font-[inherit] text-sm text-fg-muted hover:border-fg hover:text-fg"
+            >
+              <Sparkles aria-hidden="true" className="size-3.5" />
+              {BUILD_NOW_TEXT}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -333,6 +369,57 @@ function Understood({ items }: { items: readonly string[] }) {
           <li key={text}>{text}</li>
         ))}
       </ul>
+    </details>
+  );
+}
+
+function briefValue(brief: PlannerBrief, slot: keyof PlannerBrief | "budget"): string | null {
+  if (brief.declined?.includes(slot)) return "فضّلت عدم الإجابة";
+  if (slot === "budget") return brief.missing_required?.includes("budget") ? null : "مسجّلة";
+  const value = brief[slot];
+  if (Array.isArray(value)) return value.length ? value.join("، ") : null;
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+/** "What I know about you": the needs analysis so far, and what the planner still needs before it builds. */
+function BriefCard({ brief }: { brief: PlannerBrief }) {
+  const known = BRIEF_LABELS.map(([slot, label]) => [label, briefValue(brief, slot)] as const).filter(([, value]) => value);
+  const missing = new Set(brief.missing_required ?? []);
+  const missingLabels = BRIEF_LABELS.filter(([slot]) => missing.has(slot)).map(([, label]) => label);
+  const done = Math.max(0, REQUIRED_SLOTS - missing.size);
+  if (known.length === 0 && missingLabels.length === 0) return null;
+  return (
+    <details className="rounded-panel border border-line bg-surface-alt px-3 py-2 text-sm" open={missingLabels.length > 0}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
+        <ClipboardList aria-hidden="true" className="size-4 text-accent" />
+        <span className="flex-1">ما فهمته عنك</span>
+        <span className="text-xs text-fg-muted">
+          {brief.may_build ? "جاهز لبناء المسار" : `${formatNumber(done)} من ${formatNumber(REQUIRED_SLOTS)}`}
+        </span>
+      </summary>
+      <div
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--fill-soft)"
+        role="progressbar"
+        aria-label="اكتمال تحليل احتياجاتك"
+        aria-valuemin={0}
+        aria-valuemax={REQUIRED_SLOTS}
+        aria-valuenow={done}
+      >
+        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(done / REQUIRED_SLOTS) * 100}%` }} />
+      </div>
+      {known.length > 0 ? (
+        <dl className="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-6">
+          {known.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd className="m-0">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {missingLabels.length > 0 ? (
+        <p className="m-0 mt-2 text-xs leading-6 text-fg-muted">بقي أن أعرف: {missingLabels.join("، ")}</p>
+      ) : null}
     </details>
   );
 }

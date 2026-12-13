@@ -3,7 +3,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/config/routes";
 import { describedBy, Field, FormError } from "@/features/auth/components/field";
 import { setAccountProfile } from "@/lib/account/use-account-profile";
 import {
@@ -77,8 +79,11 @@ export function PersonalInfoForm({ profile }: { profile: CustomerProfileResponse
             {...describedBy(phoneId, phoneError)}
           />
         </Field>
-        <Field id={emailId} label="البريد الإلكتروني" hint="البريد الذي تسجّل الدخول به، ولا يمكن تغييره من هنا.">
+        <Field id={emailId} label="البريد الإلكتروني" hint="لا يمكن تغيير البريد الإلكتروني من هنا. للتغيير تواصل مع الدعم.">
           <input id={emailId} className="ma-input" dir="ltr" value={profile.email} readOnly {...describedBy(emailId, undefined, "hint")} />
+          <AppLink href={routes.studentSupportNew} className="text-sm font-bold underline">
+            طلب تغيير البريد
+          </AppLink>
         </Field>
       </div>
 

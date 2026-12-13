@@ -2,7 +2,7 @@
 
 // clsx, not cn(): no class conflicts to merge here, and it keeps tailwind-merge out of the client bundle.
 import { clsx as cn } from "clsx";
-import { useActionState, useEffect, useId, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { PhoneInputField } from "@/components/ui/phone-input-field";
@@ -22,6 +22,15 @@ import { TrainerCountryCityFields } from "./trainer-country-city-fields";
 
 const initialState: TrainerApplicationState = { status: "idle" };
 
+/** Required fields per step, checked before «التالي» so nobody reaches the end with an empty first step. */
+const STEP_REQUIRED: Record<number, readonly (readonly [string, string])[]> = {
+  0: [["title", "اختر اللقب"], ["name", "اكتب اسمك الكامل"], ["email", "اكتب بريداً إلكترونياً صحيحاً"], ["mobile", "اكتب رقم الجوال"],
+    ["nationality", "اكتب الجنسية"], ["birthdate", "اختر تاريخ الميلاد"], ["country", "اختر دولة الإقامة"], ["city", "اكتب المدينة"]],
+  1: [["educationalLevel", "اختر المؤهل العلمي"], ["major", "اكتب التخصص الأكاديمي"], ["totalYearsOfExperience", "اختر سنوات الخبرة"],
+    ["scopedExperience", "اختر قطاع الخبرة"], ["languages", "اختر لغة تدريب واحدة على الأقل"]],
+  2: [["specialized", "اختر مجال التخصص"], ["programs", "اكتب عنوان البرنامج المقترح"], ["personalProgram", "صف برنامجك في 20 حرفاً على الأقل"]],
+};
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="m-0 flex flex-col gap-5 border-0 border-t border-line p-0 pt-6">
@@ -40,7 +49,9 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [step, setStep] = useState(0);
-  const [trainerCountry, setTrainerCountry] = useState(state.status !== "success" ? state.values?.text["country"] ?? "" : "");
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [trainerCountry, setTrainerCountry] = useState(state.status !== "success" && state.status !== "exists" ? state.values?.text["country"] ?? "" : "");
   const stepNames = [copy.sections.personal, copy.sections.experience, copy.sections.program, copy.sections.presence, copy.sections.options];
   useEffect(() => {
     if (state.status !== "invalid") return;
@@ -53,6 +64,23 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
       names.some((name) => program.includes(name)) ? 2 : names.some((name) => presence.includes(name)) ? 3 : 4);
   }, [state]);
 
+  if (state.status === "exists") {
+    // BUG-004: one application per email until it is declined.
+    const approved = state.application === "approved";
+    return (
+      <div className={approved ? "ma-alert ma-alert--success" : "ma-alert ma-alert--info"} role="status">
+        <div>
+          <p className="ma-alert__title">{approved ? "طلبك مقبول بالفعل" : "طلبك قيد المراجعة"}</p>
+          <p className="ma-alert__text">
+            {approved
+              ? "سبق قبول طلب انضمامك كمدرب بهذا البريد، ولا حاجة لتقديم طلب جديد. سيتواصل معك فريقنا لاستكمال ملفك."
+              : "لديك طلب انضمام سابق بهذا البريد ما زال قيد المراجعة، وسنتواصل معك فور البتّ فيه."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (state.status === "success") {
     return (
       <div className="ma-alert ma-alert--success" role="status">
@@ -64,8 +92,26 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
   }
 
   const values = state.values;
-  const errors = state.status === "invalid" ? state.fieldErrors : {};
+  const errors: Record<string, string | undefined> = { ...(state.status === "invalid" ? state.fieldErrors : {}), ...stepErrors };
   const idOf = (name: string) => `${baseId}-${name}`;
+  const goNext = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const data = new FormData(form);
+    const found: Record<string, string> = {};
+    for (const [name, message] of STEP_REQUIRED[step] ?? []) {
+      const value = data.getAll(name).map(String).join("").trim();
+      const invalid = !value || (name === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) || (name === "personalProgram" && value.length < 20);
+      if (invalid) found[name] = message;
+    }
+    setStepErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      document.getElementById(idOf(first))?.focus();
+      return;
+    }
+    setStep(step + 1);
+  };
   /** Shared control attributes; values are echoed back so a failed submit keeps what was typed. */
   const control = (name: TrainerTextField, required = true) => ({
     id: idOf(name),
@@ -97,7 +143,7 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
 
   return (
     <QueryProvider>
-      <form action={formAction} className="flex flex-col gap-8" noValidate>
+      <form ref={formRef} action={formAction} className="flex flex-col gap-8" noValidate>
       <nav aria-label="خطوات طلب المدرب" className="flex flex-wrap gap-2 border-b border-line pb-4">
         {stepNames.map((name, index) => <button key={name} type="button" onClick={() => setStep(index)}
           aria-current={step === index ? "step" : undefined}
@@ -107,13 +153,13 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
       <div hidden={step !== 0}>
       <Group title={copy.sections.personal}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field id={idOf("title")} label="اللقب" error={errors.title}>
+          <Field id={idOf("title")} label="اللقب" required error={errors.title}>
             {select("title", options.titles)}
           </Field>
-          <Field id={idOf("name")} label="الاسم الكامل" error={errors.name}>
+          <Field id={idOf("name")} label="الاسم الكامل" required error={errors.name}>
             <input {...control("name")} className="ma-input" autoComplete="name" />
           </Field>
-          <Field id={idOf("email")} label="البريد الإلكتروني" error={errors.email}>
+          <Field id={idOf("email")} label="البريد الإلكتروني" required error={errors.email}>
             <input {...control("email")} type="email" dir="ltr" className="ma-input" autoComplete="email" />
           </Field>
           <PhoneInputField
@@ -123,11 +169,12 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
             countryCode={trainerCountry}
             defaultValue={values?.text["mobile"] ?? ""}
             error={errors.mobile}
+            required
           />
-          <Field id={idOf("nationality")} label="الجنسية" error={errors.nationality}>
+          <Field id={idOf("nationality")} label="الجنسية" required error={errors.nationality}>
             <input {...control("nationality")} className="ma-input" />
           </Field>
-          <Field id={idOf("birthdate")} label="تاريخ الميلاد" error={errors.birthdate}>
+          <Field id={idOf("birthdate")} label="تاريخ الميلاد" required error={errors.birthdate}>
             <input {...control("birthdate")} type="date" dir="ltr" className="ma-input text-end" autoComplete="bday" />
           </Field>
           <TrainerCountryCityFields
@@ -145,22 +192,22 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
       <div hidden={step !== 1}>
       <Group title={copy.sections.experience}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field id={idOf("educationalLevel")} label="المؤهل العلمي" error={errors.educationalLevel}>
+          <Field id={idOf("educationalLevel")} label="المؤهل العلمي" required error={errors.educationalLevel}>
             {select("educationalLevel", options.educationalLevels)}
           </Field>
-          <Field id={idOf("major")} label="التخصص الأكاديمي" error={errors.major}>
+          <Field id={idOf("major")} label="التخصص الأكاديمي" required error={errors.major}>
             <input {...control("major")} className="ma-input" />
           </Field>
-          <Field id={idOf("totalYearsOfExperience")} label="سنوات الخبرة" error={errors.totalYearsOfExperience}>
+          <Field id={idOf("totalYearsOfExperience")} label="سنوات الخبرة" required error={errors.totalYearsOfExperience}>
             {select("totalYearsOfExperience", options.experienceYears)}
           </Field>
-          <Field id={idOf("scopedExperience")} label="قطاع الخبرة" error={errors.scopedExperience}>
+          <Field id={idOf("scopedExperience")} label="قطاع الخبرة" required error={errors.scopedExperience}>
             {select("scopedExperience", options.sectors)}
           </Field>
         </div>
         <div className={cn("ma-field", errors.languages && "is-error")} role="group" aria-labelledby={idOf("languages")}>
           <span id={idOf("languages")} className="ma-label">
-            لغات التدريب
+            لغات التدريب <span className="ms-1 text-pink" aria-label="مطلوب">*</span>
           </span>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             {options.languages.map((language) => (
@@ -183,10 +230,10 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
       <div hidden={step !== 2}>
       <Group title={copy.sections.program}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field id={idOf("specialized")} label="مجال التخصص" error={errors.specialized}>
+          <Field id={idOf("specialized")} label="مجال التخصص" required error={errors.specialized}>
             {select("specialized", specialityOptions)}
           </Field>
-          <Field id={idOf("programs")} label="عنوان البرنامج المقترح" error={errors.programs}>
+          <Field id={idOf("programs")} label="عنوان البرنامج المقترح" required error={errors.programs}>
             <input {...control("programs")} className="ma-input" />
           </Field>
         </div>
@@ -211,7 +258,7 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
         <Field
           id={idOf("personalProgram")}
           label="نبذة عن البرنامج"
-          error={errors.personalProgram}
+          required error={errors.personalProgram}
           hint="الفئة المستهدفة، المحاور الرئيسية، وما سيكتسبه المتعلّم."
         >
           <textarea
@@ -317,7 +364,7 @@ export function TrainerApplicationForm({ specialities, categories, skills }: { s
 
       <div className="flex gap-3">
         {step > 0 ? <Button type="button" variant="secondary" size="lg" onClick={() => setStep(step - 1)}>السابق</Button> : null}
-        {step < stepNames.length - 1 ? <Button type="button" variant="primary" size="lg" onClick={() => setStep(step + 1)}>التالي</Button>
+        {step < stepNames.length - 1 ? <Button type="button" variant="primary" size="lg" onClick={goNext}>التالي</Button>
           : <Button type="submit" variant="primary" size="lg" block disabled={pending || uploading || categories.length === 0 || skills.length === 0} aria-disabled={pending || uploading || categories.length === 0 || skills.length === 0} className={cn(pending && "is-loading")}>{copy.submit}</Button>}
       </div>
     </form>

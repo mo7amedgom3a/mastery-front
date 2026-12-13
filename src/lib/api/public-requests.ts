@@ -1,6 +1,6 @@
 import "server-only";
 
-import { apiRequest } from "@/lib/api/client";
+import { ApiError, apiRequest } from "@/lib/api/client";
 
 export type TrainerApplicationDto = {
   specialized: string;
@@ -80,8 +80,25 @@ async function submit(path: string, body: unknown): Promise<boolean> {
   }
 }
 
-export function submitTrainerApplication(dto: TrainerApplicationDto): Promise<boolean> {
-  return submit("/api/v1/requests/trainer-applications", dto);
+/** "exists" carries the status of the email's pending or accepted application (BUG-004: no second application). */
+export type TrainerApplicationResult = { ok: true } | { ok: false; existing: "new" | "in_review" | "approved" | null };
+
+export async function submitTrainerApplication(dto: TrainerApplicationDto): Promise<TrainerApplicationResult> {
+  const path = "/api/v1/requests/trainer-applications";
+  try {
+    await apiRequest("POST", path, { body: dto, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      const detail = error.details.detail as { code?: string; status?: string } | undefined;
+      if (detail?.code === "trainer_application_exists") {
+        const status = detail.status === "approved" || detail.status === "in_review" ? detail.status : "new";
+        return { ok: false, existing: status };
+      }
+    }
+    console.error(`[public-requests] POST ${path} failed`, error);
+    return { ok: false, existing: null };
+  }
 }
 
 export function submitCompanyTrainingRequest(dto: CompanyTrainingRequestDto): Promise<boolean> {

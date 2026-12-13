@@ -11,7 +11,7 @@ type AddonOffersOperation = "certificate_addon_offers_api_v1_catalog_certificate
 
 export type MyCertificatesResponse = SuccessResponse<MyCertificatesOperation>;
 export type MyCertificate = SuccessResponse<MyCertificateOperation>;
-/** A certificate the LMS issued (legacy platform); verified by its LMS code, no PDF here. */
+/** A certificate the LMS issued (legacy platform); verified by its LMS code, PDF rendered by the backend. */
 export type LmsCertificate = NonNullable<MyCertificatesResponse["lms_items"]>[number];
 export type CertificateVerification = SuccessResponse<VerifyOperation>;
 export type AddonOffersResponse = SuccessResponse<AddonOffersOperation>;
@@ -69,6 +69,11 @@ export function getAddonOffers(slugs: string[], options?: ApiRequestOptions): Pr
 /** Same-origin URL of a certificate PDF (`download` asks for an attachment). */
 export function certificatePdfUrl(certificateId: string, download = false): string {
   return `/api/certificates/${encodeURIComponent(certificateId)}/pdf${download ? "?download=1" : ""}`;
+}
+
+/** Same-origin URL of an LMS-issued certificate's PDF, by its LMS code (`download` asks for an attachment). */
+export function lmsCertificatePdfUrl(code: string, download = false): string {
+  return `/api/certificates/lms/${encodeURIComponent(code)}/pdf${download ? "?download=1" : ""}`;
 }
 
 export const certificateQueries = {

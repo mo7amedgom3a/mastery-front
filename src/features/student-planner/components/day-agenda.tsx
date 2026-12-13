@@ -1,18 +1,18 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { ExternalLink, Pencil } from "lucide-react";
 import type { Route } from "next";
 
 import { AppLink } from "@/components/ui/app-link";
-import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
-import { plannerKeys, updatePlannerItem, type PlannerCalendar, type PlannerEvent, type PlannerItemKind } from "@/lib/api/planner";
+import { plannerKeys, updatePlannerItem, type PlannerCalendar, type PlannerEvent } from "@/lib/api/planner";
 import { productHref } from "@/lib/catalog/product-href";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate, formatLongDate, formatTimeOfDay } from "@/lib/format";
 
-import { agendaOrder, dateFromKey, eventDays, isRange, planSwatch, SOURCE_META } from "../model/calendar";
+import { agendaOrder, dateFromKey, eventDays, isRange, SOURCE_META } from "../model/calendar";
+import { AddMenu, type AddChoice } from "./add-menu";
 import { productTypeLabel } from "./product-picker";
 
 const BOOKING_STATUS: Record<string, string> = {
@@ -72,7 +72,8 @@ function EventCard({
   const toggle = useToggleTodo();
   const meta = SOURCE_META[event.source];
   const Icon = meta.icon;
-  const swatch = event.source === "plan" ? planSwatch((event.extra as { color?: string }).color) : meta.swatch;
+  // Plans all share the «الخطط» colour (BUG-066), so the source colour is enough.
+  const swatch = meta.swatch;
   const product = event.product;
   const productLink = product ? productHref(product) : null;
   const done = event.source === "todo" && Boolean(event.is_done);
@@ -168,7 +169,7 @@ export function DayAgenda({
   day: string;
   events: readonly PlannerEvent[];
   loading: boolean;
-  onAdd: (kind: PlannerItemKind) => void;
+  onAdd: (kind: AddChoice) => void;
   onEdit: (event: PlannerEvent) => void;
   onEditPlan: (planId: string) => void;
 }) {
@@ -179,20 +180,7 @@ export function DayAgenda({
         <h2 id="planner-day-title" className="m-0 text-lg font-bold">
           {formatLongDate(dateFromKey(day))}
         </h2>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onAdd("todo")}>
-            <Plus aria-hidden="true" className="size-4" />
-            مهمة
-          </Button>
-          <Button size="sm" variant="soft" onClick={() => onAdd("study")}>
-            <Plus aria-hidden="true" className="size-4" />
-            وقت تعلّم
-          </Button>
-          <Button size="sm" variant="soft" onClick={() => onAdd("note")}>
-            <Plus aria-hidden="true" className="size-4" />
-            ملاحظة
-          </Button>
-        </div>
+        <AddMenu onChoose={onAdd} />
       </div>
       {loading ? (
         <p role="status" className="m-0 text-sm text-fg-muted">

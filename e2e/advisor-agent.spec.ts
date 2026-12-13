@@ -219,3 +219,27 @@ test("a topic the catalog doesn't cover says so, with no products or catalog gui
   // The agent's tool steps and thoughts are not shown to the visitor.
   await expect(page.getByTestId("advisor-trace")).toHaveCount(0);
 });
+
+test("the advisor's picks come first, then every related course, folded after six cards", async ({ page }) => {
+  const card = (n: number, related: boolean) => ({
+    product_id: `20000000-0000-4000-8000-${String(n).padStart(12, "0")}`, slug: `course-${n}`, title: `دورة بيانات ${n}`,
+    product_type: "course", price_amount: "100", currency_code: "USD", rating: null, duration_minutes: 300, image_url: null,
+    details_url: `/courses/data-${n}`, skills: [], related,
+  });
+  const products = [...[1, 2, 3].map((n) => card(n, false)), ...[4, 5, 6, 7, 8, 9].map((n) => card(n, true))];
+  const reply = "هذه أنسب الدورات لك.";
+  await scriptStream(page, {
+    "*": [
+      { type: "run_started", conversation_id: id, mode: "fast" },
+      ...tokens(reply),
+      { type: "final", answer: answer({ answer: reply, products }) },
+    ],
+  }, 20);
+  await open(page);
+  await send(page, "دورات تحليل البيانات");
+  await expect(panel(page).getByText("دورات أخرى مرتبطة بسؤالك")).toBeVisible();
+  await expect(panel(page).getByText(/^دورة بيانات \d$/)).toHaveCount(6);
+  await panel(page).getByRole("button", { name: "عرض الكل (9)" }).click();
+  await expect(panel(page).getByText(/^دورة بيانات \d$/)).toHaveCount(9);
+  await expect(panel(page).getByRole("button", { name: "عرض أقل" })).toHaveAttribute("aria-expanded", "true");
+});

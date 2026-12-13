@@ -6,8 +6,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 export type OnboardingAnswers = {
   goal: string;
-  /** Slug of the root skill (domain) the goal is about, e.g. `marketing`. */
+  /** Readable names of the chosen categories («التسويق المتكامل، المالية والمحاسبة»), saved as the profile's domain. */
   domain: string | null;
+  /** Top-level catalog categories picked (several allowed, BUG-048). They narrow every later choice and the recommendations. */
+  categoryIds: string[];
   /** Skills to build: the customer's skill gaps. Drive recommendations. */
   targetSkillIds: string[];
   /** Skills the customer already has. */
@@ -29,6 +31,7 @@ type OnboardingState = OnboardingAnswers & {
 const EMPTY: OnboardingAnswers = {
   goal: "",
   domain: null,
+  categoryIds: [],
   targetSkillIds: [],
   currentSkillIds: [],
   level: null,
@@ -52,11 +55,13 @@ export const useOnboardingStore = create<OnboardingState>()(
     }),
     {
       name: "mastery-onboarding",
-      version: 1,
+      // 2: categories replaced root-skill domains; older saved answers start over.
+      version: 2,
       storage: createJSONStorage(() => sessionStorage),
       partialize: (state): OnboardingAnswers => ({
         goal: state.goal,
         domain: state.domain,
+        categoryIds: state.categoryIds,
         targetSkillIds: state.targetSkillIds,
         currentSkillIds: state.currentSkillIds,
         level: state.level,

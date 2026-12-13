@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Truck } from "lucide-react";
+import { MapPin, Truck } from "lucide-react";
 import { useId } from "react";
 
 import { CountrySearchSelect } from "@/components/ui/country-search-select";
@@ -20,10 +20,14 @@ export type ShippingDraft = {
   postal_code: string;
 };
 
+/** Printed certificates ship only here (the backend rejects other countries: CERTIFICATE_SHIPPING_COUNTRIES). */
+export const SHIPPING_COUNTRIES: readonly string[] = ["SA"];
+export const SHIPPING_NOTE = "الشحن متاح داخل المملكة العربية السعودية فقط.";
+
 export const EMPTY_SHIPPING: ShippingDraft = {
   full_name: "",
   phone: "",
-  country_code: "",
+  country_code: "SA",
   city: "",
   district: "",
   street: "",
@@ -37,7 +41,7 @@ export function shippingAddress(draft: ShippingDraft): ShippingAddress | null {
   const ok =
     value(draft.full_name).length >= 2 &&
     /^\+?[0-9\s-]{7,32}$/.test(value(draft.phone)) &&
-    /^[A-Z]{2}$/.test(draft.country_code) &&
+    SHIPPING_COUNTRIES.includes(draft.country_code) &&
     value(draft.city).length >= 2 &&
     value(draft.street).length >= 2;
   if (!ok) return null;
@@ -64,6 +68,7 @@ export function ShippingAddressForm({
   disabled: boolean;
 }) {
   const countries = useQuery(locationQueries.countries());
+  const shippable = (countries.data ?? []).filter((country) => SHIPPING_COUNTRIES.includes(country.code));
   const set = (patch: Partial<ShippingDraft>) => onChange({ ...value, ...patch });
   const complete = shippingAddress(value) !== null;
 
@@ -78,6 +83,10 @@ export function ShippingAddressForm({
           <p className="m-0 text-sm leading-6 text-fg-muted">
             نطبع شهادتك ونشحنها بعد إتمامك البرنامج، وتتابع حالة الشحن من «شهاداتي». يمكنك تعديل العنوان قبل الطباعة.
           </p>
+          <p role="note" className="m-0 mt-2 inline-flex items-center gap-1.5 rounded-control bg-accent/10 px-2.5 py-1 text-sm leading-6 font-bold">
+            <MapPin aria-hidden="true" className="size-4 shrink-0 text-accent" />
+            {SHIPPING_NOTE}
+          </p>
         </div>
       </div>
       <fieldset disabled={disabled} className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
@@ -88,8 +97,8 @@ export function ShippingAddressForm({
           required
           valueKey="code"
           value={value.country_code}
-          countries={countries.data ?? []}
-          disabled={disabled || countries.isPending}
+          countries={shippable}
+          disabled={disabled || countries.isPending || shippable.length <= 1}
           onChange={(country) => set({ country_code: country.code })}
         />
         <Text label="المدينة" value={value.city} onChange={(city) => set({ city })} required autoComplete="address-level2" />

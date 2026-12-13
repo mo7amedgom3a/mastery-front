@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { clsx as cn } from "clsx";
 import { Clock, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import type { Route } from "next";
@@ -72,10 +73,20 @@ export function RecommendationGrid({ limit = 6, compactLoader = false }: { limit
     );
   }
 
+  // Full rows only: 3 or 6 cards sit in rows of 3, 4 or 8 in rows of 4, and 1–2 cards share the
+  // width between them (BUG-054, BUG-071, BUG-078).
+  const wide =
+    items.length === 1
+      ? "@xl:grid-cols-1"
+      : items.length === 2
+        ? "@4xl:grid-cols-2"
+        : items.length % 4 === 0
+          ? "@4xl:grid-cols-4"
+          : "@4xl:grid-cols-3";
   return (
     // Columns follow the space the grid gets (dashboard column, profile, onboarding), not the window.
     <div className="@container">
-      <ul className="m-0 grid list-none gap-5 p-0 @xl:grid-cols-2 @4xl:grid-cols-3 @5xl:grid-cols-4">
+      <ul className={cn("m-0 grid list-none gap-5 p-0", items.length > 1 && "@xl:grid-cols-2", wide)}>
         {items.map((item, index) => (
           <motion.li
             key={item.product_id}

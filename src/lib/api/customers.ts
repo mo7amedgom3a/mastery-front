@@ -158,6 +158,16 @@ export async function uploadAvatar(file: File): Promise<CustomerProfileResponse>
   throw new ApiError(response.status, error?.detail ?? "تعذّر رفع الصورة حالياً.", { detail: error?.detail });
 }
 
+/** Removes the profile picture (BUG-080); the site shows the name's initials again. Browser only. */
+export async function removeAvatar(): Promise<CustomerProfileResponse> {
+  const send = () => fetch("/api/me/avatar", { method: "DELETE", credentials: "same-origin" });
+  let response = await send();
+  if (response.status === 401 && (await refreshOnce())) response = await send();
+  if (response.ok) return (await response.json()) as CustomerProfileResponse;
+  const error = (await response.json().catch(() => null)) as { detail?: string } | null;
+  throw new ApiError(response.status, error?.detail ?? "تعذّر حذف الصورة حالياً.", { detail: error?.detail });
+}
+
 export function completeOnboarding(
   body: OnboardingAnswersRequest,
   options?: AuthenticatedRequestOptions,
