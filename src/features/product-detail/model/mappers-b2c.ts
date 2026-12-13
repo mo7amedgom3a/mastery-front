@@ -72,7 +72,7 @@ export function mapB2CProductDetail(
           initial: dto.instructor_name.trim().charAt(0),
           avatar: dto.instructor_avatar ?? null,
           bio: [],
-          summary: null,
+          summary: cleanText(dto.instructor_bio_short) || null,
           href: dto.instructor_key ? routes.expert(dto.instructor_key, dto.instructor_name) : null,
         },
       ]
@@ -100,7 +100,8 @@ export function mapB2CProductDetail(
       initial: name.trim().charAt(0) || "م",
       avatar: inst.avatar_url || trainers[0]?.avatar || null,
       bio: [],
-      summary: null,
+      // The short bio is stored per instructor; reuse it when the Studio lists the same person.
+      summary: trainers.find((trainer) => trainer.name === name)?.summary ?? null,
       href: key ? routes.expert(key, name) : (trainers.find((trainer) => trainer.name === name)?.href ?? null),
     };
   });

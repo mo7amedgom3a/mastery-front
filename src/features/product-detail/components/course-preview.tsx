@@ -70,5 +70,5 @@ export function CoursePreview({
 
   if (error && !data) return <div dir="rtl" style={{ padding: 24 }}>{error}</div>;
   if (!data) return <div dir="rtl" style={{ padding: 24 }}>جارٍ تحميل الصفحة…</div>;
-  return <ProductDetailView data={data} shareProps={null} preview={true} />;
+  return <ProductDetailView data={data} preview={true} />;
 }

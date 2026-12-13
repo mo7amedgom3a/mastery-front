@@ -299,15 +299,21 @@ export function ExpertVideosSection() {
           ) : null}
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4">
-          <div className="flex flex-col gap-1">
-            <h3 id={dialogTitleId} className="m-0 text-lg font-semibold leading-snug">
-              {playing?.title}
-            </h3>
-            <p className="m-0 text-sm text-fg-muted">
-              {playing?.show}
-              {playing?.host ? ` · ${playing.host}` : null}
-            </p>
-          </div>
+          {/* Only while a video is open: the closed dialog is in the server HTML, and an empty <h3>
+              there is an empty heading for crawlers and screen readers. */}
+          {playing ? (
+            <div className="flex flex-col gap-1">
+              <h3 id={dialogTitleId} className="m-0 text-lg font-semibold leading-snug">
+                {playing.title}
+              </h3>
+              <p className="m-0 text-sm text-fg-muted">
+                {playing.show}
+                {playing.host ? ` · ${playing.host}` : null}
+              </p>
+            </div>
+          ) : (
+            <span />
+          )}
           <button type="button" onClick={close} aria-label="إغلاق الفيديو" className="ma-btn ma-btn--soft ma-btn--icon size-11 min-h-11 rounded-full">
             <X aria-hidden="true" className="size-5" />
           </button>

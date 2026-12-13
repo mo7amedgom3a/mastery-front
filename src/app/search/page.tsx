@@ -15,7 +15,8 @@ import { SearchPage } from "@/features/search/search-page";
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const { state, catalog } = await resolveSearchState(await searchParams);
   const isRoot = searchHref({ ...state, page: 1 }) === searchHref(emptySearchState);
-  const heading = isRoot ? "كل الدورات والدبلومات والباقات والاستشارات" : searchHeading(state, catalog);
+  // The root listing is the courses tab (its canonical is `?type=course`), so it is titled as such.
+  const heading = isRoot ? "الدورات التدريبية" : searchHeading(state, catalog);
   const title = state.page > 1 ? `${heading} — الصفحة ${state.page}` : heading;
   const description = isRoot ? searchCopy.description : `${heading} في ماستري أكاديمي. ${searchCopy.lead}`;
   const href = searchHref(state);

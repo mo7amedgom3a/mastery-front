@@ -26,7 +26,8 @@ export const PAYMENT_MARKS = {
 
 /**
  * The payment methods the academy supports. Tamara's eligibility (amount limits, plans) comes from
- * `GET /payments/tamara/options`, not from here: it charges in AED, converted from the USD price.
+ * `GET /payments/tamara/options`, not from here: it charges in the buyer's
+ * country currency (SAR, AED), converted from the USD price.
  */
 export const PAYMENT_METHODS: readonly PaymentMethodDef[] = [
   {
@@ -39,7 +40,7 @@ export const PAYMENT_METHODS: readonly PaymentMethodDef[] = [
   {
     id: "tamara",
     label: "تمارا",
-    // Tamara's checkout messaging for the UAE: "Monthly payments. No late fees."
+    // Tamara's checkout messaging: "Monthly payments. No late fees."
     description: "دفعات شهرية. بدون رسوم تأخير.",
     marks: [],
     provider: "tamara",

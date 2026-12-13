@@ -96,6 +96,10 @@ export function ExpertHero({ expert, share }: { expert: ExpertVM; share?: ReactN
             </div>
           </div>
 
+          {expert.shortBio ? (
+            <p className="m-0 mt-5 max-w-[48rem] text-lg leading-8 text-fg-muted text-pretty">{expert.shortBio}</p>
+          ) : null}
+
           {facts.length > 0 ? (
             <ul aria-label="ما يقدّمه الخبير" className="m-0 mt-8 flex list-none flex-wrap gap-3 p-0">
               {facts.map(({ key, label }) => {

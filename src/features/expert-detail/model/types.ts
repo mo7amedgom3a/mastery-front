@@ -62,6 +62,8 @@ export type ExpertVM = {
   readme: string;
   /** Legacy bio, shown only when there is no README. */
   bio: TextBlock[];
+  /** One or two sentences about the expert written in the admin (or by the catalog agent); shown under the name. */
+  shortBio: string | null;
   /** Short plain-text bio for metadata and structured data. */
   summary: string | null;
   fields: ExpertFieldVM[];

@@ -6,16 +6,18 @@ import { CtaBand } from "@/features/landing/sections/cta-band";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 
 import { ContentBlocks } from "./content-blocks";
+import { FactTiles } from "./fact-tiles";
 import { IntroVideo } from "./intro-video";
+import { MobileBuyBar, PURCHASE_END_ID, PURCHASE_TOP_ID } from "./mobile-buy-bar";
 import { PreviewScrollBridge } from "./preview-scroll-bridge";
 import { SectionNav, type SectionNavItem } from "./section-nav";
-import { ShareButton } from "./share-dialog";
 import { StickySidebar } from "./sticky-sidebar";
 import { StudioBanner } from "./studio-banner";
 import { kindLabel } from "../content/copy";
 import { productFaqs } from "../content/faqs";
 import type { ProductDetailData } from "../model/types";
 import { AboutSection } from "../sections/about-section";
+import { BenefitsSection } from "../sections/benefits-section";
 import { CertificateSection } from "../sections/certificate-section";
 import { CurriculumSection } from "../sections/curriculum-section";
 import { DetailHero } from "../sections/detail-hero";
@@ -23,28 +25,10 @@ import { InstructorSection } from "../sections/instructor-section";
 import { PersonalizedRail } from "../sections/personalized-rail";
 import { RelatedRail, SIMILAR_RAIL_COPY } from "../sections/product-rails";
 import { PurchaseCard } from "../sections/purchase-card";
+import { TopicsSection } from "../sections/topics-section";
 import { ProductJsonLd } from "../seo/json-ld";
 
-export type ShareProps = {
-  url: string;
-  title: string;
-  kindLabel: string;
-  tagClassName: string;
-  facts: string[];
-  trainers: { name: string; avatar: string | null; initial: string }[];
-  qr: { size: number; cells: string };
-  fileName: string;
-};
-
-export function ProductDetailView({
-  data,
-  shareProps,
-  preview = false,
-}: {
-  data: ProductDetailData;
-  shareProps?: ShareProps | null;
-  preview?: boolean;
-}) {
+export function ProductDetailView({ data, preview = false }: { data: ProductDetailData; preview?: boolean }) {
   const { product, related, recommended } = data;
   const noun = kindLabel[product.kind];
   const faqs = productFaqs(product.kind);
@@ -68,15 +52,22 @@ export function ProductDetailView({
     { id: "faq", label: "الأسئلة الشائعة" },
   ].filter((item): item is SectionNavItem => item !== null);
 
-  const heroShare = shareProps ? <ShareButton {...shareProps} /> : undefined;
-  const cardShare = shareProps ? <ShareButton {...shareProps} variant="block" /> : undefined;
+  const shopSource = {
+    id: product.id,
+    title: product.title,
+    href: product.href,
+    image: product.image,
+    price: product.price,
+    priceAmount: product.priceAmount,
+  };
 
   return (
     <>
       {preview ? <PreviewScrollBridge /> : null}
       <SiteHeader />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <DetailHero product={product} share={heroShare} />
+      {/* pb on phones: room for the fixed buy bar so it never covers the footer. */}
+      <main id="main" tabIndex={-1} className="pb-24 outline-none lg:pb-0">
+        <DetailHero product={product} />
 
         <div className="mt-10">
           <SectionNav items={nav} />
@@ -103,9 +94,12 @@ export function ProductDetailView({
               />
             ) : null}
 
+            {/* Phones: compact facts under the video (the hero shows them large from `md`). */}
+            <FactTiles product={product} size="sm" className={product.introVideo ? "-mt-10 md:hidden" : "md:hidden"} />
+
             {/* Below the video on phones, beside the content from `lg`. */}
-            <div className="lg:hidden">
-              <PurchaseCard product={product} share={cardShare} preview={preview} />
+            <div id={PURCHASE_TOP_ID} className="lg:hidden">
+              <PurchaseCard product={product} preview={preview} />
             </div>
 
             {hasStudioContent && product.content ? (
@@ -116,14 +110,21 @@ export function ProductDetailView({
 
             <CurriculumSection units={product.curriculum} title={`محتوى ال${noun}`} />
             <InstructorSection trainers={product.trainers} />
+            <TopicsSection topics={product.topics} />
+
+            {/* Phones: pay again at the end of the details. */}
+            <div id={PURCHASE_END_ID} className="lg:hidden">
+              <PurchaseCard product={product} preview={preview} />
+            </div>
           </div>
 
           <StickySidebar>
-            <PurchaseCard product={product} share={cardShare} preview={preview} />
+            <PurchaseCard product={product} preview={preview} />
           </StickySidebar>
         </div>
 
         <CertificateSection />
+        <BenefitsSection />
         <RelatedRail cards={related} />
         {/* Behaviour-based for visitors with a history (account or browser), else similar programmes. */}
         <PersonalizedRail
@@ -136,6 +137,7 @@ export function ProductDetailView({
         <CtaBand />
       </main>
       <SiteFooter />
+      {!preview ? <MobileBuyBar kind={product.kind} source={shopSource} /> : null}
       {!preview ? <ProductJsonLd product={product} faqs={faqs} /> : null}
     </>
   );

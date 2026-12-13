@@ -100,6 +100,13 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
             payment.setMethod(method);
           }}
           tamara={payment.tamara}
+          markets={payment.markets}
+          market={payment.market}
+          onCountryChange={(code) => {
+                  checkout.clearError();
+                  payment.setCountry(code);
+                }}
+          optionsStale={payment.optionsStale}
           phone={payment.phone}
           onPhoneChange={payment.setPhone}
           phoneError={payment.phoneError}
@@ -131,7 +138,7 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
           <p className="m-0 flex items-start gap-2 text-sm leading-6 text-fg-muted">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
             {tamara
-              ? "ستنتقل إلى صفحة تمارا الآمنة لاختيار خطتك وإتمام الدفع بالدرهم الإماراتي."
+              ? `ستنتقل إلى صفحة تمارا الآمنة لاختيار خطتك وإتمام الدفع ب${payment.market?.currencyAr ?? "عملة بلدك"}.`
               : "تتم عملية الدفع في صفحة Stripe الآمنة. لا نحفظ بيانات بطاقتك."}
           </p>
         </div>

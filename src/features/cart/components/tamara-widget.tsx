@@ -53,7 +53,7 @@ export function TamaraWidget({
   }, [amount, options.country_code, options.public_key, options.environment, placement]);
 
   // Re-created on a new amount: the widget reads its attributes when it renders.
-  return <tamara-widget key={amount} type="tamara-summary" inline-type={INLINE_TYPE[placement]} amount={amount} />;
+  return <tamara-widget key={`${options.country_code}-${amount}`} type="tamara-summary" inline-type={INLINE_TYPE[placement]} amount={amount} />;
 }
 
 /**

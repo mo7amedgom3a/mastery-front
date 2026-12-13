@@ -10,21 +10,29 @@ import { useAuthStore } from "@/lib/auth/store";
 import { trackPaymentMethod } from "@/lib/observability/behavior";
 import type { PaymentMethodId } from "@/lib/shop/contract";
 
-import { tamaraUnavailableReason, UAE_MOBILE_PATTERN, uaeMobileFrom, type TamaraState } from "./payment-method-picker";
+import { mobileFrom, tamaraMarkets, type TamaraMarket } from "../model/tamara-markets";
+import { tamaraUnavailableReason, type TamaraState } from "./payment-method-picker";
 
 /**
  * Card (Stripe) or Tamara, for an amount in the catalog currency (the cart total, or one product's
- * price). Tamara's eligibility, AED amount and widget key come from the backend for that amount, so
- * they follow every change. Its mobile number starts from the profile's, when that is a UAE number.
+ * price). Tamara's eligibility, local-currency amount, supported countries and widget key come
+ * from the backend for that amount and the chosen country, so they follow every change. The
+ * country and mobile start from the profile's phone when it is from a supported country.
  */
 export function usePaymentChoice(total: { amount: number; currency: string } | undefined) {
   const signedIn = useAuthStore((state) => state.status === "authenticated");
   const [chosen, setChosen] = useState<PaymentMethodId>("card");
   const [typedPhone, setTypedPhone] = useState<string | null>(null);
+  const [chosenCountry, setChosenCountry] = useState<string | null>(null);
 
+  const me = useQuery({ ...customerQueries.me(), enabled: signedIn });
   const totalMinor = total ? Math.round(total.amount * 100) : 0;
+
+  // Without a choice, the profile phone's country, else the backend's default market.
+  const profile = mobileFrom(me.data?.phone, tamaraMarkets(undefined));
+  const country = chosenCountry ?? profile?.market.code;
   const options = useQuery({
-    ...commerceQueries.tamaraOptions(totalMinor),
+    ...commerceQueries.tamaraOptions(totalMinor, country),
     enabled: totalMinor > 0,
     placeholderData: keepPreviousData,
   });
@@ -35,13 +43,19 @@ export function usePaymentChoice(total: { amount: number; currency: string } | u
       : { status: "loading" };
   const tamaraReady = tamara.status === "ready" && tamaraUnavailableReason(tamara) === null;
 
-  const me = useQuery({ ...customerQueries.me(), enabled: signedIn });
-  const phone = typedPhone ?? uaeMobileFrom(me.data?.phone);
-  const phoneValid = UAE_MOBILE_PATTERN.test(phone);
+  const markets = tamaraMarkets(options.data);
+  const market: TamaraMarket | undefined =
+    markets.find((candidate) => candidate.code === (country ?? options.data?.country_code)) ?? markets[0];
+  const profileMobile = profile && market && profile.market.code === market.code ? profile.mobile : "";
+  const phone = typedPhone ?? profileMobile;
+  const phoneValid = !!market && market.mobilePattern.test(phone);
+  // After a country switch the previous country's options stay on screen until the new ones load.
+  const optionsStale = !!market && tamara.status === "ready" && tamara.options.country_code !== market.code;
 
   // Tamara stops being an option when the amount leaves its limits: fall back to card.
   const method: PaymentMethodId = chosen === "tamara" && !tamaraReady ? "card" : chosen;
-  const payment: CheckoutPayment = method === "tamara" ? { provider: "tamara", phone } : { provider: "stripe" };
+  const payment: CheckoutPayment =
+    method === "tamara" && market ? { provider: "tamara", phone: `+${market.dial}${phone}` } : { provider: "stripe" };
 
   return {
     method,
@@ -53,14 +67,23 @@ export function usePaymentChoice(total: { amount: number; currency: string } | u
     tamaraReady,
     /** The options with a widget key, when Tamara can take this amount; for `TamaraWidget`. */
     widgetOptions:
-      tamaraReady && tamara.status === "ready" && tamara.options.public_key
+      tamaraReady && !optionsStale && tamara.status === "ready" && tamara.options.public_key
         ? { ...tamara.options, public_key: tamara.options.public_key }
         : null,
+    markets,
+    market,
+    setCountry: (code: string) => {
+      if (code === market?.code) return;
+      setChosenCountry(code);
+      setTypedPhone(null);
+    },
+    /** The shown options are still the previous country's: don't show its amount or pay yet. */
+    optionsStale,
     phone,
     setPhone: setTypedPhone,
-    phoneError: phone.length >= 9 && !phoneValid ? "أدخل رقم جوال إماراتي من 9 أرقام يبدأ بـ 5." : null,
+    phoneError: market && phone.length >= 9 && !phoneValid ? market.mobileHint : null,
     /** The chosen method can't pay yet (Tamara without a valid mobile). */
-    incomplete: method === "tamara" && !phoneValid,
+    incomplete: method === "tamara" && (!phoneValid || optionsStale),
     payment,
   };
 }

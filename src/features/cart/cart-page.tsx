@@ -354,6 +354,13 @@ export function CartPage() {
                   payment.setMethod(method);
                 }}
                 tamara={payment.tamara}
+                markets={payment.markets}
+                market={payment.market}
+                onCountryChange={(code) => {
+                  checkout.clearError();
+                  payment.setCountry(code);
+                }}
+                optionsStale={payment.optionsStale}
                 phone={payment.phone}
                 onPhoneChange={payment.setPhone}
                 phoneError={payment.phoneError}

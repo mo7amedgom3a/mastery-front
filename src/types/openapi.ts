@@ -16241,6 +16241,11 @@ export interface components {
         };
         /** ExpertProfileResponse */
         ExpertProfileResponse: {
+            /**
+             * Short Bio
+             * @description One or two sentences about the expert (the course pages' «عن المدرب» uses it too).
+             */
+            short_bio?: string | null;
             /** Key */
             key: string;
             /** Name */
@@ -18632,6 +18637,11 @@ export interface components {
              * @description Public expert key of the primary instructor.
              */
             instructor_key?: string | null;
+            /**
+             * Instructor Bio Short
+             * @description Short description of the primary instructor (one or two sentences).
+             */
+            instructor_bio_short?: string | null;
             price?: components["schemas"]["app__modules__catalog__presentation__schemas__ProductPriceResponse"] | null;
             /** Image */
             image?: string | null;
@@ -21298,14 +21308,34 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** TamaraCountryResponse */
+        TamaraCountryResponse: {
+            /** Country Code */
+            country_code: string;
+            /** Currency Code */
+            currency_code: string;
+            /** Dial Code */
+            dial_code: string;
+            /** Name En */
+            name_en: string;
+            /** Name Ar */
+            name_ar: string;
+        };
         /** TamaraOptionsResponse */
         TamaraOptionsResponse: {
             /** Available */
             available: boolean;
             /** Country Code */
             country_code: string;
+            /** Dial Code */
+            dial_code: string;
             /** Currency Code */
             currency_code: string;
+            /**
+             * Supported Countries
+             * @default []
+             */
+            supported_countries: components["schemas"]["TamaraCountryResponse"][];
             /** Amount Minor */
             amount_minor: number;
             /** Amount */
@@ -39588,6 +39618,8 @@ export interface operations {
                 amount_minor: number;
                 currency_code?: string;
                 phone?: string | null;
+                /** @description SA, AE, ... */
+                country?: string | null;
             };
             header?: never;
             path?: never;

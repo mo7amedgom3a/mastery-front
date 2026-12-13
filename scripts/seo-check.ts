@@ -43,6 +43,13 @@ async function get(path: string, userAgent = "Googlebot") {
   return { response, text: await response.text() };
 }
 
+/** Headings with no text (e.g. a closed dialog's title): audits flag them as empty headings. */
+function emptyHeadings(html: string): string[] {
+  return [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)]
+    .filter((match) => !match[2].replace(/<[^>]+>|&nbsp;|\s/g, ""))
+    .map((match) => `h${match[1]}`);
+}
+
 function metaContent(html: string, attr: "name" | "property", key: string): string | null {
   const tag = html.match(new RegExp(`<meta[^>]*${attr}="${key}"[^>]*>`, "i"))?.[0];
   return tag?.match(/content="([^"]*)"/i)?.[1] ?? null;
@@ -124,6 +131,7 @@ async function checkHome() {
 
   const h1Count = html.match(/<h1[\s>]/g)?.length ?? 0;
   check("exactly one <h1>", h1Count === 1, `found ${h1Count}`);
+  check("no empty headings", emptyHeadings(html).length === 0, emptyHeadings(html).join(", "));
   check("FAQ answers in the HTML", html.includes("أكاديمية ماستري منصة عربية"));
 
   const { types, parsed } = ldTypes(html);
@@ -212,6 +220,7 @@ async function checkSitemapPages() {
     const canonicalPath = canonical.replace(baseUrl, "") || "/";
     check(`${path} canonical is self`, canonical.startsWith("http") && canonicalPath === path, canonical || "missing");
     check(`${path} exactly one <h1>`, (html.match(/<h1[\s>]/g)?.length ?? 0) === 1);
+    check(`${path} no empty headings`, emptyHeadings(html).length === 0, emptyHeadings(html).join(", "));
     const title = titleOf(html);
     const description = metaContent(html, "name", "description") ?? "";
     check(`${path} title present`, title.length > 0);
@@ -282,6 +291,13 @@ async function checkFiles() {
   check("llms.txt starts with a title", llms.text.startsWith("# "));
   check("llms.txt links the sitemap", llms.text.includes("/sitemap.xml"));
   check("llms.txt links the feed", llms.text.includes("/feed.xml"));
+  check("llms.txt links llms-full.txt", llms.text.includes("/llms-full.txt"));
+
+  const llmsFull = await get("/llms-full.txt");
+  check("/llms-full.txt 200", llmsFull.response.status === 200);
+  check("llms-full.txt starts with a title", llmsFull.text.startsWith("# "));
+  // The catalog sections come from the API; an empty file means the reads failed at build/revalidate.
+  check("llms-full.txt lists catalog pages", /\/(courses|diplomas)\/\d+\)/.test(llmsFull.text));
 
   const feed = await get("/feed.xml");
   check("/feed.xml 200", feed.response.status === 200);

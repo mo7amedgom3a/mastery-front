@@ -224,6 +224,9 @@ export function toPlainText(value: string | null | undefined, maxLength = 180): 
       .replace(/<\/(p|div|li|h\d)>/gi, " ")
       .replace(/<[^>]*>/g, ""),
   )
+    // Bare links are never summary text: the LMS keeps some courses' intro video URL in the field
+    // the storefront reads as the short description.
+    .replace(/\bhttps?:\/\/\S+/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
 

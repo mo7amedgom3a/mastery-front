@@ -1,30 +1,25 @@
-import { BookOpen, CalendarCheck, ChevronLeft, Clock, Layers, Star, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
+import Image from "next/image";
 
-import { AppLink, MaybeLink } from "@/components/ui/app-link";
+import { AppLink } from "@/components/ui/app-link";
+import { brandBg } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
 
+import { FactTiles } from "../components/fact-tiles";
 import { TrainerAvatar } from "../components/trainer-avatar";
 import { kindLabel, kindListLabel } from "../content/copy";
-import { productFacts, type FactKey } from "../model/facts";
 import type { ProductDetailVM } from "../model/types";
 
 const AVATAR_SIZE = 96;
-const factIcon: Record<FactKey, LucideIcon> = {
-  duration: Clock,
-  units: Layers,
-  lessons: BookOpen,
-  access: CalendarCheck,
-};
 
 /**
- * Hero on the theme's alt surface (reads in light and dark mode): title, summary, the headline facts
- * as large tiles, and a share action. The trainers' avatars straddle its bottom edge, each linking to
- * the trainer's profile. Server-rendered; the H1 is the LCP element.
+ * Hero on the theme's alt surface (reads in light and dark mode): title, summary and the headline
+ * facts beside the course artwork (from `lg`). The facts show here from `md`; phones get a compact row
+ * under the intro video instead. The trainers' avatars straddle its bottom edge. Server-rendered; the
+ * H1 is the LCP element.
  */
-export function DetailHero({ product, share }: { product: ProductDetailVM; share?: ReactNode }) {
+export function DetailHero({ product }: { product: ProductDetailVM }) {
   const listHref = product.kind === "diploma" ? routes.diplomas : routes.courses;
-  const facts = productFacts(product);
 
   return (
     <>
@@ -54,64 +49,44 @@ export function DetailHero({ product, share }: { product: ProductDetailVM; share
             </ol>
           </nav>
 
-          <div className="mt-8 flex max-w-[56rem] flex-col items-start md:mt-12">
-            <div className="ma-cluster gap-2">
-              <span className={product.kind === "diploma" ? "ma-tag ma-tag--yellow" : "ma-tag ma-tag--coral"}>
-                {kindLabel[product.kind]}
-              </span>
-              {product.category && !product.topics?.length ? (
-                <span className="ma-tag ma-tag--soft">{product.category}</span>
-              ) : null}
-            </div>
-            {product.topics?.length ? (
-              <ul className="ma-cluster m-0 mt-3 list-none gap-2 p-0" aria-label="المجال والمهارات والوسوم">
-                {product.topics.map((topic) => (
-                  <li key={`${topic.kind}:${topic.label}`}>
-                    <AppLink
-                      href={topic.href}
-                      className="ma-tag ma-tag--soft"
-                      dir="auto"
-                      data-topic={topic.kind}
-                    >
-                      {topic.kind === "tag" ? `#${topic.label}` : topic.label}
-                    </AppLink>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {/* Share sits beside the title (below it on phones), where the decision to share is made. */}
-            <div className="mt-6 flex w-full flex-col items-start gap-4 sm:flex-row sm:justify-between sm:gap-8">
+          <div className="mt-8 grid items-center gap-10 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-14">
+            <div className="flex min-w-0 flex-col items-start">
+              <div className="ma-cluster gap-2">
+                <span className={product.kind === "diploma" ? "ma-tag ma-tag--yellow" : "ma-tag ma-tag--coral"}>
+                  {kindLabel[product.kind]}
+                </span>
+                {product.category && !product.topics?.length ? (
+                  <span className="ma-tag ma-tag--soft">{product.category}</span>
+                ) : null}
+              </div>
               <h1
                 id="product-title"
-                className="m-0 text-[clamp(2rem,1.3rem+2.8vw,3.5rem)] leading-[1.35] font-bold text-balance"
+                className="m-0 mt-6 text-[clamp(2rem,1.3rem+2.8vw,3.5rem)] leading-[1.35] font-bold text-balance"
               >
                 {product.title}
               </h1>
-              {share ? <div className="sm:mt-3">{share}</div> : null}
-            </div>
-            {product.summary ? (
-              <p className="m-0 mt-6 max-w-[44rem] text-lg leading-8 text-fg-muted text-pretty">{product.summary}</p>
-            ) : null}
-            <ul aria-label="تفاصيل البرنامج" className="m-0 mt-10 flex list-none flex-wrap gap-3 p-0">
-              {product.rating ? (
-                <li className="flex items-center gap-3 rounded-panel border border-line bg-surface px-4 py-3">
-                  <Star aria-hidden="true" className="size-6 fill-yellow text-yellow" />
-                  <span className="sr-only">التقييم</span>
-                  <span dir="ltr" className="text-lg font-bold tabular-nums md:text-xl">
-                    {product.rating.toFixed(1)}
-                  </span>
-                </li>
+              {product.summary ? (
+                <p className="m-0 mt-6 max-w-[44rem] text-lg leading-8 text-fg-muted text-pretty">{product.summary}</p>
               ) : null}
-              {facts.map(({ key, label }) => {
-                const Icon = factIcon[key];
-                return (
-                  <li key={key} className="flex items-center gap-3 rounded-panel border border-line bg-surface px-4 py-3">
-                    <Icon aria-hidden="true" className="size-6 shrink-0 text-accent" />
-                    <span className="text-lg font-bold md:text-xl">{label}</span>
-                  </li>
-                );
-              })}
-            </ul>
+              <FactTiles product={product} className="mt-10 hidden md:flex" />
+            </div>
+            {product.image ? (
+              // The course artwork, as on its catalog card; the left column in RTL. Lazy: hidden below `lg`.
+              <div
+                className={`relative hidden overflow-hidden rounded-panel border border-line shadow-sm lg:block ${
+                  brandBg[product.kind === "diploma" ? "yellow" : "coral"]
+                }`}
+              >
+                <Image
+                  src={product.image}
+                  alt=""
+                  width={832}
+                  height={520}
+                  sizes="26rem"
+                  className="block h-auto w-full"
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -124,19 +99,9 @@ export function DetailHero({ product, share }: { product: ProductDetailVM; share
             style={{ marginTop: -AVATAR_SIZE / 2 }}
           >
             {product.trainers.map((trainer, index) => (
-              <li key={trainer.id}>
-                <MaybeLink href={trainer.href} className="group flex items-end gap-4 text-fg no-underline">
-                  <TrainerAvatar
-                    trainer={trainer}
-                    size={AVATAR_SIZE}
-                    index={index}
-                    className="ring-4 ring-surface transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none"
-                  />
-                  <span className="flex flex-col pb-1">
-                    <span className="text-xs text-fg-muted">المدرب</span>
-                    <span className="font-bold underline-offset-4 group-hover:underline">{trainer.name}</span>
-                  </span>
-                </MaybeLink>
+              <li key={trainer.id} className="flex items-end gap-4">
+                <TrainerAvatar trainer={trainer} size={AVATAR_SIZE} index={index} className="ring-4 ring-surface" />
+                <span className="pb-3 font-bold">{trainer.name}</span>
               </li>
             ))}
           </ul>

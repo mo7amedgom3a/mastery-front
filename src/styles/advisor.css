@@ -93,3 +93,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ma-advisor-caret { animation: none; }
 }
+
+/* Course pages on phones: sit above the sticky buy bar while it is showing (--buy-bar-h). */
+.ma-advisor-launcher { inset-block-end: calc(16px + var(--buy-bar-h, 0px)); transition: background var(--dur) var(--ease), inset-block-end 300ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { .ma-advisor-launcher { transition: background var(--dur) var(--ease); } }

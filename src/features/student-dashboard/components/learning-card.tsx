@@ -7,7 +7,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { buttonClass } from "@/components/ui/button";
 import type { OwnedProductResponse } from "@/lib/api/commerce";
 import { LMS_PRODUCT_TYPES } from "@/lib/api/lms";
-import { formatDate } from "@/lib/format";
+import { formatDate, toPlainText } from "@/lib/format";
 import { catalogProductHref } from "@/lib/shop/product-links";
 import { cn } from "@/lib/cn";
 
@@ -33,6 +33,7 @@ type LearningCardProps = {
 
 export function LearningCard({ product, index, image, fallbackTitle, instructor }: LearningCardProps) {
   const href = catalogProductHref(product.slug, product.product_type) as Route;
+  const summary = toPlainText(product.short_description, 240);
   const title =
     product.title && product.title !== product.slug
       ? product.title
@@ -60,8 +61,8 @@ export function LearningCard({ product, index, image, fallbackTitle, instructor 
             <bdi className="truncate">{instructor}</bdi>
           </p>
         ) : null}
-        {product.short_description ? (
-          <p className="m-0 line-clamp-2 text-sm leading-6 text-fg-muted">{product.short_description}</p>
+        {summary ? (
+          <p className="m-0 line-clamp-2 text-sm leading-6 text-fg-muted">{summary}</p>
         ) : null}
         <LearningProgress percent={product.progress_pct} lastActivity={product.last_activity_at} />
         <p className="m-0 mt-auto flex items-center gap-2 text-sm text-fg-muted">

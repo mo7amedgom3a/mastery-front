@@ -121,7 +121,7 @@ export const navigationColumns: readonly FooterNavColumn[] = [
     title: "عن الأكاديمية",
     links: [
       { label: "حول ماستري أكاديمي", href: routes.section("about") },
-      { label: "نخبة الخبراء والمدربين", href: routes.section("experts") },
+      { label: "نخبة الخبراء والمدربين", href: routes.experts },
       { label: "المدونة", href: routes.blog },
       { label: "انضم لنا كمدرب", href: routes.trainers },
       { label: "التسويق بالعمولة", href: routes.marketers },

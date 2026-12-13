@@ -27525,7 +27525,7 @@
           "Payments"
         ],
         "summary": "Tamara Payment Options",
-        "description": "Public: the AED amount (at today's rate) and instalment plans Tamara offers for a price.\n\nFeeds the Tamara widget and the checkout page's \"pay in instalments\"\noption; returns the merchant public key the widget needs.",
+        "description": "Public: the local-currency amount (at today's rate) and instalment plans Tamara offers.\n\nThe market is ``country`` when given, else the phone's dial code, else the\ndefault. Feeds the Tamara widget and the checkout page's \"pay in\ninstalments\" option; returns the supported countries and the merchant\npublic key the widget needs.",
         "operationId": "tamara_payment_options_api_v1_payments_tamara_options_get",
         "parameters": [
           {
@@ -27569,6 +27569,26 @@
               ],
               "title": "Phone"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "SA, AE, ...",
+              "title": "Country"
+            },
+            "description": "SA, AE, ..."
           }
         ],
         "responses": {
@@ -80833,9 +80853,21 @@
             "type": "string",
             "title": "Country Code"
           },
+          "dial_code": {
+            "type": "string",
+            "title": "Dial Code"
+          },
           "currency_code": {
             "type": "string",
             "title": "Currency Code"
+          },
+          "supported_countries": {
+            "items": {
+              "$ref": "#/components/schemas/TamaraCountryResponse"
+            },
+            "type": "array",
+            "title": "Supported Countries",
+            "default": []
           },
           "amount_minor": {
             "type": "integer",
@@ -80900,6 +80932,7 @@
         "required": [
           "available",
           "country_code",
+          "dial_code",
           "currency_code",
           "amount_minor",
           "amount",
@@ -99284,6 +99317,39 @@
           "selected_by_customer_id"
         ],
         "title": "LabSelectionOut"
+      },
+      "TamaraCountryResponse": {
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "dial_code": {
+            "type": "string",
+            "title": "Dial Code"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ar": {
+            "type": "string",
+            "title": "Name Ar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_code",
+          "currency_code",
+          "dial_code",
+          "name_en",
+          "name_ar"
+        ],
+        "title": "TamaraCountryResponse"
       }
     },
     "securitySchemes": {

@@ -9,19 +9,8 @@ import type { TamaraOptionsResponse } from "@/lib/api/commerce";
 import type { PaymentMethodId } from "@/lib/shop/contract";
 
 import { PAYMENT_METHODS, type PaymentMark } from "../model/payment-methods";
+import type { TamaraMarket } from "../model/tamara-markets";
 import { TamaraLogo } from "./tamara-widget";
-
-/** UAE mobile without the country code: 5, then a valid operator digit, then 7 digits. */
-export const UAE_MOBILE_PATTERN = /^5[0234568]\d{7}$/;
-
-/** A profile phone as a UAE mobile (`0501234567`, `+971 50 123 4567`, …), or "" when it isn't one. */
-export function uaeMobileFrom(phone: string | null | undefined): string {
-  let digits = (phone ?? "").replace(/\D/g, "");
-  if (digits.startsWith("00971")) digits = digits.slice(5);
-  else if (digits.startsWith("971")) digits = digits.slice(3);
-  else if (digits.startsWith("0")) digits = digits.slice(1);
-  return UAE_MOBILE_PATTERN.test(digits) ? digits : "";
-}
 
 export type TamaraState =
   | { status: "loading" }
@@ -47,6 +36,12 @@ type PaymentMethodPickerProps = {
   method: PaymentMethodId;
   onMethodChange: (method: PaymentMethodId) => void;
   tamara: TamaraState;
+  /** Countries Tamara works in (default first) and the one chosen for this payment. */
+  markets: readonly TamaraMarket[];
+  market: TamaraMarket | undefined;
+  onCountryChange: (code: string) => void;
+  /** The options shown are still the previous country's (a new country is loading). */
+  optionsStale?: boolean;
   phone: string;
   onPhoneChange: (phone: string) => void;
   /** Shown once the visitor tried to pay with an invalid number. */
@@ -54,11 +49,15 @@ type PaymentMethodPickerProps = {
   disabled: boolean;
 };
 
-/** The two ways to pay: card (Stripe) or Tamara instalments, for customers in the UAE. */
+/** The two ways to pay: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
 export function PaymentMethodPicker({
   method,
   onMethodChange,
   tamara,
+  markets,
+  market,
+  onCountryChange,
+  optionsStale = false,
   phone,
   onPhoneChange,
   phoneError,
@@ -102,18 +101,28 @@ export function PaymentMethodPicker({
                     <label htmlFor={`${name}-${def.id}`} className="cursor-pointer font-bold">
                       {def.label}
                     </label>
-                    {isTamara ? <UaeOnlyInfo /> : null}
+                    {isTamara ? <CountriesInfo markets={markets} /> : null}
                   </span>
                   {isTamara ? <TamaraLogo /> : <Marks marks={def.marks} />}
                 </div>
                 <p id={`${name}-${def.id}-text`} className="m-0 text-sm leading-6 text-fg-muted">
                   {isTamara && tamaraReason ? tamaraReason : def.description}
                 </p>
+                {isTamara && markets.length ? <CountryFlags markets={markets} /> : null}
               </div>
             </div>
 
-            {isTamara && selected && tamara.status === "ready" && tamara.options.available ? (
-              <TamaraDetails options={tamara.options} phone={phone} onPhoneChange={onPhoneChange} phoneError={phoneError} />
+            {isTamara && selected && tamara.status === "ready" && tamara.options.available && market ? (
+              <TamaraDetails
+                options={tamara.options}
+                markets={markets}
+                market={market}
+                onCountryChange={onCountryChange}
+                optionsStale={optionsStale}
+                phone={phone}
+                onPhoneChange={onPhoneChange}
+                phoneError={phoneError}
+              />
             ) : null}
           </div>
         );
@@ -134,10 +143,38 @@ function Marks({ marks }: { marks: readonly PaymentMark[] }) {
   );
 }
 
-/** The "UAE only" note behind an info button (a disclosure: it works with touch and keyboards alike). */
-function UaeOnlyInfo() {
+function Flag({ market, className }: { market: TamaraMarket; className?: string }) {
+  return (
+    <Image
+      src={market.flag}
+      alt=""
+      width={24}
+      height={16}
+      unoptimized
+      className={cn("h-4 w-6 shrink-0 rounded-[2px] border border-line object-cover", className)}
+    />
+  );
+}
+
+/** The countries Tamara can be used in, each with its flag. */
+function CountryFlags({ markets }: { markets: readonly TamaraMarket[] }) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 text-xs text-fg-muted" aria-label="الدول المتاحة لتمارا">
+      {markets.map((market) => (
+        <li key={market.code} className="flex items-center gap-1.5">
+          <Flag market={market} />
+          {market.nameAr}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Where Tamara works, behind an info button (a disclosure: it works with touch and keyboards alike). */
+function CountriesInfo({ markets }: { markets: readonly TamaraMarket[] }) {
   const [open, setOpen] = useState(false);
   const noteId = useId();
+  const list = markets.map((market) => `${market.nameAr} (${market.currency})`).join("، ");
   return (
     <div className="relative shrink-0">
       <button
@@ -160,8 +197,7 @@ function UaeOnlyInfo() {
         hidden={!open}
         className="absolute start-0 top-full z-10 m-0 mt-2 w-64 rounded-panel border border-line-strong bg-surface p-3 text-sm leading-6 shadow-lg"
       >
-        الدفع بالتقسيط عبر تمارا متاح حالياً للعملاء في الإمارات العربية المتحدة فقط، برقم جوال إماراتي، ويتم الدفع بالدرهم
-        الإماراتي (AED).
+        الدفع بالتقسيط عبر تمارا متاح للعملاء في: {list}، برقم جوال من البلد نفسه، ويتم الدفع بعملته.
       </p>
     </div>
   );
@@ -169,11 +205,19 @@ function UaeOnlyInfo() {
 
 function TamaraDetails({
   options,
+  markets,
+  market,
+  onCountryChange,
+  optionsStale,
   phone,
   onPhoneChange,
   phoneError,
 }: {
   options: TamaraOptionsResponse;
+  markets: readonly TamaraMarket[];
+  market: TamaraMarket;
+  onCountryChange: (code: string) => void;
+  optionsStale: boolean;
   phone: string;
   onPhoneChange: (phone: string) => void;
   phoneError: string | null;
@@ -181,19 +225,46 @@ function TamaraDetails({
   const inputId = useId();
   return (
     <div className="flex flex-col gap-4 ps-7">
+      {markets.length > 1 ? (
+        <div role="radiogroup" aria-label="بلد رقم الجوال" className="flex flex-wrap gap-2">
+          {markets.map((candidate) => {
+            const active = candidate.code === market.code;
+            return (
+              <button
+                key={candidate.code}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onCountryChange(candidate.code)}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold transition-colors",
+                  active ? "border-accent bg-accent/10 text-fg" : "border-line bg-transparent text-fg-muted hover:text-fg",
+                )}
+              >
+                <Flag market={candidate} />
+                {candidate.nameAr}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <p className="m-0 text-sm leading-6 text-fg-muted">
-        يُدفع الطلب بالدرهم الإماراتي:{" "}
-        <bdi dir="ltr" className="font-bold text-fg">
-          {options.currency_code} {options.amount.toFixed(2)}
-        </bdi>
+        يُدفع الطلب ب{market.currencyAr}:{" "}
+        {optionsStale ? (
+          <span className="font-bold text-fg">جارٍ الحساب…</span>
+        ) : (
+          <bdi dir="ltr" className="font-bold text-fg">
+            {options.currency_code} {options.amount.toFixed(2)}
+          </bdi>
+        )}
       </p>
       <div className={cn("ma-field", phoneError && "is-error")}>
         <label htmlFor={inputId} className="ma-label">
-          رقم الجوال الإماراتي
+          رقم الجوال ({market.nameAr})
         </label>
         <div dir="ltr" className="flex items-stretch">
-          <span className="grid place-items-center rounded-s-sm border border-e-0 border-line-strong bg-surface-alt px-3 text-sm font-bold">
-            +971
+          <span className="flex items-center gap-2 rounded-s-sm border border-e-0 border-line-strong bg-surface-alt px-3 text-sm font-bold">
+            <Flag market={market} />+{market.dial}
           </span>
           <input
             id={inputId}
@@ -201,7 +272,7 @@ function TamaraDetails({
             inputMode="numeric"
             autoComplete="tel-national"
             maxLength={10}
-            placeholder="5XXXXXXXX"
+            placeholder={market.placeholder}
             value={phone}
             onChange={(event) => onPhoneChange(event.target.value.replace(/\D/g, "").replace(/^0/, ""))}
             aria-invalid={phoneError ? true : undefined}

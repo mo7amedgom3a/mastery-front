@@ -24,6 +24,7 @@ import { checkoutKey, rotateCheckoutKey, savePendingCheckout } from "../model/ch
 import { incentivesRequest, useCheckoutIncentives } from "../model/incentives-store";
 
 /** Who takes the payment. Tamara needs the customer's UAE mobile (9 digits, starting with 5). */
+/** For Tamara, `phone` is the full international number (`+966…`, `+971…`). */
 export type CheckoutPayment = { provider: "stripe" } | { provider: "tamara"; phone: string };
 
 export type CheckoutTarget =
@@ -111,7 +112,7 @@ function paymentFields(payment: CheckoutPayment) {
   if (payment.provider === "stripe") return { provider: "stripe" as const, ...urls };
   return {
     provider: "tamara" as const,
-    phone_number: `+971${payment.phone}`,
+    phone_number: payment.phone,
     failure_url: `${origin}${routes.checkoutFailed}`,
     ...urls,
   };

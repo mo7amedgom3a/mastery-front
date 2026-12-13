@@ -1,5 +1,4 @@
 import { Award, BookOpen, CalendarCheck, Clock, Gift, MonitorSmartphone } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { purchaseActionsFor } from "@/components/shop/card-actions-for";
 import { ActiveCouponChip } from "@/features/announcements/components/active-coupon-chip";
@@ -12,15 +11,7 @@ const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس
 const FREE_LESSON_FORMS = { one: "درس مجاني", two: "درسان مجانيان", few: "دروس مجانية", many: "درساً مجانياً" };
 
 /** Price, cart/wishlist controls and what's included. Sticky beside the content on large screens. */
-export function PurchaseCard({
-  product,
-  share,
-  preview = false,
-}: {
-  product: ProductDetailVM;
-  share?: ReactNode;
-  preview?: boolean;
-}) {
+export function PurchaseCard({ product, preview = false }: { product: ProductDetailVM; preview?: boolean }) {
   const { price } = product;
   const facts = [
     product.duration ? { icon: Clock, label: `${product.duration} من المحتوى` } : null,
@@ -81,7 +72,6 @@ export function PurchaseCard({
         )}
       </div>
       {!preview && !price.free ? <ActiveCouponChip kind={product.kind} id={product.id} /> : null}
-      {share ? <div className="mt-3">{share}</div> : null}
 
       <h2 className="m-0 mt-8 text-sm font-bold lg:short:mt-5">يشمل الاشتراك</h2>
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 text-[15px] lg:short:gap-2">

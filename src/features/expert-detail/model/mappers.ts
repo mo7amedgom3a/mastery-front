@@ -166,6 +166,7 @@ export function mapExpertDetailData({
   const document = Array.isArray(profile.document) ? (profile.document as unknown as StudioBlock[]) : null;
   const readme = profile.readme?.trim() ?? "";
   const title = cleanText(profile.headline);
+  const shortBio = cleanText(profile.short_bio);
   const expert: ExpertVM = {
     key: dto.key,
     name,
@@ -179,7 +180,8 @@ export function mapExpertDetailData({
     document,
     readme,
     bio: readme ? [] : [...toTextBlocks(dto.info), ...toTextBlocks(dto.more_info)],
-    summary: title ?? toPlainText(readme || dto.info || dto.more_info, 160),
+    shortBio,
+    summary: shortBio ?? title ?? toPlainText(readme || dto.info || dto.more_info, 160),
     fields: (b2c.category_items ?? []).map(fieldOf),
     topics: [...new Set([...(b2c.skills ?? []), ...(b2c.tags ?? [])].map((topic) => topic.name.trim()).filter(Boolean))].slice(0, 16),
     specialties: specialties(detail),

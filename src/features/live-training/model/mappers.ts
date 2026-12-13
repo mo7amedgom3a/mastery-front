@@ -1,5 +1,5 @@
 import { routes } from "@/config/routes";
-import { formatCount } from "@/lib/format";
+import { formatCount, toPlainText } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import type { LiveDiploma } from "@/lib/api/live-diplomas";
@@ -155,7 +155,7 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     catalog_slug: diploma.slug,
     title: diploma.title,
     title_en: marketing.title_en ?? null,
-    subtitle: marketing.subtitle ?? diploma.short_description ?? null,
+    subtitle: marketing.subtitle ?? toPlainText(diploma.short_description, 240),
     summary: marketing.summary ?? null,
     cohort_label: cohortLabel(diploma),
     cover_image: marketing.cover_image ?? diploma.image_url ?? null,

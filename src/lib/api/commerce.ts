@@ -97,7 +97,8 @@ export const commerceKeys = {
   productQuote: (body: ProductQuoteRequest) => [...commerceKeys.all, "product-quote", body] as const,
   myVouchers: () => [...commerceKeys.all, "my-vouchers"] as const,
   paymentIntent: (id: string) => [...commerceKeys.all, "payment-intent", id] as const,
-  tamaraOptions: (amountMinor: number) => [...commerceKeys.all, "tamara-options", amountMinor] as const,
+  tamaraOptions: (amountMinor: number, country?: string) =>
+    [...commerceKeys.all, "tamara-options", amountMinor, country ?? null] as const,
   orders: (params?: OrdersParams) => [...commerceKeys.all, "orders", params ?? {}] as const,
   order: (id: string) => [...commerceKeys.all, "order", id] as const,
   entitlements: (params?: EntitlementsParams) => [...commerceKeys.all, "entitlements", params ?? {}] as const,
@@ -252,7 +253,7 @@ export function reconcilePayment(
 
 /**
  * Public: whether Tamara accepts this amount (catalog USD cents), the amount in Tamara's currency
- * (AED), the instalment plans and the widget's public key.
+ * (SAR or AED, per country), the supported countries, the instalment plans and the widget's public key.
  */
 export function getTamaraOptions(params: TamaraOptionsParams, options?: ApiRequestOptions): Promise<TamaraOptionsResponse> {
   // In the browser read it through this app (`/api/b2c`): `API_BASE_URL` is server-only, so a
@@ -359,11 +360,15 @@ export const commerceQueries = {
       queryFn: ({ signal }) => quoteProduct(body, { signal }),
       staleTime: 0,
     }),
-  /** Keyed by the amount, so eligibility and the widget follow every cart change. */
-  tamaraOptions: (amountMinor: number) =>
+  /** Keyed by the amount and country, so eligibility and the widget follow every cart change. */
+  tamaraOptions: (amountMinor: number, country?: string) =>
     queryOptions({
-      queryKey: commerceKeys.tamaraOptions(amountMinor),
-      queryFn: ({ signal }) => getTamaraOptions({ amount_minor: amountMinor, currency_code: CHECKOUT_CURRENCY }, { signal }),
+      queryKey: commerceKeys.tamaraOptions(amountMinor, country),
+      queryFn: ({ signal }) =>
+        getTamaraOptions(
+          { amount_minor: amountMinor, currency_code: CHECKOUT_CURRENCY, ...(country ? { country } : {}) },
+          { signal },
+        ),
       staleTime: 5 * 60_000,
     }),
   orders: (params?: OrdersParams, context?: ApiRequestContext) =>

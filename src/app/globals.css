@@ -17,6 +17,8 @@
 /* Admin-controlled announcement bar above the header (features/announcements). */
 @import "../styles/announcement.css" layer(components);
 
+@import "../styles/product-detail.css" layer(components);
+
 /* Kit breakpoints (docs/04-layout.md): mobile-first 600 · 900 · 1200. */
 @theme {
   --breakpoint-*: initial;

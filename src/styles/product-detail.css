@@ -1,0 +1,27 @@
+/* ---------- Course/diploma page: «تمتّع بتجربة تعليمية فريدة» ---------- */
+/* Cards rise in as the section scrolls into view (scroll-driven, no JS); each card is delayed by
+   its --i index. Browsers without view timelines, and reduced motion, show them in place. */
+.ma-benefits__card {
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.ma-benefits__card:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: 0 12px 28px -18px rgba(0,0,0,.35); }
+.ma-benefits__icon { animation: ma-benefit-float 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.8s); }
+
+@keyframes ma-benefit-rise {
+  from { opacity: 0; transform: translateY(28px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ma-benefit-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+@supports (animation-timeline: view()) {
+  .ma-benefits__card {
+    animation: ma-benefit-rise linear both;
+    animation-timeline: view();
+    animation-range: entry calc(5% + var(--i, 0) * 4%) entry calc(45% + var(--i, 0) * 4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-benefits__card, .ma-benefits__icon { animation: none; transition: none; }
+  .ma-benefits__card:hover { transform: none; }
+}
