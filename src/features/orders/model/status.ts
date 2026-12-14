@@ -38,6 +38,9 @@ const entitlementStatuses: Record<string, StatusView> = {
 const fulfillmentStatuses: Record<string, StatusView> = {
   pending: { label: "قيد التفعيل", tag: "ma-tag--yellow" },
   processing: { label: "قيد التفعيل", tag: "ma-tag--yellow" },
+  in_progress: { label: "قيد التفعيل", tag: "ma-tag--yellow" },
+  // The LMS couldn't open the course yet; the card offers a support link next to it.
+  attention_required: { label: "يحتاج متابعة", tag: "ma-tag--yellow" },
   fulfilled: { label: "مفعّل", tag: "ma-tag--green" },
   completed: { label: "مفعّل", tag: "ma-tag--green" },
   failed: { label: "تعذّر التفعيل", tag: "ma-tag--pink" },

@@ -64,7 +64,7 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^catalog\/certificate-addons$/, session: false },
   { methods: ["POST"], pattern: /^checkout\/(quote|sessions|free-enrollments)$/, session: true },
   // Buying more access time for an entitlement (options are read under `me/`).
-  { methods: ["POST"], pattern: /^access-extensions\/checkout$/, session: true },
+  { methods: ["POST"], pattern: /^access-extensions\/checkout(\/bulk)?$/, session: true },
   { methods: ["GET"], pattern: /^payments\/intents\/[A-Za-z0-9-]+$/, session: true },
   { methods: ["POST"], pattern: /^payments\/intents\/[A-Za-z0-9-]+\/reconcile$/, session: true },
   // Tamara eligibility, instalment plans and widget key for the cart total: public.

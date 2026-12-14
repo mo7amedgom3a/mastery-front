@@ -1,7 +1,8 @@
 "use client";
 
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import { KeyRound, Search } from "lucide-react";
+import { CalendarPlus, KeyRound, Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -19,6 +20,9 @@ import { cn } from "@/lib/cn";
 import { ConsultationAccessCard } from "./components/consultation-card";
 import { LmsEnrollmentCard } from "./components/lms-enrollment-card";
 import { AccessCard } from "./components/order-sections";
+
+// Loaded on first open: extend several programs with one payment.
+const BulkExtendDialog = dynamic(() => import("./components/bulk-extend-dialog").then((module) => module.BulkExtendDialog));
 
 /** Two tabs only. Revoked access (withdrawn grant, refund) is not shown anywhere: a withdrawn course disappears
  * from the student's account (QA BUG-018/024). Access support paused (suspended) stays under «الفعّال», where its
@@ -63,6 +67,7 @@ function livePercent(value: unknown): number | null {
 }
 export function AccessPage() {
   const [filter, setFilter] = useState<Filter>("active");
+  const [bulkOpen, setBulkOpen] = useState(false);
   // Client-side narrowing of the loaded page: a program (bundle/package), a category, or a name.
   const [query, setQuery] = useState("");
   const [programId, setProgramId] = useState("");
@@ -211,32 +216,47 @@ export function AccessPage() {
   const visibleLms = selected ? lmsScoped.filter((item) => lmsTypeOf(item) === selected) : lmsScoped;
   const narrowed = Boolean(programId || categoryId || query.trim() || selected);
 
-  const extended = searchParams.get("extended") === "1";
+  // `?extended=N` after paying for N programs at once (1 for a single extension).
+  const extendedCount = Number.parseInt(searchParams.get("extended") ?? "", 10);
+  const extended = Number.isFinite(extendedCount) && extendedCount > 0;
 
   return (
     <div className="@container flex flex-col gap-6">
+      {bulkOpen ? <BulkExtendDialog onClose={() => setBulkOpen(false)} /> : null}
       {extended ? (
         <div className="ma-alert ma-alert--success" role="status">
           <div>
             <p className="ma-alert__title">تم الدفع بنجاح</p>
-            <p className="ma-alert__text">يُضاف التمديد إلى تاريخ انتهاء وصولك خلال لحظات بعد تأكيد الدفع.</p>
+            <p className="ma-alert__text">
+              {extendedCount > 1
+                ? `يُضاف التمديد إلى تاريخ انتهاء ${extendedCount} برامج خلال لحظات بعد تأكيد الدفع.`
+                : "يُضاف التمديد إلى تاريخ انتهاء وصولك خلال لحظات بعد تأكيد الدفع."}
+            </p>
           </div>
         </div>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <TypeFilter counts={counts} total={scoped.length + lmsScoped.length} value={selected} onChange={setType} />
-        <div role="group" aria-label="تصفية حسب الحالة" className="ma-cluster">
-          {FILTERS.map((option) => (
-            <button
-              key={option.status}
-              type="button"
-              aria-pressed={filter === option.status}
-              onClick={() => setFilter(option.status)}
-              className={cn("ma-btn ma-btn--sm min-h-11", filter === option.status ? "ma-btn--secondary" : "ma-btn--soft")}
-            >
-              {option.label}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="تصفية حسب الحالة" className="ma-cluster">
+            {FILTERS.map((option) => (
+              <button
+                key={option.status}
+                type="button"
+                aria-pressed={filter === option.status}
+                onClick={() => setFilter(option.status)}
+                className={cn("ma-btn ma-btn--sm min-h-11", filter === option.status ? "ma-btn--secondary" : "ma-btn--soft")}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {items.some((item) => item.expires_at) ? (
+            <button type="button" onClick={() => setBulkOpen(true)} className="ma-btn ma-btn--sm ma-btn--primary min-h-11 gap-2">
+              <CalendarPlus aria-hidden="true" className="size-4 fill-none" />
+              تمديد عدة برامج معًا
             </button>
-          ))}
+          ) : null}
         </div>
       </div>
 

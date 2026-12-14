@@ -62,6 +62,21 @@ export type OwnedProductPageResponse = SuccessResponse<ListOwnedProductsOperatio
 export type OwnedProductResponse = OwnedProductPageResponse["items"][number];
 export type ExtensionOptionResponse = SuccessResponse<ExtensionOptionsOperation>[number];
 export type ExtensionCheckoutRequest = RequestBody<ExtensionCheckoutOperation>;
+/** One of the student's time-limited programs with its extension price (bulk extension list). */
+export type ExtendableEntitlement = {
+  entitlement_id: string;
+  product_id: string;
+  product_type: string;
+  title: string;
+  status: string;
+  expires_at?: string | null;
+  extended_days?: number | null;
+  amount_minor?: number | null;
+  currency_code: string;
+  eligible: boolean;
+  reason?: string | null;
+};
+export type BulkExtensionCheckoutRequest = { entitlement_ids: string[]; success_url?: string; cancel_url?: string };
 
 /** Single-product checkout is always charged in USD by the backend; the cart follows suit. */
 export const CHECKOUT_CURRENCY = "USD";
@@ -87,6 +102,8 @@ const commercePaths = {
   ownedProduct: "/api/v1/me/products/{slug}",
   extensionOptions: "/api/v1/me/entitlements/{entitlement_id}/extension-options",
   extensionCheckout: "/api/v1/access-extensions/checkout",
+  extendable: "/api/v1/me/access-extensions",
+  bulkExtensionCheckout: "/api/v1/access-extensions/checkout/bulk",
 } as const;
 
 export const commerceKeys = {
@@ -105,6 +122,7 @@ export const commerceKeys = {
   ownedProducts: (params?: OwnedProductsParams) => [...commerceKeys.all, "owned-products", params ?? {}] as const,
   ownedProduct: (slug: string) => [...commerceKeys.all, "owned-product", slug] as const,
   extensionOptions: (entitlementId: string) => [...commerceKeys.all, "extension-options", entitlementId] as const,
+  extendable: () => [...commerceKeys.all, "extendable"] as const,
 };
 
 export function getCart(options?: AuthenticatedRequestOptions): Promise<CartResponse> {
@@ -337,6 +355,24 @@ export function startExtensionCheckout(
   });
 }
 
+/** Every program the student could extend, with its price (to extend several in one payment). */
+export function listExtendableEntitlements(options?: AuthenticatedRequestOptions): Promise<ExtendableEntitlement[]> {
+  return customerRequest<ExtendableEntitlement[]>("GET", commercePaths.extendable, withAuthCookies(options));
+}
+
+/** One Stripe Checkout session that extends every chosen program; each moves by its own offer. */
+export function startBulkExtensionCheckout(
+  body: BulkExtensionCheckoutRequest,
+  idempotencyKey: string,
+  options?: AuthenticatedRequestOptions,
+): Promise<CheckoutSessionResponse> {
+  return customerRequest<CheckoutSessionResponse>("POST", commercePaths.bulkExtensionCheckout, {
+    ...withAuthCookies(options),
+    headers: { "Idempotency-Key": idempotencyKey },
+    body,
+  });
+}
+
 export const commerceQueries = {
   cart: (context?: ApiRequestContext) =>
     queryOptions({
@@ -401,6 +437,12 @@ export const commerceQueries = {
       queryFn: ({ signal }) => getOwnedProduct(slug, { signal }),
       staleTime: 30_000,
       retry: false,
+    }),
+  extendable: () =>
+    queryOptions({
+      queryKey: commerceKeys.extendable(),
+      queryFn: ({ signal }) => listExtendableEntitlements({ signal }),
+      staleTime: 30_000,
     }),
   extensionOptions: (entitlementId: string) =>
     queryOptions({

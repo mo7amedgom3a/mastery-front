@@ -23,6 +23,8 @@ export type PlannerItemKind = PlannerItem["kind"];
 export type CreatePlannerItemRequest = RequestBody<CreateItemOperation>;
 export type UpdatePlannerItemRequest = RequestBody<UpdateItemOperation>;
 export type PlannerPlan = SuccessResponse<ListPlansOperation>[number];
+/** A plan with every item in it (archived plans too): the plan details sheet. */
+export type PlannerPlanDetail = PlannerPlan & { items: PlannerItem[] };
 export type CreatePlannerPlanRequest = RequestBody<CreatePlanOperation>;
 export type UpdatePlannerPlanRequest = RequestBody<UpdatePlanOperation>;
 export type PlannerSettings = SuccessResponse<SettingsOperation>;
@@ -47,6 +49,9 @@ export const plannerKeys = {
   calendars: () => [...plannerKeys.all, "calendar"] as const,
   calendar: (range: PlannerRange) => [...plannerKeys.calendars(), range.from, range.to] as const,
   plans: () => [...plannerKeys.all, "plans"] as const,
+  /** Every plan, archived (past) ones included: the planner page's own list. */
+  allPlans: () => [...plannerKeys.plans(), "all"] as const,
+  plan: (planId: string) => [...plannerKeys.plans(), "detail", planId] as const,
   settings: () => [...plannerKeys.all, "settings"] as const,
 };
 
@@ -73,8 +78,15 @@ export function deletePlannerItem(itemId: string): Promise<void> {
   return customerRequest<void>("DELETE", plannerPaths.item, { ...withAuthCookies(), path: { item_id: itemId } });
 }
 
-export function listPlannerPlans(options?: AuthenticatedRequestOptions): Promise<PlannerPlan[]> {
-  return customerRequest<PlannerPlan[]>("GET", plannerPaths.plans, withAuthCookies(options));
+export function listPlannerPlans(options?: AuthenticatedRequestOptions, includeArchived = false): Promise<PlannerPlan[]> {
+  return customerRequest<PlannerPlan[]>("GET", plannerPaths.plans, {
+    ...withAuthCookies(options),
+    ...(includeArchived ? { query: { include_archived: true } } : {}),
+  });
+}
+
+export function getPlannerPlan(planId: string, options?: AuthenticatedRequestOptions): Promise<PlannerPlanDetail> {
+  return customerRequest<PlannerPlanDetail>("GET", plannerPaths.plan, { ...withAuthCookies(options), path: { plan_id: planId } });
 }
 
 export function createPlannerPlan(body: CreatePlannerPlanRequest): Promise<PlannerPlan> {
@@ -120,6 +132,18 @@ export const plannerQueries = {
     queryOptions({
       queryKey: plannerKeys.plans(),
       queryFn: ({ signal }) => listPlannerPlans({ signal, context }),
+      staleTime: 30_000,
+    }),
+  allPlans: (context?: ApiRequestContext) =>
+    queryOptions({
+      queryKey: plannerKeys.allPlans(),
+      queryFn: ({ signal }) => listPlannerPlans({ signal, context }, true),
+      staleTime: 30_000,
+    }),
+  plan: (planId: string, context?: ApiRequestContext) =>
+    queryOptions({
+      queryKey: plannerKeys.plan(planId),
+      queryFn: ({ signal }) => getPlannerPlan(planId, { signal, context }),
       staleTime: 30_000,
     }),
   settings: (context?: ApiRequestContext) =>

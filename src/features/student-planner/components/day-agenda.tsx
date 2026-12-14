@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil } from "lucide-react";
+import { ExternalLink, Info, Pencil } from "lucide-react";
 import type { Route } from "next";
 
 import { AppLink } from "@/components/ui/app-link";
@@ -105,6 +105,7 @@ function EventCard({
           <span>{timeLabel(event)}</span>
           {event.source === "consultation" && event.status ? <span>· {BOOKING_STATUS[event.status] ?? event.status}</span> : null}
           {event.source === "plan" && event.status === "completed" ? <span>· منجزة</span> : null}
+          {event.source === "plan" && event.status === "archived" ? <span>· خطة سابقة</span> : null}
         </div>
         <p className={cn("m-0 font-medium break-words", done && "text-fg-muted line-through")}>{event.title}</p>
         {event.subtitle ? <p className="m-0 line-clamp-3 text-sm whitespace-pre-line text-fg-muted">{event.subtitle}</p> : null}
@@ -149,9 +150,9 @@ function EventCard({
           type="button"
           onClick={() => (event.source === "plan" && event.plan_id ? onEditPlan(event.plan_id) : onEdit(event))}
           className="ma-btn ma-btn--bare ma-btn--icon size-9 min-h-9 shrink-0 self-start"
-          aria-label={`تعديل: ${event.title}`}
+          aria-label={event.source === "plan" ? `تفاصيل الخطة: ${event.title}` : `تعديل: ${event.title}`}
         >
-          <Pencil aria-hidden="true" className="size-4 fill-none" />
+          {event.source === "plan" ? <Info aria-hidden="true" className="size-4 fill-none" /> : <Pencil aria-hidden="true" className="size-4 fill-none" />}
         </button>
       ) : null}
     </li>

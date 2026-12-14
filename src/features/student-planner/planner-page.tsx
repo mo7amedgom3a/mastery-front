@@ -13,8 +13,9 @@ import type { AddChoice } from "./components/add-menu";
 import { DayAgenda } from "./components/day-agenda";
 import { ItemEditor, type ItemEditorTarget } from "./components/item-editor";
 import { MonthCalendar } from "./components/month-calendar";
+import { PlanDetails } from "./components/plan-details";
 import { PlanEditor, type PlanEditorTarget } from "./components/plan-editor";
-import { PlanStrip } from "./components/plan-strip";
+import { PastPlans, PlanStrip } from "./components/plan-strip";
 import { ReminderSettings } from "./components/reminder-settings";
 import {
   dateFromKey,
@@ -47,13 +48,21 @@ export function PlannerPage() {
   const [highlight, setHighlight] = useState<PlannerPlan | null>(null);
   const [itemTarget, setItemTarget] = useState<ItemEditorTarget | null>(null);
   const [planTarget, setPlanTarget] = useState<PlanEditorTarget | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
 
   const visibleRange = monthWindow(month);
   const calendar = useQuery({
     ...plannerQueries.calendar(visibleRange),
     placeholderData: keepPreviousData,
   });
-  const plans = useQuery(plannerQueries.plans());
+  // Every plan, old (archived) ones included: they stay on the calendar and in «الخطط السابقة».
+  const plans = useQuery(plannerQueries.allPlans());
+  const today = dayKey(new Date());
+  const allPlans = plans.data ?? [];
+  const openPlans = allPlans.filter((plan) => plan.status !== "archived");
+  const pastPlans = allPlans
+    .filter((plan) => plan.status !== "active" || plan.ends_on < today)
+    .sort((a, b) => b.ends_on.localeCompare(a.ends_on));
 
   const { dotsByDay, agendaByDay, rangeDays } = useMemo(() => {
     const shown = visibleSources(filters);
@@ -68,7 +77,7 @@ export function PlannerPage() {
     };
   }, [calendar.data, filters]);
 
-  const visiblePlans = (plans.data ?? []).filter((plan) => {
+  const visiblePlans = allPlans.filter((plan) => {
     const first = dayKey(monthStart(month));
     const last = dayKey(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     return plan.ends_on >= first && plan.starts_on <= last;
@@ -90,13 +99,9 @@ export function PlannerPage() {
       setMonth(monthStart(dateFromKey(plan.starts_on)));
     }
   };
-  const editPlanById = (planId: string) => {
-    const plan = plans.data?.find((p) => p.plan_id === planId);
-    if (plan) setPlanTarget({ mode: "edit", plan });
-  };
+  const openPlanDetails = (planId: string) => setDetailsId(planId);
 
   // New entries start today at the earliest: past days are closed (BUG-058).
-  const today = dayKey(new Date());
   const addDay = selectedDay < today ? today : selectedDay;
   const add = (kind: AddChoice) => {
     if (kind === "plan") setPlanTarget({ mode: "create", day: addDay });
@@ -182,7 +187,15 @@ export function PlannerPage() {
             plans={visiblePlans}
             selectedId={highlight?.plan_id ?? null}
             onSelect={selectPlan}
-            onEdit={(plan) => setPlanTarget({ mode: "edit", plan })}
+            onEdit={(plan) => setDetailsId(plan.plan_id)}
+          />
+          <PastPlans
+            plans={pastPlans}
+            today={today}
+            onOpen={(plan) => {
+              selectPlan(plan);
+              setDetailsId(plan.plan_id);
+            }}
           />
           <ReminderSettings />
         </div>
@@ -193,11 +206,27 @@ export function PlannerPage() {
           loading={calendar.isPending}
           onAdd={add}
           onEdit={(event) => setItemTarget({ mode: "edit", event })}
-          onEditPlan={editPlanById}
+          onEditPlan={openPlanDetails}
         />
       </div>
 
-      {itemTarget ? <ItemEditor target={itemTarget} plans={plans.data ?? []} onClose={() => setItemTarget(null)} /> : null}
+      {itemTarget ? <ItemEditor target={itemTarget} plans={openPlans} onClose={() => setItemTarget(null)} /> : null}
+      {detailsId ? (
+        <PlanDetails
+          planId={detailsId}
+          fallback={allPlans.find((plan) => plan.plan_id === detailsId)}
+          today={today}
+          onClose={() => setDetailsId(null)}
+          onEdit={(plan) => {
+            setDetailsId(null);
+            setPlanTarget({ mode: "edit", plan });
+          }}
+          onShowInCalendar={(plan) => {
+            setDetailsId(null);
+            selectPlan(plan);
+          }}
+        />
+      ) : null}
       {planTarget ? (
         <PlanEditor
           target={planTarget}
