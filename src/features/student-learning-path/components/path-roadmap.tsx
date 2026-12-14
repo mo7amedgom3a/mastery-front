@@ -94,6 +94,7 @@ function StepPill({ step, currency }: { step: LearningPathStep; currency: string
     );
   }
   if (step.owned) return <span className="rounded-full bg-green/15 px-2 py-0.5 text-xs font-medium text-fg">لديك بالفعل</span>;
+  if (step.via_plan) return <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">ضمن الاشتراك</span>;
   if (step.list_price) {
     return (
       <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold">

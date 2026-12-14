@@ -11,8 +11,9 @@ export type ExpertMe = {
   display_name: string;
   avatar_url: string | null;
   headline: string | null;
+  /** Always false: experts sign in with an emailed code, there is no password to change. */
   must_change_password: boolean;
-  /** `expert`: signed in with the expert password; `customer`: the older customer sign-in. */
+  /** `expert`: signed in with the expert email code; `customer`: the older customer sign-in. */
   via: "expert" | "customer";
   pending_changes: number;
 };
@@ -30,17 +31,20 @@ export type ExpertTokenResponse = {
 type Options = Omit<ApiRequestOptions, "body">;
 
 const paths = {
-  login: "/api/v1/expert-auth/login",
+  requestCode: "/api/v1/expert-auth/login/code",
+  verifyCode: "/api/v1/expert-auth/login/verify",
   refresh: "/api/v1/expert-auth/refresh",
   logout: "/api/v1/expert-auth/logout",
   me: "/api/v1/expert-auth/me",
-  changePassword: "/api/v1/expert-auth/change-password",
-  forgotPassword: "/api/v1/expert-auth/forgot-password",
-  resetPassword: "/api/v1/expert-auth/reset-password",
 } as const;
 
-export function expertLogin(body: { email: string; password: string }, options?: Options) {
-  return apiRequest<ExpertTokenResponse>("POST", paths.login, { ...options, body });
+/** Always accepted: whether the email has an expert account is never revealed. */
+export function expertRequestCode(body: { email: string }, options?: Options) {
+  return apiRequest<{ accepted: boolean; expires_in: number }>("POST", paths.requestCode, { ...options, body });
+}
+
+export function expertVerifyCode(body: { email: string; code: string }, options?: Options) {
+  return apiRequest<ExpertTokenResponse>("POST", paths.verifyCode, { ...options, body });
 }
 
 export function expertRefresh(body: { refresh_token: string }, options?: Options) {
@@ -53,16 +57,4 @@ export function expertLogout(body: { refresh_token: string | null }, options?: O
 
 export function expertMe(options?: Options) {
   return apiRequest<ExpertMe>("GET", paths.me, options);
-}
-
-export function expertChangePassword(body: { current_password: string; new_password: string }, options?: Options) {
-  return apiRequest<void>("POST", paths.changePassword, { ...options, body });
-}
-
-export function expertForgotPassword(body: { email: string }, options?: Options) {
-  return apiRequest<{ accepted: boolean }>("POST", paths.forgotPassword, { ...options, body });
-}
-
-export function expertResetPassword(body: { token: string; new_password: string }, options?: Options) {
-  return apiRequest<void>("POST", paths.resetPassword, { ...options, body });
 }

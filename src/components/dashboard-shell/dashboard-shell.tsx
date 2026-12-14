@@ -1,13 +1,40 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Search, X } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AppLink } from "@/components/ui/app-link";
 import { cn } from "@/lib/cn";
+
+const DESKTOP_QUERY = "(min-width: 1200px)";
+const COLLAPSE_EVENT = "ma:sidebar-collapse";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(DESKTOP_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function subscribeCollapse(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(COLLAPSE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(COLLAPSE_EVENT, onChange);
+  };
+}
+
+function readCollapsed(key: string | undefined) {
+  if (!key) return false;
+  try {
+    return window.localStorage.getItem(key) === "1";
+  } catch {
+    return false; // Storage blocked: stay expanded.
+  }
+}
 
 type Controls = { open: boolean; openMenu: () => void; openSearch: () => void; close: () => void };
 
@@ -19,7 +46,13 @@ export type DashboardShellProps = {
   homeHref: Route;
   /** Line under the brand, e.g. «لوحة الطالب». */
   subtitle: string;
-  nav: (onNavigate: () => void) => ReactNode;
+  /** `railed` is true while the desktop sidebar is collapsed to an icon rail (see `collapsible`). */
+  nav: (onNavigate: () => void, railed: boolean) => ReactNode;
+  /**
+   * Adds a button that collapses the desktop sidebar to an icon rail and back. The choice is kept
+   * in localStorage under this key. Phones keep the full drawer.
+   */
+  collapsibleKey?: string;
   /** Pinned under the nav (plan card, profile card …). */
   footer?: ReactNode;
   /** Shown at the end of the scrollable nav on phones only (the account menu). */
@@ -38,10 +71,25 @@ export type DashboardShellProps = {
  * the topbar. Escape closes the drawer and Ctrl/⌘+K opens search.
  */
 export function DashboardShell({
-  sidebarId, label, homeHref, subtitle, nav, footer, drawerExtra, topbar, search, overlay, children,
+  sidebarId, label, homeHref, subtitle, nav, footer, drawerExtra, topbar, search, overlay, collapsibleKey, children,
 }: DashboardShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  // The server renders expanded; the stored choice applies after hydration.
+  const collapsed = useSyncExternalStore(subscribeCollapse, () => readCollapsed(collapsibleKey), () => false);
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
+  // Only the desktop sidebar becomes a rail; the phone drawer always shows the labels.
+  const railed = Boolean(collapsibleKey) && collapsed && desktop;
+
+  const toggleCollapsed = () => {
+    if (!collapsibleKey) return;
+    try {
+      window.localStorage.setItem(collapsibleKey, collapsed ? "0" : "1");
+    } catch {
+      return; // Storage blocked: nothing to remember the choice in.
+    }
+    window.dispatchEvent(new Event(COLLAPSE_EVENT));
+  };
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -52,7 +100,7 @@ export function DashboardShell({
 
   // A drawer left open while the viewport grows into the fixed sidebar must not keep body scroll locked.
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1200px)");
+    const media = window.matchMedia(DESKTOP_QUERY);
     const onChange = () => {
       if (media.matches) setOpen(false);
     };
@@ -95,7 +143,12 @@ export function DashboardShell({
   };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div
+      className={cn(
+        "min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-200",
+        railed ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[272px_minmax(0,1fr)]",
+      )}
+    >
       <aside
         id={sidebarId}
         aria-label={label}
@@ -105,7 +158,13 @@ export function DashboardShell({
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >
-        <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between gap-2 px-4">
+        <div
+          className={cn(
+            "flex h-[var(--header-h)] shrink-0 items-center gap-2",
+            railed ? "justify-center px-2" : "justify-between px-4",
+          )}
+        >
+          {railed ? null : (
           <AppLink
             href={homeHref}
             onClick={close}
@@ -117,6 +176,24 @@ export function DashboardShell({
             <span className="text-[17px] leading-none font-bold text-fg">ماستري</span>
             <span className="ma-tag ma-tag--soft shrink-0 whitespace-nowrap">{subtitle}</span>
           </AppLink>
+          )}
+          {collapsibleKey ? (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-controls={sidebarId}
+              aria-expanded={!railed}
+              aria-label={railed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
+              title={railed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
+              className="ma-btn ma-btn--bare ma-btn--icon size-10 shrink-0 max-lg:hidden"
+            >
+              {railed ? (
+                <PanelRightOpen aria-hidden="true" className="size-5 fill-none" />
+              ) : (
+                <PanelRightClose aria-hidden="true" className="size-5 fill-none" />
+              )}
+            </button>
+          ) : null}
           <button
             ref={closeRef}
             type="button"
@@ -133,16 +210,20 @@ export function DashboardShell({
             type="button"
             aria-haspopup="dialog"
             onClick={() => { setOpen(false); setSearchOpen(true); }}
-            className="mx-3 mb-2 flex min-h-[42px] items-center gap-2.5 rounded-ctl border border-line bg-surface px-3 text-sm text-fg-muted no-underline hover:border-line-strong hover:text-fg"
+            title={railed ? "ابحث أو انتقل" : undefined}
+            className={cn(
+              "mx-3 mb-2 flex min-h-[42px] items-center gap-2.5 rounded-ctl border border-line bg-surface text-sm text-fg-muted no-underline hover:border-line-strong hover:text-fg",
+              railed ? "justify-center px-0" : "px-3",
+            )}
           >
             <Search aria-hidden="true" className="size-4 shrink-0 fill-none" />
             {/* Ctrl/⌘ K still opens it; the hint is gone (BUG-050). */}
-            <span className="min-w-0 flex-1 truncate">ابحث أو انتقل</span>
+            <span className={railed ? "sr-only" : "min-w-0 flex-1 truncate"}>ابحث أو انتقل</span>
           </button>
         ) : null}
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4">
-          {nav(close)}
+          {nav(close, railed)}
           {drawerExtra ? (
             <div className="mt-4 border-t border-line pt-4 sm:hidden" onClickCapture={close}>
               {drawerExtra}
@@ -150,7 +231,7 @@ export function DashboardShell({
           ) : null}
         </div>
 
-        <div className="shrink-0 border-t border-line p-3">
+        <div className={cn("shrink-0 border-t border-line p-3", railed && "hidden")}>
           {footer ? <div onClickCapture={close}>{footer}</div> : null}
           <div className={cn("flex items-center justify-between px-1 lg:hidden", footer && "mt-3 border-t border-line pt-2")}>
             <span className="text-xs text-fg-muted">المظهر</span>

@@ -10,7 +10,6 @@ import {
   PencilRuler,
   UserRound,
   House,
-  KeyRound,
   MessagesSquare,
   Settings,
   Share2,
@@ -73,7 +72,6 @@ export const expertNavGroups: readonly ExpertNavGroup[] = [
     items: [
       { href: routes.expertChanges, label: "طلباتي", icon: FileClock, count: "changes" },
       { href: routes.expertSettings, label: "الإعدادات", icon: Settings, consultations: true },
-      { href: routes.expertChangePassword, label: "كلمة المرور", icon: KeyRound },
     ],
   },
 ];

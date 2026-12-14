@@ -51,6 +51,27 @@ const noFraming = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
+/** Old-site paths (www.emasteryacademy.com) → the pages that replace them. Permanent (301/308). */
+const legacySiteRedirects = [
+  { source: "/course/:id(\\d+)/:rest*", destination: "/courses/:id", permanent: true },
+  { source: "/diploma/:id(\\d+)/:rest*", destination: "/diplomas/:id", permanent: true },
+  { source: "/package/:id(\\d+)/:rest*", destination: "/packages/:id", permanent: true },
+  { source: "/browse/category/0", destination: "/search?type=course", permanent: true },
+  { source: "/browse/category/:id(\\d+)", destination: "/search?type=course&category=legacy-category-:id", permanent: true },
+  { source: "/browse/diploma/:id*", destination: "/search?type=diploma", permanent: true },
+  { source: "/browse/packages/:id*", destination: "/search?type=package", permanent: true },
+  { source: "/advice", destination: "/search?type=consultation", permanent: true },
+  { source: "/about-us", destination: "/#about", permanent: true },
+  { source: "/check-certificate", destination: "/verify", permanent: true },
+  { source: "/companies-requests", destination: "/business/request", permanent: true },
+  { source: "/contact-with-us", destination: "/customer-support", permanent: true },
+  { source: "/join-us", destination: "/trainers", permanent: true },
+  { source: "/marketing", destination: "/marketers", permanent: true },
+  { source: "/privacy-policy", destination: "/privacy", permanent: true },
+  { source: "/terms-of-use", destination: "/terms", permanent: true },
+  { source: "/shopping-basket", destination: "/cart", permanent: true },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
@@ -91,6 +112,10 @@ const nextConfig: NextConfig = {
       { source: "/diplomas", destination: "/search?type=diploma", permanent: true },
       { source: "/packages", destination: "/search?type=package", permanent: true },
       { source: "/consultations", destination: "/search?type=consultation", permanent: true },
+      // The old site (www.emasteryacademy.com, Angular): its URLs, mapped to the pages that replace
+      // them, so links and Google's index carry over when that host points here. Product ids are the
+      // same legacy ids on both sites.
+      ...legacySiteRedirects,
       // Live labs API: the four deal-recovery labs are one lab with four sector scenarios.
       ...(process.env.NEXT_PUBLIC_LABS_API_MODE === "live"
         ? (["real-estate", "medical", "food", "restaurants"] as const).map((sector) => ({

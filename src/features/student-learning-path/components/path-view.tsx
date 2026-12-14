@@ -11,7 +11,7 @@ import { PathRoadmap } from "./path-roadmap";
 
 export type PathActions = {
   /** The action running on THIS path (its button shows a spinner). */
-  busy: "accept" | "cart" | "archive" | null;
+  busy: "accept" | "cart" | "archive" | "plan" | null;
   /** The phase being added to the cart, when `busy` is "cart". */
   busyPhase: number | null;
   /** Any action running on the page: every button waits. */
@@ -21,6 +21,8 @@ export type PathActions = {
   /** Opens the planner chat, with `draft` typed in when given (the what-if preview). */
   onReplan: (draft?: string) => void;
   onArchive: () => void;
+  /** After subscribing: picks the path's plan-covered courses into the subscription. */
+  onAddPlanCourses: () => void;
 };
 
 /**

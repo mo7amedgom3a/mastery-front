@@ -56,6 +56,8 @@ export type CheckoutTarget =
       cancelUrl?: string;
       /** A coupon the quote confirmed for this plan (first period, or longer per the coupon). */
       couponCode?: string | null;
+      /** An internal page the success page sends the student to once the subscription is active. */
+      returnTo?: string | null;
       payment?: undefined;
     };
 
@@ -318,7 +320,7 @@ export function useStartCheckout() {
           company_name: target.companyName?.trim() || null,
           contact: target.contact ?? null,
           lead_id: target.leadId ?? null,
-          success_url: `${origin}${routes.checkoutSuccess}`,
+          success_url: `${origin}${routes.checkoutSuccess}${target.returnTo ? `?next=${encodeURIComponent(target.returnTo)}` : ""}`,
           cancel_url: target.cancelUrl ? `${origin}${target.cancelUrl}` : window.location.href,
           // Attributes a customer with no partner yet; not part of what is bought (no fingerprint).
           referral: currentReferral() ?? null,

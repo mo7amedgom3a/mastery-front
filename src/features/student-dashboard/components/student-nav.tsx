@@ -75,7 +75,8 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
   {
     label: "المشتريات والرصيد",
     items: [
-      { href: routes.studentCart, label: "السلة", icon: ShoppingCart, count: "cart", headerOnly: true },
+      // In the sidebar as well as the header cart icon, with its item count (user request 2026-12-14).
+      { href: routes.studentCart, label: "السلة", icon: ShoppingCart, count: "cart" },
       { href: routes.studentWishlist, label: "المفضلة", icon: Heart, count: "wishlist", quiet: true, headerOnly: true },
       { href: routes.studentOrders, label: "طلباتي", icon: Receipt, headerOnly: true },
       { href: routes.studentVouchers, label: "قسائم الرصيد", icon: WalletCards },
@@ -114,7 +115,7 @@ export function studentNavLabel(pathname: string): string {
  * counts for programs, cart, wishlist and unread notifications. Rendered inside the shell's
  * scrollable region; the plan card lives in the shell footer.
  */
-export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
+export function StudentNav({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean } = {}) {
   const pathname = usePathname();
   // Counts come from browser storage: none until it has been read, so server and client agree.
   const hydrated = useShopHydrated();
@@ -140,7 +141,10 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
             key={group.label}
             className={cn("flex flex-col gap-1", groupIndex > 0 && "border-t border-line pt-4")}
           >
-            <h2 id={headingId} className="m-0 px-3 pb-1.5 text-xs leading-5 font-semibold text-fg-muted">
+            <h2
+              id={headingId}
+              className={cn("m-0 px-3 pb-1.5 text-xs leading-5 font-semibold text-fg-muted", collapsed && "sr-only")}
+            >
               {group.label}
             </h2>
             <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -155,8 +159,10 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
                       onClick={onNavigate}
                       aria-current={current ? "page" : undefined}
                       aria-label={count > 0 ? `${item.label} (${formatNumber(count)})` : undefined}
+                      title={collapsed ? item.label : undefined}
                       className={cn(
-                        "flex min-h-[42px] items-center gap-3 rounded-ctl px-3 text-[15px] font-medium whitespace-nowrap no-underline transition-colors",
+                        "relative flex min-h-[42px] items-center gap-3 rounded-ctl text-[15px] font-medium whitespace-nowrap no-underline transition-colors",
+                        collapsed ? "justify-center px-0" : "px-3",
                         current ? "bg-fg text-surface" : "text-fg-muted hover:bg-surface hover:text-fg",
                       )}
                     >
@@ -164,16 +170,20 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
                         aria-hidden="true"
                         className={cn("size-5 shrink-0 fill-none", current ? "text-accent" : "text-current")}
                       />
-                      {item.label}
+                      <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
                       {count > 0 ? (
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "ms-auto grid min-w-6 place-items-center rounded-full px-1.5 text-xs leading-6 font-bold tabular-nums",
+                            "grid place-items-center rounded-full font-bold tabular-nums",
+                            // In the icon rail the count sits on the icon's corner.
+                            collapsed
+                              ? "absolute top-0.5 end-1.5 min-w-4 px-1 text-[10px] leading-4"
+                              : "ms-auto min-w-6 px-1.5 text-xs leading-6",
                             item.quiet
                               ? current
                                 ? "bg-surface/20 text-surface"
-                                : "bg-surface-alt text-fg"
+                                : collapsed ? "bg-surface text-fg ring-1 ring-line" : "bg-surface-alt text-fg"
                               : "bg-accent text-on-accent",
                           )}
                         >
@@ -193,10 +203,14 @@ export function StudentNav({ onNavigate }: { onNavigate?: () => void } = {}) {
         <AppLink
           href={routes.home}
           onClick={onNavigate}
-          className="flex min-h-[42px] items-center gap-3 rounded-ctl px-3 text-[15px] font-medium whitespace-nowrap text-fg-muted no-underline transition-colors hover:bg-surface hover:text-fg"
+          title={collapsed ? "الموقع الرئيسي" : undefined}
+          className={cn(
+            "flex min-h-[42px] items-center gap-3 rounded-ctl text-[15px] font-medium whitespace-nowrap text-fg-muted no-underline transition-colors hover:bg-surface hover:text-fg",
+            collapsed ? "justify-center px-0" : "px-3",
+          )}
         >
           <ArrowRight aria-hidden="true" className="size-5 shrink-0 fill-none" />
-          الموقع الرئيسي
+          <span className={collapsed ? "sr-only" : undefined}>الموقع الرئيسي</span>
         </AppLink>
       </div>
     </nav>

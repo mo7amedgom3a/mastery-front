@@ -115,6 +115,9 @@ export const routes = {
   subscriptionsFor: (audience: "individual" | "company") =>
     route(audience === "company" ? "/business/b2b#plans" : "/subscriptions"),
   subscription: (slug: string) => route(`/subscriptions/${encodeURIComponent(slug)}`),
+  /** A plan's page opened from a learning path that recommends it: after paying, checkout returns to that path. */
+  subscriptionForPath: (slug: string, pathId: string) =>
+    route(`/subscriptions/${encodeURIComponent(slug)}?from_path=${encodeURIComponent(pathId)}`),
   /** The plans that open one lab, highlighted on the pricing page. */
   subscriptionsForLab: (labSlug: string) => route(`/subscriptions?lab=${encodeURIComponent(labSlug)}`),
   /** A company plan's checkout flow: team details, then review with the live price (`/subscriptions/{slug}/team/details`). */
@@ -153,6 +156,8 @@ export const routes = {
   /** The learning calendar; `date` (YYYY-MM-DD) opens on that day, as reminder emails do. */
   /** The AI learning path (planner chat, phases, offer); `?replan=1` opens the re-plan chat. */
   studentLearningPath: (replan?: boolean) => route(replan ? "/students/learning-path?replan=1" : "/students/learning-path"),
+  /** Back on the path after subscribing to the plan it recommends: the page adds the path's courses to the subscription. */
+  studentLearningPathAfterPlan: (pathId: string) => route(`/students/learning-path?plan_subscribed=${encodeURIComponent(pathId)}`),
   studentPlanner: (date?: string) => route(date ? `/students/planner?date=${encodeURIComponent(date)}` : "/students/planner"),
   studentTransactions: route("/students/transactions"),
   studentInvoices: route("/students/invoices"),
@@ -203,11 +208,8 @@ export const routes = {
   expertConsultationPages: route("/expert/consultation-pages"),
   expertProductStats: (productId: string) => route(`/expert/products/${encodeURIComponent(productId)}`),
   expertStudioConsultation: (productId: string) => route(`/expert/studio/consultations/${encodeURIComponent(productId)}`),
-  /** Expert sign-in (own password) and password pages; open to guests (`middleware.ts`). */
+  /** Expert sign-in (email, then an emailed code); open to guests (`middleware.ts`). */
   expertLogin: route("/expert/login"),
-  expertForgotPassword: route("/expert/forgot-password"),
-  expertResetPassword: route("/expert/reset-password"),
-  expertChangePassword: route("/expert/change-password"),
   /** The marketer dashboard (signed in; the public programme page is `marketers`). */
   marketerDashboard: route("/marketer"),
   marketerCustomers: route("/marketer/customers"),

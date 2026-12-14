@@ -10102,6 +10102,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning-paths/{path_id}/plan-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Plan Courses
+         * @description After subscribing to the plan the path recommends: pick the path's covered courses into the
+         *     subscription (a Choose-X plan uses one slot per course, in path order).
+         */
+        post: operations["learning_paths_plan_courses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning-paths/conversation": {
         parameters: {
             query?: never;
@@ -26585,6 +26606,72 @@ export interface components {
              * @default false
              */
             repeatable: boolean;
+            /**
+             * Via Plan
+             * @description Granted by the path's subscription plan (picked into it after subscribing), not bought
+             * @default false
+             */
+            via_plan?: boolean;
+        };
+        /**
+         * SubscriptionPlanOut
+         * @description The subscription plan that funds part of the path: its courses are picked into it after subscribing.
+         */
+        SubscriptionPlanOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Plan Type */
+            plan_type: string;
+            /** Billing Interval */
+            billing_interval: string;
+            /**
+             * Price
+             * @description Per billing interval, in the path's currency
+             */
+            price: number;
+            /** Monthly Price */
+            monthly_price: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Selection Allowance */
+            selection_allowance: number | null;
+            /**
+             * Covered Count
+             * @description Path courses the plan grants
+             */
+            covered_count: number;
+            /**
+             * Pending Count
+             * @description Covered courses the student does not have yet
+             */
+            pending_count: number;
+            /**
+             * Subscribed
+             * @description Whether the student has an active subscription to it (null: not checked)
+             */
+            subscribed?: boolean | null;
+        };
+        /** PlanCoursesSkippedOut */
+        PlanCoursesSkippedOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** PlanCoursesOut */
+        PlanCoursesOut: {
+            /** Added */
+            added: string[];
+            /** Skipped */
+            skipped: components["schemas"]["PlanCoursesSkippedOut"][];
+            /** Plan Type */
+            plan_type: string;
+            path: components["schemas"]["LearningPathOut"];
         };
         /** LearningPathOut */
         LearningPathOut: {
@@ -26639,6 +26726,7 @@ export interface components {
              * @description What the path answers: pain points, weaknesses, strengths, goal
              */
             insights?: components["schemas"]["InsightOut"][];
+            subscription_plan?: components["schemas"]["SubscriptionPlanOut"] | null;
         };
         /** AcceptOut */
         AcceptOut: {
@@ -49147,6 +49235,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_plan_courses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanCoursesOut"];
                 };
             };
             /** @description Validation Error */

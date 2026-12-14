@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,7 @@ import { useCheckoutIncentives } from "@/features/checkout/model/incentives-stor
 import { ApiError } from "@/lib/api/client";
 import {
   acceptLearningPath,
+  addLearningPathPlanCourses,
   archiveLearningPath,
   fillLearningPathCart,
   learningPathKeys,
@@ -94,6 +95,59 @@ export function LearningPathPage() {
     onError: (error) => setNotice({ tone: "error", text: failure(error, "تعذّرت إضافة المرحلة إلى السلة.") }),
   });
 
+  const planCourses = useMutation({
+    mutationFn: (pathId: string) => addLearningPathPlanCourses(pathId),
+    onSuccess: (result) => {
+      showPath(result.path);
+      if (result.added.length > 0) {
+        setNotice({
+          tone: result.skipped.length > 0 ? "error" : "ok",
+          text:
+            result.skipped.length > 0
+              ? `أضفنا ${formatNumber(result.added.length)} من دورات المسار إلى اشتراكك، وتعذّرت إضافة ${formatNumber(result.skipped.length)} (ربما نفدت اختياراتك).`
+              : "أضفنا دورات المسار إلى اشتراكك. يمكنك البدء بها الآن.",
+        });
+      } else if (result.plan_type !== "choose_x") {
+        setNotice({ tone: "ok", text: "دورات المسار متاحة لك بالفعل ضمن اشتراكك." });
+      } else {
+        setNotice({ tone: "error", text: "لم نتمكن من إضافة دورات جديدة: ربما استخدمت كل اختيارات اشتراكك أو أنك تملكها بالفعل." });
+      }
+    },
+    onError: (error) => setNotice({ tone: "error", text: failure(error, "تعذّرت إضافة الدورات إلى اشتراكك.") }),
+  });
+
+  // Back from paying for the plan the path recommends (`?plan_subscribed=<path id>`): add the path's
+  // courses to the new subscription once, then drop the parameter so a reload does not repeat it.
+  const subscribedPathId = params.get("plan_subscribed");
+  const { mutate: addPlanCourses } = planCourses;
+  const planHandled = useRef(false);
+  const planChecks = useRef(0);
+  const { refetch: refetchHome } = home;
+  useEffect(() => {
+    if (!subscribedPathId || planHandled.current || !home.data?.enabled) return;
+    const path = [home.data.current, home.data.proposal].find((p) => p?.path_id === subscribedPathId);
+    const plan = path?.subscription_plan;
+    if (path && plan && !plan.subscribed && planChecks.current < 4) {
+      // The subscription can land a moment after the payment page: look again before giving up.
+      planChecks.current += 1;
+      const timer = window.setTimeout(() => void refetchHome(), 2500);
+      return () => window.clearTimeout(timer);
+    }
+    planHandled.current = true;
+    router.replace(routes.studentLearningPath(), { scroll: false });
+    if (!path || !plan) return;
+    // Acted on after this render, and not cancelled when dropping the parameter re-runs the effect.
+    window.setTimeout(() => {
+      if (!plan.subscribed) {
+        setNotice({ tone: "error", text: "ما زلنا نفعّل اشتراكك. حدّث الصفحة بعد قليل ثم أضف دورات المسار إلى اشتراكك." });
+      } else if (plan.pending_count > 0) {
+        addPlanCourses(path.path_id);
+      } else {
+        setNotice({ tone: "ok", text: "اشتراكك فعّال، ودورات المسار ضمن اشتراكك بالفعل." });
+      }
+    }, 0);
+  }, [subscribedPathId, home.data, refetchHome, router, addPlanCourses]);
+
   if (home.isPending) return <Skeleton className="h-96" />;
   if (home.isError) {
     return (
@@ -111,7 +165,7 @@ export function LearningPathPage() {
 
   const current = home.data.current;
   const proposal = home.data.proposal ?? null;
-  const locked = accept.isPending || cart.isPending || archive.isPending;
+  const locked = accept.isPending || cart.isPending || archive.isPending || planCourses.isPending;
   const showChat = chatOpen || !current;
   const actionsFor = (path: LearningPath): PathActions => ({
     busy:
@@ -121,7 +175,9 @@ export function LearningPathPage() {
           ? "cart"
           : archive.isPending && archive.variables === path.path_id
             ? "archive"
-            : null,
+            : planCourses.isPending && planCourses.variables === path.path_id
+              ? "plan"
+              : null,
     locked,
     onAccept: () => accept.mutate(path.path_id),
     busyPhase: cart.isPending && cart.variables.pathId === path.path_id ? cart.variables.phase : null,
@@ -133,6 +189,7 @@ export function LearningPathPage() {
       requestAnimationFrame(() => document.getElementById("learning-path-chat")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     },
     onArchive: () => archive.mutate(path.path_id),
+    onAddPlanCourses: () => planCourses.mutate(path.path_id),
   });
 
   return (

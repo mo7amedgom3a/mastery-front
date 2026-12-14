@@ -12,6 +12,8 @@ export type LearningPathOffer = NonNullable<LearningPath["offer"]>;
 export type LearningPathSummary = LearningPathHome["history"][number];
 export type LearningPathAccept = SuccessResponse<"learning_paths_accept">;
 export type LearningPathCart = SuccessResponse<"learning_paths_fill_cart">;
+export type LearningPathPlanCourses = SuccessResponse<"learning_paths_plan_courses">;
+export type LearningPathPlan = NonNullable<LearningPath["subscription_plan"]>;
 export type LearningPathTurnRequest = RequestBody<"learning_paths_agent_stream">;
 export type LearningPathInsight = NonNullable<LearningPath["insights"]>[number];
 export type LearningPathConversation = SuccessResponse<"learning_paths_conversation">;
@@ -26,6 +28,7 @@ const learningPathPaths = {
   accept: "/api/v1/me/learning-paths/{path_id}/accept",
   archive: "/api/v1/me/learning-paths/{path_id}/archive",
   cart: "/api/v1/me/learning-paths/{path_id}/cart",
+  planCourses: "/api/v1/me/learning-paths/{path_id}/plan-courses",
   conversation: "/api/v1/me/learning-paths/conversation",
   memory: "/api/v1/me/learning-paths/memory",
   memoryItem: "/api/v1/me/learning-paths/memory/{memory_id}",
@@ -61,6 +64,14 @@ export function fillLearningPathCart(pathId: string, phase: number): Promise<Lea
     ...withAuthCookies(),
     path: { path_id: pathId },
     body: { phase },
+  });
+}
+
+/** After subscribing to the plan the path recommends: picks the path's covered courses into the subscription. */
+export function addLearningPathPlanCourses(pathId: string): Promise<LearningPathPlanCourses> {
+  return customerRequest<LearningPathPlanCourses>("POST", learningPathPaths.planCourses, {
+    ...withAuthCookies(),
+    path: { path_id: pathId },
   });
 }
 

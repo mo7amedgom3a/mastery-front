@@ -4,13 +4,11 @@ import { getClientFingerprint } from "@/lib/customer-tracking";
 
 /** Browser client for this app's expert sign-in endpoints (`/api/expert-auth/*`). */
 const paths = {
-  login: "/api/expert-auth/login",
+  requestCode: "/api/expert-auth/code",
+  verifyCode: "/api/expert-auth/verify",
   refresh: "/api/expert-auth/refresh",
   logout: "/api/expert-auth/logout",
   session: "/api/expert-auth/session",
-  changePassword: "/api/expert-auth/change-password",
-  forgotPassword: "/api/expert-auth/forgot-password",
-  resetPassword: "/api/expert-auth/reset-password",
 } as const;
 
 const REFRESH_LOCK = "mastery-expert-auth-refresh";
@@ -23,8 +21,13 @@ function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promi
   return apiRequest<T>(method, path, { sameOrigin: true, body, context: { clientFingerprint: getClientFingerprint() } });
 }
 
-export async function expertSignIn(email: string, password: string): Promise<ExpertMe> {
-  return (await request<{ expert: ExpertMe }>("POST", paths.login, { email, password })).expert;
+/** Emails a sign-in code (if the email has an expert account; the answer never says). */
+export function requestExpertCode(email: string): Promise<{ sent: boolean; resendAfter: number }> {
+  return request("POST", paths.requestCode, { email });
+}
+
+export async function verifyExpertCode(email: string, code: string): Promise<ExpertMe> {
+  return (await request<{ expert: ExpertMe }>("POST", paths.verifyCode, { email, code })).expert;
 }
 
 export function expertSignOut(): Promise<unknown> {
@@ -33,18 +36,6 @@ export function expertSignOut(): Promise<unknown> {
 
 export function getExpertSession(): Promise<ExpertSession> {
   return request("GET", paths.session);
-}
-
-export function changeExpertPassword(currentPassword: string, newPassword: string): Promise<unknown> {
-  return request("POST", paths.changePassword, { current_password: currentPassword, new_password: newPassword });
-}
-
-export function requestExpertPasswordReset(email: string): Promise<unknown> {
-  return request("POST", paths.forgotPassword, { email });
-}
-
-export function resetExpertPassword(token: string, newPassword: string): Promise<unknown> {
-  return request("POST", paths.resetPassword, { token, new_password: newPassword });
 }
 
 async function refresh(): Promise<boolean> {

@@ -15,7 +15,7 @@ import { SpotlightInner } from "./live-spotlight";
 
 /**
  * Viewports where a whole card fits under the sticky header, so stacking never hides a card's CTA.
- * Below it the cards scroll as a plain list. Kept in step with the `[@media…]:sticky` class below.
+ * Below it the cards scroll as a plain list. Kept in step with the media-query sticky class below (same query).
  */
 const STACK_QUERY = "(min-width: 768px) and (min-height: 720px)";
 

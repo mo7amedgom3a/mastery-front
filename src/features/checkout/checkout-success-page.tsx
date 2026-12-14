@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
@@ -36,6 +38,9 @@ const ACCESS_POLL_MS = 3000;
 const ACCESS_WAIT_MS = 30_000;
 
 type Ids = { orderId: string; paymentIntentId: string };
+/** Once a paid subscription is active, the student goes back here (a learning path that recommended the plan). */
+type Next = { next?: string };
+const RETURN_DELAY_MS = 2500;
 
 async function celebrate() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -53,16 +58,17 @@ async function celebrate() {
  * backend to re-check Stripe once, then watches the payment until it settles. Paid: the order, its
  * invoice and the access it opened, with a short celebration. Failed: a way back to the cart.
  */
-export function CheckoutSuccessPage({ orderId, paymentIntentId }: Partial<Ids>) {
+export function CheckoutSuccessPage({ orderId, paymentIntentId, next }: Partial<Ids> & Next) {
   // A success URL without ids (an older link): fall back to the checkout this tab started.
   const pending = usePendingCheckout();
-  if (orderId && paymentIntentId) return <OrderOutcome orderId={orderId} paymentIntentId={paymentIntentId} />;
+  if (orderId && paymentIntentId) return <OrderOutcome orderId={orderId} paymentIntentId={paymentIntentId} next={next} />;
   if (pending === undefined) return <ConfirmingSkeleton />;
   if (pending === null) return <NoOrder />;
   return <OrderOutcome orderId={pending.orderId} paymentIntentId={pending.paymentIntentId} />;
 }
 
-function OrderOutcome({ orderId, paymentIntentId }: Ids) {
+function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
+  const router = useRouter();
   const [startedAt] = useState(() => Date.now());
   const [timedOut, setTimedOut] = useState(false);
 
@@ -121,6 +127,14 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
     },
   });
   const accessItems = access.data?.items.filter((entitlement) => sources.has(entitlement.source_id));
+
+  // Back to the learning path once the subscription is live: the path then adds its courses to it.
+  const returnTo = next && subscription ? (next as Route) : null;
+  useEffect(() => {
+    if (!returnTo) return;
+    const timer = window.setTimeout(() => router.replace(returnTo), RETURN_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [returnTo, router]);
 
   useEffect(() => {
     if (!status || !isPaymentSettled(status)) return;
@@ -240,8 +254,20 @@ function OrderOutcome({ orderId, paymentIntentId }: Ids) {
             </div>
           </dl>
         ) : null}
+        {returnTo ? (
+          <p role="status" className="m-0 text-sm text-fg-muted">
+            نعيدك الآن إلى مسارك لنضيف دوراته إلى اشتراكك…
+          </p>
+        ) : null}
         <ul className="ma-cluster m-0 list-none p-0">
-          {team ? null : (
+          {returnTo ? (
+            <li>
+              <ButtonLink href={returnTo} variant="primary">
+                العودة إلى مساري
+              </ButtonLink>
+            </li>
+          ) : null}
+          {team || returnTo ? null : (
             <li>
               <ButtonLink href={routes.studentAccess} variant="primary">
                 ابدأ التعلّم الآن

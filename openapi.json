@@ -47920,6 +47920,71 @@
           }
         }
       }
+    },
+    "/api/v1/me/learning-paths/{path_id}/plan-courses": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Plan Courses",
+        "description": "After subscribing to the plan the path recommends: pick the path's covered courses into the\nsubscription (a Choose-X plan uses one slot per course, in path order).",
+        "operationId": "learning_paths_plan_courses",
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCoursesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -97381,6 +97446,12 @@
             "title": "Repeatable",
             "description": "Booked anew every time (a consultation): never owned, always a new session",
             "default": false
+          },
+          "via_plan": {
+            "type": "boolean",
+            "title": "Via Plan",
+            "default": false,
+            "description": "Granted by the path's subscription plan (picked into it after subscribing), not bought"
           }
         },
         "type": "object",
@@ -97601,6 +97672,16 @@
             "type": "array",
             "title": "Insights",
             "description": "What the path answers: pain points, weaknesses, strengths, goal"
+          },
+          "subscription_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -99419,6 +99500,140 @@
             "title": "Product Count"
           }
         }
+      },
+      "SubscriptionPlanOut": {
+        "type": "object",
+        "title": "SubscriptionPlanOut",
+        "description": "The subscription plan that funds part of the path: its courses are picked into it after subscribing.",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "billing_interval": {
+            "type": "string",
+            "title": "Billing Interval"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Per billing interval, in the path's currency"
+          },
+          "monthly_price": {
+            "type": "number",
+            "title": "Monthly Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "selection_allowance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Allowance"
+          },
+          "covered_count": {
+            "type": "integer",
+            "title": "Covered Count",
+            "description": "Path courses the plan grants"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count",
+            "description": "Covered courses the student does not have yet"
+          },
+          "subscribed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribed",
+            "description": "Whether the student has an active subscription to it (null: not checked)"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "plan_type",
+          "billing_interval",
+          "price",
+          "monthly_price",
+          "currency_code",
+          "selection_allowance",
+          "covered_count",
+          "pending_count"
+        ]
+      },
+      "PlanCoursesSkippedOut": {
+        "type": "object",
+        "title": "PlanCoursesSkippedOut",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "product_id",
+          "reason"
+        ]
+      },
+      "PlanCoursesOut": {
+        "type": "object",
+        "title": "PlanCoursesOut",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "title": "Added"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanCoursesSkippedOut"
+            },
+            "title": "Skipped"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "path": {
+            "$ref": "#/components/schemas/LearningPathOut"
+          }
+        },
+        "required": [
+          "added",
+          "skipped",
+          "plan_type",
+          "path"
+        ]
       }
     },
     "securitySchemes": {

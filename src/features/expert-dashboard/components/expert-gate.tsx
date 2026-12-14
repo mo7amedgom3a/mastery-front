@@ -11,8 +11,7 @@ import { useExpertSession } from "../model/session";
 
 /**
  * Shows the dashboard to a signed-in expert: their own expert sign-in, or a customer account linked
- * to a consultant. A guest goes to the expert sign-in page; an expert still on the emailed password
- * changes it first. The backend checks every call anyway.
+ * to a consultant. A guest goes to the expert sign-in page. The backend checks every call anyway.
  */
 export function ExpertGate({ children }: { children: ReactNode }) {
   const session = useExpertSession();
@@ -20,14 +19,12 @@ export function ExpertGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const data = session.data;
   const signedOut = data && !data.expert && !data.notExpert && !data.disabled;
-  const mustChange = data?.expert?.must_change_password === true;
 
   useEffect(() => {
     if (signedOut) router.replace(`${routes.expertLogin}?next=${encodeURIComponent(pathname)}`);
-    else if (mustChange) router.replace(routes.expertChangePassword);
-  }, [signedOut, mustChange, pathname, router]);
+  }, [signedOut, pathname, router]);
 
-  if (session.isPending || signedOut || mustChange) {
+  if (session.isPending || signedOut) {
     return (
       <div role="status" className="flex flex-col gap-3">
         <span className="sr-only">جارٍ التحميل…</span>

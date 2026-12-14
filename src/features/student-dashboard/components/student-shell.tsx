@@ -25,7 +25,8 @@ export function StudentShell({ children }: { children: ReactNode }) {
       label="لوحة الطالب"
       homeHref={routes.studentHome}
       subtitle="لوحة الطالب"
-      nav={(onNavigate) => <StudentNav onNavigate={onNavigate} />}
+      nav={(onNavigate, railed) => <StudentNav onNavigate={onNavigate} collapsed={railed} />}
+      collapsibleKey="ma:student-sidebar-collapsed"
       footer={<SidebarPlan />}
       drawerExtra={<HeaderAccount placement="drawer" />}
       topbar={({ open, openMenu, openSearch }) => (

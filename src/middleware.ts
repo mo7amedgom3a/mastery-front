@@ -4,8 +4,10 @@ import { safeNextPath } from "@/features/auth/model/next-path";
 import { EXPERT_SESSION_COOKIE, SESSION_COOKIE } from "@/lib/auth/cookie-names";
 
 const AUTH_PAGES = new Set(["/login", "/register"]);
-/** The expert portal's own sign-in pages: open to everyone. */
-const EXPERT_PUBLIC = new Set(["/expert/login", "/expert/forgot-password", "/expert/reset-password"]);
+/** The expert portal's own sign-in page: open to everyone. */
+const EXPERT_PUBLIC = new Set(["/expert/login"]);
+/** Password pages from before the sign-in became an emailed code; links in old emails land here. */
+const EXPERT_PASSWORD_PAGES = new Set(["/expert/forgot-password", "/expert/reset-password", "/expert/change-password"]);
 
 /**
  * Kept as `middleware.ts` (Edge runtime) rather than Next 16's `proxy.ts` (Node runtime only): the
@@ -23,6 +25,7 @@ export function middleware(request: NextRequest) {
   // The expert dashboard takes an expert session, or a customer session linked to a consultant
   // (the older sign-in); guests go to the expert sign-in page.
   if (pathname === "/expert" || pathname.startsWith("/expert/")) {
+    if (EXPERT_PASSWORD_PAGES.has(pathname)) return NextResponse.redirect(new URL("/expert/login", request.url));
     if (EXPERT_PUBLIC.has(pathname)) return NextResponse.next();
     if (hasSession || request.cookies.has(EXPERT_SESSION_COOKIE)) return NextResponse.next();
     const expertLogin = new URL("/expert/login", request.url);

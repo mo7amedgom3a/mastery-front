@@ -24,6 +24,14 @@ export function SubscribePanel({ plan, preview = false }: { plan: PlanVM; previe
   return <IndividualSubscribe plan={plan} preview={preview} />;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The learning path that recommended this plan (`?from_path=`): checkout returns there after paying. */
+function pathReturn(): string | null {
+  const pathId = new URLSearchParams(window.location.search).get("from_path");
+  return pathId && UUID_RE.test(pathId) ? routes.studentLearningPathAfterPlan(pathId) : null;
+}
+
 function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean }) {
   const checkout = useStartCheckout();
   const coupon = usePlanCoupon(plan.id);
@@ -36,7 +44,7 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
           variant="primary"
           size="lg"
           block
-          onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode })}
+          onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode, returnTo: pathReturn() })}
           disabled={checkout.busy}
           className={checkout.busy ? "is-loading" : undefined}
         >

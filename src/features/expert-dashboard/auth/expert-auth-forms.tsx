@@ -1,245 +1,200 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { AppLink } from "@/components/ui/app-link";
+import { OtpInput } from "@/components/ui/otp-input";
 import { routes } from "@/config/routes";
 import { describedBy, Field, FormError } from "@/features/auth/components/field";
-import { authErrorMessage } from "@/features/auth/model/messages";
+import { authErrorMessage, retryAfterSeconds } from "@/features/auth/model/messages";
 import { safeNextPath } from "@/features/auth/model/next-path";
-import {
-  changeExpertPassword,
-  expertSignIn,
-  requestExpertPasswordReset,
-  resetExpertPassword,
-} from "@/lib/auth/expert-client";
+import { loginSchema, verifySchema } from "@/features/auth/model/schemas";
+import { requestExpertCode, verifyExpertCode } from "@/lib/auth/expert-client";
 
 import { expertSessionKey } from "../model/session";
 
-const PASSWORD_RULES = "10 أحرف على الأقل، تخلط الحروف مع أرقام أو رموز.";
+const EMAIL_HINT = "البريد الذي وصلتك عليه دعوة لوحة الخبراء. سنرسل إليه رمز دخول.";
 
 function expertNext(value: string | undefined): Route {
   const path = safeNextPath(value);
   return path.startsWith("/expert") && !path.startsWith(routes.expertLogin) ? (path as Route) : routes.expertDashboard;
 }
 
-function PasswordInput({ id, value, onChange, autoComplete, error, hint }: {
-  id: string; value: string; onChange: (value: string) => void; autoComplete: string; error?: string; hint?: string;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      <input
-        id={id}
-        type={visible ? "text" : "password"}
-        dir="ltr"
-        required
-        value={value}
-        autoComplete={autoComplete}
-        onChange={(event) => onChange(event.target.value)}
-        className="ma-input w-full pe-12"
-        {...describedBy(id, error, hint)}
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-        className="ma-btn ma-btn--bare ma-btn--icon absolute end-1 top-1/2 size-10 -translate-y-1/2"
-      >
-        {visible ? <EyeOff aria-hidden="true" className="size-4 fill-none" /> : <Eye aria-hidden="true" className="size-4 fill-none" />}
-      </button>
-    </div>
-  );
-}
-
+/**
+ * Expert sign-in in two steps, like the customer sign-in: the email, then the code emailed to it.
+ * There is no password.
+ */
 export function ExpertLoginForm({ next }: { next?: string }) {
   const id = useId();
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const [pendingEmail, setPendingEmail] = useState<{ email: string; resendAfter: number } | null>(null);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string>();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  if (pendingEmail) {
+    return <ExpertCodeStep {...pendingEmail} next={next} onBack={() => setPendingEmail(null)} />;
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
+    const parsed = loginSchema.safeParse({ loginName: email });
+    setFormError(null);
+    if (!parsed.success) {
+      setFieldError(parsed.error.issues[0]?.message);
+      return;
+    }
+    setFieldError(undefined);
     setPending(true);
     try {
-      const expert = await expertSignIn(email.trim(), password);
-      queryClient.setQueryData(expertSessionKey, { expert });
-      router.replace(expert.must_change_password ? routes.expertChangePassword : expertNext(next));
+      const sent = await requestExpertCode(parsed.data.loginName);
+      setPendingEmail({ email: parsed.data.loginName, resendAfter: sent.resendAfter });
     } catch (failure) {
-      setError(authErrorMessage(failure));
+      setFormError(authErrorMessage(failure));
+    } finally {
       setPending(false);
     }
   };
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <FormError message={error} />
-      <Field id={`${id}-email`} label="البريد الإلكتروني" required>
+      <FormError message={formError} />
+      <Field id={id} label="البريد الإلكتروني" error={fieldError} hint={EMAIL_HINT}>
         <input
-          id={`${id}-email`} type="email" dir="ltr" required autoComplete="username" value={email}
-          onChange={(event) => setEmail(event.target.value)} className="ma-input w-full"
+          id={id}
+          name="email"
+          type="email"
+          dir="ltr"
+          inputMode="email"
+          autoComplete="username"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={320}
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="ma-input w-full text-end"
+          {...describedBy(id, fieldError, EMAIL_HINT)}
         />
       </Field>
-      <Field id={`${id}-password`} label="كلمة المرور" required>
-        <PasswordInput id={`${id}-password`} value={password} onChange={setPassword} autoComplete="current-password" />
-      </Field>
-      <Button type="submit" variant="primary" block disabled={pending || !email || !password}>
-        {pending ? "جارٍ الدخول…" : "دخول"}
-      </Button>
-      <AppLink href={routes.expertForgotPassword} className="ma-link self-center text-sm">نسيت كلمة المرور؟</AppLink>
-    </form>
-  );
-}
-
-export function ExpertForgotPasswordForm() {
-  const id = useId();
-  const [email, setEmail] = useState("");
-  const [pending, setPending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (sent) {
-    return (
-      <div className="ma-alert ma-alert--success" role="status">
-        <p className="ma-alert__text">إذا كان البريد مسجّلًا لدينا كخبير، فستصلك رسالة فيها رابط لتعيين كلمة مرور جديدة خلال دقائق.</p>
-      </div>
-    );
-  }
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await requestExpertPasswordReset(email.trim());
-      setSent(true);
-    } catch (failure) {
-      setError(authErrorMessage(failure));
-    } finally {
-      setPending(false);
-    }
-  };
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <FormError message={error} />
-      <Field id={`${id}-email`} label="البريد الإلكتروني" required>
-        <input id={`${id}-email`} type="email" dir="ltr" required autoComplete="username" value={email}
-          onChange={(event) => setEmail(event.target.value)} className="ma-input w-full" />
-      </Field>
-      <Button type="submit" variant="primary" block disabled={pending || !email}>
-        {pending ? "جارٍ الإرسال…" : "أرسل رابط التعيين"}
+      <Button type="submit" variant="primary" block disabled={pending} aria-busy={pending}>
+        {pending ? "جارٍ الإرسال…" : "إرسال رمز الدخول"}
       </Button>
     </form>
   );
 }
 
-function useNewPassword() {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const mismatch = confirm.length > 0 && password !== confirm ? "كلمتا المرور غير متطابقتين." : undefined;
-  return { password, setPassword, confirm, setConfirm, mismatch, ready: password.length >= 10 && password === confirm };
-}
-
-export function ExpertResetPasswordForm({ token }: { token: string | undefined }) {
-  const id = useId();
-  const router = useRouter();
-  const fields = useNewPassword();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!token) {
-    return (
-      <div className="ma-alert ma-alert--warning" role="alert">
-        <p className="ma-alert__text">الرابط ناقص. افتح الرابط من الرسالة كما هو، أو اطلب رابطًا جديدًا.</p>
-      </div>
-    );
-  }
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await resetExpertPassword(token, fields.password);
-      router.replace(`${routes.expertLogin}?reset=1`);
-    } catch (failure) {
-      setError(authErrorMessage(failure));
-      setPending(false);
-    }
-  };
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <FormError message={error} />
-      <Field id={`${id}-new`} label="كلمة المرور الجديدة" hint={PASSWORD_RULES} required>
-        <PasswordInput id={`${id}-new`} value={fields.password} onChange={fields.setPassword} autoComplete="new-password" hint={PASSWORD_RULES} />
-      </Field>
-      <Field id={`${id}-confirm`} label="أعد كتابتها" error={fields.mismatch} required>
-        <PasswordInput id={`${id}-confirm`} value={fields.confirm} onChange={fields.setConfirm} autoComplete="new-password" error={fields.mismatch} />
-      </Field>
-      <Button type="submit" variant="primary" block disabled={pending || !fields.ready}>
-        {pending ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}
-      </Button>
-    </form>
-  );
-}
-
-export function ExpertChangePasswordForm({ forced }: { forced: boolean }) {
+function ExpertCodeStep({ email, resendAfter, next, onBack }: {
+  email: string; resendAfter: number; next?: string; onBack: () => void;
+}) {
   const id = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const fields = useNewPassword();
-  const [current, setCurrent] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [fieldError, setFieldError] = useState<string>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(resendAfter);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timer = setTimeout(() => setSecondsLeft((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
+    const parsed = verifySchema.safeParse({ code: new FormData(event.currentTarget).get("code") });
+    setFormError(null);
+    setNotice(null);
+    if (!parsed.success) {
+      setFieldError(parsed.error.issues[0]?.message);
+      return;
+    }
+    setFieldError(undefined);
     setPending(true);
     try {
-      await changeExpertPassword(current, fields.password);
-      await queryClient.invalidateQueries({ queryKey: expertSessionKey });
-      if (forced) router.replace(routes.expertDashboard);
-      else {
-        setDone(true);
-        setCurrent("");
-        fields.setPassword("");
-        fields.setConfirm("");
-      }
+      const expert = await verifyExpertCode(email, parsed.data.code);
+      queryClient.setQueryData(expertSessionKey, { expert });
+      router.replace(expertNext(next));
     } catch (failure) {
-      setError(authErrorMessage(failure));
-    } finally {
+      setFormError(authErrorMessage(failure));
       setPending(false);
     }
   };
+
+  const resend = async () => {
+    setFormError(null);
+    setNotice(null);
+    setResending(true);
+    try {
+      const sent = await requestExpertCode(email);
+      setSecondsLeft(sent.resendAfter);
+      setNotice("أرسلنا رمزًا جديدًا. الرمز السابق لم يعد صالحًا.");
+    } catch (failure) {
+      const wait = retryAfterSeconds(failure);
+      if (wait) setSecondsLeft(wait);
+      setFormError(authErrorMessage(failure));
+    } finally {
+      setResending(false);
+    }
+  };
+
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <FormError message={error} />
-      {done ? (
-        <div className="ma-alert ma-alert--success" role="status">
-          <p className="ma-alert__text">تم تغيير كلمة المرور، وخرجنا من جلساتك الأخرى.</p>
-        </div>
-      ) : null}
-      <Field id={`${id}-current`} label={forced ? "كلمة المرور المؤقتة (من البريد)" : "كلمة المرور الحالية"} required>
-        <PasswordInput id={`${id}-current`} value={current} onChange={setCurrent} autoComplete="current-password" />
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <p className="m-0 leading-7 text-fg-muted">
+        إن كان{" "}
+        <bdi dir="ltr" className="font-medium text-fg">{email}</bdi>{" "}
+        مسجّلًا كخبير لدينا، فسيصلك رمز دخول من ستة أرقام خلال لحظات. أدخله هنا لإتمام الدخول.
+      </p>
+
+      <FormError message={formError} />
+      {notice ? <p role="status" className="m-0 text-sm leading-6 text-fg-muted">{notice}</p> : null}
+
+      <Field id={id} label="رمز الدخول" error={fieldError}>
+        <OtpInput
+          id={id}
+          name="code"
+          length={6}
+          label="رمز الدخول"
+          autoFocus
+          disabled={pending}
+          invalid={Boolean(fieldError)}
+          describedById={fieldError ? `${id}-error` : undefined}
+          onChange={() => {
+            if (fieldError) setFieldError(undefined);
+          }}
+          onComplete={() => {
+            // After the render that puts the full code in the hidden field.
+            setTimeout(() => {
+              if (!pending) form.current?.requestSubmit();
+            }, 0);
+          }}
+        />
       </Field>
-      <Field id={`${id}-new`} label="كلمة المرور الجديدة" hint={PASSWORD_RULES} required>
-        <PasswordInput id={`${id}-new`} value={fields.password} onChange={fields.setPassword} autoComplete="new-password" hint={PASSWORD_RULES} />
-      </Field>
-      <Field id={`${id}-confirm`} label="أعد كتابتها" error={fields.mismatch} required>
-        <PasswordInput id={`${id}-confirm`} value={fields.confirm} onChange={fields.setConfirm} autoComplete="new-password" error={fields.mismatch} />
-      </Field>
-      <Button type="submit" variant="primary" block disabled={pending || !current || !fields.ready}>
-        {pending ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}
+
+      <Button type="submit" variant="primary" block disabled={pending} aria-busy={pending}>
+        {pending ? "جارٍ التحقق…" : "تأكيد الدخول"}
       </Button>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-4">
+        <button
+          type="button"
+          onClick={resend}
+          disabled={secondsLeft > 0 || resending || pending}
+          className="ma-btn ma-btn--ghost ma-btn--sm min-h-11"
+        >
+          {secondsLeft > 0 ? `إعادة الإرسال بعد ${secondsLeft} ث` : resending ? "جارٍ الإرسال…" : "إعادة إرسال الرمز"}
+        </button>
+        <button type="button" onClick={onBack} disabled={pending} className="ma-btn ma-btn--ghost ma-btn--sm min-h-11">
+          تغيير البريد الإلكتروني
+        </button>
+      </div>
     </form>
   );
 }

@@ -13,12 +13,14 @@ import {
   RotateCcw,
   ShoppingCart,
   Sparkles,
+  Ticket,
   Wallet,
 } from "lucide-react";
 import { animate, AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { routes } from "@/config/routes";
 import type { LearningPath } from "@/lib/api/learning-paths";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate, formatCount, formatDate, formatMoney, formatNumber } from "@/lib/format";
@@ -35,7 +37,7 @@ const MONTH_FORMS = {
 const SCOPE_NOTE = "يسري الخصم على منتجات هذا المسار فقط، ولا يشمل أي منتج آخر في سلتك ولا جلسات الاستشارة.";
 
 export type RailActions = {
-  busy: "accept" | "cart" | "archive" | null;
+  busy: "accept" | "cart" | "archive" | "plan" | null;
   locked: boolean;
   /** The first phase with something left to buy, or null. */
   buyPhase: number | null;
@@ -44,6 +46,7 @@ export type RailActions = {
   /** Opens the planner chat, with `draft` typed in when given. */
   onReplan: (draft?: string) => void;
   onArchive: () => void;
+  onAddPlanCourses: () => void;
 };
 
 export type WhatIf = {
@@ -180,6 +183,57 @@ function Tile({ icon, label, children, className }: { icon: ReactNode; label: st
         {label}
       </span>
       {children}
+    </div>
+  );
+}
+
+const COURSE_FORMS = { one: "دورة واحدة", two: "دورتان", few: "دورات", many: "دورة" } as const;
+
+/**
+ * The subscription plan that funds the path: subscribe on its page, then come back and add the path's
+ * courses to the subscription in one click (a Choose-X plan uses one pick per course, in path order).
+ */
+function PlanBox({ path, actions }: { path: LearningPath; actions: RailActions }) {
+  const plan = path.subscription_plan;
+  if (!plan) return null;
+  const perMonth = plan.billing_interval === "year" ? "شهريًا (يُدفع سنويًا)" : "شهريًا";
+  return (
+    <div className="flex flex-col gap-2 rounded-panel border border-accent/60 bg-accent/5 p-3 text-sm leading-6">
+      <span className="flex items-center gap-2 font-bold">
+        <Ticket aria-hidden="true" className="size-4 text-accent" />
+        اشتراك «{plan.title}»
+      </span>
+      <span>
+        يغطي <strong>{formatCount(plan.covered_count, COURSE_FORMS)}</strong> من دورات المسار مقابل{" "}
+        <bdi dir="ltr" className="font-bold">
+          {formatMoney(plan.monthly_price, plan.currency_code)}
+        </bdi>{" "}
+        {perMonth}
+        {plan.plan_type === "choose_x" && plan.selection_allowance ? <span className="text-fg-muted"> · تختار حتى {formatCount(plan.selection_allowance, COURSE_FORMS)}</span> : null}
+      </span>
+      {plan.subscribed ? (
+        plan.pending_count > 0 ? (
+          <>
+            <span className="text-xs text-fg-muted">أنت مشترك. أضف دورات المسار إلى اشتراكك بترتيب المسار.</span>
+            <Button size="sm" onClick={actions.onAddPlanCourses} disabled={actions.locked}>
+              {actions.busy === "plan" ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <CheckCircle2 aria-hidden="true" className="size-4" />}
+              أضف دورات المسار إلى اشتراكي
+            </Button>
+          </>
+        ) : (
+          <span className="flex items-center gap-2 text-green">
+            <CheckCircle2 aria-hidden="true" className="size-4" />
+            دورات المسار ضمن اشتراكك
+          </span>
+        )
+      ) : (
+        <>
+          <span className="text-xs text-fg-muted">اشترك في الخطة، ثم عد إلى مسارك لتضيف دوراته إلى اشتراكك بضغطة واحدة.</span>
+          <ButtonLink href={routes.subscriptionForPath(plan.slug, path.path_id)} size="sm">
+            اشترك في الخطة
+          </ButtonLink>
+        </>
+      )}
     </div>
   );
 }
@@ -431,6 +485,8 @@ export function PathRail({ path, whatIf, actions }: { path: LearningPath; whatIf
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      <PlanBox path={path} actions={actions} />
 
       <OfferBox path={path} />
 

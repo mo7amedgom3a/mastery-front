@@ -35,8 +35,10 @@ export function SiteJsonLd() {
       "@type": "WebSite",
       "@id": websiteId(),
       url: `${siteUrl}/`,
+      // Google's site name (the label above each result) reads these from the home page. Listing the
+      // spellings people use keeps it on the brand instead of a page title or tagline.
       name: siteConfig.name,
-      alternateName: siteConfig.nameEn,
+      alternateName: [siteConfig.nameEn, "Mastery Academy", "ماستري"],
       inLanguage: "ar",
       publisher: { "@id": orgId },
       potentialAction: {
