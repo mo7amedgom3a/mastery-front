@@ -31,7 +31,7 @@ export const liveCardId = (training: LiveTrainingVM) => `live-${training.catalog
 export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
   const root = useRef<HTMLElement>(null);
   const copy = livePageCopy.hero;
-  const next = trainings[0];
+  const next = trainings.find((training) => training.scheduled);
 
   useEffect(() => {
     const scope = root.current;

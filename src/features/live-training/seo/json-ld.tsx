@@ -39,13 +39,13 @@ export function LiveTrainingJsonLd({ training }: { training: LiveTrainingDetailV
         price: training.priceAmount,
         priceCurrency: siteConfig.currency,
         category: "Paid",
-        availability: "https://schema.org/InStock",
+        availability: training.scheduled ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
       },
+      // Dates only when a cohort is scheduled; otherwise the old cohort's dates would be in the past.
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
-        startDate: training.startsAt,
-        endDate: training.endsAt,
+        ...(training.scheduled ? { startDate: training.startsAt, endDate: training.endsAt } : {}),
         instructor,
       },
     },

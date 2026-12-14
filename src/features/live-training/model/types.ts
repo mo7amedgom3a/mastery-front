@@ -30,6 +30,11 @@ export type LiveTrainingDto = {
     title: string | null;
     image: string | null;
   };
+  /**
+   * A cohort is open with a set date: buyers pick it and pay. False = no date yet; learners register
+   * (the waitlist) and are emailed when the next cohort opens.
+   */
+  scheduled: boolean;
   /** ISO 8601 with offset: first session start. */
   starts_at: string;
   /** ISO 8601 with offset: last session end. */
@@ -100,8 +105,10 @@ export type LiveTrainingVM = {
   heroImage: string | null;
   trainerName: string;
   trainerTitle: string | null;
-  /** "5–10 أكتوبر 2026". */
+  /** "5–10 أكتوبر 2026", or «الموعد يُعلن قريباً» when no cohort is scheduled. */
   dateRange: string;
+  /** An open cohort with a set date exists (pay), else learners register for the next one. */
+  scheduled: boolean;
   /** "5 أيام تدريبية". */
   sessions: string;
   /** "7:30 م – 10:00 م (بتوقيت مكة)". */

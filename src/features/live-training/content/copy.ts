@@ -41,6 +41,9 @@ export const detailCopy = {
   bookingLabel: "حجز مقعد في الدورة",
   priceNote: "شامل الشهادة الإلكترونية والمطبوعة",
   enroll: "احجز مقعدك الآن",
+  /** No cohort has a date yet. */
+  dateTba: "الموعد يُعلن قريباً",
+  registerNext: "سجّل في الدفعة القادمة",
   brochure: "معاينة بروشور الدورة (PDF)",
   whatsapp: "استفسر عبر واتساب",
   includes: "يشمل الحجز",
@@ -67,6 +70,7 @@ export const detailCopy = {
   register: {
     title: "ابدأ رحلة الاحتراف الآن",
     lead: "المقاعد محدودة — احجز قبل اكتمال العدد.",
+    leadTba: "سجّل الآن مجاناً، ونراسلك فور تحديد موعد الدفعة القادمة لتحجز مقعدك.",
     whatsappLead: "لدينا وقت كافٍ للإجابة على كل استفساراتك حول الدورة، ومساعدتك في إتمام التسجيل بكل سهولة.",
   },
   cohort: {
@@ -79,6 +83,13 @@ export const detailCopy = {
     closed: "الدفعة مكتملة",
     waitlist: "انضم إلى قائمة الانتظار",
     joinWaitlist: "سجّل اهتمامك",
+    /** No dated cohort yet: register (free) for the next one. */
+    tbaTitle: "لم يُحدَّد موعد الدفعة القادمة بعد",
+    tbaLead: "سجّل الآن بدون دفع، وسنراسلك فور تحديد الموعد لتأكيد مقعدك وإتمام الدفع.",
+    register: "سجّل في الدفعة القادمة",
+    registered: "تم تسجيلك في الدفعة القادمة",
+    registeredLead: "سنراسلك فور تحديد الموعد لتأكيد مقعدك وإتمام الدفع.",
+    noCoupons: "لا تسري أكواد الخصم على دورات البث المباشر.",
     onWaitlist: "أنت على قائمة الانتظار",
     onWaitlistLead: "سنخبرك فور توفّر مقعد في هذه الدفعة.",
     leaveWaitlist: "إلغاء الاشتراك",

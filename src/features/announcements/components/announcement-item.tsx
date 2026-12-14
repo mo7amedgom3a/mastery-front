@@ -23,14 +23,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { AppLink } from "@/components/ui/app-link";
 import { useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
 import type { AnnouncementItem } from "@/lib/api/announcements";
 import { cn } from "@/lib/cn";
+import { celebrate } from "@/lib/celebrate";
 import { captureEvent } from "@/lib/observability/posthog";
 
-import { couponHighlight, DEFAULT_ACTION_LABEL, itemHref } from "../model/bar";
+import { couponHighlight, itemHref } from "../model/bar";
 import { Countdown } from "./countdown";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -72,8 +74,13 @@ function track(item: AnnouncementItem, barId: string, action: string) {
   });
 }
 
-/** Copies the code and keeps it for checkout; announces the result to screen readers. */
-function CopyCouponButton({ item, barId, label }: { item: AnnouncementItem; barId: string; label: string }) {
+const TOAST_MS = 4500;
+
+/**
+ * The coupon code as a chip: a click copies it, keeps it for checkout, celebrates (the order-success
+ * confetti) and shows a toast saying where it applies. Coupons never cover live courses.
+ */
+function CouponChip({ item, barId }: { item: AnnouncementItem; barId: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -82,29 +89,42 @@ function CopyCouponButton({ item, barId, label }: { item: AnnouncementItem; barI
   const copy = async () => {
     useCheckoutIncentives.getState().setCoupon(code);
     track(item, barId, "copy_coupon");
+    void celebrate();
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), TOAST_MS);
     try {
       await navigator.clipboard.writeText(code);
     } catch {
       // Clipboard blocked (insecure context, permissions): the code is visible and already applied to checkout.
     }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2200);
   };
 
   return (
-    <button type="button" onClick={copy} className="ma-announce__coupon" aria-label={`${label}: ${code}`}>
-      <span className="ma-announce__code" dir="ltr">
-        {code}
-      </span>
-      <span className="ma-announce__coupon-action">
+    <>
+      <button type="button" onClick={copy} className="ma-announce__coupon" aria-label={`انسخ الكود ${code}`}>
+        <span className="ma-announce__code" dir="ltr">
+          {code}
+        </span>
         {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
-        {copied ? "تم النسخ" : label}
-      </span>
-      <span className="sr-only" aria-live="polite">
-        {copied ? `تم نسخ الكود ${code} وسيُطبَّق عند الدفع` : ""}
-      </span>
-    </button>
+      </button>
+      {/* Portalled (the rotating slide is transformed, which would trap a fixed toast), and only after a click so nothing differs from the server HTML while hydrating. */}
+      {copied
+        ? createPortal(
+            <div className="ma-announce-toast" role="status" aria-live="polite">
+              <Check aria-hidden="true" className="size-5 shrink-0" />
+              <span>
+                <strong>
+                  تم نسخ الكود <span dir="ltr">{code}</span> 🎉
+                </strong>
+                <br />
+                استخدمه عند الدفع على أي دورة أو دبلوم أو باقة، عدا دورات البث المباشر.
+              </span>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
@@ -119,7 +139,6 @@ type AnnouncementItemViewProps = {
 export function AnnouncementItemView({ item, barId, onExpire, className }: AnnouncementItemViewProps) {
   const Icon = (item.icon && ICONS[item.icon]) || KIND_ICON[item.kind];
   const highlight = item.highlight ?? (item.kind === "discount" ? couponHighlight(item.coupon) : null);
-  const label = item.action_label ?? DEFAULT_ACTION_LABEL[item.action];
   const href = itemHref(item);
 
   return (
@@ -131,33 +150,19 @@ export function AnnouncementItemView({ item, barId, onExpire, className }: Annou
       <p className="ma-announce__text">
         {highlight ? <strong className="ma-announce__highlight">{highlight}</strong> : null}
         {highlight ? " " : null}
-        {item.text}
+        {/* No action buttons: a coupon is copied from its chip; a plain link item makes its text the link. */}
+        {!item.coupon && href && item.action !== "none" ? (
+          <AppLink href={href} className="ma-announce__link" onClick={() => track(item, barId, item.action)}>
+            {item.text}
+          </AppLink>
+        ) : (
+          item.text
+        )}
       </p>
       {item.countdown_to ? (
         <Countdown to={item.countdown_to} onEnd={onExpire ? () => onExpire(item.id) : undefined} />
       ) : null}
-      {item.action === "copy_coupon" && item.coupon && label ? (
-        <CopyCouponButton item={item} barId={barId} label={label} />
-      ) : null}
-      {item.action !== "copy_coupon" && item.action !== "none" && href && label ? (
-        <AppLink
-          href={href}
-          className="ma-announce__cta"
-          onClick={() => {
-            if (item.action === "apply_coupon_go" && item.coupon) {
-              useCheckoutIncentives.getState().setCoupon(item.coupon.code);
-            }
-            track(item, barId, item.action);
-          }}
-        >
-          {item.action === "apply_coupon_go" && item.coupon ? (
-            <span className="ma-announce__code" dir="ltr">
-              {item.coupon.code}
-            </span>
-          ) : null}
-          {label}
-        </AppLink>
-      ) : null}
+      {item.coupon ? <CouponChip item={item} barId={barId} /> : null}
     </div>
   );
 }

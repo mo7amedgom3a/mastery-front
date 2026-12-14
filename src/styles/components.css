@@ -8,7 +8,10 @@
 /* ---------- Base ---------- */
 :root {
   --container: 1200px;
-  --header-h: 72px;
+  /* The nav's own height; --header-h adds the sticky announcement bar above it (--ann-offset, set by
+     the bar from its live height), so everything that sticks below the header clears both. */
+  --nav-h: 72px;
+  --header-h: calc(var(--nav-h) + var(--ann-offset, 0px));
   --ease: cubic-bezier(.2, .7, .2, 1);
   --dur: .15s;
 }
@@ -38,8 +41,8 @@
 .ma-rule { border: 0; border-block-start: 1px solid var(--line); margin: 0; }
 
 /* ---------- Navbar ---------- */
-.ma-nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: var(--surface); border-block-end: 1px solid var(--line); }
-.ma-nav__inner { display: flex; align-items: center; gap: var(--space-6); min-height: var(--header-h); }
+.ma-nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--ann-offset, 0px)); z-index: 50; background: var(--surface); border-block-end: 1px solid var(--line); }
+.ma-nav__inner { display: flex; align-items: center; gap: var(--space-6); min-height: var(--nav-h); }
 .ma-nav__links { display: flex; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .ma-nav__links a { color: var(--text-muted); text-decoration: none; font-weight: 500; padding-block: var(--space-2); border-block-end: 3px solid transparent; }
 .ma-nav__links a:hover, .ma-nav__links a[aria-current="page"] { color: var(--text); border-block-end-color: var(--accent); }

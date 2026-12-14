@@ -1,6 +1,8 @@
 import { routes } from "@/config/routes";
 import { formatCount, toPlainText } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
+
+import { detailCopy } from "../content/copy";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import type { LiveDiploma } from "@/lib/api/live-diplomas";
 
@@ -131,12 +133,17 @@ function lastEndsAt(diploma: LiveDiploma): string {
   return cohortEnds[cohortEnds.length - 1] ?? diploma.starts_at ?? "";
 }
 
-/** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now, else the newest cohort. */
+/** The open cohort buyers can pay for now (soonest start first), or undefined when none has a date. */
+function scheduledCohort(diploma: LiveDiploma) {
+  return (diploma.cohorts ?? [])
+    .filter((cohort) => cohort.can_enroll)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+}
+
+/** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now; none when no cohort is scheduled. */
 function cohortLabel(diploma: LiveDiploma): string | null {
-  const cohorts = diploma.cohorts ?? [];
-  const enrollable = cohorts.filter((cohort) => cohort.can_enroll);
-  const numbers = (enrollable.length > 0 ? enrollable : cohorts).map((cohort) => cohort.cohort_number).filter((n) => n > 0);
-  return numbers.length > 0 ? `الدفعة ${Math.max(...numbers)}` : null;
+  const cohort = scheduledCohort(diploma);
+  return cohort && cohort.cohort_number > 0 ? `الدفعة ${cohort.cohort_number}` : null;
 }
 
 /** Maps a backend `LiveDiploma` (+ its `marketing` object) to the storefront DTO. */
@@ -144,8 +151,10 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
   const marketing = (diploma.marketing ?? {}) as Marketing;
   const trainer = marketing.trainer ?? {};
   const timezone = diploma.timezone_name;
-  const startsAt = diploma.starts_at ?? "";
-  const endsAt = lastEndsAt(diploma);
+  // An open cohort's own dates win over the product's (possibly stale) start.
+  const cohort = scheduledCohort(diploma);
+  const startsAt = cohort?.starts_at ?? diploma.starts_at ?? "";
+  const endsAt = cohort?.ends_at ?? lastEndsAt(diploma);
   const schedule = (diploma.schedule ?? []) as ScheduleSlot[];
   const lastSlot = schedule[schedule.length - 1];
 
@@ -165,6 +174,7 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
       title: trainer.title ?? null,
       image: trainer.image ?? null,
     },
+    scheduled: cohort !== undefined,
     starts_at: startsAt,
     ends_at: endsAt,
     sessions_count: diploma.session_count ?? schedule.length,
@@ -206,7 +216,8 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     heroImage: dto.hero_image ?? dto.trainer.image,
     trainerName: dto.trainer.name,
     trainerTitle: dto.trainer.title,
-    dateRange: formatDateRange(dto.starts_at, dto.ends_at, dto.timezone),
+    dateRange: dto.scheduled ? formatDateRange(dto.starts_at, dto.ends_at, dto.timezone) : detailCopy.dateTba,
+    scheduled: dto.scheduled,
     sessions: dto.sessions_count > 0 ? formatCount(dto.sessions_count, DAY_FORMS) : "",
     sessionTime: formatSessionTime(dto),
     location: dto.location,

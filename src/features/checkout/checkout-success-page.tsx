@@ -27,6 +27,7 @@ import { teamOrderOf, TeamOrderSummary } from "./components/team-order-summary";
 
 import { claimCelebration, settleCheckout, usePendingCheckout } from "./model/checkout-session";
 import { useCheckoutIncentives } from "./model/incentives-store";
+import { celebrate } from "@/lib/celebrate";
 
 /** Fast at first (the webhook usually lands within seconds), then calmer, then give up waiting. */
 const FAST_POLL_MS = 1500;
@@ -41,17 +42,6 @@ type Ids = { orderId: string; paymentIntentId: string };
 /** Once a paid subscription is active, the student goes back here (a learning path that recommended the plan). */
 type Next = { next?: string };
 const RETURN_DELAY_MS = 2500;
-
-async function celebrate() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const { default: confetti } = await import("canvas-confetti");
-  const colors = ["#ff6f61", "#ffd166", "#06d6a0", "#118ab2", "#c3a6ff"];
-  confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors, disableForReducedMotion: true });
-  window.setTimeout(() => {
-    confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0 }, colors, disableForReducedMotion: true });
-    confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1 }, colors, disableForReducedMotion: true });
-  }, 300);
-}
 
 /**
  * Where Stripe sends the buyer back. Coming back is not proof of payment, so the page asks the

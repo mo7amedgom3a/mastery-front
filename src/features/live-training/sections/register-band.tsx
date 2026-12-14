@@ -19,13 +19,19 @@ export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
           </h2>
           <p className="m-0 text-lg">
             {training.cohort ? `${training.cohort} · ` : null}
-            {training.dateRange} · {detailCopy.register.lead}
+            {training.dateRange} · {training.scheduled ? detailCopy.register.lead : detailCopy.register.leadTba}
           </p>
           {training.whatsappHref ? <p className="m-0 text-[15px]">{detailCopy.register.whatsappLead}</p> : null}
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <a href="#booking" className={buttonClass({ variant: "on-color", size: "lg" })}>
-            {detailCopy.enroll} — <span dir="ltr">{training.price.current}</span>
+            {training.scheduled ? (
+              <>
+                {detailCopy.enroll} — <span dir="ltr">{training.price.current}</span>
+              </>
+            ) : (
+              detailCopy.registerNext
+            )}
           </a>
           {training.whatsappHref ? (
             <a

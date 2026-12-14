@@ -1,16 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Marquee } from "@/components/motion/marquee";
 import type { AnnouncementBar as Bar, AnnouncementItem } from "@/lib/api/announcements";
 import { useAuthStore } from "@/lib/auth/store";
 import { cn } from "@/lib/cn";
 
-import { barStyleVars, dismissBar, dismissKey, isDismissed, pickBar, type Viewer } from "../model/bar";
+import { barStyleVars, dismissKey, isDismissed, pickBar, type Viewer } from "../model/bar";
 import { AnnouncementItemView } from "./announcement-item";
 import { useAnnouncementBars } from "./announcements-context";
 
@@ -34,31 +34,47 @@ export function AnnouncementBar() {
   const viewer = useViewer();
   // False while server-rendering and hydrating, true after: storage is only read once it matches the server HTML.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const [closed, setClosed] = useState<string | null>(null);
-
+  // No close button any more (product decision 2026-12-14); a bar a visitor dismissed earlier stays hidden.
   const bar = useMemo(
-    () => pickBar(bars, pathname, viewer, (b) => mounted && (closed === dismissKey(b) || isDismissed(b))),
-    [bars, pathname, viewer, mounted, closed],
+    () => pickBar(bars, pathname, viewer, (b) => mounted && isDismissed(b)),
+    [bars, pathname, viewer, mounted],
   );
 
   if (!bar) return null;
 
-  const close = () => {
-    dismissBar(bar);
-    setClosed(dismissKey(bar));
-  };
-
-  return <BarView key={dismissKey(bar)} bar={bar} onClose={bar.dismissible ? close : undefined} />;
+  return <BarView key={dismissKey(bar)} bar={bar} />;
 }
 
 type BarViewProps = {
   bar: Bar;
-  onClose?: () => void;
   /** Admin preview: always animate, never persist anything. */
   preview?: boolean;
 };
 
-export function BarView({ bar, onClose, preview }: BarViewProps) {
+/**
+ * The bar stays on screen while scrolling (sticky above the sticky header). Its live height goes into
+ * `--ann-offset` on <html>, which `--header-h` includes, so everything that sticks below the header
+ * moves down with it.
+ */
+function useStickyOffset(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const node = ref.current;
+    if (!enabled || !node) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty("--ann-offset", `${node.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.setProperty("--ann-offset", "0px");
+    };
+  }, [ref, enabled]);
+}
+
+export function BarView({ bar, preview }: BarViewProps) {
+  const root = useRef<HTMLElement>(null);
+  useStickyOffset(root, !preview);
   const [ended, setEnded] = useState<string[]>([]);
   const items = useMemo(() => bar.items.filter((item) => !ended.includes(item.id)), [bar.items, ended]);
   const onExpire = useCallback((id: string) => setEnded((current) => (current.includes(id) ? current : [...current, id])), []);
@@ -72,6 +88,7 @@ export function BarView({ bar, onClose, preview }: BarViewProps) {
 
   return (
     <section
+      ref={root}
       aria-label="عروض وإعلانات"
       data-ann={dismissKey(bar)}
       data-layout={bar.layout}
@@ -115,11 +132,6 @@ export function BarView({ bar, onClose, preview }: BarViewProps) {
           />
         ) : null}
 
-        {onClose ? (
-          <button type="button" onClick={onClose} className="ma-announce__close" aria-label="إغلاق شريط العروض">
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        ) : null}
       </div>
     </section>
   );
@@ -136,10 +148,10 @@ type RotatorProps = {
   preview?: boolean;
 };
 
-/** One item at a time. Auto-advances unless hovered, focused, paused, or the visitor prefers reduced motion. */
+/** One item at a time. Auto-advances unless hovered, focused, or the visitor prefers reduced motion. */
 function Rotator({ items, index, onIndex, intervalMs, barId, onExpire, className, preview }: RotatorProps) {
   const reduced = useReducedMotion();
-  const [paused, setPaused] = useState(Boolean(reduced) && !preview);
+  const paused = Boolean(reduced) && !preview;
   const [hovered, setHovered] = useState(false);
   const many = items.length > 1;
   const running = many && !paused && !hovered;
@@ -185,20 +197,9 @@ function Rotator({ items, index, onIndex, intervalMs, barId, onExpire, className
         </AnimatePresence>
       </div>
       {many ? (
-        <>
-          <button type="button" className="ma-announce__nav" onClick={() => step(1)} aria-label="العرض التالي">
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            type="button"
-            className="ma-announce__nav max-sm:hidden"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "تشغيل التبديل التلقائي" : "إيقاف التبديل التلقائي"}
-            aria-pressed={paused}
-          >
-            {paused ? <Play aria-hidden="true" className="size-3.5" /> : <Pause aria-hidden="true" className="size-3.5" />}
-          </button>
-        </>
+        <button type="button" className="ma-announce__nav" onClick={() => step(1)} aria-label="العرض التالي">
+          <ChevronLeft aria-hidden="true" className="size-4" />
+        </button>
       ) : null}
     </div>
   );

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { formatCount, type ArabicCountForms } from "@/lib/format";
+
 function parts(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
   return {
@@ -12,10 +14,23 @@ function parts(ms: number) {
   };
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const UNITS: [keyof ReturnType<typeof parts>, ArabicCountForms][] = [
+  ["d", { one: "يوم", two: "يومان", few: "أيام", many: "يوماً" }],
+  ["h", { one: "ساعة", two: "ساعتان", few: "ساعات", many: "ساعة" }],
+  ["m", { one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" }],
+  ["s", { one: "ثانية", two: "ثانيتان", few: "ثوانٍ", many: "ثانية" }],
+];
+
+/** "27 يوماً و10 ساعات و5 دقائق و16 ثانية" (zero units left out; 1 → "يوم", 2 → "يومان"). */
+export function formatRemaining(ms: number): string {
+  const values = parts(ms);
+  return UNITS.filter(([unit]) => values[unit] > 0)
+    .map(([unit, forms]) => formatCount(values[unit], forms))
+    .join(" و");
+}
 
 /**
- * "ينتهي خلال 2ي 04:12:09". Rendered empty on the server and filled after mount (no hydration mismatch);
+ * "ينتهي خلال 27 يوماً و10 ساعات و5 دقائق و16 ثانية". Rendered empty on the server and filled after mount (no hydration mismatch);
  * calls `onEnd` once the time is up so the bar can drop the item.
  */
 export function Countdown({ to, onEnd }: { to: string; onEnd?: () => void }) {
@@ -39,14 +54,10 @@ export function Countdown({ to, onEnd }: { to: string; onEnd?: () => void }) {
   if (left === null || left <= 0) {
     return <span className="ma-announce__countdown" aria-hidden="true" />;
   }
-  const { d, h, m, s } = parts(left);
-  const label = `ينتهي خلال ${d > 0 ? `${d} يوم و` : ""}${h} ساعة و${m} دقيقة`;
+  const remaining = formatRemaining(left);
   return (
-    <span className="ma-announce__countdown" role="timer" aria-label={label}>
-      <span aria-hidden="true" dir="ltr">
-        {d > 0 ? `${d}d ` : ""}
-        {pad(h)}:{pad(m)}:{pad(s)}
-      </span>
+    <span className="ma-announce__countdown" role="timer" aria-label={`ينتهي خلال ${remaining}`}>
+      <span aria-hidden="true">{remaining}</span>
     </span>
   );
 }

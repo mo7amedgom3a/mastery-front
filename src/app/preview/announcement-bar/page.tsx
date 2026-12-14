@@ -28,7 +28,6 @@ export default function AnnouncementBarPreviewPage() {
           key={JSON.stringify(bar.style) + bar.layout}
           bar={bar}
           preview
-          onClose={bar.dismissible ? () => undefined : undefined}
         />
       ) : (
         <div className="grid min-h-11 place-items-center bg-surface-alt px-4 text-center text-sm text-fg-muted">

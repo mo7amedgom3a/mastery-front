@@ -13,7 +13,9 @@
   --ann-accent: #ffe14d;
   --ann-badge-bg: rgb(0 0 0 / 0.25);
   --ann-h: 44px;
-  position: relative;
+  /* Stays on screen while scrolling, above the sticky header (which sits --ann-offset lower). */
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
   z-index: 51;
   background: var(--ann-bg);
   color: var(--ann-fg);
@@ -211,4 +213,45 @@
   .ma-announce { font-size: 0.8125rem; }
   .ma-announce__icon, .ma-announce__badge { display: none; }
   .ma-announce__inner { padding-inline: var(--space-2); }
+}
+
+/* A link item's text (no action buttons on the bar). */
+.ma-announce__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Arabic words ("27 يوماً و10 ساعات…"), so the site font, not the Latin display face. */
+.ma-announce__countdown {
+  font-family: inherit;
+}
+
+/* Toast after copying a coupon from the bar (portalled to <body>). */
+.ma-announce-toast {
+  position: fixed;
+  inset-block-end: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: min(28rem, calc(100vw - 2rem));
+  margin-inline: auto;
+  padding: var(--space-4);
+  border-radius: 14px;
+  background: var(--ink, #111);
+  color: #fff;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.45);
+  animation: ma-announce-toast-in 0.35s cubic-bezier(.2, .7, .2, 1);
+}
+.ma-announce-toast > svg {
+  margin-block-start: 3px;
+  color: #06d6a0;
+}
+@keyframes ma-announce-toast-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }

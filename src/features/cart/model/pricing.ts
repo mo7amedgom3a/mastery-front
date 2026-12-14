@@ -87,8 +87,10 @@ function splitProportionally(total: number, weights: readonly number[]): number[
 }
 
 function eligibleFor(coupon: CouponDef, lines: readonly Working[]): Working[] {
+  // No coupon ever discounts a live diploma (backend rule); the guest preview matches it.
   const matching = lines.filter(
     (line) =>
+      line.item.kind !== "live_diploma" &&
       (!coupon.kinds || coupon.kinds.includes(line.item.kind)) && (!coupon.keys || coupon.keys.includes(line.key)),
   );
   if (coupon.scope === "cart" || matching.length === 0) return matching;

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, LoaderCircle, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, CircleCheck, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -38,8 +38,9 @@ type Props = {
 };
 
 /**
- * Live-diploma booking: every cohort with its seat availability, pick an open one and pay, or join
- * the waitlist when they are all closed or full. Self-contained — ships its own React Query client.
+ * Live-diploma booking. A cohort with a set date is open → pick it and pay. No dated cohort yet →
+ * register (free, the waitlist) for the next cohort; opening one emails everyone registered.
+ * Self-contained — ships its own React Query client.
  */
 export default function BookingActions(props: Props) {
   return (
@@ -99,10 +100,11 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
   const diploma = useQuery(liveDiplomaQueries.detail(catalogSlug));
   const waitlist = useQuery({ ...liveDiplomaQueries.myWaitlist(catalogSlug), enabled: authed === true });
 
-  // Open cohorts first, then newest cohort number first.
-  const cohorts = [...(diploma.data?.cohorts ?? [])].sort(
-    (a, b) => Number(b.can_enroll) - Number(a.can_enroll) || b.cohort_number - a.cohort_number,
-  );
+  // Only the cohorts that can be paid for now, soonest first; ended / closed ones are history.
+  const cohorts = (diploma.data?.cohorts ?? [])
+    .filter((cohort) => cohort.can_enroll)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const scheduled = cohorts.length > 0;
   const waiting = waitlist.data?.status === "waiting";
 
   const reserve = (cohort: Cohort) => {
@@ -169,7 +171,7 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      {cohorts.length > 0 ? (
+      {scheduled ? (
         <div>
           <p className="m-0 text-sm font-medium">{detailCopy.cohort.heading}</p>
           <ul className="m-0 mt-2 grid list-none gap-2 p-0">
@@ -180,12 +182,7 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
                 <li key={cohort.cohort_id} className="flex flex-col gap-2 rounded-panel border border-line bg-surface p-3">
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 font-medium leading-6">{title}</span>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
-                        cohort.can_enroll ? "bg-success/15 text-success" : "bg-surface-alt text-fg-muted",
-                      )}
-                    >
+                    <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">
                       {status}
                     </span>
                   </div>
@@ -194,50 +191,53 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
                     {formatCohortRange(cohort)}
                   </p>
                   <CohortSeats cohort={cohort} />
-                  {cohort.can_enroll ? (
-                    <div className="flex flex-wrap gap-2"><button
-                      type="button"
-                      onClick={() => reserve(cohort)}
-                      disabled={checkout.busy}
-                      className={buttonClass({ variant: "primary", size: "sm", block: true })}
-                    >
-                      {checkout.busy ? "جارٍ تجهيز الدفع…" : `${detailCopy.cohort.reserve} — ${priceLabel}`}
-                    </button>
-                    <button type="button" onClick={() => save(cohort, true)} disabled={carted}
-                      className={buttonClass({ variant: "soft", size: "sm" })}>
-                      {carted ? "في السلة" : "أضف للسلة"}
-                    </button>
-                    <button type="button" onClick={() => save(cohort, false)} disabled={saved}
-                      className={buttonClass({ variant: "soft", size: "sm" })}>
-                      {saved ? "في المفضلة" : "احفظ في المفضلة"}
-                    </button></div>
-                  ) : null}
+                  <div className="flex flex-wrap gap-2"><button
+                    type="button"
+                    onClick={() => reserve(cohort)}
+                    disabled={checkout.busy}
+                    className={buttonClass({ variant: "primary", size: "sm", block: true })}
+                  >
+                    {checkout.busy ? "جارٍ تجهيز الدفع…" : `${detailCopy.cohort.reserve} — ${priceLabel}`}
+                  </button>
+                  <button type="button" onClick={() => save(cohort, true)} disabled={carted}
+                    className={buttonClass({ variant: "soft", size: "sm" })}>
+                    {carted ? "في السلة" : "أضف للسلة"}
+                  </button>
+                  <button type="button" onClick={() => save(cohort, false)} disabled={saved}
+                    className={buttonClass({ variant: "soft", size: "sm" })}>
+                    {saved ? "في المفضلة" : "احفظ في المفضلة"}
+                  </button></div>
                 </li>
               );
             })}
           </ul>
+          <p className="m-0 mt-2 text-xs text-fg-muted">{detailCopy.cohort.noCoupons}</p>
         </div>
-      ) : (
-        <p className="m-0 flex items-center gap-2 text-[15px]">
-          <Users aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
-          {detailCopy.cohort.closed}
-        </p>
+      ) : waiting ? null : (
+        <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-alt p-3">
+          <p className="m-0 flex items-start gap-2 text-[15px] font-medium">
+            <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
+            {detailCopy.cohort.tbaTitle}
+          </p>
+          <p className="m-0 text-sm leading-6 text-fg-muted">{detailCopy.cohort.tbaLead}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={join} disabled={busyWaitlist || authed === null}
+              className={buttonClass({ variant: "primary", block: true })}>
+              {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.register}
+            </button>
+            <button type="button" onClick={() => save(null, false)} disabled={saved}
+              className={buttonClass({ variant: "soft", size: "sm" })}>{saved ? "في المفضلة" : "احفظ في المفضلة"}</button>
+          </div>
+        </div>
       )}
 
-      {!cohorts.some((cohort) => cohort.can_enroll) ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={join} disabled={busyWaitlist} className={buttonClass({ variant: "primary" })}>
-            {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.waitlist}
-          </button>
-          <button type="button" onClick={() => save(null, false)} disabled={saved}
-            className={buttonClass({ variant: "soft" })}>{saved ? "في المفضلة" : "احفظ في المفضلة"}</button>
-        </div>
-      ) : null}
-
-      {waiting ? (
+      {waiting && !scheduled ? (
         <div className="rounded-panel border border-line bg-surface-alt p-3 text-sm">
-          <p className="m-0 font-medium">{detailCopy.cohort.onWaitlist}</p>
-          <p className="m-0 mt-1 text-fg-muted">{detailCopy.cohort.onWaitlistLead}</p>
+          <p className="m-0 flex items-center gap-2 font-medium">
+            <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+            {detailCopy.cohort.registered}
+          </p>
+          <p className="m-0 mt-1 text-fg-muted">{detailCopy.cohort.registeredLead}</p>
           <button type="button" onClick={leave} disabled={busyWaitlist} className="ma-btn ma-btn--soft ma-btn--sm mt-3">
             {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
           </button>
