@@ -27,9 +27,12 @@ export const metadata: Metadata = {
 };
 
 export default async function LiveTrainingsPage() {
-  // A failed read must not fail the build; the page refills on its next revalidation.
+  // A failed read must not fail the build (the page refills on its next revalidation). At runtime it
+  // throws instead: ISR then keeps serving the last good page, rather than caching «لا توجد دورات بث
+  // مباشر مفتوحة» for every visitor because one API call timed out.
   const trainings = await getLiveTrainings().catch((error: unknown) => {
     console.error("[api] live trainings request failed", error);
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
     return [];
   });
   return <LivePage trainings={trainings} />;
