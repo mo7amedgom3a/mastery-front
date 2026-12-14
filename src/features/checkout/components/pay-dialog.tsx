@@ -43,7 +43,11 @@ export default function PayDialogWithQueries(props: PayDialogProps) {
 function PayDialog({ item, checkout, onClose }: PayDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const offers = useProductAddons(item);
+  // A live diploma is booked for one cohort (mode "diploma"); it has no certificate add-ons.
+  const cohort = item.kind === "live_diploma" && item.productId && item.cohortId
+    ? { productId: item.productId, cohortId: item.cohortId }
+    : null;
+  const offers = useProductAddons(item, cohort === null);
   const [chosen, setChosen] = useState<AddonCode[]>([]);
   const [shipping, setShipping] = useState<ShippingDraft>(EMPTY_SHIPPING);
   // Only add-ons the product still offers count (offers load after the dialog opens).
@@ -149,13 +153,17 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
           <button
             type="button"
             onClick={() =>
-              void checkout.start({
-                mode: "product",
-                item,
-                payment: payment.payment,
-                addons: selected.map((offer) => offer.code),
-                shippingAddress: address,
-              })
+              void checkout.start(
+                cohort
+                  ? { mode: "diploma", ...cohort, payment: payment.payment }
+                  : {
+                      mode: "product",
+                      item,
+                      payment: payment.payment,
+                      addons: selected.map((offer) => offer.code),
+                      shippingAddress: address,
+                    },
+              )
             }
             disabled={checkout.busy || payment.incomplete || price === null || (needsShipping && !address)}
             aria-busy={checkout.busy}

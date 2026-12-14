@@ -3,6 +3,7 @@
 import { CalendarClock, CalendarDays, CircleCheck, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 
 import { QueryProvider } from "@/components/providers/query-provider";
 import { buttonClass } from "@/components/ui/button";
@@ -16,6 +17,9 @@ import { cn } from "@/lib/cn";
 import { detailCopy } from "../content/copy";
 
 const LOCALE = "ar-u-nu-latn";
+
+// The payment-method dialog (card via Stripe, or Tamara instalments), loaded on the first press.
+const PayDialog = dynamic(() => import("@/features/checkout/components/pay-dialog"), { ssr: false });
 
 /** "5–10 أكتوبر 2026" in the cohort's own timezone. */
 function formatCohortRange(cohort: Cohort): string {
@@ -107,18 +111,28 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
   const scheduled = cohorts.length > 0;
   const waiting = waitlist.data?.status === "waiting";
 
+  const [paying, setPaying] = useState<Cohort | null>(null);
+
+  const shopItem = (cohort: Cohort | null) =>
+    diploma.data
+      ? { key: `live_diploma:${catalogSlug}`, kind: "live_diploma" as const, id: 1,
+          slug: catalogSlug, productId: diploma.data.product_id, cohortId: cohort?.cohort_id ?? null,
+          title: diploma.data.title, image: diploma.data.image_url ?? null,
+          href: routes.liveTraining(catalogSlug), priceAmount: Number(diploma.data.price_usd) }
+      : null;
+
+  const payItem = paying ? shopItem(paying) : null;
+
+  // Choose how to pay first: card (Stripe) or Tamara instalments, like a course's "buy now".
   const reserve = (cohort: Cohort) => {
     if (!diploma.data) return;
     checkout.clearError();
-    void checkout.start({ mode: "diploma", productId: diploma.data.product_id, cohortId: cohort.cohort_id });
+    setPaying(cohort);
   };
 
   const save = (cohort: Cohort | null, cart: boolean) => {
-    if (!diploma.data) return;
-    const item = { key: `live_diploma:${catalogSlug}`, kind: "live_diploma" as const, id: 1,
-      slug: catalogSlug, productId: diploma.data.product_id, cohortId: cohort?.cohort_id ?? null,
-      title: diploma.data.title, image: diploma.data.image_url ?? null,
-      href: routes.liveTraining(catalogSlug), priceAmount: Number(diploma.data.price_usd) };
+    const item = shopItem(cohort);
+    if (!item) return;
     if (cart) addToCart(item);
     else saveToWishlist(item);
   };
@@ -197,7 +211,7 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
                     disabled={checkout.busy}
                     className={buttonClass({ variant: "primary", size: "sm", block: true })}
                   >
-                    {checkout.busy ? "جارٍ تجهيز الدفع…" : `${detailCopy.cohort.reserve} — ${priceLabel}`}
+                    {`${detailCopy.cohort.reserve} — ${priceLabel}`}
                   </button>
                   <button type="button" onClick={() => save(cohort, true)} disabled={carted}
                     className={buttonClass({ variant: "soft", size: "sm" })}>
@@ -244,7 +258,9 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
         </div>
       ) : null}
 
-      {checkout.error ? (
+      {payItem ? <PayDialog item={payItem} checkout={checkout} onClose={() => setPaying(null)} /> : null}
+
+      {checkout.error && !paying ? (
         <p role="alert" className={cn("m-0 border-s-4 border-pink ps-3 text-sm leading-6 font-medium")}>
           {checkout.error}
         </p>

@@ -31,9 +31,10 @@ async function fetchProductAddons(slug: string, signal: AbortSignal): Promise<Ad
 }
 
 /** The buy-now dialog's add-on offers; none while loading or when the offers are unavailable. */
-export function useProductAddons(item: ShopItem): AddonOfferDef[] {
+export function useProductAddons(item: ShopItem, enabled = true): AddonOfferDef[] {
   const slug = catalogSlug(item);
   const { data } = useQuery({
+    enabled,
     queryKey: ["checkout", "product-addons", slug],
     queryFn: ({ signal }) => fetchProductAddons(slug, signal),
     staleTime: 60_000,
