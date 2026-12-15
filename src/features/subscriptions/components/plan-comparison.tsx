@@ -54,6 +54,30 @@ function baseRows(audience: Audience): Row[] {
   return rows;
 }
 
+const INTERVAL_LABELS: Record<PlanVM["interval"], string> = { month: "شهري", year: "سنوي" };
+
+/** The admin's column label, else the title; two columns that would still read the same get their billing added. */
+function columnHeadings(plans: PlanVM[]): Map<string, string> {
+  const base = new Map(plans.map((plan) => [plan.id, plan.comparison.label ?? plan.title]));
+  const counts = new Map<string, number>();
+  for (const heading of base.values()) counts.set(heading, (counts.get(heading) ?? 0) + 1);
+  return new Map(
+    plans.map((plan) => {
+      const heading = base.get(plan.id) ?? plan.title;
+      return [plan.id, (counts.get(heading) ?? 0) > 1 ? `${heading} — ${INTERVAL_LABELS[plan.interval]}` : heading];
+    }),
+  );
+}
+
+/** Admin order first (lower first), then monthly before yearly, cheaper first. */
+function byColumnOrder(a: PlanVM, b: PlanVM): number {
+  const orderA = a.comparison.order ?? Number.POSITIVE_INFINITY;
+  const orderB = b.comparison.order ?? Number.POSITIVE_INFINITY;
+  if (orderA !== orderB) return orderA - orderB;
+  if (a.interval !== b.interval) return a.interval === "month" ? -1 : 1;
+  return a.amount - b.amount;
+}
+
 function featureRows(plans: PlanVM[], catalog: CatalogFeatureVM[]): Row[] {
   return catalog
     .filter((feature) => plans.some((plan) => plan.features.some((f) => f.key === feature.key)))
@@ -97,10 +121,9 @@ export function PlanComparisonTable({
   title: string;
   id: string;
 }) {
-  const sorted = plans
-    .filter((plan) => plan.audience === audience)
-    .toSorted((a, b) => (a.interval === b.interval ? a.amount - b.amount : a.interval === "month" ? -1 : 1));
+  const sorted = plans.filter((plan) => plan.audience === audience && !plan.comparison.hidden).toSorted(byColumnOrder);
   if (sorted.length < 2) return null;
+  const headings = columnHeadings(sorted);
   const anyLabs = sorted.some((plan) => labsLine(plan.labs));
   const rows = [...baseRows(audience).filter((row) => row.key !== "labs" || anyLabs), ...featureRows(sorted, catalog)];
 
@@ -117,7 +140,7 @@ export function PlanComparisonTable({
               <th scope="col">الباقة</th>
               {sorted.map((plan) => (
                 <th key={plan.id} scope="col" className="min-w-40">
-                  <span className="block font-bold text-fg">{plan.title}</span>
+                  <span className="block font-bold text-fg">{headings.get(plan.id) ?? plan.title}</span>
                   {plan.featured ? <span className="ma-tag ma-tag--coral mt-1">الأكثر طلباً</span> : null}
                 </th>
               ))}
@@ -157,8 +180,9 @@ export function PlanComparisonTable({
 
 /** The comparison of each audience present in `plans` (`/subscriptions` passes individual plans only). */
 export function PlanComparisonSection({ plans, catalog }: { plans: PlanVM[]; catalog: CatalogFeatureVM[] }) {
-  const individual = plans.filter((plan) => plan.audience === "individual").length >= 2;
-  const company = plans.filter((plan) => plan.audience === "company").length >= 2;
+  const shown = plans.filter((plan) => !plan.comparison.hidden);
+  const individual = shown.filter((plan) => plan.audience === "individual").length >= 2;
+  const company = shown.filter((plan) => plan.audience === "company").length >= 2;
   if (!individual && !company) return null;
   return (
     <section id="compare" aria-labelledby="compare-title" className="flex flex-col gap-8">

@@ -1,0 +1,17 @@
+title = "Mastery storefront"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated build/cache output and local dependencies"
+paths = [
+  '''\.git/.*''',
+  '''node_modules/.*''',
+  '''\.next/.*''',
+  '''\.open-next/.*''',
+  '''\.playwright-cli/.*''',
+  '''\.wrangler/.*''',
+  '''test-results/.*''',
+  '''security-reports/.*''',
+]

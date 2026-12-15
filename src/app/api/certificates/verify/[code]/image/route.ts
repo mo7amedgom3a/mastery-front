@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getApiBaseUrl } from "@/config/env";
 
-const CODE_PATTERN = /^[A-Za-z0-9-]{4,40}$/;
+// LMS codes carry underscores and run longer than ours (`MA-XXXX-XXXX`); the backend takes up to 100.
+const CODE_PATTERN = /^[A-Za-z0-9_-]{4,64}$/;
 
 /** Public image of a valid certificate (verification page); revoked and unknown codes are 404. */
 export async function GET(_request: Request, context: RouteContext<"/api/certificates/verify/[code]/image">) {

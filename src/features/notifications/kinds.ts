@@ -45,6 +45,7 @@ const SPECS: Record<string, NotificationKindSpec> = {
   support_status_changed: { icon: LifeBuoy, category: "support", tone: "info", important: true },
   support_ticket_resolved: { icon: CheckCircle2, category: "support", tone: "success", important: true },
   certificate_issued: { icon: Award, category: "learning", tone: "accent", important: true },
+  certificate_ready: { icon: Award, category: "learning", tone: "success", important: true },
   planner_reminder: { icon: CalendarClock, category: "learning", tone: "info", important: false },
   learning_path_ready: { icon: Waypoints, category: "learning", tone: "accent", important: false },
   voucher_issued: { icon: TicketPercent, category: "payments", tone: "success", important: true },

@@ -59,7 +59,7 @@ const RULES: readonly Rule[] = [
   // Certificate add-ons on a cart line (CPD mark, printed copy).
   { methods: ["PUT"], pattern: /^cart\/items\/[A-Za-z0-9-]+\/addons$/, session: true },
   // Public: certificate verification by ID No (PDF downloads go through /api/certificates/[id]/pdf).
-  { methods: ["GET"], pattern: /^certificates\/verify\/[A-Za-z0-9-]{1,40}$/, session: false },
+  { methods: ["GET"], pattern: /^certificates\/verify\/[A-Za-z0-9_-]{1,64}$/, session: false },
   // Buy now: the certificate add-ons (CPD, printed copy) a product offers, with their prices.
   { methods: ["GET"], pattern: /^catalog\/certificate-addons$/, session: false },
   { methods: ["POST"], pattern: /^checkout\/(quote|sessions|free-enrollments)$/, session: true },

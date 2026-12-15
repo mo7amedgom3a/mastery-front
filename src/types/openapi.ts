@@ -8981,6 +8981,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/certificates/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue my certificate for a completed product
+         * @description For a product whose certificate requirements the learner met (listed in `ready_items`).
+         */
+        post: operations["claim_my_certificate_api_v1_me_certificates_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/certificate-name": {
         parameters: {
             query?: never;
@@ -21081,6 +21101,28 @@ export interface components {
             status?: string | null;
         };
         /** SubscriptionPlanPublicResponse */
+        /**
+         * PlanComparisonOut
+         * @description How the plan appears in the public "compare plans" table.
+         */
+        PlanComparisonOut: {
+            /**
+             * Hidden
+             * @description True: the plan has no column in the comparison table.
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Sort Order
+             * @description Column position, lower first; unset columns follow (monthly first, cheaper first).
+             */
+            sort_order?: number | null;
+            /**
+             * Label
+             * @description Column heading for the requested language; falls back to the plan title.
+             */
+            label?: string | null;
+        };
         SubscriptionPlanPublicResponse: {
             /**
              * Plan Id
@@ -21197,6 +21239,8 @@ export interface components {
             library_count?: number | null;
             /** @description Practice labs this plan unlocks. */
             labs?: components["schemas"]["PlanLabsOut"];
+            /** @description How the plan appears in the compare-plans table. */
+            comparison?: components["schemas"]["PlanComparisonOut"];
         };
         /** SubscriptionSeatOut */
         SubscriptionSeatOut: {
@@ -24446,6 +24490,11 @@ export interface components {
         MyCertificatesOut: {
             /** Certificate Name */
             certificate_name: string | null;
+            /**
+             * Printable Name
+             * @description The English name certificates print: the confirmed certificate name, else a Latin full name.
+             */
+            printable_name?: string | null;
             /** Needs Name */
             needs_name: boolean;
             /** Items */
@@ -24455,6 +24504,50 @@ export interface components {
              * @default []
              */
             lms_items: components["schemas"]["LmsCertificateOut"][];
+            /**
+             * Ready Items
+             * @default []
+             */
+            ready_items?: components["schemas"]["ReadyCertificateOut"][];
+        };
+        /**
+         * ReadyCertificateOut
+         * @description A certificate the learner can issue now: the product's requirements are met and none exists yet.
+         */
+        ReadyCertificateOut: {
+            /** Product Id */
+            product_id: string;
+            /** Product Slug */
+            product_slug: string | null;
+            /** Product Type */
+            product_type: string;
+            /** Title */
+            title: string;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /**
+         * ClaimCertificateOut
+         * @description The claim's result: with the LMS as issuer (default) the certificate now in the LMS (`lms_certificate`); with the `b2c` issuer the B2C certificate (`certificate`).
+         */
+        ClaimCertificateOut: {
+            /**
+             * Issuer
+             * @enum {string}
+             */
+            issuer: "lms" | "b2c";
+            certificate?: components["schemas"]["MyCertificateOut"] | null;
+            lms_certificate?: components["schemas"]["LmsCertificateOut"] | null;
+        };
+        /** ClaimCertificateIn */
+        ClaimCertificateIn: {
+            /** Product Id */
+            product_id: string;
+            /**
+             * Name
+             * @description The English name to print (saved as the certificate name). Omit to keep the current one.
+             */
+            name?: string | null;
         };
         /**
          * ShippingAddressIn
@@ -46872,6 +46965,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_my_certificate_api_v1_me_certificates_claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimCertificateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimCertificateOut"];
+                };
             };
             /** @description Validation Error */
             422: {

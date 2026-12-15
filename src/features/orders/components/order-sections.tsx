@@ -1,4 +1,5 @@
 import {
+  Award,
   BookOpen,
   CalendarCheck,
   CalendarX,
@@ -246,6 +247,8 @@ type AccessCardProps = {
   index?: number;
   /** The live LMS completion % (the home page's number); wins over the synced snapshot (`progress_pct`). */
   liveProgress?: number | null;
+  /** The learner met this product's certificate requirements and can issue it now. */
+  certificateReady?: boolean;
 };
 
 const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
@@ -271,7 +274,16 @@ function elapsedPercent(startsAt: string | null | undefined, expiresAt: string |
  * Something the student can open: artwork, type and name, how long access lasts (days left as text),
  * completion, and the way into it.
  */
-export function AccessCard({ entitlement, now, title: knownTitle, image, instructor, index = 0, liveProgress }: AccessCardProps) {
+export function AccessCard({
+  entitlement,
+  now,
+  title: knownTitle,
+  image,
+  instructor,
+  index = 0,
+  liveProgress,
+  certificateReady = false,
+}: AccessCardProps) {
   const link = productLink(entitlement.product_slug);
   const typeLabel = link?.kind ?? (entitlement.product_type ? productTypeLabel(entitlement.product_type) : null);
   // The API falls back to the catalog slug (`course-4`) for untranslated products; never show it.
@@ -364,6 +376,16 @@ export function AccessCard({ entitlement, now, title: knownTitle, image, instruc
         ) : null}
         {/* One bar only: completion. Every learnable card shows it, 0% before the first lesson. */}
         <LearningProgress percent={progress} lastActivity={entitlement.last_activity_at} />
+        {certificateReady ? (
+          <AppLink
+            href={`${routes.studentCertificates}?claim=${encodeURIComponent(entitlement.product_id)}` as Route}
+            aria-label={`أصدر شهادتك: ${title}`}
+            className={cn(buttonClass({ variant: "primary", block: true }), "gap-2")}
+          >
+            <Award aria-hidden="true" className="size-5 fill-none" />
+            أصدر شهادتك
+          </AppLink>
+        ) : null}
         {used !== null && remaining !== null ? (
           <p className="m-0 text-sm text-fg-muted">{remaining === 0 ? "ينتهي وصولك اليوم" : `يتبقّى ${formatCount(remaining, DAY_FORMS)}`}</p>
         ) : null}

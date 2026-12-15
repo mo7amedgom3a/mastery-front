@@ -48061,6 +48061,47 @@
           }
         ]
       }
+    },
+    "/api/v1/me/certificates/claim": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Get my certificate for a completed product",
+        "operationId": "claim_my_certificate_api_v1_me_certificates_claim_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimCertificateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimCertificateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -80533,6 +80574,10 @@
           "labs": {
             "$ref": "#/components/schemas/PlanLabsOut",
             "description": "Practice labs this plan unlocks."
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PlanComparisonOut",
+            "description": "How the plan appears in the compare-plans table."
           }
         },
         "type": "object",
@@ -90749,6 +90794,26 @@
             "type": "array",
             "title": "Lms Items",
             "default": []
+          },
+          "printable_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printable Name",
+            "description": "The English name certificates print: the confirmed certificate name, else a Latin full name."
+          },
+          "ready_items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadyCertificateOut"
+            },
+            "type": "array",
+            "title": "Ready Items",
+            "default": []
           }
         },
         "type": "object",
@@ -99893,6 +99958,159 @@
           "plan_type",
           "path"
         ]
+      },
+      "PlanComparisonOut": {
+        "properties": {
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false,
+            "description": "True: the plan has no column in the comparison table."
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "Column position, lower first; unset columns follow (monthly first, cheaper first)."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "Column heading for the requested language; falls back to the plan title."
+          }
+        },
+        "type": "object",
+        "title": "PlanComparisonOut",
+        "description": "How the plan appears in the public \"compare plans\" table."
+      },
+      "ReadyCertificateOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_slug",
+          "product_type",
+          "title",
+          "completed_at"
+        ],
+        "title": "ReadyCertificateOut",
+        "description": "A certificate the learner can issue now: the product's requirements are met and none exists yet."
+      },
+      "ClaimCertificateIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "ClaimCertificateIn"
+      },
+      "ClaimCertificateOut": {
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "enum": [
+              "lms",
+              "b2c"
+            ],
+            "title": "Issuer"
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyCertificateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lms_certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LmsCertificateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "issuer"
+        ],
+        "title": "ClaimCertificateOut",
+        "description": "The claim's result: with the LMS as issuer (default) the certificate now in the LMS (`lms_certificate`); with the `b2c` issuer the B2C certificate (`certificate`)."
       }
     },
     "securitySchemes": {

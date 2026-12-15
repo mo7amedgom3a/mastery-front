@@ -29,6 +29,8 @@ export async function GET(request: Request) {
     if (error instanceof ApiError && error.status === 404) {
       return NextResponse.json({ error: "product not found" }, { status: 404 });
     }
-    return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    // Internal details go to the server log, never to the caller (SEC-62).
+    console.error("preview_product_failed", error);
+    return NextResponse.json({ error: "preview unavailable" }, { status: 500 });
   }
 }

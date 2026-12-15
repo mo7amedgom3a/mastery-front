@@ -51,7 +51,7 @@ export type StudioBannerVM = { url: string; alt: string; headline: string };
 export function safeUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const url = value.trim();
-  return url.startsWith("https://") || url.startsWith("http://") || (url.startsWith("/") && !url.startsWith("//")) ? url : null;
+  return url.startsWith("https://") || (url.startsWith("/") && !url.startsWith("//")) ? url : null;
 }
 
 export function inlineText(content: unknown): string {

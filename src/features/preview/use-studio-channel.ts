@@ -19,9 +19,10 @@ export function useStudioChannel(onMessage: (message: StudioMessage) => void) {
   useEffect(() => {
     // The admin that frames this page: Chrome lists its origin, otherwise the referrer names it.
     const referrer = document.referrer ? new URL(document.referrer).origin : null;
-    const parentOrigin = window.location.ancestorOrigins?.[0] ?? referrer ?? "*";
+    // Never "*" (SEC-57): with no known parent there is nobody to announce to.
+    const parentOrigin = window.location.ancestorOrigins?.[0] ?? referrer ?? null;
     const sendReady = () => {
-      window.parent?.postMessage({ source: "mastery-preview", type: "ready" }, parentOrigin);
+      if (parentOrigin) window.parent?.postMessage({ source: "mastery-preview", type: "ready" }, parentOrigin);
     };
 
     // Announce quickly at first, then slowly, until the admin's first render arrives: an admin that loads its
@@ -36,7 +37,7 @@ export function useStudioChannel(onMessage: (message: StudioMessage) => void) {
     const listener = (event: MessageEvent) => {
       // Only the framing admin may drive the preview.
       if (event.source !== window.parent || event.data?.source !== "mastery-studio") return;
-      if (parentOrigin !== "*" && event.origin !== parentOrigin) return;
+      if (!parentOrigin || event.origin !== parentOrigin) return;
       // The admin pings as soon as its iframe reports `load`: answer at once, in case every early
       // `ready` was posted before the admin's message listener existed.
       if (event.data.type === "hello") {

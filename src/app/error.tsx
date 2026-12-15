@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { pushFaroError } from "@/lib/observability/faro-bridge";
+import { hardNavigate, isStaleBuildError } from "@/lib/stale-build";
 
 type ErrorProps = {
   error: Error & { digest?: string };
@@ -16,9 +18,26 @@ type ErrorProps = {
  * render failures in the same stream as everything else.
  */
 export default function ErrorBoundary({ error, reset }: ErrorProps) {
+  const router = useRouter();
+
   useEffect(() => {
     pushFaroError(error, error.digest ? { digest: error.digest } : undefined);
+    // A tab left open across a deploy asks for chunks that no longer exist: load the page afresh.
+    if (isStaleBuildError(error)) hardNavigate();
   }, [error]);
+
+  // `reset` alone re-renders the same failed tree; refetch the route's server data with it. A stale
+  // build cannot recover in place, so that case is a full reload.
+  function retry() {
+    if (isStaleBuildError(error)) {
+      window.location.reload();
+      return;
+    }
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  }
 
   return (
     <main id="main" tabIndex={-1} className="outline-none">
@@ -31,7 +50,7 @@ export default function ErrorBoundary({ error, reset }: ErrorProps) {
           <p className="t-lead m-0">
             نأسف على الإزعاج. حاول إعادة المحاولة، وإن استمرت المشكلة فعُد إلينا لاحقًا.
           </p>
-          <Button variant="primary" size="lg" onClick={reset}>
+          <Button variant="primary" size="lg" onClick={retry}>
             إعادة المحاولة
           </Button>
         </div>

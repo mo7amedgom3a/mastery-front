@@ -59,7 +59,12 @@ export type PlanVM = {
   /** VAT added at checkout on seats × price (0 = none). */
   taxPercent: number;
   labs: PlanLabsVM;
+  /** The plan's column in the compare-plans table, as the admin set it. */
+  comparison: PlanComparisonVM;
 };
+
+/** `label` replaces the title as the column heading; `order` places the column (lower first); `hidden` drops it. */
+export type PlanComparisonVM = { hidden: boolean; order: number | null; label: string | null };
 
 const toNumber = (value: string | number | null | undefined) => Number(value ?? 0) || 0;
 
@@ -131,6 +136,11 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     minSeats: plan.min_seats ?? 1,
     taxPercent: toNumber(plan.tax_percent),
     labs: toPlanLabsVM(plan.labs),
+    comparison: {
+      hidden: Boolean(plan.comparison?.hidden),
+      order: plan.comparison?.sort_order ?? null,
+      label: plan.comparison?.label?.trim() || null,
+    },
   };
 }
 

@@ -43,11 +43,22 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  // Consultation rooms and labs need the camera/microphone; nothing needs geolocation.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(self)",
+  },
 ];
 
-// Sign-in forms and the session endpoints must never be shown inside another site's frame (clickjacking).
-const noFraming = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+// The enforced CSP covers the high-value browser controls that do not require a per-request
+// nonce (framing, plugins, base URL, form targets). A script-src directive cannot be enforced here
+// without making every ISR marketing page dynamic: Next.js inlines its RSC bootstrap and needs a
+// fresh nonce per response for a strict script policy. Script XSS is instead mitigated at the
+// rendering boundary (React escaping, JSON-LD escaping, sandboxed author frames) and tested.
+const baselineCsp =
+  "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+const baselineFraming = [
+  { key: "Content-Security-Policy", value: baselineCsp },
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
@@ -72,17 +83,24 @@ const legacySiteRedirects = [
   { source: "/shopping-basket", destination: "/cart", permanent: true },
 ];
 
+// One id per build, inlined into client and server code. Long-open tabs compare theirs with the
+// live one (/api/version) and switch to full page loads after a deploy (src/lib/stale-build.ts).
+// next.config is evaluated more than once per build (build workers too); the env var pins one value.
+process.env.MA_BUILD_ID ||= `${process.env.GITHUB_SHA?.trim().slice(0, 12) || "local"}-${Date.now().toString(36)}`;
+const buildId = process.env.MA_BUILD_ID;
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   reactStrictMode: true,
   // Dev only: LiveKit egress opens /egress/recorder through a cloudflared quick tunnel when a consultation
   // recording is tested locally. Without this the dev server refuses to hydrate pages from that host.
   allowedDevOrigins: ["*.trycloudflare.com"],
   typedRoutes: true,
   poweredByHeader: false,
-  // Emit browser source maps so the Faro webpack plugin below can upload them; it deletes the files
-  // after upload, so they are never served to visitors.
-  productionBrowserSourceMaps: true,
+  // Browser source maps exist only for the Faro webpack plugin's upload. Without the upload key
+  // there is no reason to emit (and risk serving) them; the build check also removes any leftovers.
+  productionBrowserSourceMaps: Boolean(faroApiKey),
   // PostHog's API paths end in a slash (`/e/`, `/flags/`), so the built-in slash-stripping redirect
   // is turned off and re-added below for every path except /ingest: page URLs keep one canonical form.
   skipTrailingSlashRedirect: true,
@@ -137,20 +155,26 @@ const nextConfig: NextConfig = {
       "https://admin.emasteryacademy.com",
       "https://mastery-admin.pages.dev",
       ...(adminOrigin ? [adminOrigin] : []),
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
+      // The local admin dev server may frame previews only outside production (SEC-57).
+      ...(process.env.NEXT_PUBLIC_ENV === "production" ? [] : ["http://localhost:5173", "http://127.0.0.1:5173"]),
     ];
+    const previewCsp = [
+      `frame-ancestors ${previewAncestors.join(" ")}`,
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; ");
     const previewFraming = [
       ...securityHeaders,
-      {
-        key: "Content-Security-Policy",
-        value: `frame-ancestors ${previewAncestors.join(" ")}`,
-      },
+      // Preview is the one intentional framing surface; keep the admin allow-list exact.
+      { key: "Content-Security-Policy", value: previewCsp },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ];
     return [
       { source: "/:path*", headers },
-      ...["/login", "/register", "/api/auth/:path*"].map((source) => ({ source, headers: noFraming })),
+      // Every page except /preview is unframeable. X-Frame-Options cannot express an allow-list,
+      // so it is scoped to this non-preview pattern rather than set globally.
+      { source: "/:path((?!preview(?:/|$)).*)", headers: baselineFraming },
       { source: "/preview/:path*", headers: previewFraming },
     ];
   },

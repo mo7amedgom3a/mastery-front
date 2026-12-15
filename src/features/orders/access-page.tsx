@@ -13,6 +13,7 @@ import { TypeFilter } from "@/features/student-dashboard/components/type-filter"
 import { safeLmsImage } from "@/features/student-dashboard/model/learning";
 import { countByType, productTypePluralLabel } from "@/features/student-dashboard/model/products";
 import { useCatalogArtwork } from "@/features/student-dashboard/model/use-artwork";
+import { certificateQueries } from "@/lib/api/certificates";
 import { commerceQueries, type EntitlementResponse } from "@/lib/api/commerce";
 import { lmsQueries, type LmsEnrollment } from "@/lib/api/lms";
 import { cn } from "@/lib/cn";
@@ -195,6 +196,12 @@ export function AccessPage() {
   // Courses the LMS enrolled the student in with no purchase here (learners from before this site).
   // They are active by definition and have no program or category, so only name and type narrow them.
   const lmsEnrollments = useQuery(lmsQueries.enrollments());
+  // Products whose certificate the learner can issue now: their cards lead to the claim.
+  const certificates = useQuery(certificateQueries.mine());
+  const certificateReady = useMemo(
+    () => new Set((certificates.data?.ready_items ?? []).map((item) => item.product_id.toLowerCase())),
+    [certificates.data],
+  );
   const lmsTypeOf = (item: LmsEnrollment) => (item.is_diploma ? "diploma" : "course");
   const entitledIds = new Set(items.map((item) => item.entitlement_id));
   const lmsScoped =
@@ -391,6 +398,7 @@ export function AccessPage() {
                     instructor={known?.instructor ?? lms?.instructor}
                     index={index}
                     liveProgress={lms?.progress ?? null}
+                    certificateReady={certificateReady.has(entitlement.product_id.toLowerCase())}
                   />
                 )}
               </li>

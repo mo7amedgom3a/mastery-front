@@ -8,12 +8,16 @@ type MyCertificatesOperation = "my_certificates_api_v1_me_certificates_get";
 type MyCertificateOperation = "my_certificate_api_v1_me_certificates__certificate_id__get";
 type VerifyOperation = "verify_certificate_api_v1_certificates_verify__code__get";
 type AddonOffersOperation = "certificate_addon_offers_api_v1_catalog_certificate_addons_get";
+type ClaimOperation = "claim_my_certificate_api_v1_me_certificates_claim_post";
 
 export type MyCertificatesResponse = SuccessResponse<MyCertificatesOperation>;
 export type MyCertificate = SuccessResponse<MyCertificateOperation>;
 /** A certificate the LMS issued (legacy platform); verified by its LMS code, PDF rendered by the backend. */
 export type LmsCertificate = NonNullable<MyCertificatesResponse["lms_items"]>[number];
+/** A certificate the learner can issue now: requirements met, nothing issued yet (B2C or LMS). */
+export type ReadyCertificate = NonNullable<MyCertificatesResponse["ready_items"]>[number];
 export type CertificateVerification = SuccessResponse<VerifyOperation>;
+export type ClaimCertificateResult = SuccessResponse<ClaimOperation>;
 export type AddonOffersResponse = SuccessResponse<AddonOffersOperation>;
 export type AddonOffer = AddonOffersResponse["items"][number]["addons"][number];
 
@@ -21,6 +25,7 @@ const certificatePaths = {
   mine: "/api/v1/me/certificates",
   one: "/api/v1/me/certificates/{certificate_id}",
   name: "/api/v1/me/certificate-name",
+  claim: "/api/v1/me/certificates/claim",
   verify: "/api/v1/certificates/verify/{code}",
   addonOffers: "/api/v1/catalog/certificate-addons",
 } as const;
@@ -48,6 +53,22 @@ export function setMyCertificateName(name: string, options?: AuthenticatedReques
   return customerRequest<MyCertificatesResponse>("PUT", certificatePaths.name, {
     ...withAuthCookies(options),
     body: { name },
+  });
+}
+
+/**
+ * Gets the learner's certificate for a completed product, saving `name` as the English certificate name first. The
+ * LMS issues it (`issuer: "lms"`, one design for every certificate, returned as `lms_certificate`); `certificate` is
+ * set only when the backend runs the older B2C issuer.
+ */
+export function claimMyCertificate(
+  productId: string,
+  name: string | null,
+  options?: AuthenticatedRequestOptions,
+): Promise<ClaimCertificateResult> {
+  return customerRequest<ClaimCertificateResult>("POST", certificatePaths.claim, {
+    ...withAuthCookies(options),
+    body: name ? { product_id: productId, name } : { product_id: productId },
   });
 }
 

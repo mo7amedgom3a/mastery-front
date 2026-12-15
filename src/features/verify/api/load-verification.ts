@@ -8,7 +8,8 @@ import { verifyCertificate, type CertificateVerification } from "@/lib/api/certi
 /** Kept short so a revoked certificate stops showing as valid quickly. Keep in sync with the page. */
 export const VERIFY_REVALIDATE_SECONDS = 60;
 
-const CODE_PATTERN = /^[A-Za-z0-9-]{4,40}$/;
+// LMS codes carry underscores and run longer than ours (`MA-XXXX-XXXX`); the backend takes up to 100.
+const CODE_PATTERN = /^[A-Za-z0-9_-]{4,64}$/;
 
 /** The backend's verdict for a certificate ID No; one fetch per request (metadata, page and OG image). */
 export const loadVerification = cache(async (rawCode: string): Promise<CertificateVerification | null> => {

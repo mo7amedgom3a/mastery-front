@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { pushFaroError } from "@/lib/observability/faro-bridge";
+import { hardNavigate, isStaleBuildError } from "@/lib/stale-build";
 
 type GlobalErrorProps = {
   error: Error & { digest?: string };
@@ -14,9 +15,10 @@ type GlobalErrorProps = {
  * document, so it ships its own <html>/<body> and inline styles rather than relying on the app's
  * stylesheet, which may be what failed to load.
  */
-export default function GlobalError({ error, reset }: GlobalErrorProps) {
+export default function GlobalError({ error }: GlobalErrorProps) {
   useEffect(() => {
     pushFaroError(error, error.digest ? { digest: error.digest } : undefined);
+    if (isStaleBuildError(error)) hardNavigate();
   }, [error]);
 
   return (
@@ -38,7 +40,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             </p>
             <button
               type="button"
-              onClick={reset}
+              // The root layout failed; a full reload is the only reliable recovery.
+              onClick={() => window.location.reload()}
               style={{
                 cursor: "pointer",
                 border: 0,
