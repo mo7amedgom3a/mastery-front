@@ -24,7 +24,8 @@ export default defineConfig({
     ? undefined
     : {
         command: "npm run dev",
-        url: baseURL,
+        // Readiness only: unlike the home page, this route answers without a backend.
+        url: `${baseURL}/api/version`,
         reuseExistingServer: true,
         timeout: 180_000,
       },
