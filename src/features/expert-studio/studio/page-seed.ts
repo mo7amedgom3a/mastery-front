@@ -5,9 +5,10 @@ import type { StudioPartialBlock } from "./schema";
 
 /*
  * A new «صفحتي» page, pre-filled with what the expert's page shows today, section by section and in the
- * storefront's order (ported from the admin's expert-profile/page-seed.ts): about (the README), fields and skills,
- * how they help, then a program-cards row per kind of item they offer. Once approved, the studio page is the
- * whole page body, so every section the storefront showed is kept here to edit, reorder or remove.
+ * storefront's order (ported from the admin's expert-profile/page-seed.ts): about (the README), how they help, then
+ * a program-cards row per kind of item they offer. Once approved, the studio page is the whole page body, so every
+ * section the storefront showed is kept here to edit, reorder or remove. Fields, skills and tags are not seeded: the
+ * storefront renders them live after the page.
  */
 
 const GROUPS: [keyof ExpertCurrentPage, string][] = [
@@ -20,9 +21,6 @@ const GROUPS: [keyof ExpertCurrentPage, string][] = [
 ];
 
 const heading = (text: string, level: 2 | 3 = 2): StudioPartialBlock => ({ type: "heading", props: { level }, content: text });
-/** The storefront's fields (yellow) and skills (soft) chips. */
-const tags = (label: string, items: string[], tone: "yellow" | "soft"): StudioPartialBlock =>
-  ({ type: "tags", props: { label, tone, items: JSON.stringify(items) } }) as StudioPartialBlock;
 
 /** The README's own headings sit one level under the section heading (`#`/`##` → `###`). */
 function demoteHeadings(markdown: string): string {
@@ -53,14 +51,6 @@ function buildSeed(page: ExpertCurrentPage): StudioPartialBlock[] {
 
   const about = page.expert.readme?.trim();
   if (about) blocks.push(heading(`نبذة عن ${name}`), ...markdownToStudioBlocks(demoteHeadings(about)));
-
-  const fields = (page.categories ?? []).map((field) => field.trim()).filter(Boolean);
-  const topics = [...new Set([...(page.skills ?? []), ...(page.tags ?? [])].map((topic) => topic.name.trim()).filter(Boolean))].slice(0, 16);
-  if (fields.length || topics.length) {
-    blocks.push(heading("المجالات والمهارات"));
-    if (fields.length) blocks.push(tags("المجالات", fields, "yellow"));
-    if (topics.length) blocks.push(tags("المهارات", topics, "soft"));
-  }
 
   const whatTheyDo = page.highlights?.what_i_do ?? [];
   const whoTheyHelp = page.highlights?.who_i_help ?? [];

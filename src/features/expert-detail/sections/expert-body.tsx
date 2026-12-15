@@ -11,20 +11,38 @@ import { ExpertServices, linkServiceCards, serviceCards, type ExpertServiceGroup
 
 export type ExpertBodyItem = { id: string; label: string };
 
+/** The «المجالات والمهارات» heading: the section the page renders live from the API (see `ExpertFieldsSection`). */
+export const FIELDS_HEADING = "المجالات والمهارات";
+
+function hasFields(data: ExpertDetailData): boolean {
+  const { expert } = data;
+  return expert.fields.length > 0 || expert.topics.length > 0 || expert.tags.length > 0;
+}
+
+const fieldsNavItem: ExpertBodyItem = { id: "fields", label: "المجالات" };
+
 /** The default body's sections, for the section nav. */
 export function defaultBodyNav(data: ExpertDetailData): ExpertBodyItem[] {
   const { expert } = data;
   return [
     expert.readme || expert.bio.length ? { id: "about", label: "نبذة" } : null,
-    expert.fields.length || expert.topics.length ? { id: "fields", label: "المجالات" } : null,
     expert.whatTheyDo.length || expert.whoTheyHelp.length ? { id: "highlights", label: "كيف يساعدك" } : null,
+    hasFields(data) ? fieldsNavItem : null,
     ...serviceGroups(data).map((group) => ({ id: group.id, label: group.title })),
   ].filter((item) => item !== null);
 }
 
-/** The built page's sections (each level-2 heading), for the section nav. */
-export function pageNav(page: readonly StudioSectionVM[]): ExpertBodyItem[] {
-  return page.flatMap((section) => (section.heading ? [{ id: section.id, label: section.heading }] : []));
+/** The built page's sections (each level-2 heading), then the live fields section, for the section nav. */
+export function pageNav(page: readonly StudioSectionVM[], data: ExpertDetailData): ExpertBodyItem[] {
+  return [
+    ...studioSections(page).flatMap((section) => (section.heading ? [{ id: section.id, label: section.heading }] : [])),
+    ...(hasFields(data) ? [fieldsNavItem] : []),
+  ];
+}
+
+/** Studio pages seeded before the chips were rendered live carry a stale copy of them: the live section replaces it. */
+function studioSections(page: readonly StudioSectionVM[]): StudioSectionVM[] {
+  return page.filter((section) => section.heading?.trim() !== FIELDS_HEADING);
 }
 
 /** Consultations lead: they are the expert's own time, the rest is recorded. */
@@ -42,10 +60,59 @@ function serviceGroups(data: ExpertDetailData): ExpertServiceGroup[] {
 }
 
 /**
+ * The expert's fields (linked), skills and curated tags. Placed after the profile text (about, how they help) so the
+ * page opens with the expert's own words; rendered live from the API, also under a Studio page.
+ */
+export function ExpertFieldsSection({ data }: { data: ExpertDetailData }) {
+  const { expert } = data;
+  if (!hasFields(data)) return null;
+  return (
+    <section id="fields" aria-labelledby="fields-title" className="scroll-mt-[calc(var(--header-h)+4.5rem)]">
+      <h2 id="fields-title" className="m-0 text-2xl font-bold">
+        {FIELDS_HEADING}
+      </h2>
+      {expert.fields.length > 0 ? (
+        <ul aria-label="المجالات" className="ma-cluster m-0 mt-6 list-none gap-2 p-0">
+          {expert.fields.map((field) => (
+            <li key={field.name}>
+              {field.href ? (
+                <AppLink href={field.href} className="ma-tag ma-tag--yellow no-underline">
+                  {field.name}
+                </AppLink>
+              ) : (
+                <span className="ma-tag ma-tag--yellow">{field.name}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {expert.topics.length > 0 ? (
+        <ul aria-label="المهارات" className="ma-cluster m-0 mt-4 list-none gap-2 p-0">
+          {expert.topics.map((topic) => (
+            <li key={topic} className="ma-tag ma-tag--soft">
+              {topic}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {expert.tags.length > 0 ? (
+        <ul aria-label="الوسوم" className="ma-cluster m-0 mt-4 list-none gap-2 p-0">
+          {expert.tags.map((tag) => (
+            <li key={tag} className="ma-tag ma-tag--cream">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/**
  * The body of the expert page, between the section nav and the related experts. With a page built in the expert
- * Studio (`page`), that page is the body: it was pre-filled from the default sections and the admin owns it from
- * then on. Otherwise: about (`readme`, else the legacy bio) → fields and skills → how they help → what they offer.
- * Shared by the page and the Studio preview, which passes the page and README being edited.
+ * Studio (`page`), that page is the body, followed by the live fields section. Otherwise: about (`readme`, else the
+ * legacy bio) → how they help → fields and skills → what they offer. Shared by the page and the Studio preview, which
+ * passes the page and README being edited.
  */
 export function ExpertBody({
   data,
@@ -58,7 +125,12 @@ export function ExpertBody({
 }) {
   const { expert } = data;
   if (page.length > 0) {
-    return <ContentBlocks sections={page} wide />;
+    return (
+      <>
+        <ContentBlocks sections={studioSections(page)} wide />
+        <ExpertFieldsSection data={data} />
+      </>
+    );
   }
   const groups = serviceGroups(data);
   return (
@@ -74,38 +146,8 @@ export function ExpertBody({
           </div>
         </section>
       ) : null}
-      {expert.fields.length || expert.topics.length ? (
-        <section id="fields" aria-labelledby="fields-title" className="scroll-mt-[calc(var(--header-h)+4.5rem)]">
-          <h2 id="fields-title" className="m-0 text-2xl font-bold">
-            المجالات والمهارات
-          </h2>
-          {expert.fields.length > 0 ? (
-            <ul aria-label="المجالات" className="ma-cluster m-0 mt-6 list-none gap-2 p-0">
-              {expert.fields.map((field) => (
-                <li key={field.name}>
-                  {field.href ? (
-                    <AppLink href={field.href} className="ma-tag ma-tag--yellow no-underline">
-                      {field.name}
-                    </AppLink>
-                  ) : (
-                    <span className="ma-tag ma-tag--yellow">{field.name}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {expert.topics.length > 0 ? (
-            <ul aria-label="المهارات" className="ma-cluster m-0 mt-4 list-none gap-2 p-0">
-              {expert.topics.map((topic) => (
-                <li key={topic} className="ma-tag ma-tag--soft">
-                  {topic}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
       <ExpertHighlights name={expert.name} whatTheyDo={expert.whatTheyDo} whoTheyHelp={expert.whoTheyHelp} />
+      <ExpertFieldsSection data={data} />
       <ExpertServices groups={groups} />
     </>
   );

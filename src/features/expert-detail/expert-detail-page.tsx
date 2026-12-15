@@ -20,8 +20,8 @@ import { ExpertJsonLd } from "./seo/json-ld";
 
 /**
  * Expert profile: hero → the body → related experts → other experts' programs in the same fields →
- * recommendations. The body (`ExpertBody`) is the page built in the expert Studio when one is published, else the
- * default sections: about, fields and skills, how they help, and everything they offer. One page for a trainer, a
+ * recommendations. The body (`ExpertBody`) is the page built in the expert Studio when one is published (then the live
+ * fields and skills), else the default sections: about, how they help, fields and skills, and everything they offer. One page for a trainer, a
  * consultant, or someone who is both. Only the section nav, share and the cards' buttons hydrate.
  *
  * `body` replaces the body: the Studio preview passes its live version there.
@@ -31,7 +31,7 @@ export function ExpertDetailPage({ data, body }: { data: ExpertDetailData; body?
   const facts = expertFacts(expert.counts);
   const shareUrl = `${getSiteUrl()}${expert.href}`;
   const nav: SectionNavItem[] = [
-    ...(expert.page.length > 0 ? pageNav(expert.page) : defaultBodyNav(data)),
+    ...(expert.page.length > 0 ? pageNav(expert.page, data) : defaultBodyNav(data)),
     ...(data.relatedExperts.length > 0 ? [{ id: "related-experts", label: "مدربون مشابهون" }] : []),
   ];
 

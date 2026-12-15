@@ -67,8 +67,10 @@ export type ExpertVM = {
   /** Short plain-text bio for metadata and structured data. */
   summary: string | null;
   fields: ExpertFieldVM[];
-  /** Skills and tags across their items, most common first. */
+  /** Skills saved for the expert in the admin, else the reviewed skills of their own items. */
   topics: string[];
+  /** Curated tags (short Arabic keywords) saved in the admin; empty when none. */
+  tags: string[];
   /** Their own specialty line when filled in, otherwise the categories they work in. */
   specialties: string[];
   socials: SocialLinkVM[];

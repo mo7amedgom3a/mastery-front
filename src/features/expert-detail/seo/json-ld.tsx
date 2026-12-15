@@ -9,6 +9,9 @@ export function ExpertJsonLd({ expert }: { expert: ExpertVM }) {
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}${expert.href}`;
   const { roles } = expert;
+  // Fields, then skills, then curated tags: what the page's «المجالات والمهارات» section shows.
+  const knowsAbout = [...new Set([...expert.fields.map((field) => field.name), ...expert.topics, ...expert.tags])];
+  const topics = knowsAbout.length > 0 ? knowsAbout : expert.specialties;
 
   const person = {
     "@type": "Person",
@@ -18,7 +21,7 @@ export function ExpertJsonLd({ expert }: { expert: ExpertVM }) {
     ...(expert.avatar ? { image: expert.avatar } : {}),
     ...(expert.summary ? { description: expert.summary } : {}),
     ...(roles.length > 0 ? { jobTitle: roles.join(" و") } : {}),
-    ...(expert.specialties.length > 0 ? { knowsAbout: expert.specialties } : {}),
+    ...(topics.length > 0 ? { knowsAbout: topics } : {}),
     ...(expert.socials.length > 0 ? { sameAs: expert.socials.map((link) => link.href) } : {}),
     worksFor: organizationRef(),
   };

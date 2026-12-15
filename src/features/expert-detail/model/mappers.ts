@@ -183,7 +183,8 @@ export function mapExpertDetailData({
     shortBio,
     summary: shortBio ?? title ?? toPlainText(readme || dto.info || dto.more_info, 160),
     fields: (b2c.category_items ?? []).map(fieldOf),
-    topics: [...new Set([...(b2c.skills ?? []), ...(b2c.tags ?? [])].map((topic) => topic.name.trim()).filter(Boolean))].slice(0, 16),
+    topics: uniqueNames(b2c.skills ?? []).slice(0, 20),
+    tags: uniqueNames(b2c.tags ?? []).slice(0, 20),
     specialties: specialties(detail),
     socials: socialLinks(dto),
     counts,
@@ -207,4 +208,9 @@ export function mapExpertDetailData({
     relatedConsultations,
     recommended,
   };
+}
+
+/** Trimmed, non-empty, de-duplicated names in their order. */
+function uniqueNames(items: readonly { name: string }[]): string[] {
+  return [...new Set(items.map((item) => item.name.trim()).filter(Boolean))];
 }
