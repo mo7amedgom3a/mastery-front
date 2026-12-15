@@ -3365,6 +3365,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/events/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Behavior Events Batch
+         * @description Up to 50 queued browser events in one call (≤64 KB body; JSON or text/plain JSON).
+         */
+        post: operations["record_behavior_events_batch_api_v1_analytics_events_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics/overview": {
         parameters: {
             query?: never;
@@ -12761,6 +12781,18 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** BehaviorEventBatchRequest */
+        BehaviorEventBatchRequest: {
+            /** Events */
+            events: components["schemas"]["ClientEventItem"][];
+        };
+        /** BehaviorEventBatchResponse */
+        BehaviorEventBatchResponse: {
+            /** Accepted */
+            accepted: number;
+            /** Request Id */
+            request_id: string | null;
+        };
         /** BehaviorEventResponse */
         BehaviorEventResponse: {
             /** Recorded */
@@ -13811,6 +13843,38 @@ export interface components {
             max_replacements_per_period?: number | null;
             /** Remaining Replacements */
             remaining_replacements?: number | null;
+        };
+        /**
+         * ClientEventItem
+         * @description One browser event inside a batch: the single-event fields plus page/session context.
+         */
+        ClientEventItem: {
+            /** Event Type */
+            event_type: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Legacy Entity Id */
+            legacy_entity_id?: number | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Session Id */
+            session_id?: string | null;
+            /** Anonymous Id */
+            anonymous_id?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Referrer */
+            referrer?: string | null;
+            /** Locale */
+            locale?: string | null;
+            /** Device */
+            device?: string | null;
         };
         /** CohortEnrollmentView */
         CohortEnrollmentView: {
@@ -34569,6 +34633,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BehaviorEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_behavior_events_batch_api_v1_analytics_events_batch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviorEventBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorEventBatchResponse"];
                 };
             };
             /** @description Validation Error */

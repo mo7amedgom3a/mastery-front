@@ -1,4 +1,4 @@
-import { trackBehaviorEvent } from "@/lib/api/analytics";
+import { queueBehaviorEvent } from "@/lib/api/analytics";
 import { captureEvent } from "@/lib/observability/posthog";
 import { matchRoute, productFromUrl, type ProductKind } from "@/lib/observability/route-pattern";
 import type { ShopItem } from "@/lib/shop/store";
@@ -8,7 +8,7 @@ import type { ShopItem } from "@/lib/shop/store";
  *
  * - PostHog (`captureEvent`) — product analytics for the business: funnels, conversion, replay and
  *   heatmaps. Events use the business taxonomy below (`course_viewed`, `checkout_started`, …).
- * - The backend (`trackBehaviorEvent`, via the same-origin `/api/b2c` door) — the analytics and
+ * - The backend (`queueBehaviorEvent`: batched, via the same-origin `/api/b2c` door) — the analytics and
  *   recommendation history the platform owns. It keeps its own `event_type` names.
  *
  * Faro deliberately receives none of these: it is the engineering stream (errors, vitals, traces).
@@ -85,16 +85,14 @@ function send(
   backend: BackendEvent,
 ): void {
   captureEvent(event, attributes);
-  void trackBehaviorEvent(
-    {
-      event_type: eventType,
-      entity_type: backend.entityType,
-      legacy_entity_id: backend.legacyId ?? null,
-      product_id: backend.productId ?? null,
-      metadata: backend.metadata,
-    },
-    { sameOrigin: true },
-  ).catch(() => undefined);
+  // Queued and sent in batches (with the page, session and device), flushed when the tab hides.
+  queueBehaviorEvent({
+    event_type: eventType,
+    entity_type: backend.entityType,
+    legacy_entity_id: backend.legacyId ?? null,
+    product_id: backend.productId ?? null,
+    metadata: backend.metadata,
+  });
 }
 
 /**
