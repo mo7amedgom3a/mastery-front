@@ -47,7 +47,7 @@ const RULES: readonly Rule[] = [
   // endpoint has its own rate-limit bucket and shared Redis cache.
   { methods: ["GET"], pattern: /^search\/autocomplete$/, session: false },
   // Behavior events from the browser; open to guests too (identified by X-Client-Fingerprint).
-  { methods: ["POST"], pattern: /^analytics\/events$/, session: false },
+  { methods: ["POST"], pattern: /^analytics\/events(\/batch)?$/, session: false },
   // The public blog newsletter: subscribe, and one-click unsubscribe from an email link.
   { methods: ["POST"], pattern: /^blog\/(subscribe|unsubscribe)$/, session: false },
   // One-click opt-out from learning-planner reminder emails (token in the link, no session).
