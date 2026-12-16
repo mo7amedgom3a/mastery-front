@@ -20,6 +20,7 @@ import {
   Receipt,
   Repeat,
   ShoppingCart,
+  Sparkles,
   TrendingUp,
   UserRound,
   WalletCards,
@@ -60,6 +61,7 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
     items: [
       { href: routes.studentHome, label: "الرئيسية", icon: House, exact: true },
       { href: routes.studentAccess, label: "تعلّمي", icon: GraduationCap, count: "learning", quiet: true },
+      { href: routes.studentMasteryAi(), label: "ماستري الذكي", icon: Sparkles },
       { href: routes.studentLearningPath(), label: "مساري الذكي", icon: Waypoints },
       { href: routes.studentPlanner(), label: "خطة التعلّم", icon: CalendarDays },
       { href: routes.studentExams, label: "اختباراتي", icon: ClipboardCheck },

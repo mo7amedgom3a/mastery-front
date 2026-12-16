@@ -1,0 +1,325 @@
+"use client";
+
+import { LoaderCircle, MessageSquarePlus, RotateCcw, SendHorizontal, Settings2, Square, Wifi } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { BidiText } from "@/components/content/bidi";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { routes } from "@/config/routes";
+import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
+import type { StudyAnswer, StudyLimits, StudyMessage } from "@/lib/api/study";
+import { cn } from "@/lib/cn";
+import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
+
+import { MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
+import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
+import { StudyAnswerView, StudyMarkdown } from "./study-answer";
+
+/** Within this distance of the end, the log keeps following the answer as it grows. */
+const FOLLOW_PX = 80;
+
+export function ChatPanel({
+  hidden,
+  chat,
+  limits,
+  sourcesText,
+  modeText,
+  starters,
+  onNew,
+  onOpenSources,
+  onOpenMode,
+  onOpenItem,
+}: {
+  /** While a diagram is open over it: the draft stays. */
+  hidden: boolean;
+  chat: ReturnType<typeof useStudyChat>;
+  limits: StudyLimits | null;
+  /** «كل دوراتي», or what is selected. */
+  sourcesText: string;
+  modeText: string;
+  starters: string[];
+  onNew: () => void;
+  onOpenSources: () => void;
+  onOpenMode: () => void;
+  onOpenItem: (id: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const following = useRef(true);
+  const { messages, live, pending, busy, running, conversation } = chat;
+  const exhausted = limits !== null && limits.messages_left <= 0;
+  const blank = !conversation && !chat.loading && !pending && !chat.loadError;
+
+  useEffect(() => {
+    const box = log.current;
+    // The welcome text starts at its title, even where it does not fit.
+    if (box && blank) box.scrollTo({ top: 0 });
+    else if (box && following.current) box.scrollTo({ top: box.scrollHeight });
+  }, [messages, live, pending, blank, hidden]);
+
+  // The box grows with the message, up to its max height.
+  useEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [draft]);
+
+  const send = async (text: string) => {
+    if (busy || exhausted || !text.trim()) return;
+    following.current = true;
+    setDraft("");
+    if (!(await chat.send(text))) setDraft((current) => current || text);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void send(draft);
+  };
+
+  return (
+    <section aria-labelledby="study-chat-title" className={cn("min-h-0 flex-1 flex-col rounded-panel border border-line bg-surface", hidden ? "hidden" : "flex")}>
+      <header className="flex items-center gap-2 border-b border-line py-2 ps-4 pe-2">
+        <h2 id="study-chat-title" className="m-0 min-w-0 flex-1 truncate text-sm font-bold">
+          {conversation ? <BidiText text={conversation.title || messages[0]?.question || "محادثة"} /> : "محادثة جديدة"}
+        </h2>
+        {blank ? null : (
+          <Button variant="bare" size="sm" onClick={onNew} className="min-h-11 gap-2">
+            <MessageSquarePlus aria-hidden="true" className="size-4" />
+            محادثة جديدة
+          </Button>
+        )}
+      </header>
+
+      <div
+        ref={log}
+        role="log"
+        aria-live="polite"
+        aria-busy={busy}
+        aria-labelledby="study-chat-title"
+        tabIndex={0}
+        onScroll={(event) => {
+          const box = event.currentTarget;
+          following.current = box.scrollHeight - box.scrollTop - box.clientHeight < FOLLOW_PX;
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 outline-none focus-visible:outline-2 focus-visible:outline-focus md:p-5"
+      >
+        {chat.loading ? <Skeleton className="h-40" /> : null}
+        {chat.loadError ? (
+          <div className="flex flex-col items-start gap-3 text-sm">
+            <p className="m-0">تعذّر فتح هذه المحادثة. قد تكون محذوفة.</p>
+            <Button variant="soft" size="sm" onClick={onNew}>
+              ابدأ محادثة جديدة
+            </Button>
+          </div>
+        ) : null}
+        {blank ? <Welcome starters={starters} disabled={exhausted} onPick={(text) => void send(text)} /> : null}
+        {messages.map((message, index) => (
+          <Exchange
+            key={message.run_id}
+            message={message}
+            live={live?.runId === message.run_id ? live : null}
+            last={index === messages.length - 1 && !busy && !exhausted}
+            onSend={(text) => void send(text)}
+            onReconnect={chat.reconnect}
+            onOpenItem={onOpenItem}
+          />
+        ))}
+        {pending ? (
+          <div className="flex flex-col gap-4">
+            <Question text={pending} />
+            <Working steps={[]} />
+          </div>
+        ) : null}
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-line p-3">
+        {chat.error && !exhausted ? (
+          <p role="alert" className="m-0 text-sm text-danger">
+            {chat.error}
+          </p>
+        ) : null}
+        {exhausted && !running ? (
+          <LimitReached limits={limits} />
+        ) : (
+          <div className="flex items-end gap-2">
+            <label htmlFor="study-input" className="sr-only">
+              سؤالك لماستري الذكي
+            </label>
+            <textarea
+              ref={input}
+              id="study-input"
+              dir="auto"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void send(draft);
+                }
+              }}
+              maxLength={MAX_MESSAGE}
+              rows={1}
+              placeholder="اسأل عن أي شيء في محاضراتك"
+              className="ma-input max-h-40 min-h-12 flex-1 resize-none py-3 text-base leading-6 md:text-sm"
+            />
+            {running ? (
+              <Button variant="secondary" onClick={() => void chat.stop()} disabled={chat.stopping} aria-label="إيقاف الإجابة" className="ma-btn--icon shrink-0">
+                {chat.stopping ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Square aria-hidden="true" className="size-4" />}
+              </Button>
+            ) : (
+              <Button type="submit" disabled={busy || !draft.trim()} aria-label="إرسال" className="ma-btn--icon shrink-0">
+                {pending ? (
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <SendHorizontal aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                )}
+              </Button>
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-1 text-xs text-fg-muted">
+          <button type="button" onClick={onOpenSources} className={cn(META, "max-w-[60%] min-w-0 lg:pointer-events-none lg:ps-0")}>
+            <span className="truncate">المصادر: {sourcesText}</span>
+          </button>
+          <button type="button" onClick={onOpenMode} className={cn(META, "xl:pointer-events-none")}>
+            <Settings2 aria-hidden="true" className="size-3.5 shrink-0" />
+            {modeText}
+          </button>
+          {limits && !exhausted ? (
+            <span className="ms-auto tabular-nums">
+              {limits.messages_left === limits.messages_limit ? `${formatCount(limits.messages_limit, MESSAGE_FORMS)} لليوم` : `بقي ${formatNumber(limits.messages_left)} من ${formatNumber(limits.messages_limit)} لليوم`}
+            </span>
+          ) : null}
+        </div>
+      </form>
+    </section>
+  );
+}
+
+const META =
+  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-ctl border-0 bg-transparent px-2 font-[inherit] text-xs text-fg-muted hover:bg-(--fill-soft) hover:text-fg";
+
+function Welcome({ starters, disabled, onPick }: { starters: string[]; disabled: boolean; onPick: (text: string) => void }) {
+  return (
+    <div className="m-auto flex w-full max-w-xl flex-col items-start gap-4 py-4">
+      <AdvisorAgent mood="idle" variant="compact" className="size-14" />
+      <div className="flex flex-col gap-1">
+        <p className="m-0 text-xl font-bold">ماذا تريد أن تفهم اليوم؟</p>
+        <p className="m-0 text-sm leading-7 text-fg-muted">أجيبك مما قيل في محاضراتك فقط، ومع كل إجابة الدرس والدقيقة التي جاءت منها.</p>
+      </div>
+      <Chips items={starters} disabled={disabled} onPick={onPick} label="أسئلة للبداية" />
+    </div>
+  );
+}
+
+function Chips({ items, disabled = false, onPick, label }: { items: string[]; disabled?: boolean; onPick: (text: string) => void; label: string }) {
+  if (items.length === 0) return null;
+  return (
+    <ul aria-label={label} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {items.map((item) => (
+        <li key={item} className="max-w-full">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(item)}
+            className="min-h-11 cursor-pointer rounded-ctl border border-line bg-transparent px-3 py-2 text-start font-[inherit] text-sm leading-6 text-fg hover:border-fg disabled:cursor-default disabled:opacity-50"
+          >
+            <BidiText text={item} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Question({ text }: { text: string }) {
+  return (
+    <div className="max-w-[85%] self-start rounded-panel bg-(--fill-soft) px-4 py-2.5 text-sm leading-7 break-words whitespace-pre-wrap text-fg">
+      <span className="sr-only">سؤالك: </span>
+      <BidiText text={text} />
+    </div>
+  );
+}
+
+function Exchange({
+  message,
+  live,
+  last,
+  onSend,
+  onReconnect,
+  onOpenItem,
+}: {
+  message: StudyMessage;
+  live: LiveTurn | null;
+  /** The newest exchange, when the student can write: follow-up questions and retry show here only. */
+  last: boolean;
+  onSend: (text: string) => void;
+  onReconnect: () => void;
+  onOpenItem: (id: string) => void;
+}) {
+  const answer = message.answer as StudyAnswer | null;
+  const failed = message.status === "failed" || message.status === "cancelled";
+  return (
+    <div className="flex flex-col gap-4">
+      <Question text={message.question} />
+      {answer ? (
+        <>
+          <StudyAnswerView answer={answer} onOpenItem={onOpenItem} />
+          {last ? <Chips items={answer.follow_ups} onPick={onSend} label="أسئلة متابعة" /> : null}
+        </>
+      ) : failed ? (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
+          <p className="m-0">{turnErrorText(message.error_code)}</p>
+          {last && message.error_code !== "no_courses" ? (
+            <Button variant="soft" size="sm" onClick={() => onSend(message.question)} className="gap-2">
+              <RotateCcw aria-hidden="true" className="size-4" />
+              اسأل مجددًا
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          {live?.text ? <StudyMarkdown text={live.text} preview /> : null}
+          {live?.lost ? (
+            <div role="status" className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
+              <p className="m-0">انقطع الاتصال. الإجابة تكتمل لدينا ولن تضيع.</p>
+              <Button variant="soft" size="sm" onClick={onReconnect} className="gap-2">
+                <Wifi aria-hidden="true" className="size-4" />
+                أعد الاتصال
+              </Button>
+            </div>
+          ) : (
+            <Working steps={live?.steps ?? []} writing={Boolean(live?.text)} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What the agent is doing now. */
+function Working({ steps, writing = false }: { steps: string[]; writing?: boolean }) {
+  return (
+    <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
+      <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+      {writing ? "يكتب الإجابة…" : (steps.at(-1) ?? "يفكّر…")}
+    </p>
+  );
+}
+
+function LimitReached({ limits }: { limits: StudyLimits }) {
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
+      <p className="m-0">
+        استخدمت رسائل اليوم كلها ({formatNumber(limits.messages_limit)}). تتجدد الساعة {formatTimeOfDay(new Date(limits.resets_at))}.
+      </p>
+      {limits.plan ? null : (
+        <ButtonLink href={routes.subscriptions} size="sm">
+          اشترك لرسائل أكثر
+        </ButtonLink>
+      )}
+    </div>
+  );
+}

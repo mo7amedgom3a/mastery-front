@@ -19,6 +19,7 @@ import { Money } from "@/components/shop/money";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
 import { buttonClass } from "@/components/ui/button";
+import { AskMasteryLink } from "@/features/student-dashboard/components/ask-mastery-link";
 import { ContinueLearningButton } from "@/features/student-dashboard/components/continue-learning-button";
 import { LearningProgress } from "@/features/student-dashboard/components/learning-progress";
 import { routes } from "@/config/routes";
@@ -416,12 +417,13 @@ export function AccessCard({
           {extendable ? <ExtendAccessButton entitlementId={entitlement.entitlement_id} title={title} /> : null}
         </div>
       ) : active && LMS_PRODUCT_TYPES.has(entitlement.product_type ?? "") ? (
-        <div className="ma-card__foot flex flex-col gap-2">
+        <div className="ma-card__foot flex flex-col items-stretch gap-2">
           <ContinueLearningButton
             entitlementId={entitlement.entitlement_id}
             fulfillmentStatus={entitlement.fulfillment_status}
             title={title}
           />
+          <AskMasteryLink course={entitlement.product_id} productType={entitlement.product_type} title={title} />
           {extendable ? <ExtendAccessButton entitlementId={entitlement.entitlement_id} title={title} /> : null}
         </div>
       ) : extendable ? (

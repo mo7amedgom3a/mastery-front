@@ -1,0 +1,144 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Check, Copy } from "lucide-react";
+import type { Route } from "next";
+import { createContext, useContext, useState, type ReactNode } from "react";
+
+import { BidiText, textDir } from "@/components/content/bidi";
+import { ChatMarkdown, chatMarkdownComponents } from "@/components/content/chat-markdown";
+import { AppLink } from "@/components/ui/app-link";
+import { productTypeLabel } from "@/features/student-dashboard/model/products";
+import { isMaking, studyQueries, type StudyAnswer, type StudyArtifactRef, type StudyCitation } from "@/lib/api/study";
+import { formatNumber } from "@/lib/format";
+import { catalogProductHref } from "@/lib/shop/product-links";
+
+import { artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
+import { ArtifactIcon } from "./artifact-icon";
+import { CitationPopover } from "./citation-popover";
+import { SourceChips } from "./source-chips";
+
+const CITATION = /\[\^(\d{1,3})\]/g;
+const CITATION_HREF = /^#source-(\d{1,3})$/;
+/** A citation still being typed at the end of a preview. */
+const OPEN_CITATION = /\s*\[\^?\d*$/;
+
+const CHIP = "mx-0.5 inline-grid min-w-5 place-items-center rounded-full px-1 align-[0.15em] text-[11px] leading-5 font-bold tabular-nums";
+
+const Citations = createContext<readonly StudyCitation[]>([]);
+
+function CitationChip({ number }: { number: number }) {
+  const citation = useContext(Citations).find((item) => item.number === number);
+  // While the answer is being written its sources are not checked yet, so the number does not open.
+  if (!citation) return <span className={`${CHIP} bg-(--fill-soft) text-fg-muted`}>{formatNumber(number)}</span>;
+  return (
+    <CitationPopover
+      citation={citation}
+      label={`المصدر ${formatNumber(number)}: ${citation.lesson_name}`}
+      // The invisible edge makes a small number easy to tap.
+      className={`${CHIP} relative cursor-pointer border-0 bg-accent font-[inherit] text-on-accent after:absolute after:-inset-2.5 hover:opacity-80`}
+    >
+      {formatNumber(number)}
+    </CitationPopover>
+  );
+}
+
+const ownLink = (href: string | undefined): ReactNode => {
+  const number = href?.match(CITATION_HREF)?.[1];
+  return number ? <CitationChip number={Number(number)} /> : null;
+};
+const COMPONENTS = { rtl: chatMarkdownComponents("rtl", ownLink), ltr: chatMarkdownComponents("ltr", ownLink) };
+
+/** `[^2]` in the answer becomes a numbered source button. */
+export function StudyMarkdown({ text, citations = [], preview = false }: { text: string; citations?: readonly StudyCitation[]; preview?: boolean }) {
+  const dir = textDir(text.replace(CITATION, ""));
+  const source = (preview ? text.replace(OPEN_CITATION, "") : text).replace(CITATION, "[$1](#source-$1)");
+  return (
+    <Citations.Provider value={citations}>
+      <ChatMarkdown source={source} dir={dir} components={COMPONENTS[dir]} />
+    </Citations.Provider>
+  );
+}
+
+/** A finished answer: the text, its sources, a course to consider when the student's own do not cover it. */
+export function StudyAnswerView({ answer, onOpenItem }: { answer: StudyAnswer; onOpenItem: (id: string) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <StudyMarkdown text={answer.text} citations={answer.citations} />
+      <SourceChips citations={answer.citations} label="مصادر الإجابة" />
+      {/* Missing from a backend older than this page. */}
+      {(answer.artifacts ?? []).map((item) => (
+        <ArtifactCard key={item.artifact_id} item={item} onOpen={onOpenItem} />
+      ))}
+      {answer.suggestions.length > 0 ? (
+        <section aria-label="دورات مقترحة" className="flex flex-col gap-2 border-t border-line pt-3">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {answer.suggestions.map((item) => (
+              <li key={item.product_id}>
+                <AppLink
+                  href={catalogProductHref(item.slug, item.product_type) as Route}
+                  className="flex min-h-11 items-center gap-3 rounded-ctl bg-(--fill-soft) px-3 py-2 text-sm text-fg no-underline hover:bg-(--fill-soft-active)"
+                >
+                  <span className="min-w-0 flex-1">
+                    <BidiText text={item.title} className="block font-semibold" />
+                    <span className="text-xs text-fg-muted">{productTypeLabel(item.product_type)}</span>
+                  </span>
+                  <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-accent" />
+                </AppLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <CopyAnswer text={answer.text} />
+    </div>
+  );
+}
+
+/** An item this answer started: what is happening to it, then the way to open it. */
+function ArtifactCard({ item, onOpen }: { item: StudyArtifactRef; onOpen: (id: string) => void }) {
+  const { data } = useQuery(studyQueries.artifacts());
+  const current = data?.find((entry) => entry.artifact_id === item.artifact_id);
+  const ready = current?.status === "done";
+  return (
+    <button
+      type="button"
+      disabled={!ready}
+      onClick={() => onOpen(item.artifact_id)}
+      className="flex min-h-14 w-full max-w-md cursor-pointer items-center gap-3 rounded-ctl border border-line bg-transparent px-3 py-2 text-start font-[inherit] text-sm text-fg enabled:hover:border-fg disabled:cursor-default"
+    >
+      <ArtifactIcon kind={item.kind} making={current ? isMaking(current) : false} />
+      <span className="min-w-0 flex-1">
+        <BidiText text={current?.title ?? item.title} className="block truncate font-semibold" />
+        <span className="block text-xs leading-5 text-fg-muted">
+          {!data ? artifactKindLabel(item.kind) : !current ? "حُذف هذا العنصر." : ready ? `افتح: ${artifactKindLabel(item.kind)}` : isMaking(current) ? artifactProgressText(current) : artifactErrorText(current)}
+        </span>
+      </span>
+      {ready ? <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-accent" /> : null}
+    </button>
+  );
+}
+
+function CopyAnswer({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text.replace(CITATION, "").replace(/ +([.،؛:!؟])/g, "$1"));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard permission: the text can still be selected.
+    }
+  };
+  const Icon = copied ? Check : Copy;
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-ctl border-0 bg-transparent px-2 font-[inherit] text-xs text-fg-muted hover:bg-(--fill-soft) hover:text-fg"
+    >
+      <Icon aria-hidden="true" className="size-3.5" />
+      <span aria-live="polite">{copied ? "نُسخت" : "نسخ الإجابة"}</span>
+    </button>
+  );
+}

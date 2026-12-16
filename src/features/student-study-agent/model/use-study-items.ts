@@ -1,0 +1,118 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+
+import { textDir } from "@/components/content/bidi";
+import { ApiError } from "@/lib/api/client";
+import {
+  cancelStudyArtifact,
+  createStudyArtifact,
+  deleteStudyArtifact,
+  isMaking,
+  limitsFromError,
+  studyErrorCode,
+  studyKeys,
+  studyQueries,
+  type StudyArtifact,
+  type StudyArtifactKind,
+  type StudyArtifactRequest,
+  type StudyDifficulty,
+  type StudyHome,
+} from "@/lib/api/study";
+import { createRequestId } from "@/lib/customer-tracking";
+
+import { artifactErrorText } from "./copy";
+import type { StudyScope } from "./scope";
+
+export type StudyItemRequest = { kind: StudyArtifactKind; topic: string; scope: StudyScope; count?: number; difficulty?: StudyDifficulty };
+
+function createErrorText(error: unknown): string {
+  switch (studyErrorCode(error)) {
+    case "limit_reached":
+      return "استخدمت حد اليوم كله.";
+    case "items_running":
+      return "يُجهَّز لك عنصران الآن. انتظر حتى يكتمل أحدهما.";
+    case "choose_source":
+      return artifactErrorText({ status: "failed", error_code: "choose_source" });
+    case "course_not_found":
+      return "هذه الدورة لم تعد متاحة في حسابك.";
+    case "disabled":
+      return "ماستري الذكي غير متاح حاليًا.";
+  }
+  if (error instanceof ApiError && error.status === 429) return "أرسلت طلبات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.";
+  return "تعذّر البدء. تحقق من اتصالك ثم حاول مجددًا.";
+}
+
+/** The student's maps, quizzes, exams and cards. They are made on the server, so leaving the page loses nothing. */
+export function useStudyItems() {
+  const queryClient = useQueryClient();
+  const list = useQuery(studyQueries.artifacts());
+  const items = list.data ?? [];
+  const making = useRef<ReadonlySet<string>>(new Set());
+  const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => {
+    if (!list.data) return;
+    const ended = list.data.filter((item) => making.current.has(item.artifact_id) && !isMaking(item));
+    making.current = new Set(list.data.filter(isMaking).map((item) => item.artifact_id));
+    if (ended.length === 0) return;
+    setAnnouncement(ended.map((item) => (item.status === "done" ? `جاهز: ${item.title}` : artifactErrorText(item))).join(" "));
+    for (const item of ended) void queryClient.invalidateQueries({ queryKey: studyKeys.artifact(item.artifact_id) });
+    // A failed item is given back to the day's count.
+    void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
+    if (ended.some((item) => item.kind === "flashcards")) void queryClient.invalidateQueries({ queryKey: studyKeys.dueCards() });
+  }, [list.data, queryClient]);
+
+  const setItems = (change: (items: StudyArtifact[]) => StudyArtifact[]) =>
+    queryClient.setQueryData<StudyArtifact[]>(studyKeys.artifacts(), (current) => change(current ?? []));
+
+  const create = useMutation({
+    mutationFn: async ({ kind, topic, scope, count, difficulty }: StudyItemRequest) => {
+      const body: StudyArtifactRequest = {
+        kind,
+        topic: topic || null,
+        scope,
+        locale: topic && textDir(topic) === "ltr" ? "en" : "ar",
+        // Left out unless chosen, so a map can still be made by a backend older than this page.
+        ...(count ? { count } : {}),
+        ...(difficulty ? { difficulty } : {}),
+        client_request_id: createRequestId(),
+      };
+      // A lost reply is repeated once: the same request id can't start a second item.
+      return createStudyArtifact(body).catch((cause: unknown) => {
+        if (cause instanceof ApiError && cause.status < 500) throw cause;
+        return createStudyArtifact(body);
+      });
+    },
+    onSuccess: ({ artifact, limits }) => {
+      setItems((current) => [artifact, ...current.filter((item) => item.artifact_id !== artifact.artifact_id)]);
+      queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
+    },
+    onError: (error) => {
+      const limits = limitsFromError(error);
+      if (limits) queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
+    },
+  });
+
+  return {
+    items,
+    failed: list.isError && !list.data,
+    announcement,
+    create: create.mutateAsync,
+    creating: create.isPending ? create.variables.kind : null,
+    createError: create.isError ? createErrorText(create.error) : null,
+    clearError: create.reset,
+    stop: async (id: string) => {
+      await cancelStudyArtifact(id);
+      await queryClient.invalidateQueries({ queryKey: studyKeys.artifacts() });
+    },
+    remove: async (id: string) => {
+      await deleteStudyArtifact(id);
+      setItems((current) => current.filter((item) => item.artifact_id !== id));
+      queryClient.removeQueries({ queryKey: studyKeys.artifact(id) });
+      void queryClient.invalidateQueries({ queryKey: studyKeys.dueCards() });
+      void queryClient.invalidateQueries({ queryKey: studyKeys.weakTopics() });
+    },
+  };
+}

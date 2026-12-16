@@ -9673,6 +9673,368 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Home
+         * @description What the page needs first: the student's courses, the modes and what is left of today's limits.
+         */
+        get: operations["study_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/courses/{course_id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Course Outline */
+        get: operations["study_course_outline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/lessons/{lesson_id}/mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Study Mark Lesson */
+        put: operations["study_mark_lesson"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Conversations */
+        get: operations["study_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Conversation
+         * @description The chat. Access is checked again: excerpts of lessons the student lost are removed.
+         */
+        get: operations["study_conversation"];
+        put?: never;
+        post?: never;
+        /** Study Conversation Delete */
+        delete: operations["study_conversation_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Study Conversation Update
+         * @description Rename, or change the mode or the sources; it applies from the next message.
+         */
+        patch: operations["study_conversation_update"];
+        trace?: never;
+    };
+    "/api/v1/me/study/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Turn Start
+         * @description Send a message. Follow the answer at `/me/study/turns/{run_id}/events`.
+         */
+        post: operations["study_turn_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/turns/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Turn Events
+         * @description Server-sent events: `accepted`, `progress`, `text_reset`, `text` (a preview), then `final` or `error`.
+         *     `after` (or Last-Event-ID) continues after that event.
+         */
+        get: operations["study_turn_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/turns/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Study Turn Cancel */
+        post: operations["study_turn_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Artifacts
+         * @description The student's items, newest first. Read it again while one is being made: `progress` says how far it is.
+         */
+        get: operations["study_artifacts"];
+        put?: never;
+        /**
+         * Study Artifact Create
+         * @description Start an item about a topic, one course, or some lessons: a mind map, a flowchart, a quiz, an exam or
+         *     flashcards.
+         */
+        post: operations["study_artifact_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Artifact
+         * @description One item. Access is checked again: excerpts of lessons the student lost are removed. The questions of a quiz or
+         *     an exam come without their answers and sources; those are in an attempt, once it is graded.
+         */
+        get: operations["study_artifact"];
+        put?: never;
+        post?: never;
+        /**
+         * Study Artifact Delete
+         * @description Remove an item; one that is being made is stopped.
+         */
+        delete: operations["study_artifact_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Study Artifact Cancel */
+        post: operations["study_artifact_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Attempt Start
+         * @description Start a quiz or an exam, or continue the attempt that is open. An exam's clock starts here.
+         */
+        post: operations["study_attempt_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Attempt
+         * @description Where an attempt stands. While `status` is `submitted` it is being graded: read it again in a few seconds.
+         */
+        get: operations["study_attempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/attempts/{attempt_id}/answers/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Study Attempt Answer
+         * @description Answer one question. A quiz grades it at once and for good; an exam saves it, and it may be changed until the
+         *     exam is submitted.
+         */
+        put: operations["study_attempt_answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/attempts/{attempt_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Attempt Submit
+         * @description Finish the attempt and grade it. Questions left empty count as wrong.
+         */
+        post: operations["study_attempt_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/cards/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Cards Due
+         * @description Cards to go through today, from every deck.
+         */
+        get: operations["study_cards_due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}/cards/{card_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Card Review
+         * @description Say how well a card was remembered; it comes back on `due_date`.
+         */
+        post: operations["study_card_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/weak-topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Weak Topics
+         * @description What to review, from the student's practice of the last 60 days: the lesson and the second to go back to.
+         */
+        get: operations["study_weak_topics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/planner/calendar": {
         parameters: {
             query?: never;
@@ -10309,6 +10671,843 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * StudyAnswerOut
+         * @description `text` is markdown; `[^n]` points to `citations[].number`.
+         */
+        StudyAnswerOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["StudyCitationOut"][];
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Follow Ups
+             * @default []
+             */
+            follow_ups: string[];
+            /**
+             * Artifacts
+             * @default []
+             */
+            artifacts: components["schemas"]["StudyArtifactRef"][];
+        };
+        /**
+         * StudyArtifactDetailOut
+         * @description The content, once `status` is done.
+         */
+        StudyArtifactDetailOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled";
+            progress?: components["schemas"]["StudyArtifactProgress"] | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Language
+             * @default ar
+             * @enum {string}
+             */
+            language: "ar" | "en";
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: components["schemas"]["StudyDiagramNode"][];
+            /**
+             * Edges
+             * @description flowchart only
+             * @default []
+             */
+            edges: components["schemas"]["StudyDiagramEdge"][];
+            /**
+             * Questions
+             * @description quiz and exam
+             * @default []
+             */
+            questions: components["schemas"]["StudyQuestionOut"][];
+            /**
+             * Minutes
+             * @description exam only
+             */
+            minutes?: number | null;
+            /**
+             * Attempts
+             * @description quiz and exam, newest first
+             * @default []
+             */
+            attempts: components["schemas"]["StudyAttemptSummaryOut"][];
+            /**
+             * Cards
+             * @description flashcards only
+             * @default []
+             */
+            cards: components["schemas"]["StudyCardOut"][];
+            /**
+             * Citations
+             * @description Empty for a quiz or an exam: see its attempts
+             * @default []
+             */
+            citations: components["schemas"]["StudyCitationOut"][];
+        };
+        /** StudyArtifactIn */
+        StudyArtifactIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mind_map" | "flowchart" | "quiz" | "exam" | "flashcards";
+            /** Topic */
+            topic?: string | null;
+            scope?: components["schemas"]["StudyScopeIn"] | null;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+            /** Count */
+            count?: number | null;
+            /** Difficulty */
+            difficulty?: ("easy" | "medium" | "hard") | null;
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** StudyArtifactOut */
+        StudyArtifactOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled";
+            progress?: components["schemas"]["StudyArtifactProgress"] | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** StudyArtifactProgress */
+        StudyArtifactProgress: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "read" | "outline" | "branches" | "write";
+            /** Done */
+            done?: number | null;
+            /** Total */
+            total?: number | null;
+        };
+        /** StudyArtifactRef */
+        StudyArtifactRef: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+        };
+        /** StudyArtifactStartedOut */
+        StudyArtifactStartedOut: {
+            artifact: components["schemas"]["StudyArtifactOut"];
+            /**
+             * Created
+             * @description False: this client_request_id was sent before
+             */
+            created: boolean;
+            limits: components["schemas"]["StudyLimitsOut"];
+        };
+        /** StudyAttemptOut */
+        StudyAttemptOut: {
+            /**
+             * Attempt Id
+             * Format: uuid
+             */
+            attempt_id: string;
+            /**
+             * Status
+             * @description submitted: being graded
+             * @enum {string}
+             */
+            status: "active" | "submitted" | "graded";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Remaining Seconds
+             * @description Open exams only; the server's clock decides
+             */
+            remaining_seconds?: number | null;
+            /** Score Percent */
+            score_percent?: number | null;
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quiz" | "exam";
+            /** Title */
+            title: string;
+            /**
+             * Language
+             * @default ar
+             * @enum {string}
+             */
+            language: "ar" | "en";
+            /** Questions */
+            questions: components["schemas"]["StudyAttemptQuestionOut"][];
+            /**
+             * Topics
+             * @description Once graded
+             * @default []
+             */
+            topics: components["schemas"]["StudyTopicResultOut"][];
+            /**
+             * Citations
+             * @description Of the graded questions only
+             * @default []
+             */
+            citations: components["schemas"]["StudyCitationOut"][];
+        };
+        /** StudyAttemptQuestionOut */
+        StudyAttemptQuestionOut: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "multiple_choice" | "true_false" | "short_answer";
+            /** Text */
+            text: string;
+            /** Topic */
+            topic: string;
+            /**
+             * Options
+             * @description multiple_choice only; true_false takes true or false
+             * @default []
+             */
+            options: components["schemas"]["StudyOptionOut"][];
+            /** Response */
+            response?: string | null;
+            result?: components["schemas"]["StudyQuestionResultOut"] | null;
+        };
+        /** StudyAttemptSummaryOut */
+        StudyAttemptSummaryOut: {
+            /**
+             * Attempt Id
+             * Format: uuid
+             */
+            attempt_id: string;
+            /**
+             * Status
+             * @description submitted: being graded
+             * @enum {string}
+             */
+            status: "active" | "submitted" | "graded";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Remaining Seconds
+             * @description Open exams only; the server's clock decides
+             */
+            remaining_seconds?: number | null;
+            /** Score Percent */
+            score_percent?: number | null;
+        };
+        /** StudyCardOut */
+        StudyCardOut: {
+            /** Id */
+            id: string;
+            /** Front */
+            front: string;
+            /** Back */
+            back: string;
+            /**
+             * Topic
+             * @default
+             */
+            topic: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: number[];
+            /**
+             * Due Date
+             * @description null: never reviewed, so it is new
+             */
+            due_date?: string | null;
+            /**
+             * Repetitions
+             * @default 0
+             */
+            repetitions: number;
+        };
+        /** StudyCardReviewIn */
+        StudyCardReviewIn: {
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "again" | "hard" | "good" | "easy";
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** StudyCardReviewOut */
+        StudyCardReviewOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Card Id */
+            card_id: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Repetitions */
+            repetitions: number;
+        };
+        /** StudyCitationOut */
+        StudyCitationOut: {
+            /** Number */
+            number: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Lesson Id */
+            lesson_id: number;
+            /** Lesson Name */
+            lesson_name: string;
+            /** Start S */
+            start_s: number | null;
+            /**
+             * Excerpt
+             * @description null when `locked`
+             */
+            excerpt: string | null;
+            /**
+             * Locked
+             * @description The student can no longer open this lesson
+             * @default false
+             */
+            locked: boolean;
+        };
+        /** StudyConversationDetailOut */
+        StudyConversationDetailOut: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Title */
+            title: string | null;
+            /** Mode */
+            mode: string;
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Course Ids */
+            course_ids: string[];
+            /** Lesson Ids */
+            lesson_ids: number[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Messages */
+            messages: components["schemas"]["StudyMessageOut"][];
+        };
+        /** StudyConversationOut */
+        StudyConversationOut: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Title */
+            title: string | null;
+            /** Mode */
+            mode: string;
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Course Ids */
+            course_ids: string[];
+            /** Lesson Ids */
+            lesson_ids: number[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Message At */
+            last_message_at: string | null;
+        };
+        /** StudyConversationPatch */
+        StudyConversationPatch: {
+            /** Title */
+            title?: string | null;
+            /** Mode */
+            mode?: ("direct" | "socratic" | "simple" | "examiner" | "custom") | null;
+            settings?: components["schemas"]["StudyModeSettings"] | null;
+            scope?: components["schemas"]["StudyScopeIn"] | null;
+        };
+        /** StudyCourseOut */
+        StudyCourseOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Product Type */
+            product_type: string;
+            /** Lessons */
+            lessons: number;
+            /** Searchable Lessons */
+            searchable_lessons: number;
+        };
+        /** StudyDiagramEdge */
+        StudyDiagramEdge: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** StudyDiagramNode */
+        StudyDiagramNode: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Sources
+             * @description Numbers of `citations` that say this
+             * @default []
+             */
+            sources: number[];
+            /**
+             * Parent
+             * @description mind_map: null at the centre
+             */
+            parent?: string | null;
+            /**
+             * Level
+             * @description mind_map: 0 at the centre
+             */
+            level?: number | null;
+            /**
+             * Kind
+             * @description flowchart
+             */
+            kind?: ("start" | "step" | "decision" | "end") | null;
+        };
+        /** StudyDueCardsOut */
+        StudyDueCardsOut: {
+            /**
+             * Due
+             * @description Cards whose day has come
+             */
+            due: number;
+            /**
+             * New
+             * @description New cards for today
+             */
+            new: number;
+            /** Decks */
+            decks: components["schemas"]["StudyDueDeckOut"][];
+        };
+        /** StudyDueDeckOut */
+        StudyDueDeckOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Title */
+            title: string;
+            /** Cards */
+            cards: components["schemas"]["StudyCardOut"][];
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["StudyCitationOut"][];
+        };
+        /** StudyHomeOut */
+        StudyHomeOut: {
+            /** Enabled */
+            enabled: boolean;
+            limits?: components["schemas"]["StudyLimitsOut"] | null;
+            /**
+             * Courses
+             * @default []
+             */
+            courses: components["schemas"]["StudyCourseOut"][];
+            /**
+             * Modes
+             * @default []
+             */
+            modes: string[];
+            /**
+             * Partial
+             * @description The LMS did not answer: some courses may be missing
+             * @default false
+             */
+            partial: boolean;
+        };
+        /** StudyLessonOut */
+        StudyLessonOut: {
+            /** Lesson Id */
+            lesson_id: number;
+            /** Name */
+            name: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Searchable */
+            searchable: boolean;
+            /** Mark */
+            mark: string | null;
+        };
+        /** StudyLimitsOut */
+        StudyLimitsOut: {
+            /** Messages Limit */
+            messages_limit: number;
+            /** Messages Used */
+            messages_used: number;
+            /** Messages Left */
+            messages_left: number;
+            /** Items Limit */
+            items_limit: number;
+            /** Items Used */
+            items_used: number;
+            /** Items Left */
+            items_left: number;
+            /**
+             * Plan
+             * @description Through a subscription or company seat, not bought courses only
+             */
+            plan: boolean;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+        };
+        /** StudyMarkIn */
+        StudyMarkIn: {
+            /**
+             * Status
+             * @description null removes the mark
+             */
+            status: ("studied" | "in_progress") | null;
+        };
+        /** StudyMessageOut */
+        StudyMessageOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Question */
+            question: string;
+            answer: components["schemas"]["StudyAnswerOut"] | null;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StudyModeSettings */
+        StudyModeSettings: {
+            /** Tone */
+            tone?: ("friendly" | "formal" | "encouraging") | null;
+            /** Length */
+            length?: ("short" | "medium" | "long") | null;
+            /** Level */
+            level?: ("beginner" | "intermediate" | "advanced") | null;
+        };
+        /** StudyOptionOut */
+        StudyOptionOut: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /** StudyOutlineOut */
+        StudyOutlineOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Units */
+            units: components["schemas"]["StudyUnitOut"][];
+        };
+        /**
+         * StudyQuestionOut
+         * @description A question without its answer.
+         */
+        StudyQuestionOut: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "multiple_choice" | "true_false" | "short_answer";
+            /** Text */
+            text: string;
+            /** Topic */
+            topic: string;
+            /**
+             * Options
+             * @description multiple_choice only; true_false takes true or false
+             * @default []
+             */
+            options: components["schemas"]["StudyOptionOut"][];
+        };
+        /**
+         * StudyQuestionResultOut
+         * @description What is revealed once a question is graded.
+         */
+        StudyQuestionResultOut: {
+            /**
+             * Correct
+             * @description null: it could not be graded
+             */
+            correct: boolean | null;
+            /**
+             * Score
+             * @description 0 to 1; null does not count
+             */
+            score: number | null;
+            /**
+             * Answer
+             * @description An option id, true or false, or a model answer for short_answer
+             */
+            answer: string;
+            /**
+             * Points
+             * @description short_answer: the key points
+             * @default []
+             */
+            points: string[];
+            /**
+             * Missing
+             * @description Positions in `points` the answer did not state
+             * @default []
+             */
+            missing: number[];
+            /** Explanation */
+            explanation: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: number[];
+        };
+        /** StudyQuizAnswerIn */
+        StudyQuizAnswerIn: {
+            /**
+             * Response
+             * @description An option id, true or false, or the text of a short answer
+             */
+            response: string;
+        };
+        /**
+         * StudyScopeIn
+         * @description The sources the student selected; both empty = all their courses.
+         */
+        StudyScopeIn: {
+            /** Course Ids */
+            course_ids?: string[];
+            /** Lesson Ids */
+            lesson_ids?: number[];
+        };
+        /** StudyTopicResultOut */
+        StudyTopicResultOut: {
+            /** Topic */
+            topic: string;
+            /** Questions */
+            questions: number;
+            /** Score Percent */
+            score_percent: number | null;
+        };
+        /** StudyTurnIn */
+        StudyTurnIn: {
+            /** Message */
+            message: string;
+            /** Client Request Id */
+            client_request_id: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+            /**
+             * Mode
+             * @default direct
+             * @enum {string}
+             */
+            mode: "direct" | "socratic" | "simple" | "examiner" | "custom";
+            settings?: components["schemas"]["StudyModeSettings"] | null;
+            scope?: components["schemas"]["StudyScopeIn"] | null;
+        };
+        /** StudyTurnStartedOut */
+        StudyTurnStartedOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created
+             * @description False: this client_request_id was sent before
+             */
+            created: boolean;
+            /** Status */
+            status: string;
+            limits: components["schemas"]["StudyLimitsOut"];
+        };
+        /** StudyUnitOut */
+        StudyUnitOut: {
+            /** Unit Id */
+            unit_id: number;
+            /** Name */
+            name: string;
+            /** Lessons */
+            lessons: components["schemas"]["StudyLessonOut"][];
+        };
+        /** StudyWeakTopicOut */
+        StudyWeakTopicOut: {
+            /** Topic */
+            topic: string;
+            /** Score Percent */
+            score_percent: number;
+            /** Questions */
+            questions: number;
+            /** Wrong */
+            wrong: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Lesson Id */
+            lesson_id: number;
+            /** Lesson Name */
+            lesson_name: string;
+            /** Start S */
+            start_s: number | null;
+        };
         /** AbandonedCheckoutListResponse */
         AbandonedCheckoutListResponse: {
             /** Items */
@@ -27633,6 +28832,742 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    study_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyHomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_course_outline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOutlineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_mark_lesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: number;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyMarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_conversations: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyConversationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyConversationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_conversation_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_conversation_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyConversationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_turn_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyTurnStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_turn_events: {
+        parameters: {
+            query?: {
+                after?: string | null;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_turn_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifacts: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyArtifactOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyArtifactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyArtifactStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyArtifactDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_attempt_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyAttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyAttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_attempt_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+                question_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyQuizAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyAttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_attempt_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyAttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_cards_due: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyDueCardsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_card_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+                card_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyCardReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyCardReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_weak_topics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyWeakTopicOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_check_api_v1_health_get: {
         parameters: {
             query?: never;

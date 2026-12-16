@@ -158,6 +158,8 @@ export const routes = {
   studentLearningPath: (replan?: boolean) => route(replan ? "/students/learning-path?replan=1" : "/students/learning-path"),
   /** Back on the path after subscribing to the plan it recommends: the page adds the path's courses to the subscription. */
   studentLearningPathAfterPlan: (pathId: string) => route(`/students/learning-path?plan_subscribed=${encodeURIComponent(pathId)}`),
+  /** «ماستري الذكي»: the study agent over the student's own lectures, optionally with one course (product id or slug) selected. */
+  studentMasteryAi: (course?: string) => route(course ? `/students/mastery-ai?course=${encodeURIComponent(course)}` : "/students/mastery-ai"),
   studentPlanner: (date?: string) => route(date ? `/students/planner?date=${encodeURIComponent(date)}` : "/students/planner"),
   studentTransactions: route("/students/transactions"),
   studentInvoices: route("/students/invoices"),

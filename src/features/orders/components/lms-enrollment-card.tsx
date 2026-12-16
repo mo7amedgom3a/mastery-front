@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
 import { LearningProgress } from "@/features/student-dashboard/components/learning-progress";
+import { AskMasteryLink } from "@/features/student-dashboard/components/ask-mastery-link";
 import { ContinueLearningButton } from "@/features/student-dashboard/components/continue-learning-button";
 import { safeLmsImage } from "@/features/student-dashboard/model/learning";
 import type { LmsEnrollment } from "@/lib/api/lms";
@@ -67,8 +68,11 @@ export function LmsEnrollmentCard({ enrollment, index = 0, progress = null }: { 
         </dl>
         <LearningProgress percent={progress ?? 0} />
       </div>
-      <div className="ma-card__foot">
+      <div className="ma-card__foot flex flex-col items-stretch gap-2">
         <ContinueLearningButton lmsCourseId={enrollment.lms_course_id} title={title} />
+        {enrollment.product_slug ? (
+          <AskMasteryLink course={enrollment.product_slug} productType={enrollment.is_diploma ? "diploma" : "course"} title={title} />
+        ) : null}
       </div>
     </article>
   );
