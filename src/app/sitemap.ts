@@ -163,6 +163,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     } else if (card.product_type === "bundle") {
       path = routes.bundle(card.slug);
       priority = 0.8;
+    } else if (card.product_type === "live_diploma") {
+      path = routes.liveTraining(card.slug);
+      priority = 0.8;
     }
     if (!path) continue;
     const url = `${siteUrl}${path}`;
@@ -196,15 +199,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     ...listings,
     ...products.values(),
-    ...(valueOf(liveSlugs, "sitemap live trainings") ?? []).map((slug) => {
-      const url = `${siteUrl}${routes.liveTraining(slug)}`;
-      return {
+    // Live diplomas also listed with the diplomas are in `products` already.
+    ...(valueOf(liveSlugs, "sitemap live trainings") ?? [])
+      .map((slug) => `${siteUrl}${routes.liveTraining(slug)}`)
+      .filter((url) => !products.has(url))
+      .map((url) => ({
         url,
         changeFrequency: "weekly" as const,
         priority: 0.8,
         alternates: languages(url),
-      };
-    }),
+      })),
     ...posts.map((post) => {
       const url = `${siteUrl}${routes.blogPost(post.slug)}`;
       const updated = toDate(post.published_at);

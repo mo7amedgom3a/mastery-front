@@ -31,6 +31,8 @@ export type CourseCardVM = {
   priceAmount: number | null;
   /** Filter chips this card appears under. */
   filterKeys: string[];
+  /** A live diploma listed with the diplomas: it is booked on its own page, per batch. */
+  live?: boolean;
 };
 
 export type PackageCardVM = {

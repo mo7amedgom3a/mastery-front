@@ -299,7 +299,8 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
   } else {
     card = b2cCard(item);
   }
-  const type = PRODUCT_TYPES.find((value): value is ProductType => value === card?.kind) ?? emptySearchState.type;
+  const kind = card?.kind === "live_diploma" ? "diploma" : card?.kind;
+  const type = PRODUCT_TYPES.find((value): value is ProductType => value === kind) ?? emptySearchState.type;
   return card ? { ...card, tags: cardTags(item, catalog, type) } : null;
 }
 
@@ -331,6 +332,25 @@ function b2cCard(item: SearchItemDto): RailCardVM | null {
       image: item.image ?? null,
       href: routes.consultation(slug),
       tag: "استشارة",
+      duration: null,
+      courseCount: null,
+      instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),
+      instructorAvatar: null,
+      price: toPricing(amount, null, item.currency_code),
+      priceAmount: amount,
+    };
+  }
+  if (item.product_type === "live_diploma" && slug && title && item.status === "published") {
+    // Listed with the diplomas too: the same product, booked per batch on its live page.
+    return {
+      key: `live_diploma:${slug}`,
+      kind: "live_diploma",
+      id: 0,
+      title,
+      summary: cleanText(item.description),
+      image: item.image ?? null,
+      href: routes.liveTraining(slug),
+      tag: "دبلوم مباشر",
       duration: null,
       courseCount: null,
       instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),

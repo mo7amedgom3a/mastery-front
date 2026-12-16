@@ -198,8 +198,33 @@ export function SpotlightInner({ training, variant = "landing", actions, titleId
             className="object-contain object-bottom"
           />
         </div>
+      ) : training.coverImage ? (
+        <div
+          aria-hidden="true"
+          className={cn("relative order-first flex items-center md:order-none md:self-center md:pb-10", isLanding ? "h-[min(13rem,26svh)] md:h-auto" : null)}
+        >
+          <CoverArt src={training.coverImage} eager={!isLanding} />
+        </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Cover art at its own proportions, so a wide LMS banner and a tall brochure are both shown whole, with no
+ * colour field around them. `width`/`height` only reserve space: the file's real ratio wins once it loads.
+ */
+function CoverArt({ src, eager = false }: { src: string; eager?: boolean }) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      width={960}
+      height={572}
+      sizes="(min-width: 900px) 560px, 92vw"
+      loading={eager ? "eager" : "lazy"}
+      className="m-auto h-auto max-h-full w-auto max-w-full rounded-panel border border-line object-contain"
+    />
   );
 }
 
@@ -215,10 +240,21 @@ function watermarkSize(text: string): string {
 
 /**
  * The card variant's stage: the trainer cutout on its brand field when there is one, otherwise the
- * cover art letterboxed on the same field (covers are tall brochures, so never cropped). Its height
- * is capped by the viewport so a whole card fits under the sticky header while it is stacked.
+ * cover art on its own, at its own proportions. Its height is capped by the viewport so a whole card fits under the sticky header while it is stacked.
  */
 function CardVisual({ training, theme }: { training: LiveTrainingVM; theme: LiveTheme | null }) {
+  if (!training.heroImage) {
+    return training.coverImage ? (
+      <div
+        aria-hidden="true"
+        data-live-visual
+        // `mt-7` on phones keeps the art clear of the card's position counter.
+        className="order-first mt-7 flex max-h-[min(26rem,48svh)] sm:max-h-[min(32rem,52svh)] md:order-none md:mt-0 md:max-h-[min(46rem,calc(100svh-var(--header-h)-8rem))] md:self-center md:pb-10"
+      >
+        <CoverArt src={training.coverImage} />
+      </div>
+    ) : null;
+  }
   return (
     <div
       aria-hidden="true"
@@ -239,27 +275,15 @@ function CardVisual({ training, theme }: { training: LiveTrainingVM; theme: Live
       <div
         className={cn("absolute inset-x-[12%] bottom-0 h-[74%] overflow-hidden rounded-t-panel", !theme && brandBg[training.color])}
         style={theme ? { background: "var(--theme-field)" } : undefined}
-      >
-        {!training.heroImage && training.coverImage ? (
-          <Image
-            src={training.coverImage}
-            alt=""
-            fill
-            sizes="(min-width: 900px) 360px, (min-width: 600px) 300px, 70vw"
-            className="object-contain p-4"
-          />
-        ) : null}
-      </div>
-      {training.heroImage ? (
-        <Image
-          data-live-cutout
-          src={training.heroImage}
-          alt=""
-          fill
-          sizes="(min-width: 900px) 340px, (min-width: 600px) 270px, 200px"
-          className="object-contain object-bottom"
-        />
-      ) : null}
+      />
+      <Image
+        data-live-cutout
+        src={training.heroImage}
+        alt=""
+        fill
+        sizes="(min-width: 900px) 340px, (min-width: 600px) 270px, 200px"
+        className="object-contain object-bottom"
+      />
     </div>
   );
 }

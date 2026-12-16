@@ -1,6 +1,7 @@
 import { routes } from "@/config/routes";
 import { formatCount, toPlainText } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
+import { youtubeEmbedUrl, youtubeId } from "@/lib/youtube";
 
 import { detailCopy } from "../content/copy";
 import type { BrandColor } from "@/components/ui/brand-colors";
@@ -83,6 +84,9 @@ function formatDateRange(startsAt: string, endsAt: string, timeZone: string): st
 function formatSessionTime(dto: LiveTrainingDto): string {
   const start = formatWallClock(dto.session_start);
   const end = formatWallClock(dto.session_end);
+  // Dates imported from the LMS carry no hours: a whole day, or midnight twice, until a cohort sets them.
+  const wholeDay = dto.session_start === "00:00" && dto.session_end === "23:59";
+  if (wholeDay || dto.session_start === dto.session_end) return detailCopy.timeTba;
   const window = start && end ? `${start} – ${end}` : (start ?? "");
   return `${window} (${dto.timezone_label})`.trim();
 }
@@ -149,7 +153,12 @@ function cohortLabel(diploma: LiveDiploma): string | null {
 /** Maps a backend `LiveDiploma` (+ its `marketing` object) to the storefront DTO. */
 export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
   const marketing = (diploma.marketing ?? {}) as Marketing;
-  const trainer = marketing.trainer ?? {};
+  // Until the page has its own trainer copy, the trainers assigned to the product lead it.
+  const assigned = diploma.trainers ?? [];
+  const trainer = marketing.trainer ?? {
+    name: assigned.length > 0 ? assigned.map((person) => person.name).join(" · ") : undefined,
+    title: assigned.length === 1 ? assigned[0].headline : null,
+  };
   const timezone = diploma.timezone_name;
   // An open cohort's own dates win over the product's (possibly stale) start.
   const cohort = scheduledCohort(diploma);
@@ -185,7 +194,7 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     location: marketing.location ?? "أونلاين (بث مباشر)",
     certificate: marketing.certificate ?? null,
     price: { usd: Number(diploma.price_usd), sar: marketing.price_sar ?? null },
-    intro_video_youtube_id: marketing.intro_video_youtube_id ?? null,
+    intro_video_youtube_id: youtubeId(marketing.intro_video_youtube_id) ?? marketing.intro_video_youtube_id ?? null,
     brochure_url: diploma.brochure_url ?? null,
     highlights: marketing.highlights ?? [],
     style: marketing.style ?? "coral",
@@ -228,7 +237,7 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     startsAt: dto.starts_at,
     endsAt: dto.ends_at,
     trailerEmbedUrl: dto.intro_video_youtube_id
-      ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(dto.intro_video_youtube_id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+      ? youtubeEmbedUrl(encodeURIComponent(dto.intro_video_youtube_id))
       : null,
     brochureUrl: dto.brochure_url,
     highlights: dto.highlights,

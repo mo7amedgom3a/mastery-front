@@ -48,19 +48,20 @@ export type TrainerVM = {
   href: Route | null;
 };
 
-/** The promo video as the API describes it; checked against the Bunny library before it is shown. */
+/** The promo video as the API describes it; a Bunny one is checked against the library before it is shown. */
 export type IntroVideoSource = {
-  /** Bunny Stream video GUID. */
+  /** Bunny Stream video GUID, or a YouTube video id. */
   videoId: string;
+  provider: "bunny" | "youtube";
   title: string;
   duration: string | null;
 };
 
-/** A promo video confirmed to exist in the Bunny library, ready to embed. */
+/** A promo video ready to embed. */
 export type IntroVideoVM = {
-  /** Bunny player iframe URL. */
+  /** Player iframe URL, starting on its own: it loads after the visitor's click. */
   embedUrl: string;
-  /** Bunny's thumbnail for the video. */
+  /** The video's thumbnail. */
   poster: string;
   title: string;
   duration: string | null;

@@ -3,22 +3,24 @@
 import { Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-type IntroVideoProps = {
-  /** Bunny player iframe URL (`https://player.mediadelivery.net/embed/{library}/{video}`). */
+type ClickToPlayVideoProps = {
+  /** Player iframe URL (Bunny or YouTube), with autoplay. */
   embedUrl: string;
   title: string;
   duration: string | null;
+  /** Text under the play button. */
+  label?: string;
   /** Server-rendered poster (a `next/image` with `fill`). */
   poster: ReactNode;
 };
 
 /**
- * Click-to-play promo video. Bunny's player page pulls in its own scripts (HLS, Plyr, jQuery), so
+ * Click-to-play video. The player page pulls in its own scripts (HLS, Plyr, jQuery), so
  * until the visitor presses play only the poster loads; the iframe then starts with autoplay, since
  * the click already asked for playback. The server only renders this for videos confirmed to exist;
  * if the iframe still fails to load, the block disappears rather than showing a broken player.
  */
-export function IntroVideo({ embedUrl, title, duration, poster }: IntroVideoProps) {
+export function ClickToPlayVideo({ embedUrl, title, duration, label = "شاهد الفيديو التعريفي", poster }: ClickToPlayVideoProps) {
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -30,10 +32,12 @@ export function IntroVideo({ embedUrl, title, duration, poster }: IntroVideoProp
     <div className="relative isolate aspect-video overflow-hidden rounded-photo bg-ink">
       {started ? (
         <iframe
-          src={`${embedUrl}?autoplay=true&preload=true&responsive=true`}
+          src={embedUrl}
           title={title}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
+          // YouTube refuses to play without a referrer.
+          referrerPolicy="strict-origin-when-cross-origin"
           onError={() => setFailed(true)}
           className="absolute inset-0 block size-full border-0"
         />
@@ -51,7 +55,7 @@ export function IntroVideo({ embedUrl, title, duration, poster }: IntroVideoProp
               <Play aria-hidden="true" className="size-8 translate-x-[2px] fill-current" />
             </span>
             <span className="rounded-full bg-ink/70 px-3 py-1 text-sm font-medium">
-              شاهد الفيديو التعريفي
+              {label}
               {duration ? (
                 <span dir="ltr" className="ms-2 tabular-nums text-white/75">
                   {duration}

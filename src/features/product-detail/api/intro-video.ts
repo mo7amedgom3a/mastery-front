@@ -1,18 +1,27 @@
 import "server-only";
 
 import { getBunnyConfig } from "@/config/env";
+import { youtubeEmbedUrl, youtubePoster } from "@/lib/youtube";
 
 import type { IntroVideoSource, IntroVideoVM } from "../model/types";
 
 const REVALIDATE_SECONDS = 300;
 
 /**
- * The intro video as a Bunny iframe, or null when it can't play: no library configured, or the video isn't
+ * The intro video as an iframe. A YouTube one is embedded as it is; a Bunny one is null when it can't play: no library configured, or the video isn't
  * in the library. Bunny's embed page answers 200 even for a missing video (it renders its own "404"), so
  * existence is checked on the library's CDN instead, where the playlist is a clean 200/404. Visitors never
  * see a broken or "not found" player; the section is simply left out. `fresh` skips the cache (Studio preview).
  */
 export async function verifyIntroVideo(source: IntroVideoSource | null, fresh = false): Promise<IntroVideoVM | null> {
+  if (source?.provider === "youtube") {
+    return {
+      embedUrl: youtubeEmbedUrl(source.videoId),
+      poster: youtubePoster(source.videoId),
+      title: source.title,
+      duration: source.duration,
+    };
+  }
   const bunny = getBunnyConfig();
   if (!source || !bunny) {
     return null;
@@ -22,7 +31,7 @@ export async function verifyIntroVideo(source: IntroVideoSource | null, fresh = 
     return null;
   }
   return {
-    embedUrl: `https://player.mediadelivery.net/embed/${bunny.libraryId}/${source.videoId}`,
+    embedUrl: `https://player.mediadelivery.net/embed/${bunny.libraryId}/${source.videoId}?autoplay=true&preload=true&responsive=true`,
     poster: `${base}/thumbnail.jpg`,
     title: source.title,
     duration: source.duration,

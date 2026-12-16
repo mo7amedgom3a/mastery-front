@@ -105,16 +105,17 @@ export function DiplomasSection({ diplomas, filters }: { diplomas: CourseCardVM[
       viewAll={viewAllFor(filter, "دبلومات", { label: "كل الدبلومات", href: routes.diplomas })}
       railKey={filter?.key}
       cards={visible.map((diploma, position) => ({
-        key: diploma.id,
+        key: diploma.href,
         href: diploma.href,
         title: diploma.title,
         image: diploma.image,
-        color: "yellow",
-        tag: "دبلوم",
+        color: diploma.live ? "sky" : "yellow",
+        tag: diploma.live ? "دبلوم مباشر" : "دبلوم",
         summary: diploma.summary ?? "برنامج متكامل متعدد الوحدات يُقدَّم على دفعات مع خبراء ماستري.",
         meta: courseMeta(diploma),
         price: diploma.price,
-        actions: actionsFor("diploma", diploma),
+        // A live diploma is booked per batch, on its page.
+        ...(diploma.live ? { ctaLabel: "تفاصيل الدبلوم" } : { actions: actionsFor("diploma", diploma) }),
         tracking: { surface: "landing-diplomas", position },
       }))}
     >

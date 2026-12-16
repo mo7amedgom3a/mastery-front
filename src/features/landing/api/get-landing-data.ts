@@ -151,7 +151,8 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
   }
   const landing = rawLanding && normalise(rawLanding);
   const featured = featuredPage ?? { items: [], total: 0 };
-  const diplomas = (valueOf(diplomasResult, "diplomas") ?? []).map(cardToCourseDto).filter(isDto);
+  const diplomaCards = valueOf(diplomasResult, "diplomas") ?? [];
+  const diplomas = diplomaCards.map(cardToCourseDto).filter(isDto);
   const packages = (valueOf(packagesResult, "packages") ?? []).map(cardToPackageDto).filter(isDto);
   const consultations = (valueOf(consultationsResult, "consultations") ?? []).map(cardToConsultationDto).filter(isDto);
   const page = <T,>(items: T[]) => ({ items, total: items.length, limit: items.length, offset: 0 });
@@ -160,6 +161,7 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
     landing: landing && toLandingPage(landing, featured, diplomas, packages, consultations),
     categoryCourses: landing ? getCategoryCourses(landing) : [],
     activeDiplomas: page(diplomas),
+    liveDiplomas: diplomaCards.filter((card) => card.product_type === "live_diploma"),
     packages: page(packages),
     consultations: page(consultations),
     bundles: valueOf(bundles, "bundles"),

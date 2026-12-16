@@ -43,6 +43,8 @@ export const detailCopy = {
   enroll: "احجز مقعدك الآن",
   /** No cohort has a date yet. */
   dateTba: "الموعد يُعلن قريباً",
+  /** The session hours are not set yet. */
+  timeTba: "التوقيت يُعلن قريباً",
   registerNext: "سجّل في الدفعة القادمة",
   brochure: "معاينة بروشور الدورة (PDF)",
   whatsapp: "استفسر عبر واتساب",

@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { routes } from "@/config/routes";
 import type { BundleLandingVM } from "@/features/bundle-detail/model/types";
 import type { LiveTrainingVM } from "@/features/live-training/model/types";
+import type { CatalogCard } from "@/lib/api/browse";
 import type { InstructorNames } from "@/lib/api/instructor-names";
 import type {
   LandingPageResponse,
@@ -139,6 +140,27 @@ export function mapCourse(dto: CourseDto, filterKeys: string[] = [], instructors
     instructorAvatar: trainers?.[0]?.avatar ?? null,
     ...coursePricing(dto),
     filterKeys,
+  };
+}
+
+/** A live diploma listed with the diplomas: the same product, so the card opens its live page. */
+export function mapLiveDiplomaCard(card: CatalogCard): CourseCardVM | null {
+  if (card.product_type !== "live_diploma" || !isPublishable({ active: true, name: card.title, image: card.image })) return null;
+  const category = cleanText(card.category);
+  return {
+    id: 0,
+    title: cleanText(card.title) ?? "",
+    summary: toPlainText(card.short_description, 140),
+    image: card.image,
+    href: routes.liveTraining(card.slug),
+    category,
+    duration: null,
+    instructor: cleanText(card.instructor_name),
+    instructorAvatar: card.instructor_avatar,
+    price: toPricing(card.price?.amount, card.price?.compare_at_amount),
+    priceAmount: positiveOrNull(card.price?.amount),
+    filterKeys: category ? [category] : [],
+    live: true,
   };
 }
 
@@ -350,6 +372,8 @@ export type LandingSources = {
   landing: LandingPageResponse | null;
   categoryCourses: CategoryCourses[];
   activeDiplomas: LegacyDiplomasResponse | null;
+  /** Live diplomas listed with the diplomas; they lead the rail, since their batch has a date. */
+  liveDiplomas: CatalogCard[];
   packages: LegacyPackagesResponse | null;
   /** Every consultation; the landing aggregate only carries the first few. */
   consultations: LegacyConsultationsResponse | null;
@@ -365,6 +389,7 @@ export function mapLandingData({
   landing,
   categoryCourses,
   activeDiplomas,
+  liveDiplomas,
   packages: allPackages,
   consultations: allConsultations,
   bundles,
@@ -386,10 +411,12 @@ export function mapLandingData({
 
   // The aggregate endpoint returns featured diplomas regardless of status; prefer the active list.
   const diplomaSource = activeDiplomas?.items ?? landing?.diplomas.items ?? [];
-  const diplomas = diplomaSource.filter(isPublishable).map((dto) => {
+  const recorded = diplomaSource.filter(isPublishable).map((dto) => {
     const category = cleanText(dto.category_name);
     return mapCourse(dto, diplomaIndex.get(dto.id)?.labels ?? (category ? [category] : []), instructors);
   });
+  const live = liveDiplomas.map(mapLiveDiplomaCard).filter((card): card is CourseCardVM => card !== null);
+  const diplomas = [...live, ...recorded];
 
   const packageSource = allPackages?.items ?? landing?.packages.items ?? [];
   const packages = packageSource.filter(isPublishable).map((dto) => mapPackage(dto, packageIndex.get(dto.id)));

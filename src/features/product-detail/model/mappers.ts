@@ -149,7 +149,7 @@ export function introVideoSource(
     return null;
   }
   const name = doc?.meta?.title ? cleanText(doc.meta.title) : cleanText(detail.course.name);
-  return { videoId, title: `الفيديو التعريفي: ${name ?? ""}`, duration: null };
+  return { videoId, provider: "bunny", title: `الفيديو التعريفي: ${name ?? ""}`, duration: null };
 }
 
 export function mapProductDetail(

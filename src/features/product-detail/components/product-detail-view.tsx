@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { ClickToPlayVideo } from "@/components/content/click-to-play-video";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { CtaBand } from "@/features/landing/sections/cta-band";
@@ -7,7 +8,6 @@ import { FaqSection } from "@/features/landing/sections/faq-section";
 
 import { ContentBlocks } from "./content-blocks";
 import { FactTiles } from "./fact-tiles";
-import { IntroVideo } from "./intro-video";
 import { MobileBuyBar, PURCHASE_END_ID, PURCHASE_TOP_ID } from "./mobile-buy-bar";
 import { PreviewScrollBridge } from "./preview-scroll-bridge";
 import { SectionNav, type SectionNavItem } from "./section-nav";
@@ -78,7 +78,7 @@ export function ProductDetailView({ data, preview = false }: { data: ProductDeta
             {product.banner ? <StudioBanner banner={product.banner} /> : null}
 
             {product.introVideo ? (
-              <IntroVideo
+              <ClickToPlayVideo
                 embedUrl={product.introVideo.embedUrl}
                 title={product.introVideo.title}
                 duration={product.introVideo.duration}
