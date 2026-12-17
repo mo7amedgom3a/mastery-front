@@ -9,6 +9,7 @@ import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 
 import type { PlanVM } from "../model/plans";
+import { parsePicks } from "../model/plan-offer";
 import { clampSeats } from "../model/quote";
 import { PlanCoupon, usePlanCoupon } from "./plan-coupon";
 import { useTeamCheckoutStore } from "../model/team-checkout-store";
@@ -26,10 +27,16 @@ export function SubscribePanel({ plan, preview = false }: { plan: PlanVM; previe
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The learning path that recommended this plan (`?from_path=`): checkout returns there after paying. */
-function pathReturn(): string | null {
-  const pathId = new URLSearchParams(window.location.search).get("from_path");
-  return pathId && UUID_RE.test(pathId) ? routes.studentLearningPathAfterPlan(pathId) : null;
+/**
+ * Where checkout returns after paying: the learning path that recommended this plan (`?from_path=`), or
+ * "my subscription", which picks the courses the visitor came for (`?pick=`, Choose-X plans).
+ */
+function returnAfterPaying(plan: PlanVM): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const pathId = params.get("from_path");
+  if (pathId && UUID_RE.test(pathId)) return routes.studentLearningPathAfterPlan(pathId);
+  const picks = plan.planType === "choose_x" ? parsePicks(params.get("pick")) : [];
+  return picks.length > 0 ? routes.studentSubscriptionPicking(picks) : null;
 }
 
 function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean }) {
@@ -44,7 +51,7 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
           variant="primary"
           size="lg"
           block
-          onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode, returnTo: pathReturn() })}
+          onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode, returnTo: returnAfterPaying(plan) })}
           disabled={checkout.busy}
           className={checkout.busy ? "is-loading" : undefined}
         >

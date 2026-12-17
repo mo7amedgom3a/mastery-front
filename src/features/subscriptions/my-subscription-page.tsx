@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, Info, Video } from "lucide-react";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,9 +14,12 @@ import { LabPickerPanel } from "@/features/subscriptions/components/lab-picker-p
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
 import { onboardingCopy } from "@/features/subscriptions/content/onboarding-copy";
 import { PLAN_TYPE_LABELS } from "@/features/subscriptions/model/plans";
+import { parsePicks } from "@/features/subscriptions/model/plan-offer";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries } from "@/lib/api/commerce";
 import {
+  getChooseXState,
+  listMySubscriptions,
   replaceChooseXCourse,
   resumeMySubscription,
   selectChooseXCourse,
@@ -360,11 +364,84 @@ function PerksBanner() {
   );
 }
 
+type PickNotice = { tone: "info" | "error"; text: string };
+
+const PICK_CHECKS = 5;
+const PICK_WAIT_MS = 2500;
+
+/**
+ * Back from subscribing to a Choose-X plan for certain courses (`?pick=course-50,…`): picks them into
+ * the new subscription once, then drops the parameter so a reload does not repeat it. Each pick can
+ * still be swapped until the learner starts it.
+ */
+function usePickAfterSubscribing(): PickNotice | null {
+  const params = useSearchParams();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<PickNotice | null>(null);
+  const started = useRef(false);
+  const requested = params.get("pick");
+
+  useEffect(() => {
+    const slugs = parsePicks(requested);
+    if (slugs.length === 0 || started.current) return;
+    started.current = true;
+
+    const run = async (): Promise<PickNotice> => {
+      // The subscription can land a moment after the payment page: look again before giving up.
+      let subscription: MySubscription | undefined;
+      for (let check = 0; check < PICK_CHECKS && !subscription; check++) {
+        if (check > 0) await new Promise((resolve) => setTimeout(resolve, PICK_WAIT_MS));
+        const mine = await listMySubscriptions();
+        subscription = mine
+          .filter((item) => item.status === "active" && item.plan_type === "choose_x" && item.audience_type === "individual")
+          .toSorted((a, b) => (b.current_period_start ?? "").localeCompare(a.current_period_start ?? ""))[0];
+      }
+      if (!subscription) return { tone: "error", text: "ما زلنا نفعّل اشتراكك. حدّث الصفحة بعد قليل ثم اختر دوراتك من هنا." };
+
+      const state = await getChooseXState(subscription.subscription_id);
+      const chosen = new Set(state.active_selections.map((selection) => selection.product_id));
+      const wanted = slugs.flatMap((slug) => state.eligible_products.find((product) => product.slug === slug) ?? []);
+      const missing = wanted.filter((product) => !chosen.has(product.product_id));
+      let added = 0;
+      for (const product of missing) {
+        try {
+          await selectChooseXCourse(subscription.subscription_id, product.product_id);
+          added += 1;
+        } catch (error) {
+          console.error("[subscription] course pick failed", product.slug, error);
+        }
+      }
+      if (added < missing.length || wanted.length < slugs.length) {
+        return { tone: "error", text: "تعذّرت إضافة بعض الدورات التي أردتها. يمكنك اختيارها من القائمة أدناه." };
+      }
+      return { tone: "info", text: "أضفنا الدورات التي أردتها إلى اشتراكك. يمكنك استبدال أي دورة لم تبدأها بعد." };
+    };
+
+    void run()
+      .catch((error: unknown): PickNotice => {
+        console.error("[subscription] picks after subscribing failed", error);
+        return { tone: "error", text: "تعذّرت إضافة دوراتك تلقائياً. اخترها من القائمة أدناه." };
+      })
+      .then((result) => {
+        setNotice(result);
+        router.replace(routes.studentSubscription, { scroll: false });
+        void queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
+        void queryClient.invalidateQueries({ queryKey: commerceKeys.all });
+        void refreshOwnedProducts();
+      });
+  }, [requested, queryClient, router]);
+
+  if (notice) return notice;
+  return parsePicks(requested).length > 0 ? { tone: "info", text: "جارٍ إضافة الدورات التي أردتها إلى اشتراكك…" } : null;
+}
+
 /**
  * `/students/subscription`: the customer's plans, renewal, Choose-X picks and what they unlocked.
  * Company plans show the plan details and the B2B onboarding contact instead of the course picker.
  */
 export function MySubscriptionPage() {
+  const picking = usePickAfterSubscribing();
   const subscriptions = useQuery(subscriptionQueries.mine());
   if (subscriptions.isPending) return <Skeleton className="h-96" />;
   const items = subscriptions.data ?? [];
@@ -384,6 +461,14 @@ export function MySubscriptionPage() {
   }
   return (
     <div className="@container flex flex-col gap-10">
+      {picking ? (
+        <div className={`ma-alert ${picking.tone === "error" ? "ma-alert--warning" : "ma-alert--info"}`} role={picking.tone === "error" ? "alert" : "status"}>
+          <Info aria-hidden="true" className="fill-none" />
+          <div>
+            <p className="ma-alert__text">{picking.text}</p>
+          </div>
+        </div>
+      ) : null}
       <PerksBanner />
       {items.map((subscription) => (
         <SubscriptionCard key={subscription.subscription_id} subscription={subscription} />

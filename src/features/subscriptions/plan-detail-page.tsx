@@ -5,12 +5,15 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
+import { formatCount } from "@/lib/format";
 
 import { FeatureIcon } from "./components/feature-icon";
 import { PlanPrice } from "./components/plan-card";
 import { SubscribePanel } from "./components/subscribe-panel";
 import { onboardingCopy } from "./content/onboarding-copy";
 import { labsLine, libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
+
+const COURSE_FORMS = { one: "دورة واحدة", two: "دورتين", few: "دورات", many: "دورة" };
 
 function groupResources(plan: PlanVM) {
   const groups = new Map<string, PlanVM["resources"]>();
@@ -148,10 +151,10 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
 
             {!company && plan.planType === "choose_x" && plan.selectionAllowance ? (
               <section className="rounded-panel border border-line-strong p-6">
-                <h2 className="m-0 text-xl font-bold">اختر {plan.selectionAllowance} برامج على مدار السنة</h2>
+                <h2 className="m-0 text-xl font-bold">اختر {formatCount(plan.selectionAllowance, COURSE_FORMS)} {plan.interval === "year" ? "على مدار السنة" : "كل شهر"}</h2>
                 <p className="m-0 mt-2 leading-7 text-fg-muted">
-                  اختر من جميع الدورات والدبلومات والحزم والباقات المنشورة متى شئت خلال سنة اشتراكك. يُحسب كل برنامج اختياراً واحداً، ويمكنك استبداله ما دمت لم تبدأ التعلّم فيه بعد. مع
-                  التجديد السنوي يتجدد رصيدك كاملاً.
+                  اختر من جميع الدورات المنشورة متى شئت خلال مدة اشتراكك. تُحسب كل دورة اختياراً واحداً، ويمكنك استبدالها ما دمت لم تبدأ التعلّم فيها بعد. مع التجديد يتجدد
+                  رصيدك كاملاً. الدبلومات والباقات غير مشمولة في هذه الباقة.
                 </p>
               </section>
             ) : null}

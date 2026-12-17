@@ -118,6 +118,9 @@ export const routes = {
   /** A plan's page opened from a learning path that recommends it: after paying, checkout returns to that path. */
   subscriptionForPath: (slug: string, pathId: string) =>
     route(`/subscriptions/${encodeURIComponent(slug)}?from_path=${encodeURIComponent(pathId)}`),
+  /** A Choose-X plan's page opened for these courses (catalog slugs): they are picked into the subscription after paying. */
+  subscriptionPicking: (slug: string, picks: readonly string[]) =>
+    route(`/subscriptions/${encodeURIComponent(slug)}?pick=${picks.map(encodeURIComponent).join(",")}`),
   /** The plans that open one lab, highlighted on the pricing page. */
   subscriptionsForLab: (labSlug: string) => route(`/subscriptions?lab=${encodeURIComponent(labSlug)}`),
   /** A company plan's checkout flow: team details, then review with the live price (`/subscriptions/{slug}/team/details`). */
@@ -178,6 +181,8 @@ export const routes = {
   studentCertificate: (certificateId: string) => route(`/students/certificates/${encodeURIComponent(certificateId)}`),
   /** The customer's subscription: plan, renewal, included programs and Choose-X picks. */
   studentSubscription: route("/students/subscription"),
+  /** Back from subscribing to a Choose-X plan for these courses: the page picks them into the subscription. */
+  studentSubscriptionPicking: (picks: readonly string[]) => route(`/students/subscription?pick=${picks.map(encodeURIComponent).join(",")}`),
   /** Booked consultations; Stripe returns here after paying for one. */
   studentConsultations: route("/students/consultations"),
   studentConsultation: (bookingId: string) => route(`/students/consultations/${encodeURIComponent(bookingId)}`),

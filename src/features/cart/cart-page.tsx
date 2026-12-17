@@ -12,6 +12,7 @@ import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { incentivesRequest, useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
 import { AuthGateDialog } from "@/features/checkout/components/auth-gate-dialog";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { RecommendationRail } from "@/features/search/components/recommendation-rail";
 import { commerceKeys, commerceQueries, setCartItemAddons, type CartResponse } from "@/lib/api/commerce";
 import { useAuthStore } from "@/lib/auth/store";
@@ -27,6 +28,7 @@ import { addToCart, removeFromCart, saveToWishlist } from "@/lib/shop/use-shop-a
 import { useUndo } from "@/lib/shop/use-undo";
 
 import { shopKeys, shopQueries } from "./api/shop-client";
+import { CartPlanOffer } from "./components/cart-plan-offer";
 import { CartLineRow } from "./components/cart-line";
 import { IncentivesPanel, ReferralDiscountBadge } from "./components/incentives-panel";
 import { OrderSummary } from "./components/order-summary";
@@ -147,7 +149,7 @@ function useCartQuote(hydrated: boolean, signedIn: boolean, cart: CartLine[]): C
  * The cart: what the visitor is about to buy and the totals. Pressing pay signs the guest in first
  * (the cart then joins the account), creates the order and sends them to Stripe.
  */
-export function CartPage() {
+export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
   const hydrated = useShopHydrated();
   const signedIn = useAuthStore((state) => state.status === "authenticated");
   const cart = useShopStore((state) => state.cart);
@@ -292,11 +294,14 @@ export function CartPage() {
             ))}
           </ul>
           {needsShipping ? <ShippingAddressForm value={shipping} onChange={setShipping} disabled={checkout.busy} /> : null}
+          {/* Phones: after the items. From `lg`: above the order summary. */}
+          <CartPlanOffer quote={quote} plans={offerPlans} className="lg:hidden" />
           <WishlistSuggestions />
         </div>
 
         {/* Below the sticky header (72px) with a little air. */}
         <div className="lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
+          <CartPlanOffer quote={quote} plans={offerPlans} className="mb-5 hidden lg:block" />
           <OrderSummary
             quote={quote}
             stale={stale}

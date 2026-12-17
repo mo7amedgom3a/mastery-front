@@ -12,6 +12,7 @@ import { AboutSection } from "@/features/product-detail/sections/about-section";
 import { CertificateSection } from "@/features/product-detail/sections/certificate-section";
 import { InstructorSection } from "@/features/product-detail/sections/instructor-section";
 import { RecommendedRail, RelatedRail } from "@/features/product-detail/sections/product-rails";
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 
 import { packageFaqs } from "./content/faqs";
 import { itemsLabel, packageFacts } from "./model/facts";
@@ -26,7 +27,7 @@ import { PackageJsonLd } from "./seo/json-ld";
  * → related → recommended → FAQ. Same frame as the course page; every included course links to its
  * own page. Pure composition over view models; only the section nav and cart buttons hydrate.
  */
-export function PackageDetailPage({ data, qrMatrix }: { data: PackageDetailData; qrMatrix: QrMatrix }) {
+export function PackageDetailPage({ data, qrMatrix, offerPlans }: { data: PackageDetailData; qrMatrix: QrMatrix; offerPlans?: readonly OfferPlan[] }) {
   const { product, related, recommended } = data;
   const shareUrl = `${getSiteUrl()}${product.href}`;
   const shareProps = {
@@ -76,7 +77,7 @@ export function PackageDetailPage({ data, qrMatrix }: { data: PackageDetailData;
           <div className="flex min-w-0 flex-col gap-16">
             {/* Above the content on phones, beside it from `lg`. */}
             <div className="lg:hidden">
-              <PackagePurchaseCard product={product} share={<ShareButton {...shareProps} variant="block" />} />
+              <PackagePurchaseCard product={product} offerPlans={offerPlans} share={<ShareButton {...shareProps} variant="block" />} />
             </div>
             {product.banner ? <StudioBanner banner={product.banner} /> : null}
             {hasStudioContent && product.content ? (
@@ -88,7 +89,7 @@ export function PackageDetailPage({ data, qrMatrix }: { data: PackageDetailData;
             <InstructorSection trainers={product.trainers} />
           </div>
           <StickySidebar>
-            <PackagePurchaseCard product={product} share={<ShareButton {...shareProps} variant="block" />} />
+            <PackagePurchaseCard product={product} offerPlans={offerPlans} share={<ShareButton {...shareProps} variant="block" />} />
           </StickySidebar>
         </div>
 

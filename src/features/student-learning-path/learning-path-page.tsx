@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { ApiError } from "@/lib/api/client";
 import {
   acceptLearningPath,
@@ -35,7 +36,7 @@ function failure(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function LearningPathPage() {
+export function LearningPathPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
   const params = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -221,11 +222,11 @@ export function LearningPathPage() {
       {proposal ? (
         <div className="flex flex-col gap-3 rounded-panel border border-dashed border-accent/60 p-3 md:p-4">
           <p className="m-0 text-sm text-fg-muted">نسخة جديدة مقترحة من مسارك: عند بدئها تحلّ محل المسار الحالي، وتبقى خطواتك المكتملة محسوبة.</p>
-          <PathView key={`${proposal.path_id}-${proposal.version}`} path={proposal} actions={actionsFor(proposal)} />
+          <PathView key={`${proposal.path_id}-${proposal.version}`} path={proposal} actions={actionsFor(proposal)} offerPlans={offerPlans} />
         </div>
       ) : null}
 
-      {current ? <PathView key={`${current.path_id}-${current.version}`} path={current} actions={actionsFor(current)} /> : null}
+      {current ? <PathView key={`${current.path_id}-${current.version}`} path={current} actions={actionsFor(current)} offerPlans={offerPlans} /> : null}
 
       <MemoryPanel />
 

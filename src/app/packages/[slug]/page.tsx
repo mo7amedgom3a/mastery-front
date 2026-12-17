@@ -4,6 +4,7 @@ import { getSiteUrl } from "@/config/env";
 import { toQrMatrix } from "@/features/product-detail/api/share-qr";
 import { loadPackagePage, packageMetadata } from "@/features/package-detail/api/load-package-page";
 import { PackageDetailPage } from "@/features/package-detail/package-detail-page";
+import { loadOfferPlans } from "@/features/subscriptions/api/load-plans";
 
 // Incremental static regeneration: each slug is rendered on its first visit (no build-time
 // fetch, see generateStaticParams) and then served from the cache,
@@ -22,8 +23,8 @@ export async function generateMetadata({ params }: PageProps<"/packages/[slug]">
 
 export default async function PackagePage({ params }: PageProps<"/packages/[slug]">) {
   const { slug } = await params;
-  const data = await loadPackagePage(slug);
+  const [data, offerPlans] = await Promise.all([loadPackagePage(slug), loadOfferPlans()]);
   const shareUrl = `${getSiteUrl()}${data.product.href}`;
   const qrMatrix = toQrMatrix(`${shareUrl}?utm_source=qr&utm_medium=share`);
-  return <PackageDetailPage data={data} qrMatrix={qrMatrix} />;
+  return <PackageDetailPage data={data} qrMatrix={qrMatrix} offerPlans={offerPlans} />;
 }

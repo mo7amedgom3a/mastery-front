@@ -309,7 +309,8 @@ export function useStartCheckout() {
           trackAuth("auth_gate_opened");
         } else {
           leaving = true;
-          window.location.assign(routes.loginThen(window.location.pathname));
+          // The query too: `?pick=` and `?from_path=` say what a subscription is for.
+          window.location.assign(routes.loginThen(window.location.pathname + window.location.search));
         }
         return;
       }

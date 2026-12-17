@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { CtaBand } from "@/features/landing/sections/cta-band";
 import { FaqSection } from "@/features/landing/sections/faq-section";
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 
 import { ContentBlocks } from "./content-blocks";
 import { FactTiles } from "./fact-tiles";
@@ -28,7 +29,16 @@ import { PurchaseCard } from "../sections/purchase-card";
 import { TopicsSection } from "../sections/topics-section";
 import { ProductJsonLd } from "../seo/json-ld";
 
-export function ProductDetailView({ data, preview = false }: { data: ProductDetailData; preview?: boolean }) {
+export function ProductDetailView({
+  data,
+  preview = false,
+  offerPlans,
+}: {
+  data: ProductDetailData;
+  preview?: boolean;
+  /** Plans for the "subscribe instead" card, next to the price. */
+  offerPlans?: readonly OfferPlan[];
+}) {
   const { product, related, recommended } = data;
   const noun = kindLabel[product.kind];
   const faqs = productFaqs(product.kind);
@@ -99,7 +109,7 @@ export function ProductDetailView({ data, preview = false }: { data: ProductDeta
 
             {/* Below the video on phones, beside the content from `lg`. */}
             <div id={PURCHASE_TOP_ID} className="lg:hidden">
-              <PurchaseCard product={product} preview={preview} />
+              <PurchaseCard product={product} preview={preview} offerPlans={offerPlans} />
             </div>
 
             {hasStudioContent && product.content ? (
@@ -119,7 +129,7 @@ export function ProductDetailView({ data, preview = false }: { data: ProductDeta
           </div>
 
           <StickySidebar>
-            <PurchaseCard product={product} preview={preview} />
+            <PurchaseCard product={product} preview={preview} offerPlans={offerPlans} />
           </StickySidebar>
         </div>
 

@@ -2,6 +2,8 @@ import { Award, BookOpen, CalendarCheck, Clock, Gift, MonitorSmartphone } from "
 
 import { purchaseActionsFor } from "@/components/shop/card-actions-for";
 import { ActiveCouponChip } from "@/features/announcements/components/active-coupon-chip";
+import { ProductPlanOffer } from "@/features/subscriptions/components/plan-offer-card";
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { formatCount } from "@/lib/format";
 
 import { kindLabel } from "../content/copy";
@@ -10,8 +12,19 @@ import type { ProductDetailVM } from "../model/types";
 const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درساً" };
 const FREE_LESSON_FORMS = { one: "درس مجاني", two: "درسان مجانيان", few: "دروس مجانية", many: "درساً مجانياً" };
 
-/** Price, cart/wishlist controls and what's included. Sticky beside the content on large screens. */
-export function PurchaseCard({ product, preview = false }: { product: ProductDetailVM; preview?: boolean }) {
+/**
+ * Price, cart/wishlist controls and what's included. Sticky beside the content on large screens.
+ * `offerPlans`: the plans to compare with the price ("subscribe instead"); none, no comparison.
+ */
+export function PurchaseCard({
+  product,
+  preview = false,
+  offerPlans = [],
+}: {
+  product: ProductDetailVM;
+  preview?: boolean;
+  offerPlans?: readonly OfferPlan[];
+}) {
   const { price } = product;
   const facts = [
     product.duration ? { icon: Clock, label: `${product.duration} من المحتوى` } : null,
@@ -72,6 +85,9 @@ export function PurchaseCard({ product, preview = false }: { product: ProductDet
         )}
       </div>
       {!preview && !price.free ? <ActiveCouponChip kind={product.kind} id={product.id} /> : null}
+      {!preview && offerPlans.length > 0 ? (
+        <ProductPlanOffer kind={product.kind} id={product.id} amount={product.priceAmount} plans={offerPlans} className="mt-5 lg:short:mt-4" />
+      ) : null}
 
       <h2 className="m-0 mt-8 text-sm font-bold lg:short:mt-5">يشمل الاشتراك</h2>
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 text-[15px] lg:short:gap-2">

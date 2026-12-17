@@ -41,6 +41,8 @@ export type ProductEvent =
   | "signed_in"
   | "signed_out"
   | "auth_gate_opened"
+  | "subscription_offer_viewed"
+  | "subscription_offer_clicked"
   | "subscription_started"
   | "subscription_cancelled"
   | "lesson_started"
@@ -375,6 +377,33 @@ function checkoutEvent(eventType: CheckoutEvent, attributes: Record<string, unkn
   if (eventType === "order_created") return "checkout_started";
   if (eventType === "payment_settled") return attributes.status === "paid" ? "payment_completed" : "payment_failed";
   return "order_viewed";
+}
+
+export type SubscriptionOfferEvent = {
+  surface: "product" | "cart" | "learning_path";
+  planId: string;
+  planSlug: string;
+  interval: string;
+  planAmount: number;
+  /** What the visitor would have paid without the plan. */
+  comparedAmount: number;
+};
+
+/** The "subscribe instead" card: seen (once per mount) or followed to the plan. */
+export function trackSubscriptionOffer(action: "viewed" | "clicked", offer: SubscriptionOfferEvent): void {
+  const attributes = {
+    route: currentRoute(),
+    surface: offer.surface,
+    plan_id: offer.planId,
+    plan_slug: offer.planSlug,
+    interval: offer.interval,
+    plan_amount: offer.planAmount,
+    compared_amount: offer.comparedAmount,
+  };
+  send(`subscription_offer_${action}`, `subscription_offer.${action}`, attributes, {
+    entityType: "subscription_plan",
+    metadata: { ...attributes, route: attributes.route ?? null },
+  });
 }
 
 /**

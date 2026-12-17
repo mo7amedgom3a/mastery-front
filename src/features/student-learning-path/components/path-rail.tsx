@@ -21,10 +21,16 @@ import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } f
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { siteConfig } from "@/config/site";
+import { PlanOfferCard, PriceFaceOff, programCount } from "@/features/subscriptions/components/plan-offer-card";
+import { offerForPath, pathMonths, type OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import type { LearningPath } from "@/lib/api/learning-paths";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate, formatCount, formatDate, formatMoney, formatNumber } from "@/lib/format";
 
+import { useSubscriberState } from "@/lib/shop/use-active-subscription";
+
+import { isFinished } from "../model/schedule";
 import { HOUR_FORMS, INSIGHT_KIND_LABELS, insightRank, PATH_STATUS_LABELS } from "../model/labels";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -189,6 +195,12 @@ function Tile({ icon, label, children, className }: { icon: ReactNode; label: st
 
 const COURSE_FORMS = { one: "دورة واحدة", two: "دورتان", few: "دورات", many: "دورة" } as const;
 
+/** The student's personal discount on the path: what buying really costs, so a plan never claims more than it saves. */
+function ownDiscountPercent(path: LearningPath): number {
+  if (path.offer?.status === "active") return path.offer.discount_percent;
+  return path.offer_preview && !path.offer_preview.needs_review ? path.offer_preview.percent : 0;
+}
+
 /**
  * The subscription plan that funds the path: subscribe on its page, then come back and add the path's
  * courses to the subscription in one click (a Choose-X plan uses one pick per course, in path order).
@@ -197,12 +209,30 @@ function PlanBox({ path, actions }: { path: LearningPath; actions: RailActions }
   const plan = path.subscription_plan;
   if (!plan) return null;
   const perMonth = plan.billing_interval === "year" ? "شهريًا (يُدفع سنويًا)" : "شهريًا";
+  // Face to face with buying the same courses, in the site currency only (the tiles format it).
+  const covered = path.steps.filter((step) => step.via_plan && !step.owned);
+  const separately = Math.round(covered.reduce((sum, step) => sum + (step.list_price ?? 0), 0) * (100 - ownDiscountPercent(path))) / 100;
+  const months = pathMonths(covered.map((step) => ({ start: step.target_start ?? null, end: step.target_end ?? null })));
+  const payments = months === null ? null : Math.ceil(months / (plan.billing_interval === "year" ? 12 : 1));
+  const total = payments === null ? null : payments * plan.price;
+  const faceOff = !plan.subscribed && total !== null && total < separately && plan.currency_code.toUpperCase() === siteConfig.currency;
   return (
     <div className="flex flex-col gap-2 rounded-panel border border-accent/60 bg-accent/5 p-3 text-sm leading-6">
       <span className="flex items-center gap-2 font-bold">
         <Ticket aria-hidden="true" className="size-4 text-accent" />
         اشتراك «{plan.title}»
       </span>
+      {faceOff ? (
+        <>
+          <PriceFaceOff
+            buy={{ name: "شراؤها منفصلة", amount: separately, detail: formatCount(covered.length, COURSE_FORMS) }}
+            plan={{ name: plan.title, perMonth: plan.monthly_price, detail: "نفس الدورات ضمن اشتراكك" }}
+          />
+          <span className="font-bold">
+            توفّر <bdi dir="ltr">{formatMoney(separately - total, plan.currency_code)}</bdi> على مدة مسارك
+          </span>
+        </>
+      ) : null}
       <span>
         يغطي <strong>{formatCount(plan.covered_count, COURSE_FORMS)}</strong> من دورات المسار مقابل{" "}
         <bdi dir="ltr" className="font-bold">
@@ -235,6 +265,34 @@ function PlanBox({ path, actions }: { path: LearningPath; actions: RailActions }
         </>
       )}
     </div>
+  );
+}
+
+/** The planner recommended no plan, but one would still cost less than buying the rest of the path. */
+function PathPlanOffer({ path, plans }: { path: LearningPath; plans: readonly OfferPlan[] }) {
+  const open = (path.status === "proposed" || path.status === "active") && !path.subscription_plan && path.currency_code.toUpperCase() === siteConfig.currency;
+  const offer = open
+    ? offerForPath(
+        path.steps
+          .filter((step) => step.purchasable && !step.owned && !isFinished(step))
+          .map((step) => ({
+            productType: step.product_type ?? null,
+            slug: step.product_slug ?? null,
+            amount: step.list_price ?? null,
+            start: step.target_start ?? null,
+            end: step.target_end ?? null,
+          })),
+        ownDiscountPercent(path),
+        plans,
+      )
+    : null;
+  const subscriber = useSubscriberState(offer !== null);
+  if (!offer || subscriber !== "none") return null;
+  return (
+    <PlanOfferCard
+      offer={offer}
+      subject={{ surface: "learning_path", name: "برامج مسارك", detail: programCount(offer.coveredCount), included: "برامج مسارك وكل المكتبة" }}
+    />
   );
 }
 
@@ -366,7 +424,17 @@ function replanDraft(path: LearningPath, whatIf: WhatIf): string {
 }
 
 /** The sticky side rail: progress, the pace/budget/cost tiles with a what-if preview, the offer, the reasoning and the actions. */
-export function PathRail({ path, whatIf, actions }: { path: LearningPath; whatIf: WhatIf; actions: RailActions }) {
+export function PathRail({
+  path,
+  whatIf,
+  actions,
+  offerPlans,
+}: {
+  path: LearningPath;
+  whatIf: WhatIf;
+  actions: RailActions;
+  offerPlans: readonly OfferPlan[];
+}) {
   const changed =
     (whatIf.hours !== null && whatIf.hours !== path.weekly_hours) || (path.budget != null && whatIf.budget !== null && whatIf.budget !== path.budget.monthly);
   const editable = path.status === "proposed" || path.status === "active";
@@ -487,6 +555,8 @@ export function PathRail({ path, whatIf, actions }: { path: LearningPath; whatIf
       </AnimatePresence>
 
       <PlanBox path={path} actions={actions} />
+
+      <PathPlanOffer path={path} plans={offerPlans} />
 
       <OfferBox path={path} />
 

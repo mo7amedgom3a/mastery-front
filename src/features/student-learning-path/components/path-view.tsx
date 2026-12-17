@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import type { LearningPath } from "@/lib/api/learning-paths";
 
 import { nextPurchasePhase } from "../model/labels";
@@ -29,7 +30,7 @@ export type PathActions = {
  * The student's path as a two-column workspace: the phase roadmap (main column) and a sticky rail
  * with progress, pace/budget/cost and the actions. Below `lg` the rail comes first, then the roadmap.
  */
-export function PathView({ path, actions }: { path: LearningPath; actions: PathActions }) {
+export function PathView({ path, actions, offerPlans }: { path: LearningPath; actions: PathActions; offerPlans: readonly OfferPlan[] }) {
   const [hours, setHours] = useState<number | null>(path.weekly_hours ?? null);
   const [budget, setBudget] = useState<number | null>(path.budget?.monthly ?? null);
 
@@ -58,7 +59,7 @@ export function PathView({ path, actions }: { path: LearningPath; actions: PathA
         aria-label="ملخص المسار"
         className="lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:order-last lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:overflow-y-auto lg:overscroll-contain"
       >
-        <PathRail path={path} whatIf={whatIf} actions={{ ...actions, buyPhase }} />
+        <PathRail path={path} whatIf={whatIf} actions={{ ...actions, buyPhase }} offerPlans={offerPlans} />
       </aside>
       <PathRoadmap
         path={path}
