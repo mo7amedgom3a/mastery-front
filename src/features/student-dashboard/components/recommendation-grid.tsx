@@ -10,7 +10,7 @@ import { brandColorAt } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { ProductCard, type ProductCardMeta } from "@/components/ui/product-card";
 import { routes } from "@/config/routes";
-import { recommendationQueries, type RecommendationCard } from "@/lib/api/recommendations";
+import { recommendationQueries, type AdvisedCard } from "@/lib/api/recommendations";
 import type { ResolvedItem } from "@/lib/shop/contract";
 import { formatMinutes, toPlainText } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
@@ -20,7 +20,7 @@ import { parseAmount, productTypeLabel, safeImage } from "../model/products";
 import { useCatalogArtwork } from "../model/use-artwork";
 import { RecommendationLoader } from "./recommendation-loader";
 
-type RecommendedCardProps = { item: RecommendationCard; index: number; artwork?: ResolvedItem };
+type RecommendedCardProps = { item: AdvisedCard; index: number; artwork?: ResolvedItem };
 
 function RecommendedCard({ item, index, artwork }: RecommendedCardProps) {
   const duration = formatMinutes(item.duration_minutes) ?? artwork?.duration ?? null;
@@ -41,6 +41,7 @@ function RecommendedCard({ item, index, artwork }: RecommendedCardProps) {
       color={brandColorAt(index)}
       tag={productTypeLabel(item.product_type)}
       summary={toPlainText(item.description, 140)}
+      reason={item.reason}
       meta={meta}
       price={toPricing(parseAmount(item.price_amount))}
       ctaLabel="اعرف المزيد"
@@ -50,11 +51,13 @@ function RecommendedCard({ item, index, artwork }: RecommendedCardProps) {
 }
 
 /**
- * Recommendations for the signed-in customer (from their onboarding answers, wishlist and history).
+ * Recommendations for the signed-in customer (from their onboarding answers, wishlist and history), each with the reason
+ * it was picked. `wait` (the page after onboarding) waits for the agent to write them; elsewhere the list shows at once and
+ * the reasons follow.
  * Falls back to a link to the catalog when there is nothing to suggest yet.
  */
-export function RecommendationGrid({ limit = 6, compactLoader = false }: { limit?: number; compactLoader?: boolean }) {
-  const recommendations = useQuery(recommendationQueries.me({ limit }));
+export function RecommendationGrid({ limit = 6, compactLoader = false, wait = false }: { limit?: number; compactLoader?: boolean; wait?: boolean }) {
+  const recommendations = useQuery(recommendationQueries.advice({ limit, wait }));
   const items = recommendations.data?.items ?? [];
   const artwork = useCatalogArtwork(items.map((item) => item.slug));
 

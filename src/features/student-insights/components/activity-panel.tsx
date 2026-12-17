@@ -11,10 +11,11 @@ import {
   rtlYAxis,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { weeklyTimeLabel } from "@/features/onboarding/model/labels";
 import { DashboardPanel } from "@/features/student-dashboard/components/dashboard-panel";
 import { StatGrid } from "@/features/student-dashboard/components/stat-grid";
 import type { InsightsActivity, InsightsRange } from "@/lib/api/insights";
-import { formatNumber } from "@/lib/format";
+import { formatCount, formatNumber } from "@/lib/format";
 
 import { activitySeries, formatDayLong, formatDuration } from "../model/format";
 import { ChartSummary, PanelEmpty } from "./panel-states";
@@ -27,10 +28,16 @@ function days(count: number): string {
   return count === 1 ? "يوم واحد" : count === 2 ? "يومان" : `${formatNumber(count)} أيام`;
 }
 
-/** Active time over the range, with the onboarding daily target as a reference line. */
+const WEEKS_AFTER_IN = { one: "أسبوع واحد", two: "أسبوعين", few: "أسابيع", many: "أسبوعاً" };
+
+function weeksMet(count: number): string {
+  return count > 0 ? `حقّقت هدفك الأسبوعي في ${formatCount(count, WEEKS_AFTER_IN)}` : "لم تبلغ هدفك الأسبوعي بعد";
+}
+
+/** Active time over the range. The weekly target from onboarding is a line on the weekly chart. */
 export function ActivityPanel({ activity, range }: { activity: InsightsActivity; range: InsightsRange }) {
   const series = activitySeries(activity, range);
-  const target = activity.daily_target_minutes;
+  const target = activity.weekly_target_minutes;
   const daily = range === "30d";
 
   return (
@@ -72,11 +79,11 @@ export function ActivityPanel({ activity, range }: { activity: InsightsActivity;
                   />
                 }
               />
-              {daily && target ? (
+              {range === "90d" && target ? (
                 <ReferenceLine
                   y={target}
                   strokeDasharray="4 4"
-                  label={{ value: `هدفك ${formatNumber(target)} د`, position: "insideTopLeft", className: "fill-fg text-[11px]" }}
+                  label={{ value: `هدفك ${weeklyTimeLabel(target)}`, position: "insideTopLeft", className: "fill-fg text-[11px]" }}
                 />
               ) : null}
               <Bar dataKey="minutes" fill="var(--color-minutes)" radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -87,7 +94,7 @@ export function ActivityPanel({ activity, range }: { activity: InsightsActivity;
           </ChartSummary>
           <p className="m-0 text-sm leading-6 text-fg-muted">
             {`متوسطك ${formatDuration(activity.avg_minutes_per_active_day)} في يوم النشاط`}
-            {target ? ` · حقّقت هدفك اليومي في ${days(activity.target_days_met)}` : ""}.
+            {target ? ` · ${weeksMet(activity.target_weeks_met)}` : ""}.
           </p>
         </>
       )}

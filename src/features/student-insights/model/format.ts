@@ -89,16 +89,12 @@ export function activitySeries(
   if (range === "30d") {
     return activity.daily.map((point) => ({ key: point.date, label: formatDayShort(point.date), minutes: point.minutes }));
   }
-  const size = range === "90d" ? 7 : 30;
   const buckets: { key: string; label: string; minutes: number }[] = [];
-  for (let start = 0; start < activity.daily.length; start += size) {
-    const slice = activity.daily.slice(start, start + size);
-    if (!slice.length) continue;
-    buckets.push({
-      key: slice[0].date,
-      label: formatDayShort(slice[0].date),
-      minutes: slice.reduce((sum, point) => sum + point.minutes, 0),
-    });
-  }
+  activity.daily.forEach((point, index) => {
+    // Weeks run Saturday to Friday, as in the weekly target; months are blocks of 30 days.
+    const starts = range === "90d" ? new Date(`${point.date}T00:00:00Z`).getUTCDay() === 6 : index % 30 === 0;
+    if (starts || buckets.length === 0) buckets.push({ key: point.date, label: formatDayShort(point.date), minutes: 0 });
+    buckets[buckets.length - 1].minutes += point.minutes;
+  });
   return buckets;
 }

@@ -1,3 +1,5 @@
+import { formatMinutes } from "@/lib/format";
+
 export const LEVEL_LABELS: Record<string, { label: string; hint: string }> = {
   beginner: { label: "مبتدئ", hint: "أبدأ من الأساسيات" },
   intermediate: { label: "متوسط", hint: "أعرف الأساسيات وأريد التعمّق" },
@@ -6,45 +8,23 @@ export const LEVEL_LABELS: Record<string, { label: string; hint: string }> = {
 
 export const DEFAULT_LEVELS = ["beginner", "intermediate", "advanced"];
 
-export const DAILY_MINUTES = [15, 30, 60, 90] as const;
+/** Study time per week. The last one stands for anything over three hours. */
+export const WEEKLY_MINUTES = [30, 60, 90, 120, 180, 240] as const;
 
-const PRODUCT_TYPE_LABELS: Record<string, string> = {
-  course: "الدورات",
-  diploma: "الدبلومات",
-  package: "الباقات",
-  bundle: "الحزم",
-  consultation: "الاستشارات",
-};
+const OVER_THREE_HOURS = 180;
 
-const TAG_LABELS: Record<string, string> = {
-  consultation: "الاستشارات",
-  management: "الإدارة",
-  marketing: "التسويق",
-  sales: "المبيعات",
-  finance: "المالية",
-  leadership: "القيادة",
-  "digital-marketing": "التسويق الرقمي",
-  "customer-service": "خدمة العملاء",
-  "data-analysis": "تحليل البيانات",
-  procurement: "المشتريات",
-  warehouse: "إدارة المخازن",
-  "social-media": "التواصل الاجتماعي",
-  entrepreneurship: "ريادة الأعمال",
-  excel: "Excel",
-  "consumer-behavior": "سلوك المستهلك",
-  ecommerce: "التجارة الإلكترونية",
-  "supply-chain": "سلاسل الإمداد",
-  ai: "الذكاء الاصطناعي",
-};
-
-/** Arabic label of a product type code; the API's own name for codes we don't know. */
-export function productTypeLabel(code: string, fallback?: string): string {
-  return PRODUCT_TYPE_LABELS[code] ?? fallback ?? code;
+/** Whether a saved weekly time is this choice (a profile from before can hold any number of minutes). */
+export function isWeeklyChoice(minutes: number | null, choice: number): boolean {
+  if (minutes === null) return false;
+  return choice > OVER_THREE_HOURS ? minutes > OVER_THREE_HOURS : minutes === choice;
 }
 
-/** Arabic label of a product tag; unknown tags are shown as words (`supply-chain` → `supply chain`). */
-export function tagLabel(tag: string): string {
-  return TAG_LABELS[tag] ?? tag.replace(/[-_]+/g, " ");
+/** «ساعة ونصف», «ساعتان», «أكثر من 3 ساعات». */
+export function weeklyTimeLabel(minutes: number): string {
+  if (minutes > OVER_THREE_HOURS) return "أكثر من 3 ساعات";
+  if (minutes === 60) return "ساعة";
+  if (minutes === 90) return "ساعة ونصف";
+  return formatMinutes(minutes) ?? "—";
 }
 
 /** Allowed values of a single-select question (`options_json` is a JSON array of strings). */

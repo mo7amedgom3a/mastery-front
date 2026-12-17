@@ -6,12 +6,12 @@ import type { OnboardingOptionsResponse } from "@/lib/api/catalog";
 
 import { ChoiceChip } from "../components/choice-chip";
 import { StepFrame } from "../components/step-frame";
-import { categoryNames, pruneToScope } from "../model/catalog-scope";
+import { categoryNames } from "../model/catalog-scope";
 import { toggleId, useOnboardingStore } from "../model/onboarding-store";
 
 const GOAL_MAX = 500;
 
-/** The goal and the fields (catalog categories) it is about. The fields narrow every later step. */
+/** The goal and the fields (catalog categories) it is about. Their skills come first in the next steps. */
 export function GoalStep({ options }: { options: OnboardingOptionsResponse }) {
   const goal = useOnboardingStore((state) => state.goal);
   const categoryIds = useOnboardingStore((state) => state.categoryIds);
@@ -21,20 +21,14 @@ export function GoalStep({ options }: { options: OnboardingOptionsResponse }) {
 
   const toggle = (categoryId: string) => {
     const next = toggleId(categoryIds, categoryId);
-    const state = useOnboardingStore.getState();
-    update({
-      categoryIds: next,
-      domain: categoryNames(options, next).join("، ") || null,
-      // Picks from a field that is no longer chosen go too.
-      ...pruneToScope(state, options, next),
-    });
+    update({ categoryIds: next, domain: categoryNames(options, next).join("، ") || null });
   };
 
   return (
     <StepFrame
       step="goal"
       title="ما الذي تريد تحقيقه؟"
-      lead="أخبرنا بهدفك والمجالات التي تهمّك، لنقترح عليك برامج منها فقط."
+      lead="أخبرنا بهدفك والمجالات التي تهمّك، لنقترح عليك ما يناسبك."
       canContinue={categoryIds.length > 0 || goal.trim().length >= 3}
     >
       <div className="ma-field">
@@ -55,7 +49,7 @@ export function GoalStep({ options }: { options: OnboardingOptionsResponse }) {
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         {/* The live catalog's own categories (BUG-048: several can be picked). */}
         <legend className="mb-1 p-0 font-bold">المجالات التي تهمّك</legend>
-        <p className="m-0 mb-2 text-sm text-fg-muted">اختر مجالاً أو أكثر، وستظهر لك مهاراته وبرامجه فقط.</p>
+        <p className="m-0 mb-2 text-sm text-fg-muted">اختر مجالاً أو أكثر، وستظهر لك مهاراته أولاً.</p>
         <div className="flex flex-wrap gap-2">
           {categories.map((category) => (
             <ChoiceChip

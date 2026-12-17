@@ -3,7 +3,6 @@ export const ONBOARDING_STEPS = [
   { id: "skills", label: "ما تريد تعلّمه" },
   { id: "strengths", label: "ما تتقنه" },
   { id: "level", label: "مستواك ووقتك" },
-  { id: "preferences", label: "اهتماماتك" },
 ] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number]["id"];

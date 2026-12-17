@@ -12,8 +12,8 @@ type Answer = OnboardingAnswersRequest["answers"][number];
 
 /**
  * The answers for the backend's onboarding questions, matched by `code`. Questions that don't exist
- * are left out. What the backend has no field for (skills already mastered, preferred topics and
- * product types) travels in the skills answer's `raw_answer`.
+ * are left out. The skills already mastered, which the backend has no field for, travel in the skills
+ * answer's `raw_answer`.
  */
 export function buildAnswers(questions: OnboardingQuestionsResponse, answers: OnboardingAnswers): Answer[] {
   const byCode = new Map(questions.filter((question) => question.is_active).map((question) => [question.code, question]));
@@ -25,7 +25,7 @@ export function buildAnswers(questions: OnboardingQuestionsResponse, answers: On
       question_id: goal.question_id,
       answer_text: answers.goal.trim() || null,
       selected_skill_ids: [],
-      // The chosen categories travel here; the recommendations stay inside them (BUG-048).
+      // The chosen categories travel here; the recommendations stay inside them, or teach a chosen skill (BUG-048).
       raw_answer: { domain: answers.domain, category_ids: answers.categoryIds },
     });
   }
@@ -37,9 +37,7 @@ export function buildAnswers(questions: OnboardingQuestionsResponse, answers: On
       selected_skill_ids: answers.targetSkillIds,
       raw_answer: {
         current_skill_ids: answers.currentSkillIds,
-        tags: answers.tags,
-        product_types: answers.productTypes,
-        daily_study_minutes: answers.dailyMinutes,
+        weekly_study_minutes: answers.weeklyMinutes,
       },
     });
   }
@@ -62,7 +60,9 @@ export async function submitOnboarding(answers: OnboardingAnswers): Promise<void
     goal: answers.goal.trim() || null,
     domain: answers.domain,
     current_level: answers.level,
-    daily_study_minutes: answers.dailyMinutes,
+    weekly_study_minutes: answers.weeklyMinutes,
+    // For a backend of the version before, which ignores the weekly time. Remove once production has it.
+    daily_study_minutes: answers.weeklyMinutes === null ? null : Math.round(answers.weeklyMinutes / 7),
     target_skill_ids: answers.targetSkillIds,
   });
   await completeOnboarding({ answers: buildAnswers(questions, answers) });

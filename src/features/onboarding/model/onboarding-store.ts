@@ -8,16 +8,14 @@ export type OnboardingAnswers = {
   goal: string;
   /** Readable names of the chosen categories («التسويق المتكامل، المالية والمحاسبة»), saved as the profile's domain. */
   domain: string | null;
-  /** Top-level catalog categories picked (several allowed, BUG-048). They narrow every later choice and the recommendations. */
+  /** Top-level catalog categories picked (several allowed, BUG-048). Their skills come first, and they bound the recommendations. */
   categoryIds: string[];
   /** Skills to build: the customer's skill gaps. Drive recommendations. */
   targetSkillIds: string[];
   /** Skills the customer already has. */
   currentSkillIds: string[];
   level: string | null;
-  dailyMinutes: number | null;
-  tags: string[];
-  productTypes: string[];
+  weeklyMinutes: number | null;
 };
 
 type OnboardingState = OnboardingAnswers & {
@@ -35,9 +33,7 @@ const EMPTY: OnboardingAnswers = {
   targetSkillIds: [],
   currentSkillIds: [],
   level: null,
-  dailyMinutes: null,
-  tags: [],
-  productTypes: [],
+  weeklyMinutes: null,
 };
 
 /**
@@ -56,7 +52,8 @@ export const useOnboardingStore = create<OnboardingState>()(
     {
       name: "mastery-onboarding",
       // 2: categories replaced root-skill domains; older saved answers start over.
-      version: 2,
+      // 3: study time is per week; the topics step is gone.
+      version: 3,
       storage: createJSONStorage(() => sessionStorage),
       partialize: (state): OnboardingAnswers => ({
         goal: state.goal,
@@ -65,9 +62,7 @@ export const useOnboardingStore = create<OnboardingState>()(
         targetSkillIds: state.targetSkillIds,
         currentSkillIds: state.currentSkillIds,
         level: state.level,
-        dailyMinutes: state.dailyMinutes,
-        tags: state.tags,
-        productTypes: state.productTypes,
+        weeklyMinutes: state.weeklyMinutes,
       }),
       // Rehydrated on mount (see `useOnboardingHydrated`), so server and first client render agree.
       skipHydration: true,

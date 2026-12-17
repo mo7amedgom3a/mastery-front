@@ -11,11 +11,10 @@ import { useOnboardingHydrated } from "./model/onboarding-store";
 import type { OnboardingStepId } from "./model/steps";
 import { GoalStep } from "./steps/goal-step";
 import { LevelStep } from "./steps/level-step";
-import { PreferencesStep } from "./steps/preferences-step";
 import { SkillsStep } from "./steps/skills-step";
 import { StrengthsStep } from "./steps/strengths-step";
 
-/** One onboarding step, once the saved answers and the choices (skills, topics, types) are loaded. */
+/** One onboarding step, once the saved answers and the choices (fields and skills) are loaded. */
 export function OnboardingStepPage({ step }: { step: OnboardingStepId }) {
   const hydrated = useOnboardingHydrated();
   const options = useQuery(catalogQueries.onboardingOptions());
@@ -48,17 +47,14 @@ export function OnboardingStepPage({ step }: { step: OnboardingStepId }) {
     );
   }
 
-  const skills = options.data.skills ?? [];
   switch (step) {
     case "goal":
       return <GoalStep options={options.data} />;
     case "skills":
-      return <SkillsStep skills={skills} />;
+      return <SkillsStep options={options.data} />;
     case "strengths":
-      return <StrengthsStep skills={skills} />;
+      return <StrengthsStep options={options.data} />;
     case "level":
       return <LevelStep />;
-    case "preferences":
-      return <PreferencesStep options={options.data} />;
   }
 }

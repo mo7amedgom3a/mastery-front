@@ -6,6 +6,7 @@ import type { PathParams, QueryParams, SuccessResponse } from "@/lib/api/operati
 
 type ProductRecommendationsOperation = "product_recommendations_api_v1_recommendations_products__slug__get";
 type MyRecommendationsOperation = "my_recommendations_api_v1_recommendations_me_get";
+type RecommendationAdviceOperation = "my_recommendation_advice_api_v1_recommendations_me_advice_get";
 type LandingRecommendationsOperation = "landing_recommendations_api_v1_recommendations_landing_get";
 type RebuildRecommendationsOperation = "rebuild_recommendations_api_v1_recommendations_rebuild_post";
 type GetRecommendationRebuildOperation = "get_recommendation_rebuild_api_v1_recommendations_rebuild__job_id__get";
@@ -14,6 +15,9 @@ export type ProductRecommendationsParams = QueryParams<ProductRecommendationsOpe
 export type ProductRecommendationsResponse = SuccessResponse<ProductRecommendationsOperation>;
 export type MyRecommendationsParams = QueryParams<MyRecommendationsOperation>;
 export type MyRecommendationsResponse = SuccessResponse<MyRecommendationsOperation>;
+export type RecommendationAdviceParams = QueryParams<RecommendationAdviceOperation>;
+export type RecommendationAdviceResponse = SuccessResponse<RecommendationAdviceOperation>;
+export type AdvisedCard = RecommendationAdviceResponse["items"][number];
 export type LandingRecommendationsParams = QueryParams<LandingRecommendationsOperation>;
 export type LandingRecommendationsResponse = SuccessResponse<LandingRecommendationsOperation>;
 export type RecommendationJobResponse = SuccessResponse<RebuildRecommendationsOperation>;
@@ -26,6 +30,7 @@ type RebuildOptions = Omit<ApiRequestOptions, "context"> & {
 const recommendationPaths = {
   product: "/api/v1/recommendations/products/{slug}",
   me: "/api/v1/recommendations/me",
+  advice: "/api/v1/recommendations/me/advice",
   landing: "/api/v1/recommendations/landing",
   rebuild: "/api/v1/recommendations/rebuild",
   rebuildJob: "/api/v1/recommendations/rebuild/{job_id}",
@@ -36,6 +41,7 @@ export const recommendationKeys = {
   product: (slug: string, params?: ProductRecommendationsParams) =>
     [...recommendationKeys.all, "products", slug, params ?? {}] as const,
   me: (params?: MyRecommendationsParams) => [...recommendationKeys.all, "me", params ?? {}] as const,
+  advice: (params?: RecommendationAdviceParams) => [...recommendationKeys.all, "advice", params ?? {}] as const,
   landing: (params?: LandingRecommendationsParams) => [...recommendationKeys.all, "landing", params ?? {}] as const,
   rebuildJob: (jobId: string) => [...recommendationKeys.all, "rebuild", jobId] as const,
 };
@@ -61,6 +67,26 @@ export function getMyRecommendations(
     ...withAuthCookies(options),
     query: params,
   });
+}
+
+/**
+ * The recommendations with a message for the learner and a reason on each product, written by an agent from the
+ * onboarding answers. `wait` holds the answer until they are written. Falls back to the plain list when it fails.
+ */
+export async function getRecommendationAdvice(
+  params: RecommendationAdviceParams | undefined,
+  options?: AuthenticatedRequestOptions,
+): Promise<RecommendationAdviceResponse> {
+  try {
+    return await customerRequest<RecommendationAdviceResponse>("GET", recommendationPaths.advice, {
+      ...withAuthCookies(options),
+      query: params,
+    });
+  } catch (error) {
+    if (options?.signal?.aborted) throw error;
+    const page = await getMyRecommendations({ limit: params?.limit }, options);
+    return { ...page, status: "none" };
+  }
 }
 
 export function getLandingRecommendations(
@@ -99,6 +125,15 @@ export const recommendationQueries = {
       queryKey: recommendationKeys.me(params),
       queryFn: ({ signal }) => getMyRecommendations(params, { signal, context }),
       staleTime: 60_000,
+    }),
+  advice: (params?: RecommendationAdviceParams) =>
+    queryOptions({
+      queryKey: recommendationKeys.advice(params),
+      queryFn: ({ signal }) => getRecommendationAdvice(params, { signal }),
+      staleTime: 5 * 60_000,
+      // Being written in the background: look again a few times, then leave it for the next visit.
+      refetchInterval: (query) =>
+        query.state.data?.status === "preparing" && query.state.dataUpdateCount < 6 ? 8_000 : false,
     }),
   landing: (params?: LandingRecommendationsParams) =>
     queryOptions({

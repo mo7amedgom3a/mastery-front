@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
-import { LEVEL_LABELS, productTypeLabel, tagLabel } from "@/features/onboarding/model/labels";
+import { LEVEL_LABELS, weeklyTimeLabel } from "@/features/onboarding/model/labels";
 import { categoryNames } from "@/features/onboarding/model/catalog-scope";
 import type { OnboardingAnswers } from "@/features/onboarding/model/onboarding-store";
 import { prefillOnboarding } from "@/features/onboarding/model/prefill";
@@ -54,8 +54,6 @@ export function LearningProfileCard({ answers, options, completed }: LearningPro
   const names = (ids: string[]) => ids.map(skillName).filter((name): name is string => Boolean(name));
   // The chosen categories by their current names, else the names saved with the profile.
   const domain = categoryNames(options, answers.categoryIds).join("، ") || answers.domain || "";
-  const typeName = (code: string) =>
-    productTypeLabel(code, options?.product_types?.find((type) => type.code === code)?.name);
 
   const edit = () => {
     prefillOnboarding(answers);
@@ -83,8 +81,8 @@ export function LearningProfileCard({ answers, options, completed }: LearningPro
         <Fact icon={Gauge} label="مستواك" value={answers.level ? (LEVEL_LABELS[answers.level]?.label ?? answers.level) : "—"} />
         <Fact
           icon={CalendarClock}
-          label="وقت التعلّم اليومي"
-          value={answers.dailyMinutes ? `${answers.dailyMinutes} دقيقة` : "—"}
+          label="وقت التعلّم الأسبوعي"
+          value={answers.weeklyMinutes ? weeklyTimeLabel(answers.weeklyMinutes) : "—"}
         />
       </dl>
 
@@ -99,15 +97,6 @@ export function LearningProfileCard({ answers, options, completed }: LearningPro
           مهارات تتقنها
         </h3>
         <Chips items={names(answers.currentSkillIds)} empty="لم تحدّد مهارات تتقنها." tone="green" />
-      </section>
-      <section aria-labelledby="interests-title" className="flex flex-col gap-3">
-        <h3 id="interests-title" className="m-0 text-base font-bold">
-          اهتماماتك
-        </h3>
-        <Chips
-          items={[...answers.tags.map(tagLabel), ...answers.productTypes.map(typeName)]}
-          empty="لم تحدّد مواضيع أو أنواع برامج مفضّلة."
-        />
       </section>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">

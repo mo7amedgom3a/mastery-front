@@ -6178,6 +6178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendations/me/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Recommendation Advice */
+        get: operations["my_recommendation_advice_api_v1_recommendations_me_advice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendations/landing": {
         parameters: {
             query?: never;
@@ -18417,6 +18434,8 @@ export interface components {
             current_level?: string | null;
             /** Daily Study Minutes */
             daily_study_minutes?: number | null;
+            /** Weekly Study Minutes */
+            weekly_study_minutes?: number | null;
             /** Onboarding Completed At */
             onboarding_completed_at?: string | null;
             /** Updated At */
@@ -18437,6 +18456,8 @@ export interface components {
             current_level?: string | null;
             /** Daily Study Minutes */
             daily_study_minutes?: number | null;
+            /** Weekly Study Minutes */
+            weekly_study_minutes?: number | null;
             /**
              * Target Skill Ids
              * @default []
@@ -20837,6 +20858,61 @@ export interface components {
         ReasonBody: {
             /** Reason */
             reason: string;
+        };
+        /** RecommendationAdviceResponse */
+        RecommendationAdviceResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "none";
+            /** Welcome */
+            welcome?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Items */
+            items: components["schemas"]["AdvisedCardResponse"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Personalized
+             * @default false
+             */
+            personalized: boolean;
+        };
+        /** AdvisedCardResponse */
+        AdvisedCardResponse: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Product Type */
+            product_type: string;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Image */
+            image?: string | null;
+            /** Price Amount */
+            price_amount?: string | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+            /** Resource Id */
+            resource_id?: string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** RecommendationCardResponse */
         RecommendationCardResponse: {
@@ -27458,10 +27534,10 @@ export interface components {
             active_days: number;
             /** Avg Minutes Per Active Day */
             avg_minutes_per_active_day: number;
-            /** Daily Target Minutes */
-            daily_target_minutes: number | null;
-            /** Target Days Met */
-            target_days_met: number;
+            /** Weekly Target Minutes */
+            weekly_target_minutes: number | null;
+            /** Target Weeks Met */
+            target_weeks_met: number;
             /** Current Streak */
             current_streak: number;
             /** Longest Streak */
@@ -27670,8 +27746,8 @@ export interface components {
             domain_name: string | null;
             /** Current Level */
             current_level: string | null;
-            /** Daily Study Minutes */
-            daily_study_minutes: number | null;
+            /** Weekly Study Minutes */
+            weekly_study_minutes: number | null;
             /** Onboarding Completed At */
             onboarding_completed_at: string | null;
             /** Target Skills */
@@ -43139,6 +43215,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_recommendation_advice_api_v1_recommendations_me_advice_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Wait for the explanation to be written (up to a minute) instead of starting it. */
+                wait?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationAdviceResponse"];
                 };
             };
             /** @description Validation Error */

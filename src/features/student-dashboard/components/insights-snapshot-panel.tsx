@@ -2,12 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Flame } from "lucide-react";
-import { Bar, BarChart, Cell, ReferenceLine, XAxis } from "recharts";
+import { Bar, BarChart, Cell, XAxis } from "recharts";
 
 import { ChartContainer, ChartTooltip, ChartTooltipContent, kitColor, seriesColor, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardActionLink } from "@/features/student-dashboard/components/dashboard-action-link";
 import { routes } from "@/config/routes";
+import { weeklyTimeLabel } from "@/features/onboarding/model/labels";
 import { formatDayLong, formatDuration } from "@/features/student-insights/model/format";
 import { insightsQueries } from "@/lib/api/insights";
 import { formatNumber } from "@/lib/format";
@@ -17,7 +18,7 @@ import { DashboardPanel } from "./dashboard-panel";
 const config = { minutes: { label: "وقت التعلّم", color: kitColor("coral") } } satisfies ChartConfig;
 const weekday = new Intl.DateTimeFormat("ar", { weekday: "narrow", timeZone: "UTC" });
 
-/** This week at a glance: active minutes per day against the daily goal, streak and top interests. */
+/** This week at a glance: active minutes per day, the weekly goal, streak and top interests. */
 export function InsightsSnapshotPanel() {
   // Same cache entry as the insights page's default range.
   const overview = useQuery(insightsQueries.overview("30d"));
@@ -40,7 +41,7 @@ export function InsightsSnapshotPanel() {
     minutes: point.minutes,
   }));
   const weekTotal = week.reduce((sum, day) => sum + day.minutes, 0);
-  const target = activity.daily_target_minutes;
+  const target = activity.weekly_target_minutes;
   const streak = activity.current_streak;
 
   return (
@@ -66,12 +67,11 @@ export function InsightsSnapshotPanel() {
               />
             }
           />
-          {target ? <ReferenceLine y={target} strokeDasharray="3 3" /> : null}
           <Bar dataKey="minutes" radius={[3, 3, 0, 0]} maxBarSize={22} minPointSize={2}>
             {week.map((day) => (
               <Cell
                 key={day.key}
-                fill={target && day.minutes >= target ? kitColor("green") : day.minutes > 0 ? "var(--color-minutes)" : "var(--line)"}
+                fill={day.minutes > 0 ? "var(--color-minutes)" : "var(--line)"}
               />
             ))}
           </Bar>
@@ -91,7 +91,7 @@ export function InsightsSnapshotPanel() {
           ) : (
             "تعلّم 5 دقائق اليوم لتبدأ سلسلتك"
           )}
-          {target ? <span className="block text-xs text-fg-muted">{`هدفك ${formatNumber(target)} دقيقة يومياً`}</span> : null}
+          {target ? <span className="block text-xs text-fg-muted">{`هدفك الأسبوعي: ${weeklyTimeLabel(target)}${weekTotal >= target ? "، وقد حقّقته" : ""}`}</span> : null}
         </p>
       </div>
 

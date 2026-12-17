@@ -30,6 +30,8 @@ export type ProductCardProps = {
   color: BrandColor;
   tag?: string | null;
   summary?: string | null;
+  /** Why this product is suggested to this learner; shown in place of the summary. */
+  reason?: string | null;
   /** Topic chips under the summary, each a link (e.g. to the search for that tag). */
   tags?: ProductCardTag[];
   meta?: ProductCardMeta[];
@@ -70,6 +72,7 @@ export function ProductCard({
   color,
   tag,
   summary,
+  reason,
   tags = [],
   meta = [],
   price,
@@ -154,7 +157,12 @@ export function ProductCard({
             {title}
           </TrackedCardLink>
         </h3>
-        {summary ? <p className="m-0 line-clamp-2 text-sm leading-6 text-fg-muted">{summary}</p> : null}
+        {reason ? (
+          <p className="m-0 flex flex-col gap-1 border-s-2 border-accent ps-3 text-sm leading-6">
+            <span className="text-xs font-bold text-fg-muted">لماذا نرشّحه لك</span>
+            {reason}
+          </p>
+        ) : summary ? <p className="m-0 line-clamp-2 text-sm leading-6 text-fg-muted">{summary}</p> : null}
         {tags.length > 0 ? (
           // Above the card's stretched title link (`relative z-10`), like the footer actions.
           <ul className="relative z-10 m-0 flex list-none flex-wrap gap-2 p-0">

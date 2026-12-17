@@ -29219,6 +29219,84 @@
         }
       }
     },
+    "/api/v1/recommendations/me/advice": {
+      "get": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "My Recommendation Advice",
+        "operationId": "my_recommendation_advice_api_v1_recommendations_me_advice_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Wait for the explanation to be written (up to a minute) instead of starting it.",
+              "default": false,
+              "title": "Wait"
+            },
+            "description": "Wait for the explanation to be written (up to a minute) instead of starting it."
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationAdviceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recommendations/landing": {
       "get": {
         "tags": [
@@ -72427,6 +72505,17 @@
             ],
             "title": "Daily Study Minutes"
           },
+          "weekly_study_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Study Minutes"
+          },
           "onboarding_completed_at": {
             "anyOf": [
               {
@@ -72516,6 +72605,19 @@
               }
             ],
             "title": "Daily Study Minutes"
+          },
+          "weekly_study_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Study Minutes"
           },
           "target_skill_ids": {
             "items": {
@@ -79370,6 +79472,202 @@
           "reason"
         ],
         "title": "ReasonBody"
+      },
+      "AdvisedCardResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "price_amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Amount"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "product_type",
+          "score",
+          "reasons"
+        ],
+        "title": "AdvisedCardResponse"
+      },
+      "RecommendationAdviceResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "preparing",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "welcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Welcome"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisedCardResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "personalized": {
+            "type": "boolean",
+            "title": "Personalized",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "items",
+          "limit"
+        ],
+        "title": "RecommendationAdviceResponse"
       },
       "RecommendationCardResponse": {
         "properties": {
@@ -99023,7 +99321,7 @@
             "type": "integer",
             "title": "Avg Minutes Per Active Day"
           },
-          "daily_target_minutes": {
+          "weekly_target_minutes": {
             "anyOf": [
               {
                 "type": "integer"
@@ -99032,11 +99330,11 @@
                 "type": "null"
               }
             ],
-            "title": "Daily Target Minutes"
+            "title": "Weekly Target Minutes"
           },
-          "target_days_met": {
+          "target_weeks_met": {
             "type": "integer",
-            "title": "Target Days Met"
+            "title": "Target Weeks Met"
           },
           "current_streak": {
             "type": "integer",
@@ -99089,8 +99387,8 @@
           "total_minutes",
           "active_days",
           "avg_minutes_per_active_day",
-          "daily_target_minutes",
-          "target_days_met",
+          "weekly_target_minutes",
+          "target_weeks_met",
           "current_streak",
           "longest_streak",
           "last_active_on",
@@ -99626,7 +99924,7 @@
             ],
             "title": "Current Level"
           },
-          "daily_study_minutes": {
+          "weekly_study_minutes": {
             "anyOf": [
               {
                 "type": "integer"
@@ -99635,7 +99933,7 @@
                 "type": "null"
               }
             ],
-            "title": "Daily Study Minutes"
+            "title": "Weekly Study Minutes"
           },
           "onboarding_completed_at": {
             "anyOf": [
@@ -99663,7 +99961,7 @@
           "domain",
           "domain_name",
           "current_level",
-          "daily_study_minutes",
+          "weekly_study_minutes",
           "onboarding_completed_at",
           "target_skills"
         ],

@@ -1,26 +1,58 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
-import { customerQueries } from "@/lib/api/customers";
+import { routes } from "@/config/routes";
+import { customerKeys, customerQueries } from "@/lib/api/customers";
+import { recommendationKeys } from "@/lib/api/recommendations";
+import { useAuthStore } from "@/lib/auth/store";
 import { cn } from "@/lib/cn";
 
 import { ChoiceChip } from "../components/choice-chip";
 import { StepFrame } from "../components/step-frame";
-import { DAILY_MINUTES, DEFAULT_LEVELS, LEVEL_LABELS, parseOptions } from "../model/labels";
+import { DEFAULT_LEVELS, isWeeklyChoice, LEVEL_LABELS, parseOptions, WEEKLY_MINUTES, weeklyTimeLabel } from "../model/labels";
 import { useOnboardingStore } from "../model/onboarding-store";
+import { clearOnboardingSkip } from "../model/skip";
+import { submitOnboarding } from "../model/submit";
 
+/** Level and weekly time, then saves everything. */
 export function LevelStep() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const customerId = useAuthStore((state) => state.user?.customer_id ?? null);
   const level = useOnboardingStore((state) => state.level);
-  const minutes = useOnboardingStore((state) => state.dailyMinutes);
+  const minutes = useOnboardingStore((state) => state.weeklyMinutes);
   const update = useOnboardingStore((state) => state.update);
   // The level choices come from the backend's question when it has them.
   const questions = useQuery(customerQueries.onboardingQuestions());
   const fromQuestion = parseOptions(questions.data?.find((question) => question.code === "current_level")?.options_json);
   const levels = fromQuestion.length > 0 ? fromQuestion : DEFAULT_LEVELS;
 
+  const save = useMutation({
+    mutationFn: () => submitOnboarding(useOnboardingStore.getState()),
+    onSuccess: async () => {
+      if (customerId) clearOnboardingSkip(customerId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+        queryClient.invalidateQueries({ queryKey: recommendationKeys.all }),
+      ]);
+      router.push(routes.studentOnboardingStart);
+      useOnboardingStore.getState().reset();
+    },
+  });
+
   return (
-    <StepFrame step="level" title="ما مستواك الحالي؟" lead="ونحو كم من الوقت يمكنك أن تخصّص للتعلّم يومياً؟" canContinue={Boolean(level)}>
+    <StepFrame
+      step="level"
+      title="ما مستواك الحالي؟"
+      lead="وكم من الوقت تقريباً يمكنك أن تخصّص للتعلّم أسبوعياً؟"
+      canContinue={Boolean(level)}
+      onNext={() => save.mutate()}
+      nextLabel="أنهِ وأرني اقتراحاتي"
+      pending={save.isPending}
+      error={save.isError ? "تعذّر حفظ إجاباتك. تحقّق من اتصالك ثم حاول مجدداً." : null}
+    >
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-3 p-0 font-bold">مستواك</legend>
         <div role="radiogroup" aria-label="مستواك" className="grid gap-3 sm:grid-cols-3">
@@ -48,17 +80,16 @@ export function LevelStep() {
       </fieldset>
 
       <fieldset className="m-0 border-0 p-0">
-        <legend className="mb-3 p-0 font-bold">وقت التعلّم اليومي (اختياري)</legend>
+        <legend className="mb-3 p-0 font-bold">وقت التعلّم الأسبوعي (اختياري)</legend>
         <div className="flex flex-wrap gap-2">
-          {DAILY_MINUTES.map((value) => (
-            <ChoiceChip
-              key={value}
-              selected={minutes === value}
-              onToggle={() => update({ dailyMinutes: minutes === value ? null : value })}
-            >
-              {value < 60 ? `${value} دقيقة` : value === 60 ? "ساعة" : "ساعة ونصف"}
-            </ChoiceChip>
-          ))}
+          {WEEKLY_MINUTES.map((value) => {
+            const selected = isWeeklyChoice(minutes, value);
+            return (
+              <ChoiceChip key={value} selected={selected} onToggle={() => update({ weeklyMinutes: selected ? null : value })}>
+                {weeklyTimeLabel(value)}
+              </ChoiceChip>
+            );
+          })}
         </div>
       </fieldset>
     </StepFrame>

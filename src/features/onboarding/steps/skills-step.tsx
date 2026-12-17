@@ -1,22 +1,17 @@
 "use client";
 
-import type { OnboardingSkill } from "@/lib/api/catalog";
+import type { OnboardingOptionsResponse } from "@/lib/api/catalog";
 import { formatCount } from "@/lib/format";
 
-import { SkillPicker } from "../components/skill-picker";
+import { SKILL_FORMS, SkillPicker } from "../components/skill-picker";
 import { StepFrame } from "../components/step-frame";
-import { scopeSkills } from "../model/catalog-scope";
 import { toggleId, useOnboardingStore } from "../model/onboarding-store";
 
-const SKILL_FORMS = { one: "مهارة واحدة", two: "مهارتان", few: "مهارات", many: "مهارة" };
-
 /** The skill gaps: what the customer wants to learn. These drive the recommendations. */
-export function SkillsStep({ skills }: { skills: readonly OnboardingSkill[] }) {
+export function SkillsStep({ options }: { options: OnboardingOptionsResponse }) {
   const selected = useOnboardingStore((state) => state.targetSkillIds);
   const current = useOnboardingStore((state) => state.currentSkillIds);
   const categoryIds = useOnboardingStore((state) => state.categoryIds);
-  // Only the skills taught in the chosen fields.
-  const scoped = scopeSkills(skills, categoryIds);
   const update = useOnboardingStore((state) => state.update);
 
   const toggle = (skillId: string) =>
@@ -36,7 +31,7 @@ export function SkillsStep({ skills }: { skills: readonly OnboardingSkill[] }) {
       <p aria-live="polite" className="m-0 text-sm text-fg-muted">
         {selected.length > 0 ? `اخترت ${formatCount(selected.length, SKILL_FORMS)}` : "اختر مهارة واحدة على الأقل"}
       </p>
-      <SkillPicker skills={scoped} selected={selected} onToggle={toggle} />
+      <SkillPicker options={options} categoryIds={categoryIds} selected={selected} onToggle={toggle} />
     </StepFrame>
   );
 }

@@ -10,7 +10,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 const BACKEND_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 64 * 1024;
 
-type Rule = { methods: readonly string[]; pattern: RegExp; session: boolean };
+type Rule = { methods: readonly string[]; pattern: RegExp; session: boolean; timeoutMs?: number };
 
 /**
  * The backend calls a page may make through this app, and nothing else. `session`: the call is
@@ -93,6 +93,8 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^advisor\/(suggestions|capabilities)$/, session: false },
   // Recommendations for the signed-in customer (dashboard, after onboarding).
   { methods: ["GET"], pattern: /^recommendations\/me$/, session: true },
+  // After onboarding the page waits for an agent to write the reasons (6 to 20 s, at most about 45).
+  { methods: ["GET"], pattern: /^recommendations\/me\/advice$/, session: true, timeoutMs: 60_000 },
   // Consultations: public free slots, then booking, the meeting room and its recording.
   { methods: ["GET"], pattern: /^consultations\/products\/[A-Za-z0-9_-]+\/availability$/, session: false },
   { methods: ["POST"], pattern: /^consultations\/bookings$/, session: true },
@@ -198,7 +200,7 @@ async function forward(request: NextRequest, context: Context): Promise<NextResp
       headers,
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+      signal: AbortSignal.timeout(rule.timeoutMs ?? BACKEND_TIMEOUT_MS),
     });
   } catch (error) {
     console.error("[b2c] backend request failed", request.method, path, error);

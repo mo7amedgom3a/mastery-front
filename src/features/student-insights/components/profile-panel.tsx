@@ -1,8 +1,8 @@
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { weeklyTimeLabel } from "@/features/onboarding/model/labels";
 import { DashboardPanel } from "@/features/student-dashboard/components/dashboard-panel";
 import type { InsightsProfile } from "@/lib/api/insights";
-import { formatNumber } from "@/lib/format";
 
 import { levelLabel } from "../model/format";
 import { PanelEmpty } from "./panel-states";
@@ -14,8 +14,8 @@ export function ProfilePanel({ profile }: { profile: InsightsProfile }) {
     { label: "المجال", value: profile.domain_name ?? profile.domain },
     { label: "المستوى", value: levelLabel(profile.current_level) },
     {
-      label: "هدفك اليومي",
-      value: profile.daily_study_minutes ? `${formatNumber(profile.daily_study_minutes)} دقيقة` : null,
+      label: "هدفك الأسبوعي",
+      value: profile.weekly_study_minutes ? weeklyTimeLabel(profile.weekly_study_minutes) : null,
     },
   ].filter((fact) => fact.value);
 
