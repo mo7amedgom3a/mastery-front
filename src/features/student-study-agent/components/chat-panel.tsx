@@ -324,7 +324,7 @@ function Exchange({
     <div className="flex flex-col gap-4">
       <Question text={message.question} />
       {answer ? (
-        <StudyAnswerView answer={answer} onOpenItem={onOpenItem} />
+        <StudyAnswerView answer={answer} runId={message.run_id} onOpenItem={onOpenItem} />
       ) : failed ? (
         <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
           <p className="m-0">{turnErrorText(message.error_code)}</p>

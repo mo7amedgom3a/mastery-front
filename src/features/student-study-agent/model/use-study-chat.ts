@@ -102,8 +102,8 @@ export function useStudyChat({
       } else if (event.type === "text_reset") update((turn) => ({ ...turn, text: "" }));
       else if (event.type === "text") update((turn) => ({ ...turn, text: turn.text + event.delta }));
       else if (event.type === "final") {
-        const { kind, text, citations, suggestions, follow_ups, artifacts = [] } = event;
-        settle({ status: "done", answer: { kind, text, citations, suggestions, follow_ups, artifacts } });
+        const { kind, text, citations, suggestions, follow_ups, artifacts = [], plan = null } = event;
+        settle({ status: "done", answer: { kind, text, citations, suggestions, follow_ups, artifacts, plan } });
         if (artifacts.length > 0) {
           void queryClient.invalidateQueries({ queryKey: studyKeys.artifacts() });
           void queryClient.invalidateQueries({ queryKey: studyKeys.home() });

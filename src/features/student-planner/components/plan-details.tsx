@@ -66,7 +66,7 @@ export function PlanDetails({
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {state ? <span className={cn("rounded-full px-3 py-1 text-xs font-bold", state.tone)}>{state.label}</span> : null}
-            {plan.source === "ai" ? <span className="rounded-full bg-sky/25 px-3 py-1 text-xs font-bold">من مسار التعلّم الذكي</span> : null}
+            {plan.source === "ai" ? <span className="rounded-full bg-sky/25 px-3 py-1 text-xs font-bold">أعدّها الذكاء الاصطناعي</span> : null}
             {plan.product ? <span className="text-fg-muted">· {plan.product.title}</span> : null}
           </div>
 

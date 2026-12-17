@@ -46535,6 +46535,136 @@
         }
       }
     },
+    "/api/v1/me/study/plans/preview": {
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study Plan Preview",
+        "description": "The plan these choices give today. Nothing is saved.",
+        "operationId": "study_plan_preview",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPlanChoices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/plans": {
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study Plan Save",
+        "description": "Put the plan in the planner. 409 `plan_changed` when it is no longer the one shown; `plan` is the new one.",
+        "operationId": "study_plan_save",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPlanSaveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlanSavedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/study/cards/due": {
       "get": {
         "tags": [
@@ -50106,6 +50236,16 @@
             "type": "array",
             "title": "Artifacts",
             "default": []
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -51769,6 +51909,538 @@
           "url"
         ],
         "title": "StudyPdfOut"
+      },
+      "StudyPlanChoices": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On",
+            "description": "null: tomorrow"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On",
+            "description": "null: as long as the pace takes"
+          },
+          "days": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sun",
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat"
+              ]
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Days"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 240.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "A day. null: the lightest pace that ends by `end_on`"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "Start hour; null: any time"
+          },
+          "from_lesson_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Lesson Id",
+            "description": "null: after what the student has finished"
+          },
+          "reviews": {
+            "type": "boolean",
+            "title": "Reviews",
+            "default": true
+          },
+          "reminder": {
+            "type": "boolean",
+            "title": "Reminder",
+            "description": "An email half an hour before; needs `at`",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "course_id",
+          "days"
+        ],
+        "title": "StudyPlanChoices",
+        "description": "What the student decides about a study plan; the server works out the sessions."
+      },
+      "StudyPlanCourseOut": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "slug",
+          "title"
+        ],
+        "title": "StudyPlanCourseOut"
+      },
+      "StudyPlanCurrentOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "title",
+          "ends_on"
+        ],
+        "title": "StudyPlanCurrentOut"
+      },
+      "StudyPlanLessonOut": {
+        "properties": {
+          "lesson_id": {
+            "type": "integer",
+            "title": "Lesson Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "part": {
+            "type": "integer",
+            "title": "Part"
+          },
+          "parts": {
+            "type": "integer",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lesson_id",
+          "name",
+          "minutes",
+          "part",
+          "parts"
+        ],
+        "title": "StudyPlanLessonOut"
+      },
+      "StudyPlanOut": {
+        "properties": {
+          "choices": {
+            "$ref": "#/components/schemas/StudyPlanChoices"
+          },
+          "course": {
+            "$ref": "#/components/schemas/StudyPlanCourseOut"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPlanSessionOut"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "A day"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "title": "Total Minutes"
+          },
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          },
+          "finished_lessons": {
+            "type": "integer",
+            "title": "Finished Lessons",
+            "description": "Left out: finished, or before the chosen first lesson"
+          },
+          "first_lesson_id": {
+            "type": "integer",
+            "title": "First Lesson Id"
+          },
+          "progress_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress Percent"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "description": "Some lessons have no known length"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "Ends after `choices.end_on`"
+          },
+          "needed_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed Minutes",
+            "description": "The least a day to end by `choices.end_on`; null: none would"
+          },
+          "current_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyPlanCurrentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "saved_plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Plan Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "choices",
+          "course",
+          "sessions",
+          "starts_on",
+          "ends_on",
+          "minutes",
+          "total_minutes",
+          "lessons",
+          "finished_lessons",
+          "first_lesson_id",
+          "progress_percent",
+          "estimated",
+          "late",
+          "needed_minutes",
+          "current_plan",
+          "fingerprint"
+        ],
+        "title": "StudyPlanOut",
+        "description": "A draft. It is in the planner only once `saved_plan_id` is set."
+      },
+      "StudyPlanSaveIn": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On",
+            "description": "null: tomorrow"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On",
+            "description": "null: as long as the pace takes"
+          },
+          "days": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sun",
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat"
+              ]
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Days"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 240.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "A day. null: the lightest pace that ends by `end_on`"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "Start hour; null: any time"
+          },
+          "from_lesson_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Lesson Id",
+            "description": "null: after what the student has finished"
+          },
+          "reviews": {
+            "type": "boolean",
+            "title": "Reviews",
+            "default": true
+          },
+          "reminder": {
+            "type": "boolean",
+            "title": "Reminder",
+            "description": "An email half an hour before; needs `at`",
+            "default": true
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id",
+            "description": "`run_id` of the message with the draft: it is saved once"
+          },
+          "fingerprint": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Fingerprint",
+            "description": "From the draft the student is looking at"
+          },
+          "replace_current": {
+            "type": "boolean",
+            "title": "Replace Current",
+            "description": "Put away the plan they follow for this course",
+            "default": true
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "title": "Locale",
+            "default": "ar"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "course_id",
+          "days",
+          "draft_id",
+          "fingerprint"
+        ],
+        "title": "StudyPlanSaveIn"
+      },
+      "StudyPlanSavedOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "description": "False: this draft was saved before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "created"
+        ],
+        "title": "StudyPlanSavedOut"
+      },
+      "StudyPlanSessionOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "study",
+              "review",
+              "final"
+            ],
+            "title": "Kind"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPlanLessonOut"
+            },
+            "type": "array",
+            "title": "Lessons",
+            "description": "In a review: what it goes back to"
+          },
+          "clash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clash",
+            "description": "Something else the student has at that hour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "kind",
+          "minutes",
+          "lessons",
+          "clash"
+        ],
+        "title": "StudyPlanSessionOut"
       },
       "StudyQuestionOut": {
         "properties": {

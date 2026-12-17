@@ -107,8 +107,8 @@ export function StudyPage() {
 /** Suggested first questions, about the selected course when there is one. */
 function startersFor(course: StudyCourse | null): string[] {
   return course
-    ? [`ما أهم أفكار «${course.title}»؟`, `لخّص لي أول درس في «${course.title}»`, `اختبرني بثلاثة أسئلة من «${course.title}»`]
-    : ["ماذا أذاكر اليوم؟", "كم أنجزت من كل دورة؟", "اختبرني بثلاثة أسئلة من آخر دورة لي"];
+    ? [`ما أهم أفكار «${course.title}»؟`, `لخّص لي أول درس في «${course.title}»`, `ضع لي خطة لإنهاء «${course.title}»`, `اختبرني بثلاثة أسئلة من «${course.title}»`]
+    : ["ماذا أذاكر اليوم؟", "كم أنجزت من كل دورة؟", "ضع لي خطة مذاكرة لآخر دورة لي", "اختبرني بثلاثة أسئلة من آخر دورة لي"];
 }
 
 /** `?course=` holds the product id, or its slug from cards that only know the LMS course. */

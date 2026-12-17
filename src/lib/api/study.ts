@@ -54,6 +54,13 @@ export type StudyPointsActivity = SuccessResponse<"my_ai_activity">[number];
 /** The packs on sale, with VAT. `packs` is empty while nothing is charged. */
 export type StudyPacks = SuccessResponse<"my_ai_packs">;
 export type StudyPack = StudyPacks["packs"][number];
+/** A study plan being agreed on. It is in the planner only once `saved_plan_id` is set. */
+export type StudyPlan = components["schemas"]["StudyPlanOut"];
+export type StudyPlanChoices = StudyPlan["choices"];
+export type StudyPlanSession = StudyPlan["sessions"][number];
+export type StudyWeekday = StudyPlanChoices["days"][number];
+export type StudyPlanSave = RequestBody<"study_plan_save">;
+export type StudyPlanSaved = components["schemas"]["StudyPlanSavedOut"];
 export type StudyMark = components["schemas"]["StudyMarkIn"]["status"];
 
 export type StudyTurnEvent =
@@ -85,6 +92,8 @@ const paths = {
   dueCards: "/api/v1/me/study/cards/due",
   cardReview: "/api/v1/me/study/artifacts/{artifact_id}/cards/{card_id}/review",
   weakTopics: "/api/v1/me/study/weak-topics",
+  planPreview: "/api/v1/me/study/plans/preview",
+  plans: "/api/v1/me/study/plans",
   points: "/api/v1/me/ai/balance",
   pointsActivity: "/api/v1/me/ai/activity",
   packs: "/api/v1/me/ai/packs",
@@ -255,6 +264,29 @@ export function studyErrorCode(error: unknown): string | null {
   const detail = error instanceof ApiError ? error.details.detail : null;
   const code = detail && typeof detail === "object" ? (detail as { code?: unknown }).code : null;
   return typeof code === "string" ? code : null;
+}
+
+/** The plan these choices give today. Nothing is saved, and no message or point is spent. */
+export function previewStudyPlan(body: StudyPlanChoices, options?: AuthenticatedRequestOptions): Promise<StudyPlan> {
+  return customerRequest<StudyPlan>("POST", paths.planPreview, { ...withAuthCookies(options), body });
+}
+
+/** Put a draft in the planner. One `draft_id` is saved once, so a lost reply is safe to repeat. */
+export function saveStudyPlan(body: StudyPlanSave): Promise<StudyPlanSaved> {
+  return customerRequest<StudyPlanSaved>("POST", paths.plans, { ...withAuthCookies(), body });
+}
+
+/** The plan as it is now, when a save was refused because it changed since it was shown. */
+export function planFromError(error: unknown): StudyPlan | null {
+  if (studyErrorCode(error) !== "plan_changed") return null;
+  return ((error as ApiError).details.detail as { plan?: StudyPlan }).plan ?? null;
+}
+
+/** The least minutes a day that would work, when a plan was refused. */
+export function neededMinutes(error: unknown): number | null {
+  const detail = error instanceof ApiError ? error.details.detail : null;
+  const minutes = detail && typeof detail === "object" ? (detail as { needed_minutes?: unknown }).needed_minutes : null;
+  return typeof minutes === "number" ? minutes : null;
 }
 
 /** Today's limits as of a refused message. */

@@ -17,6 +17,7 @@ import { artifactErrorText, artifactKindLabel, artifactProgressText } from "../m
 import { ArtifactIcon } from "./artifact-icon";
 import { CitationPopover } from "./citation-popover";
 import { SourceList } from "./source-list";
+import { StudyPlanCard } from "./study-plan-card";
 
 const CITATION = /\[\^(\d{1,3})\]/g;
 const CITATION_HREF = /^#source-(\d{1,3})$/;
@@ -77,7 +78,7 @@ export function StudyMarkdown({ text, citations = [], preview = false }: { text:
 }
 
 /** A finished answer: the text, its sources, a course to consider when the student's own do not cover it. */
-export function StudyAnswerView({ answer, onOpenItem }: { answer: StudyAnswer; onOpenItem: (id: string) => void }) {
+export function StudyAnswerView({ answer, runId, onOpenItem }: { answer: StudyAnswer; runId: string; onOpenItem: (id: string) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <StudyMarkdown text={answer.text} citations={answer.citations} />
@@ -87,6 +88,7 @@ export function StudyAnswerView({ answer, onOpenItem }: { answer: StudyAnswer; o
           <SourceList citations={answer.citations} label="مصادر الإجابة" />
         </section>
       ) : null}
+      {answer.plan ? <StudyPlanCard draft={answer.plan} draftId={runId} /> : null}
       {/* Missing from a backend older than this page. */}
       {(answer.artifacts ?? []).map((item) => (
         <ArtifactCard key={item.artifact_id} item={item} onOpen={onOpenItem} />

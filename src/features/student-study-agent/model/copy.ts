@@ -1,4 +1,4 @@
-import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings } from "@/lib/api/study";
+import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings, StudyPlanSession, StudyWeekday } from "@/lib/api/study";
 import { formatClock, formatCount } from "@/lib/format";
 
 export const MAX_MESSAGE = 2000;
@@ -50,6 +50,7 @@ export const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "�
 export const QUESTION_FORMS = { one: "سؤال واحد", two: "سؤالان", few: "أسئلة", many: "سؤالًا" } as const;
 export const CARD_FORMS = { one: "بطاقة واحدة", two: "بطاقتان", few: "بطاقات", many: "بطاقة" } as const;
 export const MINUTE_FORMS = { one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة" } as const;
+export const SESSION_FORMS = { one: "جلسة واحدة", two: "جلستان", few: "جلسات", many: "جلسة" } as const;
 export const MESSAGE_FORMS = { one: "رسالة واحدة", two: "رسالتان", few: "رسائل", many: "رسالة" } as const;
 
 /** A passage from the first seconds of a lesson has no minute worth showing: "0:00" only looks broken. */
@@ -69,6 +70,48 @@ export function turnErrorText(code: string | null): string {
       return "هذا السؤال أكبر من أن يُجاب في رسالة واحدة، ولم يُخصم منك شيء. اسأل عن جزء أصغر.";
     default:
       return "تعذّر إكمال الإجابة، ولم تُحسب من رسائل اليوم.";
+  }
+}
+
+export const WEEKDAYS: { value: StudyWeekday; label: string }[] = [
+  { value: "sun", label: "الأحد" },
+  { value: "mon", label: "الاثنين" },
+  { value: "tue", label: "الثلاثاء" },
+  { value: "wed", label: "الأربعاء" },
+  { value: "thu", label: "الخميس" },
+  { value: "fri", label: "الجمعة" },
+  { value: "sat", label: "السبت" },
+];
+
+export const SESSION_LABEL: Record<StudyPlanSession["kind"], string> = {
+  study: "مذاكرة",
+  review: "مراجعة واختبار قصير",
+  final: "مراجعة أخيرة واختبار",
+};
+
+/** Why these choices give no plan, or why it was not saved. */
+export function planErrorText(code: string | null): string {
+  switch (code) {
+    case "course_not_found":
+      return "لم تعد هذه الدورة متاحة في حسابك.";
+    case "course_finished":
+      return "أنهيت دروس هذه الدورة كلها. لتعيد المذاكرة، اختر الدرس الذي تبدأ منه.";
+    case "nothing_left":
+      return "لا توجد دروس بعد الدرس الذي اخترته. ابدأ من درس قبله.";
+    case "lesson_not_found":
+      return "لم يعد هذا الدرس في الدورة. اختر درسًا آخر للبداية.";
+    case "ends_before_start":
+      return "تاريخ الانتهاء قبل تاريخ البداية.";
+    case "no_days":
+      return "اختر يومًا واحدًا على الأقل.";
+    case "too_long":
+      return "بهذه المدة تطول الخطة أكثر من سنة. زد الأيام أو الدقائق.";
+    case "plan_changed":
+      return "تغيّرت الخطة منذ عرضها، وهذه هي المحدّثة. راجعها ثم احفظها.";
+    case "planner_full":
+      return "مخططك ممتلئ بالخطط. أرشف خطة لا تحتاجها ثم احفظ هذه.";
+    default:
+      return "تعذّر الوصول إلى خطتك. حاول مرة أخرى.";
   }
 }
 

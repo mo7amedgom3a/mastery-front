@@ -10032,6 +10032,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/study/plans/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Plan Preview
+         * @description The plan these choices give today. Nothing is saved.
+         */
+        post: operations["study_plan_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Plan Save
+         * @description Put the plan in the planner. 409 `plan_changed` when it is no longer the one shown; `plan` is the new one.
+         */
+        post: operations["study_plan_save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/study/cards/due": {
         parameters: {
             query?: never;
@@ -10839,6 +10879,7 @@ export interface components {
              * @default []
              */
             artifacts: components["schemas"]["StudyArtifactRef"][];
+            plan?: components["schemas"]["StudyPlanOut"] | null;
         };
         /**
          * StudyArtifactDetailOut
@@ -11512,6 +11553,260 @@ export interface components {
              * @description A private link that works for a few minutes
              */
             url: string;
+        };
+        /**
+         * StudyPlanChoices
+         * @description What the student decides about a study plan; the server works out the sessions.
+         */
+        StudyPlanChoices: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Start On
+             * @description null: tomorrow
+             */
+            start_on?: string | null;
+            /**
+             * End On
+             * @description null: as long as the pace takes
+             */
+            end_on?: string | null;
+            /** Days */
+            days: ("sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat")[];
+            /**
+             * Minutes
+             * @description A day. null: the lightest pace that ends by `end_on`
+             */
+            minutes?: number | null;
+            /**
+             * At
+             * @description Start hour; null: any time
+             */
+            at?: string | null;
+            /**
+             * From Lesson Id
+             * @description null: after what the student has finished
+             */
+            from_lesson_id?: number | null;
+            /**
+             * Reviews
+             * @default true
+             */
+            reviews: boolean;
+            /**
+             * Reminder
+             * @description An email half an hour before; needs `at`
+             * @default true
+             */
+            reminder: boolean;
+        };
+        /** StudyPlanCourseOut */
+        StudyPlanCourseOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /** StudyPlanCurrentOut */
+        StudyPlanCurrentOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+        };
+        /** StudyPlanLessonOut */
+        StudyPlanLessonOut: {
+            /** Lesson Id */
+            lesson_id: number;
+            /** Name */
+            name: string;
+            /** Minutes */
+            minutes: number;
+            /** Part */
+            part: number;
+            /** Parts */
+            parts: number;
+        };
+        /**
+         * StudyPlanOut
+         * @description A draft. It is in the planner only once `saved_plan_id` is set.
+         */
+        StudyPlanOut: {
+            choices: components["schemas"]["StudyPlanChoices"];
+            course: components["schemas"]["StudyPlanCourseOut"];
+            /** Sessions */
+            sessions: components["schemas"]["StudyPlanSessionOut"][];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Minutes
+             * @description A day
+             */
+            minutes: number;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Lessons */
+            lessons: number;
+            /**
+             * Finished Lessons
+             * @description Left out: finished, or before the chosen first lesson
+             */
+            finished_lessons: number;
+            /** First Lesson Id */
+            first_lesson_id: number;
+            /** Progress Percent */
+            progress_percent: number | null;
+            /**
+             * Estimated
+             * @description Some lessons have no known length
+             */
+            estimated: boolean;
+            /**
+             * Late
+             * @description Ends after `choices.end_on`
+             */
+            late: boolean;
+            /**
+             * Needed Minutes
+             * @description The least a day to end by `choices.end_on`; null: none would
+             */
+            needed_minutes: number | null;
+            current_plan: components["schemas"]["StudyPlanCurrentOut"] | null;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Saved Plan Id */
+            saved_plan_id?: string | null;
+        };
+        /** StudyPlanSaveIn */
+        StudyPlanSaveIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Start On
+             * @description null: tomorrow
+             */
+            start_on?: string | null;
+            /**
+             * End On
+             * @description null: as long as the pace takes
+             */
+            end_on?: string | null;
+            /** Days */
+            days: ("sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat")[];
+            /**
+             * Minutes
+             * @description A day. null: the lightest pace that ends by `end_on`
+             */
+            minutes?: number | null;
+            /**
+             * At
+             * @description Start hour; null: any time
+             */
+            at?: string | null;
+            /**
+             * From Lesson Id
+             * @description null: after what the student has finished
+             */
+            from_lesson_id?: number | null;
+            /**
+             * Reviews
+             * @default true
+             */
+            reviews: boolean;
+            /**
+             * Reminder
+             * @description An email half an hour before; needs `at`
+             * @default true
+             */
+            reminder: boolean;
+            /**
+             * Draft Id
+             * Format: uuid
+             * @description `run_id` of the message with the draft: it is saved once
+             */
+            draft_id: string;
+            /**
+             * Fingerprint
+             * @description From the draft the student is looking at
+             */
+            fingerprint: string;
+            /**
+             * Replace Current
+             * @description Put away the plan they follow for this course
+             * @default true
+             */
+            replace_current: boolean;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        /** StudyPlanSavedOut */
+        StudyPlanSavedOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Created
+             * @description False: this draft was saved before
+             */
+            created: boolean;
+        };
+        /** StudyPlanSessionOut */
+        StudyPlanSessionOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "study" | "review" | "final";
+            /** Minutes */
+            minutes: number;
+            /**
+             * Lessons
+             * @description In a review: what it goes back to
+             */
+            lessons: components["schemas"]["StudyPlanLessonOut"][];
+            /**
+             * Clash
+             * @description Something else the student has at that hour
+             */
+            clash: string | null;
         };
         /**
          * StudyQuestionOut
@@ -29978,6 +30273,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyAttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_plan_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPlanChoices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_plan_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPlanSaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlanSavedOut"];
                 };
             };
             /** @description Validation Error */
