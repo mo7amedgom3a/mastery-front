@@ -9,22 +9,28 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isMaking, studyQueries, type StudyCitation } from "@/lib/api/study";
 
-import { artifactErrorText, artifactProgressText } from "../model/copy";
+import { artifactErrorText, artifactProgressText, isWritten } from "../model/copy";
+import type { useStudyItems } from "../model/use-study-items";
 
 // The drawing code loads only when a diagram is opened.
 const DiagramViewer = dynamic(() => import("../diagram/viewer"), { ssr: false, loading: () => <Skeleton className="h-full min-h-80" /> });
 
 const PracticeView = dynamic(() => import("../practice/practice-view"), { ssr: false, loading: () => <Skeleton className="h-full min-h-80" /> });
+const DocumentView = dynamic(() => import("../reader/document-view"), { ssr: false, loading: () => <Skeleton className="h-full min-h-80" /> });
 const DeckView = dynamic(() => import("../practice/cards-view"), { ssr: false, loading: () => <Skeleton className="h-full min-h-80" /> });
 
-/** One item in place of the chat: the diagram, quiz, exam or deck, or what is happening to it. */
+/** One item in place of the chat: the diagram, quiz, exam, deck or text, or what is happening to it. */
 export function ItemPanel({
   id,
+  items,
+  onOpen,
   onClose,
   onAsk,
   askBlocked,
 }: {
   id: string;
+  items: ReturnType<typeof useStudyItems>;
+  onOpen: (id: string) => void;
   onClose: () => void;
   onAsk: (question: string, sources: readonly StudyCitation[]) => void;
   askBlocked: string | null;
@@ -34,6 +40,7 @@ export function ItemPanel({
     const { data } = item;
     if (data.kind === "quiz" || data.kind === "exam") return <PracticeView key={id} item={data} onClose={onClose} ask={{ send: onAsk, blocked: askBlocked }} />;
     if (data.kind === "flashcards") return <DeckView key={id} item={data} onClose={onClose} />;
+    if (isWritten(data.kind)) return <DocumentView key={id} item={data} items={items} onOpen={onOpen} onClose={onClose} />;
     return <DiagramViewer key={id} item={data} onClose={onClose} onAsk={(question) => onAsk(question, data.citations)} askBlocked={askBlocked} />;
   }
   return (

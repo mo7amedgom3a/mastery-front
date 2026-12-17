@@ -43,6 +43,19 @@ function CitationChip({ number }: { number: number }) {
   );
 }
 
+/** The numbered sources of one statement, after its text. */
+export function InlineCitations({ numbers, citations }: { numbers: readonly number[]; citations: readonly StudyCitation[] }) {
+  return (
+    <Citations.Provider value={citations}>
+      <span className="whitespace-nowrap">
+        {numbers.map((number) => (
+          <CitationChip key={number} number={number} />
+        ))}
+      </span>
+    </Citations.Provider>
+  );
+}
+
 const ownLink = (href: string | undefined): ReactNode => {
   const number = href?.match(CITATION_HREF)?.[1];
   return number ? <CitationChip number={Number(number)} /> : null;

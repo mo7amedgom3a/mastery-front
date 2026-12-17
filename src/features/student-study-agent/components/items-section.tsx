@@ -17,7 +17,7 @@ import { ArtifactIcon } from "./artifact-icon";
 
 const MAX_TOPIC = 200;
 
-/** Make a map, a quiz, an exam or cards from the selected sources, and the ones made before. */
+/** Make a map, a quiz, cards or a written guide from the selected sources, and the ones made before. */
 export function ItemsSection({
   items,
   scope,
@@ -118,7 +118,7 @@ export function ItemsSection({
                 <label
                   key={entry.value}
                   className={cn(
-                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-ctl border px-2.5 py-1.5 last:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-ctl border px-2.5 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-focus",
                     entry.value === picked ? "border-fg bg-(--fill-soft)" : "border-line hover:border-fg",
                   )}
                 >
@@ -194,7 +194,7 @@ export function ItemsSection({
         {items.failed ? (
           <p className="m-0 text-sm leading-6 text-fg-muted">تعذّر تحميل ما أنشأته. أعد فتح الصفحة بعد قليل.</p>
         ) : items.items.length === 0 ? (
-          <p className="m-0 text-sm leading-6 text-fg-muted">تُحفظ هنا الخرائط والاختبارات والبطاقات التي تنشئها.</p>
+          <p className="m-0 text-sm leading-6 text-fg-muted">يُحفظ هنا كل ما تنشئه لتعود إليه متى شئت.</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {items.items.map((item) => (
@@ -245,7 +245,7 @@ function ItemRow({
     return (
       <li className="flex flex-col gap-2 rounded-ctl bg-(--fill-soft) p-3 text-sm">
         <p className="m-0">
-          حذف «<BidiText text={item.title} />»؟
+          حذف «<BidiText text={item.title} />»{item.status === "done" && item.version > 1 ? " بكل نسخه" : ""}؟
         </p>
         {state === "failed" ? (
           <p role="alert" className="m-0 text-danger">

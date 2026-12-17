@@ -201,7 +201,7 @@ function Workspace({ home }: { home: StudyHome }) {
         </Side>
         <div className={cn("min-h-0 min-w-0 flex-col lg:order-none lg:flex", view === "chat" ? "flex" : "hidden")}>
           {itemId === DUE ? <DueCardsView onClose={() => open(conversationId)} /> : null}
-          {itemId && itemId !== DUE ? <ItemPanel key={itemId} id={itemId} onClose={() => open(conversationId)} onAsk={askAbout} askBlocked={askBlocked} /> : null}
+          {itemId && itemId !== DUE ? <ItemPanel key={itemId} id={itemId} items={items} onOpen={openItem} onClose={() => open(conversationId)} onAsk={askAbout} askBlocked={askBlocked} /> : null}
           <ChatPanel
             hidden={itemId !== null}
             // A fresh box and scroll position per conversation; the first answer keeps the panel it was asked in.

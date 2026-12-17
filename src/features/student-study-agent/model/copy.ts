@@ -70,7 +70,12 @@ export const ARTIFACT_KINDS: { value: StudyArtifactKind; label: string; hint: st
   { value: "quiz", label: "اختبار قصير", hint: "تصحيح فوري بعد كل سؤال", counts: [8, 5, 12, 15] },
   { value: "exam", label: "امتحان تجريبي", hint: "بوقت محدد ونتيجة في النهاية", counts: [20, 10, 30] },
   { value: "flashcards", label: "بطاقات مراجعة", hint: "تعود إليك في موعدها", counts: [16, 8, 30] },
+  { value: "study_guide", label: "دليل دراسي", hint: "المفاهيم والمصطلحات وأسئلة للمراجعة" },
+  { value: "briefing", label: "ملخص سريع", hint: "أهم ما في محاضراتك في صفحة" },
+  { value: "timeline", label: "خط زمني", hint: "الأحداث بتواريخها، أو مراحل العملية بالترتيب" },
 ];
+/** Read as text, kept in versions and downloaded as PDF. */
+export const isWritten = (kind: string) => kind === "study_guide" || kind === "briefing" || kind === "timeline";
 export const artifactKindLabel = (kind: string) => ARTIFACT_KINDS.find((item) => item.value === kind)?.label ?? "عنصر";
 
 export const DIFFICULTIES: { value: StudyDifficulty; label: string }[] = [
@@ -97,7 +102,7 @@ export function artifactProgressText({ kind, status, progress }: Pick<StudyArtif
     case "branches":
       return progress.total ? `يكتب الفروع: ${progress.done ?? 0} من ${progress.total}` : "يكتب الفروع…";
     case "write": {
-      const what = kind === "flashcards" ? "يكتب البطاقات" : kind === "quiz" || kind === "exam" ? "يكتب الأسئلة ويراجعها" : "يكتب الرسم";
+      const what = kind === "flashcards" ? "يكتب البطاقات" : kind === "quiz" || kind === "exam" ? "يكتب الأسئلة ويراجعها" : isWritten(kind) ? "يكتب النص ويراجعه مع المصادر" : "يكتب الرسم";
       return progress.total ? `${what}: ${progress.done ?? 0} من ${progress.total}` : `${what}…`;
     }
   }

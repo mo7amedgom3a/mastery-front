@@ -33,6 +33,9 @@ export type StudyArtifactStarted = components["schemas"]["StudyArtifactStartedOu
 export type StudyArtifactRef = components["schemas"]["StudyArtifactRef"];
 export type StudyDiagramNode = StudyArtifactDetail["nodes"][number];
 export type StudyDiagramEdge = StudyArtifactDetail["edges"][number];
+export type StudySection = StudyArtifactDetail["sections"][number];
+export type StudyStatement = StudySection["items"][number];
+export type StudyVersionRequest = RequestBody<"study_artifact_regenerate">;
 export type StudyCard = StudyArtifactDetail["cards"][number];
 export type StudyDifficulty = NonNullable<StudyArtifactRequest["difficulty"]>;
 /** A quiz or an exam being taken. A question's answer is in its `result`, which is there only once it is graded. */
@@ -66,6 +69,8 @@ const paths = {
   cancel: "/api/v1/me/study/turns/{run_id}/cancel",
   artifacts: "/api/v1/me/study/artifacts",
   artifact: "/api/v1/me/study/artifacts/{artifact_id}",
+  artifactVersions: "/api/v1/me/study/artifacts/{artifact_id}/versions",
+  artifactPdf: "/api/v1/me/study/artifacts/{artifact_id}/pdf",
   artifactCancel: "/api/v1/me/study/artifacts/{artifact_id}/cancel",
   attempts: "/api/v1/me/study/artifacts/{artifact_id}/attempts",
   attempt: "/api/v1/me/study/attempts/{attempt_id}",
@@ -83,7 +88,8 @@ export const studyKeys = {
   conversations: () => [...studyKeys.all, "conversations"] as const,
   conversation: (id: string) => [...studyKeys.all, "conversation", id] as const,
   artifacts: () => [...studyKeys.all, "artifacts"] as const,
-  artifact: (id: string) => [...studyKeys.all, "artifact", id] as const,
+  artifactDetails: () => [...studyKeys.all, "artifact"] as const,
+  artifact: (id: string) => [...studyKeys.artifactDetails(), id] as const,
   attempt: (id: string) => [...studyKeys.all, "attempt", id] as const,
   dueCards: () => [...studyKeys.all, "due-cards"] as const,
   weakTopics: () => [...studyKeys.all, "weak-topics"] as const,
@@ -216,6 +222,16 @@ export function limitsFromError(error: unknown): StudyLimits | null {
 /** Sending the same `client_request_id` again returns the same item, so a lost reply is safe to repeat. */
 export function createStudyArtifact(body: StudyArtifactRequest): Promise<StudyArtifactStarted> {
   return customerRequest<StudyArtifactStarted>("POST", paths.artifacts, { ...withAuthCookies(), body });
+}
+
+/** The next version of a study guide, a briefing or a timeline. Safe to repeat, like creating one. */
+export function regenerateStudyArtifact(id: string, body: StudyVersionRequest): Promise<StudyArtifactStarted> {
+  return customerRequest<StudyArtifactStarted>("POST", paths.artifactVersions, { ...withAuthCookies(), path: { artifact_id: id }, body });
+}
+
+/** A private link to the item's PDF. It works for a few minutes, so ask for it when it is needed. */
+export function studyArtifactPdf(id: string): Promise<{ url: string }> {
+  return customerRequest<{ url: string }>("POST", paths.artifactPdf, { ...withAuthCookies(), path: { artifact_id: id } });
 }
 
 export function cancelStudyArtifact(id: string): Promise<void> {

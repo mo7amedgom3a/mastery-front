@@ -11,18 +11,20 @@ import {
   deleteStudyArtifact,
   isMaking,
   limitsFromError,
+  regenerateStudyArtifact,
   studyErrorCode,
   studyKeys,
   studyQueries,
   type StudyArtifact,
   type StudyArtifactKind,
   type StudyArtifactRequest,
+  type StudyArtifactStarted,
   type StudyDifficulty,
   type StudyHome,
 } from "@/lib/api/study";
 import { createRequestId } from "@/lib/customer-tracking";
 
-import { artifactErrorText } from "./copy";
+import { artifactErrorText, isWritten } from "./copy";
 import type { StudyScope } from "./scope";
 
 export type StudyItemRequest = { kind: StudyArtifactKind; topic: string; scope: StudyScope; count?: number; difficulty?: StudyDifficulty };
@@ -44,6 +46,14 @@ function createErrorText(error: unknown): string {
   return "تعذّر البدء. تحقق من اتصالك ثم حاول مجددًا.";
 }
 
+/** A lost reply is repeated once: the same request id can't start a second item. */
+function startOnce(start: () => Promise<StudyArtifactStarted>): Promise<StudyArtifactStarted> {
+  return start().catch((cause: unknown) => {
+    if (cause instanceof ApiError && cause.status < 500) throw cause;
+    return start();
+  });
+}
+
 /** The student's maps, quizzes, exams and cards. They are made on the server, so leaving the page loses nothing. */
 export function useStudyItems() {
   const queryClient = useQueryClient();
@@ -59,6 +69,8 @@ export function useStudyItems() {
     if (ended.length === 0) return;
     setAnnouncement(ended.map((item) => (item.status === "done" ? `جاهز: ${item.title}` : artifactErrorText(item))).join(" "));
     for (const item of ended) void queryClient.invalidateQueries({ queryKey: studyKeys.artifact(item.artifact_id) });
+    // Every version carries the list of the others.
+    if (ended.some((item) => isWritten(item.kind))) void queryClient.invalidateQueries({ queryKey: studyKeys.artifactDetails() });
     // A failed item is given back to the day's count.
     void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
     if (ended.some((item) => item.kind === "flashcards")) void queryClient.invalidateQueries({ queryKey: studyKeys.dueCards() });
@@ -66,6 +78,22 @@ export function useStudyItems() {
 
   const setItems = (change: (items: StudyArtifact[]) => StudyArtifact[]) =>
     queryClient.setQueryData<StudyArtifact[]>(studyKeys.artifacts(), (current) => change(current ?? []));
+
+  /** The second click of a double click comes before the button is disabled: it gets the start of the first. */
+  const starting = useRef<Promise<StudyArtifactStarted> | null>(null);
+  const once = (start: () => Promise<StudyArtifactStarted>) =>
+    (starting.current ??= start().finally(() => {
+      starting.current = null;
+    }));
+
+  const started = ({ artifact, limits }: StudyArtifactStarted) => {
+    setItems((current) => [artifact, ...current.filter((item) => item.artifact_id !== artifact.artifact_id)]);
+    queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
+  };
+  const refused = (error: unknown) => {
+    const limits = limitsFromError(error);
+    if (limits) queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
+  };
 
   const create = useMutation({
     mutationFn: async ({ kind, topic, scope, count, difficulty }: StudyItemRequest) => {
@@ -79,30 +107,33 @@ export function useStudyItems() {
         ...(difficulty ? { difficulty } : {}),
         client_request_id: createRequestId(),
       };
-      // A lost reply is repeated once: the same request id can't start a second item.
-      return createStudyArtifact(body).catch((cause: unknown) => {
-        if (cause instanceof ApiError && cause.status < 500) throw cause;
-        return createStudyArtifact(body);
-      });
+      return startOnce(() => createStudyArtifact(body));
     },
-    onSuccess: ({ artifact, limits }) => {
-      setItems((current) => [artifact, ...current.filter((item) => item.artifact_id !== artifact.artifact_id)]);
-      queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
+    onSuccess: started,
+    onError: refused,
+  });
+  const regenerate = useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) => {
+      const body = { note: note || null, client_request_id: createRequestId() };
+      return startOnce(() => regenerateStudyArtifact(id, body));
     },
-    onError: (error) => {
-      const limits = limitsFromError(error);
-      if (limits) queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
-    },
+    onSuccess: started,
+    onError: refused,
   });
 
   return {
     items,
     failed: list.isError && !list.data,
     announcement,
-    create: create.mutateAsync,
+    create: (request: StudyItemRequest) => once(() => create.mutateAsync(request)),
     creating: create.isPending ? create.variables.kind : null,
     createError: create.isError ? createErrorText(create.error) : null,
     clearError: create.reset,
+    /** Starts the next version and gives its id. */
+    regenerate: async (id: string, note: string) => (await once(() => regenerate.mutateAsync({ id, note }))).artifact.artifact_id,
+    regenerating: regenerate.isPending,
+    regenerateError: regenerate.isError ? createErrorText(regenerate.error) : null,
+    clearRegenerateError: regenerate.reset,
     stop: async (id: string) => {
       await cancelStudyArtifact(id);
       await queryClient.invalidateQueries({ queryKey: studyKeys.artifacts() });

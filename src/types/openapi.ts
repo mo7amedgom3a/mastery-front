@@ -9842,8 +9842,8 @@ export interface paths {
         put?: never;
         /**
          * Study Artifact Create
-         * @description Start an item about a topic, one course, or some lessons: a mind map, a flowchart, a quiz, an exam or
-         *     flashcards.
+         * @description Start an item about a topic, one course, or some lessons: a mind map, a flowchart, a quiz, an exam,
+         *     flashcards, a study guide, a briefing or a timeline.
          */
         post: operations["study_artifact_create"];
         delete?: never;
@@ -9869,9 +9869,49 @@ export interface paths {
         post?: never;
         /**
          * Study Artifact Delete
-         * @description Remove an item; one that is being made is stopped.
+         * @description Remove an item with all its versions; one that is being made is stopped. A version that failed goes alone.
          */
         delete: operations["study_artifact_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Artifact Regenerate
+         * @description Make a study guide, a briefing or a timeline again from the same lessons. The earlier versions stay.
+         */
+        post: operations["study_artifact_regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/artifacts/{artifact_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Artifact Pdf
+         * @description A link to the PDF of a study guide, a briefing or a timeline. The first download makes the file.
+         */
+        post: operations["study_artifact_pdf"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10735,6 +10775,11 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
             /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
              * Language
              * @default ar
              * @enum {string}
@@ -10775,6 +10820,23 @@ export interface components {
              */
             cards: components["schemas"]["StudyCardOut"][];
             /**
+             * Sections
+             * @description study_guide, briefing and timeline
+             * @default []
+             */
+            sections: components["schemas"]["StudySectionOut"][];
+            /**
+             * Basis
+             * @description timeline: by dates, or the order of a process
+             */
+            basis?: ("dates" | "steps") | null;
+            /**
+             * Versions
+             * @description Finished versions of a written item, newest first
+             * @default []
+             */
+            versions: components["schemas"]["StudyVersionOut"][];
+            /**
              * Citations
              * @description Empty for a quiz or an exam: see its attempts
              * @default []
@@ -10787,7 +10849,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "mind_map" | "flowchart" | "quiz" | "exam" | "flashcards";
+            kind: "mind_map" | "flowchart" | "quiz" | "exam" | "flashcards" | "study_guide" | "briefing" | "timeline";
             /** Topic */
             topic?: string | null;
             scope?: components["schemas"]["StudyScopeIn"] | null;
@@ -10832,6 +10894,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at?: string | null;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
         };
         /** StudyArtifactProgress */
         StudyArtifactProgress: {
@@ -11341,6 +11408,14 @@ export interface components {
             /** Units */
             units: components["schemas"]["StudyUnitOut"][];
         };
+        /** StudyPdfOut */
+        StudyPdfOut: {
+            /**
+             * Url
+             * @description A private link that works for a few minutes
+             */
+            url: string;
+        };
         /**
          * StudyQuestionOut
          * @description A question without its answer.
@@ -11422,6 +11497,50 @@ export interface components {
             /** Lesson Ids */
             lesson_ids?: number[];
         };
+        /** StudySectionOut */
+        StudySectionOut: {
+            /** Id */
+            id: string;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "text" | "points" | "terms" | "questions" | "timeline";
+            /** Heading */
+            heading: string;
+            /** Items */
+            items: components["schemas"]["StudyStatementOut"][];
+        };
+        /**
+         * StudyStatementOut
+         * @description One statement of a written item. Never without a source.
+         */
+        StudyStatementOut: {
+            /** Id */
+            id: string;
+            /**
+             * Label
+             * @description The idea, the term, the question or the event
+             * @default
+             */
+            label: string;
+            /**
+             * When
+             * @description timeline by dates: the date as it was said
+             * @default
+             */
+            when: string;
+            /**
+             * Text
+             * @description In a `questions` section this is the answer
+             */
+            text: string;
+            /**
+             * Sources
+             * @description Numbers of `citations` that say this
+             */
+            sources: number[];
+        };
         /** StudyTopicResultOut */
         StudyTopicResultOut: {
             /** Topic */
@@ -11483,6 +11602,34 @@ export interface components {
             name: string;
             /** Lessons */
             lessons: components["schemas"]["StudyLessonOut"][];
+        };
+        /**
+         * StudyVersionIn
+         * @description A new version of a study guide, a briefing or a timeline. It counts as one item.
+         */
+        StudyVersionIn: {
+            /**
+             * Note
+             * @description What should be different
+             */
+            note?: string | null;
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** StudyVersionOut */
+        StudyVersionOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** StudyWeakTopicOut */
         StudyWeakTopicOut: {
@@ -29288,6 +29435,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact_regenerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyArtifactStartedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_artifact_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPdfOut"];
+                };
             };
             /** @description Validation Error */
             422: {

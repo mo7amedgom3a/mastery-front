@@ -45800,7 +45800,7 @@
           "Study agent"
         ],
         "summary": "Study Artifact Create",
-        "description": "Start an item about a topic, one course, or some lessons: a mind map, a flowchart, a quiz, an exam or\nflashcards.",
+        "description": "Start an item about a topic, one course, or some lessons: a mind map, a flowchart, a quiz, an exam,\nflashcards, a study guide, a briefing or a timeline.",
         "operationId": "study_artifact_create",
         "security": [
           {
@@ -45928,7 +45928,7 @@
           "Study agent"
         ],
         "summary": "Study Artifact Delete",
-        "description": "Remove an item; one that is being made is stopped.",
+        "description": "Remove an item with all its versions; one that is being made is stopped. A version that failed goes alone.",
         "operationId": "study_artifact_delete",
         "security": [
           {
@@ -45966,6 +45966,146 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/artifacts/{artifact_id}/versions": {
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study Artifact Regenerate",
+        "description": "Make a study guide, a briefing or a timeline again from the same lessons. The earlier versions stay.",
+        "operationId": "study_artifact_regenerate",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyVersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyArtifactStartedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/artifacts/{artifact_id}/pdf": {
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study Artifact Pdf",
+        "description": "A link to the PDF of a study guide, a briefing or a timeline. The first download makes the file.",
+        "operationId": "study_artifact_pdf",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPdfOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -49691,6 +49831,11 @@
             ],
             "title": "Finished At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
           "language": {
             "type": "string",
             "enum": [
@@ -49756,6 +49901,40 @@
             "description": "flashcards only",
             "default": []
           },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/StudySectionOut"
+            },
+            "type": "array",
+            "title": "Sections",
+            "description": "study_guide, briefing and timeline",
+            "default": []
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dates",
+                  "steps"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis",
+            "description": "timeline: by dates, or the order of a process"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyVersionOut"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Finished versions of a written item, newest first",
+            "default": []
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/StudyCitationOut"
@@ -49786,7 +49965,10 @@
               "flowchart",
               "quiz",
               "exam",
-              "flashcards"
+              "flashcards",
+              "study_guide",
+              "briefing",
+              "timeline"
             ],
             "title": "Kind"
           },
@@ -49941,6 +50123,11 @@
               }
             ],
             "title": "Finished At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
           }
         },
         "type": "object",
@@ -51208,6 +51395,20 @@
         ],
         "title": "StudyOutlineOut"
       },
+      "StudyPdfOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "A private link that works for a few minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "StudyPdfOut"
+      },
       "StudyQuestionOut": {
         "properties": {
           "id": {
@@ -51364,6 +51565,85 @@
         "type": "object",
         "title": "StudyScopeIn",
         "description": "The sources the student selected; both empty = all their courses."
+      },
+      "StudySectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "text",
+              "points",
+              "terms",
+              "questions",
+              "timeline"
+            ],
+            "title": "Style"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyStatementOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "style",
+          "heading",
+          "items"
+        ],
+        "title": "StudySectionOut"
+      },
+      "StudyStatementOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The idea, the term, the question or the event",
+            "default": ""
+          },
+          "when": {
+            "type": "string",
+            "title": "When",
+            "description": "timeline by dates: the date as it was said",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "In a `questions` section this is the answer"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "Numbers of `citations` that say this"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "sources"
+        ],
+        "title": "StudyStatementOut",
+        "description": "One statement of a written item. Never without a source."
       },
       "StudyTopicResultOut": {
         "properties": {
@@ -51532,6 +51812,62 @@
           "lessons"
         ],
         "title": "StudyUnitOut"
+      },
+      "StudyVersionIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "What should be different"
+          },
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Client Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "client_request_id"
+        ],
+        "title": "StudyVersionIn",
+        "description": "A new version of a study guide, a briefing or a timeline. It counts as one item."
+      },
+      "StudyVersionOut": {
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Artifact Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "version",
+          "created_at"
+        ],
+        "title": "StudyVersionOut"
       },
       "StudyWeakTopicOut": {
         "properties": {
