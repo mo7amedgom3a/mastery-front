@@ -65,6 +65,8 @@ export function turnErrorText(code: string | null): string {
       return "لا توجد في حسابك دورة فعّالة يمكن المذاكرة منها الآن.";
     case "conversation_deleted":
       return "حُذفت هذه المحادثة.";
+    case "too_large":
+      return "هذا السؤال أكبر من أن يُجاب في رسالة واحدة، ولم يُخصم منك شيء. اسأل عن جزء أصغر.";
     default:
       return "تعذّر إكمال الإجابة، ولم تُحسب من رسائل اليوم.";
   }
@@ -148,6 +150,8 @@ export function artifactErrorText({ status, error_code: code }: Pick<StudyArtifa
       return "اكتب موضوعًا، أو اختر دورة واحدة أو دروسًا من المصادر.";
     case "no_courses":
       return "لا توجد في حسابك دورة فعّالة يمكن المذاكرة منها الآن.";
+    case "too_large":
+      return "هذه المصادر أكبر من حد النقاط لعنصر واحد، ولم يُخصم منك شيء. اختر دروسًا أقل أو موضوعًا أضيق.";
     case "refused":
       return "لا أستطيع التجهيز من هذا الموضوع. اكتب موضوعًا من محاضراتك.";
     default:

@@ -48,6 +48,9 @@ export type StudyCardReview = RequestBody<"study_card_review">;
 export type StudyCardRating = StudyCardReview["rating"];
 export type StudyCardReviewed = components["schemas"]["StudyCardReviewOut"];
 export type StudyWeakTopic = SuccessResponse<"study_weak_topics">[number];
+/** Points of the month, bought points and what each kind of work costs. `charging` false: show no points. */
+export type StudyPoints = SuccessResponse<"my_ai_balance">;
+export type StudyPointsActivity = SuccessResponse<"my_ai_activity">[number];
 export type StudyMark = components["schemas"]["StudyMarkIn"]["status"];
 
 export type StudyTurnEvent =
@@ -79,6 +82,8 @@ const paths = {
   dueCards: "/api/v1/me/study/cards/due",
   cardReview: "/api/v1/me/study/artifacts/{artifact_id}/cards/{card_id}/review",
   weakTopics: "/api/v1/me/study/weak-topics",
+  points: "/api/v1/me/ai/balance",
+  pointsActivity: "/api/v1/me/ai/activity",
 } as const;
 
 export const studyKeys = {
@@ -93,6 +98,7 @@ export const studyKeys = {
   attempt: (id: string) => [...studyKeys.all, "attempt", id] as const,
   dueCards: () => [...studyKeys.all, "due-cards"] as const,
   weakTopics: () => [...studyKeys.all, "weak-topics"] as const,
+  points: () => [...studyKeys.all, "points"] as const,
 };
 
 export const isMaking = (artifact: StudyArtifact) => artifact.status === "queued" || artifact.status === "running";
@@ -161,6 +167,21 @@ export const studyQueries = {
       queryKey: studyKeys.weakTopics(),
       queryFn: ({ signal }) => customerRequest<StudyWeakTopic[]>("GET", paths.weakTopics, withAuthCookies({ signal })),
       staleTime: 60_000,
+      retry: 1,
+    }),
+  /** Fails on a backend older than this page: no points are shown then. */
+  points: () =>
+    queryOptions({
+      queryKey: studyKeys.points(),
+      queryFn: ({ signal }) => customerRequest<StudyPoints>("GET", paths.points, withAuthCookies({ signal })),
+      staleTime: 60_000,
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    }),
+  pointsActivity: (limit: number) =>
+    queryOptions({
+      queryKey: [...studyKeys.points(), "activity", limit],
+      queryFn: ({ signal }) => customerRequest<StudyPointsActivity[]>("GET", paths.pointsActivity, { ...withAuthCookies({ signal }), query: { limit } }),
+      staleTime: 0,
       retry: 1,
     }),
 };

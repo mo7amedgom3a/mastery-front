@@ -7,15 +7,17 @@ import { BidiText } from "@/components/content/bidi";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { isMaking, type StudyArtifact, type StudyArtifactKind, type StudyDifficulty, type StudyLimits } from "@/lib/api/study";
+import { isMaking, type StudyArtifact, type StudyArtifactKind, type StudyDifficulty, type StudyLimits, type StudyPoints } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatNumber, formatTimeOfDay } from "@/lib/format";
 
 import { ARTIFACT_KINDS, CARD_FORMS, createLabel, DIFFICULTIES, QUESTION_FORMS, artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
+import { costOf, itemBlock } from "../model/points";
 import { ALL_COURSES, isAllCourses, type Selection } from "../model/scope";
 import { useInstantCheck } from "../model/use-instant-check";
 import type { useStudyItems } from "../model/use-study-items";
 import { ArtifactIcon } from "./artifact-icon";
+import { PointsButton, PointsEstimate, PointsUsedUp } from "./points";
 import { Switch } from "./switch";
 
 const MAX_TOPIC = 200;
@@ -26,12 +28,14 @@ export function CreateSection({
   selection,
   sourcesText,
   limits,
+  points,
   onOpenSources,
 }: {
   items: ReturnType<typeof useStudyItems>;
   selection: Selection;
   sourcesText: string;
   limits: StudyLimits | null;
+  points: StudyPoints | null;
   onOpenSources: () => void;
 }) {
   const [instant, setInstant] = useInstantCheck();
@@ -44,7 +48,8 @@ export function CreateSection({
   // "Everything" is too wide to make something of: without a topic, one course or some lessons are needed.
   const scope = selection ?? ALL_COURSES;
   const needsTopic = isAllCourses(scope) || (scope.lesson_ids.length === 0 && scope.course_ids.length > 1);
-  const exhausted = limits !== null && limits.items_left <= 0;
+  const blockedBy = itemBlock(limits, points, kind.value);
+  const exhausted = blockedBy === "day";
   const error = missing ? "اكتب موضوعًا، أو اختر دورة واحدة أو دروسًا من المصادر." : exhausted ? null : items.createError;
 
   const create = async () => {
@@ -69,13 +74,15 @@ export function CreateSection({
     <section aria-labelledby="study-create-title" className="flex flex-col gap-3">
         <h3 id="study-create-title" className="m-0 flex items-baseline justify-between gap-2 text-base leading-7 font-bold">
           ماذا تريد أن تنشئ؟
-          {limits && !exhausted ? (
+          {points ? (
+            <PointsButton points={points} />
+          ) : limits && !exhausted ? (
             <span className="text-[13px] font-normal text-fg-muted tabular-nums">
               بقي {formatNumber(limits.items_left)} من {formatNumber(limits.items_limit)} لليوم
             </span>
           ) : null}
         </h3>
-        {exhausted ? (
+        {exhausted && limits ? (
           <div role="status" className="flex flex-col gap-2 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
             <p className="m-0">
               استخدمت حد اليوم كله ({formatNumber(limits.items_limit)}). تتجدد الساعة {formatTimeOfDay(new Date(limits.resets_at))}.
@@ -188,7 +195,8 @@ export function CreateSection({
               </div>
             ) : null}
             {kind.value === "quiz" ? <Switch label="تصحيح فوري بعد كل سؤال" hint={instant ? undefined : "تظهر الإجابات الصحيحة مع النتيجة"} checked={instant} onChange={setInstant} /> : null}
-            <Button block disabled={items.creating !== null} onClick={() => void create()} className="h-auto min-h-12 whitespace-normal">
+            {points && blockedBy === "points" ? <PointsUsedUp points={points} needed={costOf(points, kind.value)?.maximum} /> : points ? <PointsEstimate points={points} kind={kind.value} /> : null}
+            <Button block disabled={items.creating !== null || blockedBy === "points"} onClick={() => void create()} className="h-auto min-h-12 whitespace-normal">
               {items.creating ? "يبدأ…" : selection ? createLabel(kind.value, count ?? kind.counts?.[0]) : "اختر المصادر أولًا"}
             </Button>
           </>

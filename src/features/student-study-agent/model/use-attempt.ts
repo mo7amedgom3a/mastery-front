@@ -44,6 +44,8 @@ export function useAttempt(attemptId: string, artifactId: string) {
       await show(data);
       dropDraft(questionId, value);
       setErrors((current) => without(current, questionId));
+      // Grading a written answer uses points.
+      if (data.kind === "quiz") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
     },
     onError: (error, { questionId }) => {
       const code = studyErrorCode(error);
@@ -98,6 +100,7 @@ export function useAttempt(attemptId: string, artifactId: string) {
     if (before.current && before.current !== status) {
       void queryClient.invalidateQueries({ queryKey: studyKeys.artifact(artifactId) });
       void queryClient.invalidateQueries({ queryKey: studyKeys.weakTopics() });
+      void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
     }
     before.current = status;
   }, [artifactId, queryClient, status]);

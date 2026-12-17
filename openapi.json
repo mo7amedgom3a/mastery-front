@@ -49699,6 +49699,143 @@
           }
         }
       }
+    },
+    "/api/v1/me/ai/balance": {
+      "get": {
+        "tags": [
+          "AI points"
+        ],
+        "summary": "My Ai Balance",
+        "description": "What the student can spend now, and what each kind of work costs.",
+        "operationId": "my_ai_balance",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBalanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/activity": {
+      "get": {
+        "tags": [
+          "AI points"
+        ],
+        "summary": "My Ai Activity",
+        "description": "Points added and taken, newest first.",
+        "operationId": "my_ai_activity",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiActivityOut"
+                  },
+                  "title": "Response My Ai Activity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -104012,6 +104149,139 @@
         ],
         "title": "ClaimCertificateOut",
         "description": "The claim's result: with the LMS as issuer (default) the certificate now in the LMS (`lms_certificate`); with the `b2c` issuer the B2C certificate (`certificate`)."
+      },
+      "AiActionCost": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "message, mind_map, flowchart, quiz, exam, flashcards, study_guide, briefing, timeline"
+          },
+          "usual": {
+            "type": "number",
+            "title": "Usual"
+          },
+          "maximum": {
+            "type": "number",
+            "title": "Maximum",
+            "description": "Reserved at the start; never charged above this"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "usual",
+          "maximum"
+        ],
+        "title": "AiActionCost",
+        "description": "What one piece of work costs, in points."
+      },
+      "AiActivityOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "grant",
+              "refund",
+              "expiry",
+              "adjustment"
+            ],
+            "title": "Kind"
+          },
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "The kind of work of a charge; else where the points are from: free, plan, pack, gift"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points",
+            "description": "Below 0: taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "what",
+          "points"
+        ],
+        "title": "AiActivityOut"
+      },
+      "AiBalanceOut": {
+        "properties": {
+          "charging": {
+            "type": "boolean",
+            "title": "Charging",
+            "description": "false: nothing is charged now and the numbers are 0; do not show points"
+          },
+          "monthly": {
+            "type": "number",
+            "title": "Monthly",
+            "description": "Left of this month's points (free, or of the plan)"
+          },
+          "month_total": {
+            "type": "number",
+            "title": "Month Total"
+          },
+          "purchased": {
+            "type": "number",
+            "title": "Purchased",
+            "description": "Left of packs and gifts"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan",
+            "description": "The monthly points come from a subscription or a company seat"
+          },
+          "low": {
+            "type": "boolean",
+            "title": "Low",
+            "description": "Less than a fifth of a month's points is left"
+          },
+          "refills_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refills At"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/AiActionCost"
+            },
+            "type": "array",
+            "title": "Costs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charging",
+          "monthly",
+          "month_total",
+          "purchased",
+          "total",
+          "plan",
+          "low",
+          "refills_at",
+          "costs"
+        ],
+        "title": "AiBalanceOut"
       }
     },
     "securitySchemes": {

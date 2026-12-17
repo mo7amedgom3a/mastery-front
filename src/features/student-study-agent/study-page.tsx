@@ -37,6 +37,7 @@ import { StudyPanel } from "./components/study-panel";
 import { COURSE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
 import { ALL_COURSES, countOf, isAllCourses, type Selection, type StudyScope } from "./model/scope";
 import { useStudyChat, type ChatSetup } from "./model/use-study-chat";
+import { messageBlock, usePoints } from "./model/points";
 import { useStudyItems } from "./model/use-study-items";
 
 const DueCardsView = dynamic(() => import("./practice/cards-view").then((module) => module.DueCardsView), { ssr: false, loading: () => <Skeleton className="h-full min-h-80" /> });
@@ -144,6 +145,8 @@ function Workspace({ home }: { home: StudyHome }) {
 
   const chat = useStudyChat({ conversationId, setup, onStarted: (id) => open(id, { replace: true }) });
   const items = useStudyItems();
+  const points = usePoints();
+  const blockedBy = messageBlock(home.limits ?? null, points);
   const conversations = useQuery(studyQueries.conversations());
   const current: ChatSetup = chat.conversation
     ? {
@@ -205,7 +208,7 @@ function Workspace({ home }: { home: StudyHome }) {
     open(fresh ? null : conversationId);
     void chat.send(question, fresh);
   };
-  const askBlocked = chat.busy ? "انتظر حتى تكتمل الإجابة الحالية." : home.limits && home.limits.messages_left <= 0 ? "استخدمت رسائل اليوم كلها." : null;
+  const askBlocked = chat.busy ? "انتظر حتى تكتمل الإجابة الحالية." : blockedBy === "day" ? "استخدمت رسائل اليوم كلها." : blockedBy === "points" ? "لا تكفي نقاطك لرسالة جديدة." : null;
   const single = scope.lesson_ids.length === 0 && scope.course_ids.length === 1 ? (home.courses.find((item) => item.course_id === scope.course_ids[0]) ?? null) : null;
   const onlyCourse = home.courses.length === 1 ? home.courses[0] : null;
   const nothingSearchable = home.courses.every((course) => course.searchable_lessons === 0);
@@ -268,6 +271,7 @@ function Workspace({ home }: { home: StudyHome }) {
             hidden={itemId !== null}
             chat={chat}
             limits={home.limits ?? null}
+            points={points}
             sourcesLabel={sourcesLabel}
             sourcesOpen={sourcesOpen}
             noSources={selection === null}
@@ -305,6 +309,7 @@ function Workspace({ home }: { home: StudyHome }) {
                 selection={selection && isAllCourses(selection) && onlyCourse ? { course_ids: [onlyCourse.course_id], lesson_ids: [] } : selection}
                 sourcesText={sourcesText(scope, home.courses)}
                 limits={home.limits ?? null}
+                points={points}
                 onOpenSources={() => {
                   setView("sources");
                   setSourcesOpen(true);

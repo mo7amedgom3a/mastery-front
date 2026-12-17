@@ -10707,6 +10707,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ai/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Ai Balance
+         * @description What the student can spend now, and what each kind of work costs.
+         */
+        get: operations["my_ai_balance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Ai Activity
+         * @description Points added and taken, newest first.
+         */
+        get: operations["my_ai_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -25918,6 +25958,83 @@ export interface components {
             issuer: "lms" | "b2c";
             certificate?: components["schemas"]["MyCertificateOut"] | null;
             lms_certificate?: components["schemas"]["LmsCertificateOut"] | null;
+        };
+        /**
+         * AiActionCost
+         * @description What one piece of work costs, in points.
+         */
+        AiActionCost: {
+            /**
+             * Action
+             * @description message, mind_map, flowchart, quiz, exam, flashcards, study_guide, briefing, timeline
+             */
+            action: string;
+            /** Usual */
+            usual: number;
+            /**
+             * Maximum
+             * @description Reserved at the start; never charged above this
+             */
+            maximum: number;
+        };
+        /** AiActivityOut */
+        AiActivityOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "charge" | "grant" | "refund" | "expiry" | "adjustment";
+            /**
+             * What
+             * @description The kind of work of a charge; else where the points are from: free, plan, pack, gift
+             */
+            what: string;
+            /**
+             * Points
+             * @description Below 0: taken
+             */
+            points: number;
+        };
+        /** AiBalanceOut */
+        AiBalanceOut: {
+            /**
+             * Charging
+             * @description false: nothing is charged now and the numbers are 0; do not show points
+             */
+            charging: boolean;
+            /**
+             * Monthly
+             * @description Left of this month's points (free, or of the plan)
+             */
+            monthly: number;
+            /** Month Total */
+            month_total: number;
+            /**
+             * Purchased
+             * @description Left of packs and gifts
+             */
+            purchased: number;
+            /** Total */
+            total: number;
+            /**
+             * Plan
+             * @description The monthly points come from a subscription or a company seat
+             */
+            plan: boolean;
+            /**
+             * Low
+             * @description Less than a fifth of a month's points is left
+             */
+            low: boolean;
+            /** Refills At */
+            refills_at: string | null;
+            /** Costs */
+            costs: components["schemas"]["AiActionCost"][];
         };
         /** ClaimCertificateIn */
         ClaimCertificateIn: {
@@ -49198,6 +49315,37 @@ export interface operations {
             };
         };
     };
+    my_ai_balance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBalanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_my_certificate_name_api_v1_me_certificate_name_put: {
         parameters: {
             query?: never;
@@ -51977,6 +52125,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabRuntimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_ai_activity: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiActivityOut"][];
                 };
             };
             /** @description Validation Error */

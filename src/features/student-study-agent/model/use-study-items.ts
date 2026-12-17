@@ -33,6 +33,8 @@ function createErrorText(error: unknown): string {
   switch (studyErrorCode(error)) {
     case "limit_reached":
       return "استخدمت حد اليوم كله.";
+    case "points_used_up":
+      return "لا تكفي نقاطك لهذا الطلب الآن.";
     case "items_running":
       return "يُجهَّز لك عنصران الآن. انتظر حتى يكتمل أحدهما.";
     case "choose_source":
@@ -73,6 +75,7 @@ export function useStudyItems() {
     if (ended.some((item) => isWritten(item.kind))) void queryClient.invalidateQueries({ queryKey: studyKeys.artifactDetails() });
     // A failed item is given back to the day's count.
     void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
+    void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
     if (ended.some((item) => item.kind === "flashcards")) void queryClient.invalidateQueries({ queryKey: studyKeys.dueCards() });
   }, [list.data, queryClient]);
 
@@ -92,6 +95,7 @@ export function useStudyItems() {
   };
   const refused = (error: unknown) => {
     const limits = limitsFromError(error);
+    if (studyErrorCode(error) === "points_used_up") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
     if (limits) queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
   };
 

@@ -9,12 +9,14 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
-import type { StudyAnswer, StudyArtifact, StudyLimits, StudyMessage } from "@/lib/api/study";
+import type { StudyAnswer, StudyArtifact, StudyLimits, StudyMessage, StudyPoints } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 
 import { artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
+import { messageBlock } from "../model/points";
 import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
+import { PointsButton, PointsUsedUp } from "./points";
 import { StudyAnswerView, StudyMarkdown } from "./study-answer";
 
 /** Within this distance of the end, the log keeps following the answer as it grows. */
@@ -27,6 +29,7 @@ export function ChatPanel({
   hidden,
   chat,
   limits,
+  points,
   sourcesLabel,
   sourcesOpen,
   noSources,
@@ -41,6 +44,8 @@ export function ChatPanel({
   hidden: boolean;
   chat: ReturnType<typeof useStudyChat>;
   limits: StudyLimits | null;
+  /** Null while nothing is charged. */
+  points: StudyPoints | null;
   /** «كل دوراتي», or how many sources are selected. */
   sourcesLabel: string;
   sourcesOpen: boolean;
@@ -59,7 +64,8 @@ export function ChatPanel({
   const input = useRef<HTMLTextAreaElement>(null);
   const following = useRef(true);
   const { messages, live, pending, busy, running, conversation } = chat;
-  const exhausted = limits !== null && limits.messages_left <= 0;
+  const blockedBy = messageBlock(limits, points);
+  const exhausted = blockedBy !== null;
   const blank = !conversation && !chat.loading && !pending && !chat.loadError;
   const blocked = exhausted || noSources;
   const last = messages.at(-1);
@@ -178,7 +184,7 @@ export function ChatPanel({
           </p>
         ) : null}
         {exhausted && !running ? (
-          <LimitReached limits={limits} />
+          blockedBy === "points" && points ? <PointsUsedUp points={points} /> : limits ? <LimitReached limits={limits} /> : null
         ) : noSources && !running ? (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
             <p className="m-0">لم تحدد أي مصدر. اختر دورة أو درسًا لأجيبك منه.</p>
@@ -223,7 +229,17 @@ export function ChatPanel({
             )}
           </div>
         )}
-        {limits && !blocked ? (
+        {points ? (
+          <div className="flex flex-wrap items-center gap-x-3 text-[13px] leading-5 text-fg-muted tabular-nums">
+            <PointsButton points={points} />
+            {limits && !exhausted && points.purchased <= 0 && limits.messages_left <= LOW_MESSAGES ? `بقي ${formatNumber(limits.messages_left)} من ${formatNumber(limits.messages_limit)} لليوم` : null}
+            {points.low && !points.plan && !exhausted ? (
+              <AppLink href={routes.subscriptions} className="font-semibold text-fg underline underline-offset-4">
+                اشترك لنقاط أكثر
+              </AppLink>
+            ) : null}
+          </div>
+        ) : limits && !blocked ? (
           <p className="m-0 flex flex-wrap items-center gap-x-2 px-1 text-[13px] leading-5 text-fg-muted tabular-nums">
             {limits.messages_left === limits.messages_limit
               ? `${formatCount(limits.messages_limit, MESSAGE_FORMS)} لليوم`

@@ -38,6 +38,8 @@ function sendErrorText(error: unknown): string {
   switch (studyErrorCode(error)) {
     case "limit_reached":
       return "انتهت رسائلك لليوم.";
+    case "points_used_up":
+      return "لا تكفي نقاطك لهذه الرسالة.";
     case "conversation_busy":
       return "انتظر حتى تكتمل الإجابة الحالية، ثم أرسل رسالتك.";
     case "conversation_not_found":
@@ -113,6 +115,7 @@ export function useStudyChat({
         // A failed answer gives its message back.
         void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
       }
+      if (event.type === "final" || event.type === "error") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
     };
     update((turn) => ({ ...turn, lost: false }));
     followTurn<StudyTurnEvent>({
@@ -180,6 +183,7 @@ export function useStudyChat({
     } catch (cause) {
       setLimits(limitsFromError(cause));
       setError(sendErrorText(cause));
+      if (studyErrorCode(cause) === "points_used_up") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
       if (conversationId && studyErrorCode(cause) === "conversation_busy") {
         void queryClient.invalidateQueries({ queryKey: studyKeys.conversation(conversationId) });
       }

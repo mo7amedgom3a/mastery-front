@@ -10,8 +10,10 @@ import { studyArtifactPdf, type StudyArtifactDetail, type StudyCitation, type St
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
+import { PointsEstimate, PointsUsedUp } from "../components/points";
 import { InlineCitations } from "../components/study-answer";
 import { artifactKindLabel } from "../model/copy";
+import { costOf, itemBlock, usePoints } from "../model/points";
 import type { useStudyItems } from "../model/use-study-items";
 import { Frame } from "../practice/frame";
 
@@ -65,6 +67,7 @@ export default function DocumentView({
         items.clearRegenerateError();
         setRenewing(false);
       }}
+      kind={item.kind}
       onSend={async (note) => onOpen(await items.regenerate(item.artifact_id, note))}
     />
   ) : (
@@ -217,8 +220,10 @@ function StatementText({ item, citations }: { item: StudyStatement; citations: r
 }
 
 /** Asks what should change, if anything, then starts the next version. */
-function RenewForm({ items, onCancel, onSend }: { items: ReturnType<typeof useStudyItems>; onCancel: () => void; onSend: (note: string) => Promise<void> }) {
+function RenewForm({ items, kind, onCancel, onSend }: { items: ReturnType<typeof useStudyItems>; kind: string; onCancel: () => void; onSend: (note: string) => Promise<void> }) {
   const [note, setNote] = useState("");
+  const points = usePoints();
+  const short = itemBlock(null, points, kind) === "points";
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
   return (
@@ -252,11 +257,12 @@ function RenewForm({ items, onCancel, onSend }: { items: ReturnType<typeof useSt
         </p>
       ) : (
         <p id="study-note-hint" className="m-0 text-xs leading-5 text-fg-muted">
-          تُحسب من حد اليوم، وتبقى نسختك الحالية محفوظة.
+          {points ? "تبقى نسختك الحالية محفوظة." : "تُحسب من حد اليوم، وتبقى نسختك الحالية محفوظة."}
         </p>
       )}
+      {points && short ? <PointsUsedUp points={points} needed={costOf(points, kind)?.maximum} /> : points ? <PointsEstimate points={points} kind={kind} /> : null}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={items.regenerating}>
+        <Button type="submit" size="sm" disabled={items.regenerating || short}>
           {items.regenerating ? "يبدأ…" : "أنشئ نسخة جديدة"}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={items.regenerating}>
