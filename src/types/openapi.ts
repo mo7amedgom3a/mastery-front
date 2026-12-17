@@ -22541,6 +22541,11 @@ export interface components {
              * @description Full-library plans only: how many published courses and diplomas it grants today.
              */
             library_count?: number | null;
+            /**
+             * Ai Points Monthly
+             * @description Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use.
+             */
+            ai_points_monthly?: number | null;
             /** Stripe Product Id */
             stripe_product_id?: string | null;
             /** Stripe Price Id */
@@ -22773,6 +22778,11 @@ export interface components {
              * @description Full-library plans only: how many published courses and diplomas it grants today.
              */
             library_count?: number | null;
+            /**
+             * Ai Points Monthly
+             * @description Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use.
+             */
+            ai_points_monthly?: number | null;
             /** @description Practice labs this plan unlocks. */
             labs?: components["schemas"]["PlanLabsOut"];
             /** @description How the plan appears in the compare-plans table. */

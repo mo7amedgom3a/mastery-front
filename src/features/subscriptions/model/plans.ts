@@ -2,7 +2,7 @@ import type { Route } from "next";
 
 import { routes } from "@/config/routes";
 import type { SubscriptionFeature, SubscriptionPlan, SubscriptionPlanLab } from "@/lib/api/subscriptions";
-import { formatMoney } from "@/lib/format";
+import { formatCount, formatMoney } from "@/lib/format";
 
 export type Audience = "individual" | "company";
 export type Interval = "month" | "year";
@@ -59,6 +59,8 @@ export type PlanVM = {
   /** VAT added at checkout on seats × price (0 = none). */
   taxPercent: number;
   labs: PlanLabsVM;
+  /** Points for «ماستري الذكي» each month, each employee on company plans. Null: none, or points are not in use. */
+  aiPoints: number | null;
   /** The plan's column in the compare-plans table, as the admin set it. */
   comparison: PlanComparisonVM;
 };
@@ -136,6 +138,7 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     minSeats: plan.min_seats ?? 1,
     taxPercent: toNumber(plan.tax_percent),
     labs: toPlanLabsVM(plan.labs),
+    aiPoints: plan.ai_points_monthly ?? null,
     comparison: {
       hidden: Boolean(plan.comparison?.hidden),
       order: plan.comparison?.sort_order ?? null,
@@ -183,6 +186,16 @@ export function labsLine(labs: Pick<PlanLabsVM, "mode" | "allowance" | "included
     labs.allowance > 0 ? labsPick(labs.allowance) : null,
   ].filter(Boolean);
   return parts.length ? parts.join(" + ") : null;
+}
+
+/** The catalog feature that says a plan includes «ماستري الذكي»; the points line says the same and more. */
+export const AI_FEATURE_KEY = "mastery_ai";
+
+/** "1,000 نقطة شهرياً", for each employee on company plans; null when no points are shown. */
+export function aiPointsCount(plan: Pick<PlanVM, "aiPoints" | "audience">): string | null {
+  if (!plan.aiPoints) return null;
+  const points = formatCount(plan.aiPoints, { one: "نقطة واحدة", two: "نقطتان", few: "نقاط", many: "نقطة" });
+  return `${points} شهرياً${plan.audience === "company" ? " لكل موظف" : ""}`;
 }
 
 export type CatalogFeatureVM = { key: string; icon: string | null; title: string; description: string | null };

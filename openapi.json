@@ -84504,6 +84504,18 @@
             "title": "Library Count",
             "description": "Full-library plans only: how many published courses and diplomas it grants today."
           },
+          "ai_points_monthly": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Points Monthly",
+            "description": "Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use."
+          },
           "stripe_product_id": {
             "anyOf": [
               {
@@ -85052,6 +85064,18 @@
             ],
             "title": "Library Count",
             "description": "Full-library plans only: how many published courses and diplomas it grants today."
+          },
+          "ai_points_monthly": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Points Monthly",
+            "description": "Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use."
           },
           "labs": {
             "$ref": "#/components/schemas/PlanLabsOut",

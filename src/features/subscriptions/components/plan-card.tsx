@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 
-import { labsLine, libraryLine, offerEndsLabel, planTypeLabel, type PlanVM } from "../model/plans";
+import { AI_FEATURE_KEY, aiPointsCount, labsLine, libraryLine, offerEndsLabel, planTypeLabel, type PlanVM } from "../model/plans";
 import { FeatureIcon } from "./feature-icon";
 
 const PER: Record<PlanVM["interval"], string> = { month: "/ شهرياً", year: "/ سنوياً" };
@@ -11,8 +11,13 @@ const EVERY: Record<PlanVM["interval"], string> = { month: "شهرياً", year:
 
 /** "لكل موظف / شهرياً + ضريبة القيمة المضافة 14٪": the small line under a per-employee price. */
 export function perSeatLine(plan: Pick<PlanVM, "interval" | "taxPercent">): string {
-  const tax = plan.taxPercent > 0 ? ` + ضريبة القيمة المضافة ${plan.taxPercent}٪` : "";
-  return `لكل موظف / ${EVERY[plan.interval]}${tax}`;
+  const vat = vatLine(plan);
+  return `لكل موظف / ${EVERY[plan.interval]}${vat ? ` ${vat}` : ""}`;
+}
+
+/** "+ ضريبة القيمة المضافة 15٪": prices are shown before VAT, which is added at checkout. Null while there is none. */
+export function vatLine(plan: Pick<PlanVM, "taxPercent">): string | null {
+  return plan.taxPercent > 0 ? `+ ضريبة القيمة المضافة ${plan.taxPercent}٪` : null;
 }
 
 /** "لفرق من 5 إلى 49 موظفاً". */
@@ -26,6 +31,7 @@ export function teamRangeLabel(plan: Pick<PlanVM, "minSeats" | "maxSeats">): str
  */
 export function PlanPrice({ plan }: { plan: PlanVM }) {
   const ends = plan.offer ? offerEndsLabel(plan.offer.endsAt) : null;
+  const vat = vatLine(plan);
   return (
     <div className="flex flex-col gap-2">
       <div className="ma-plan__price">
@@ -47,6 +53,8 @@ export function PlanPrice({ plan }: { plan: PlanVM }) {
         <p aria-hidden="true" className="ma-plan__unit">
           {perSeatLine(plan)}
         </p>
+      ) : vat ? (
+        <p className="ma-plan__unit">{vat}</p>
       ) : null}
       {plan.perMonth ? (
         <p className="m-0 text-sm text-fg-muted">
@@ -98,8 +106,11 @@ export function PlanCard({
 }) {
   const library = libraryLine(plan);
   const labs = labsLine(plan.labs);
-  // The library and labs lines are drawn from the plan itself, so the catalog features saying the same are skipped.
-  const features = plan.features.filter((f) => !(library && f.key === "full_library") && !(labs && f.icon === "flask-conical"));
+  const aiPoints = aiPointsCount(plan);
+  // These lines are drawn from the plan itself, so the catalog features saying the same are skipped.
+  const features = plan.features.filter(
+    (f) => !(library && f.key === "full_library") && !(labs && f.icon === "flask-conical") && !(aiPoints && f.key === AI_FEATURE_KEY),
+  );
   const highlights = features.filter((f) => f.highlighted);
   const shown = highlights.length > 0 ? highlights : features.slice(0, 5);
   const card = (
@@ -119,7 +130,7 @@ export function PlanCard({
 
       <PlanPrice plan={plan} />
 
-      {library || labs || shown.length > 0 || plan.cardItems.length > 0 ? (
+      {library || labs || aiPoints || shown.length > 0 || plan.cardItems.length > 0 ? (
         <ul className="ma-plan__features" aria-label="ماذا تحصل">
           {library ? (
             <li>
@@ -131,6 +142,15 @@ export function PlanCard({
             <li>
               <FeatureIcon name="flask-conical" />
               <strong className="pt-1 font-bold">{labs}</strong>
+            </li>
+          ) : null}
+          {aiPoints ? (
+            <li>
+              <FeatureIcon name="sparkles" />
+              <span>
+                <strong className="font-bold">ماستري الذكي</strong>
+                <span className="block text-sm text-fg-muted">{aiPoints}</span>
+              </span>
             </li>
           ) : null}
           {shown.map((feature) => (

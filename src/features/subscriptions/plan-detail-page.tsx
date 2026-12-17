@@ -11,7 +11,7 @@ import { FeatureIcon } from "./components/feature-icon";
 import { PlanPrice } from "./components/plan-card";
 import { SubscribePanel } from "./components/subscribe-panel";
 import { onboardingCopy } from "./content/onboarding-copy";
-import { labsLine, libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
+import { AI_FEATURE_KEY, aiPointsCount, labsLine, libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
 
 const COURSE_FORMS = { one: "دورة واحدة", two: "دورتين", few: "دورات", many: "دورة" };
 
@@ -29,6 +29,8 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
   const groups = groupResources(plan);
   const library = libraryLine(plan);
   const labs = labsLine(plan.labs);
+  const aiPoints = aiPointsCount(plan);
+  const features = aiPoints ? plan.features.filter((feature) => feature.key !== AI_FEATURE_KEY) : plan.features;
   // Company plans are onboarded by the B2B team after payment: nobody picks courses on the site.
   const company = plan.audience === "company";
   return (
@@ -58,13 +60,13 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
               ) : null}
             </header>
 
-            {plan.features.length > 0 ? (
+            {features.length > 0 ? (
               <section aria-labelledby="features-title" className="flex flex-col gap-5">
                 <h2 id="features-title" className="m-0 text-2xl font-bold">
                   ماذا يشمل اشتراكك
                 </h2>
                 <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
-                  {plan.features.map((feature) => (
+                  {features.map((feature) => (
                     <li
                       key={feature.key}
                       className={cn("flex gap-4 rounded-panel border p-5", feature.highlighted ? "border-line-strong" : "border-line")}
@@ -88,6 +90,18 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
                   <h2 className="m-0 text-xl font-bold">{library}</h2>
                   <p className="m-0 leading-7 text-fg-muted">
                     كل دورة ودبلوم وشهادة احترافية منشورة على ماستري متاحة لك طوال مدة اشتراكك، وكل ما يُنشر لاحقاً يُضاف إلى اشتراكك تلقائياً.
+                  </p>
+                </div>
+              </section>
+            ) : null}
+
+            {aiPoints ? (
+              <section className="flex gap-4 rounded-panel border border-line-strong p-6">
+                <FeatureIcon name="sparkles" />
+                <div className="flex flex-col gap-2">
+                  <h2 className="m-0 text-xl font-bold">ماستري الذكي: {aiPoints}</h2>
+                  <p className="m-0 leading-7 text-fg-muted">
+                    اسأل عن دروسك واحصل على إجابات بمصادرها، وأنشئ خرائط ذهنية واختبارات وملخصات. الرسالة الواحدة نحو نقطة، وتتجدد النقاط كل شهر ولا تنتقل إلى الشهر التالي.
                   </p>
                 </div>
               </section>

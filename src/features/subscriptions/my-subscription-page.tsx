@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, Info, Video } from "lucide-react";
+import { AlertTriangle, CalendarClock, Info, Sparkles, Video } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AccessCard } from "@/features/orders/components/order-sections";
+import { usePoints } from "@/features/student-study-agent/model/points";
 import { CancelSubscriptionDialog } from "@/features/subscriptions/components/cancel-subscription-dialog";
 import { LabPickerPanel } from "@/features/subscriptions/components/lab-picker-panel";
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
@@ -27,7 +28,7 @@ import {
   subscriptionQueries,
   type MySubscription,
 } from "@/lib/api/subscriptions";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { refreshOwnedProducts } from "@/lib/shop/use-owned-products";
 
 const STATUS: Record<string, { label: string; tag: string }> = {
@@ -84,14 +85,14 @@ function ChooseXPanel({ subscription }: { subscription: MySubscription }) {
         </span>
       </div>
       {active.length > 0 ? (
-        <ul className="m-0 grid list-none gap-3 p-0">
+        <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">
           {active.map((selection) => (
             <li key={selection.selection_id} className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line p-4">
               <span className="font-bold">{selection.product_title ?? selection.product_slug}</span>
               {selection.can_replace && available.length > 0 ? (
-                <span className="flex flex-wrap items-center gap-2">
+                <span className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
                   <select
-                    className="ma-input min-h-11 w-auto"
+                    className="ma-input min-h-11 w-auto max-w-full"
                     aria-label={`استبدال ${selection.product_title ?? ""}`}
                     value={swap[selection.product_id] ?? ""}
                     onChange={(e) => setSwap((prev) => ({ ...prev, [selection.product_id]: e.target.value }))}
@@ -356,9 +357,36 @@ function PerksBanner() {
           {total > 0 ? `متبقٍ لك ${left} من ${total} جلسات مجانية في هذه الفترة. ` : ""}
           {discount ? `وخصم ${Number(discount)}٪ على أي جلسة مدفوعة.` : ""}
         </p>
-        <ButtonLink href={routes.consultations} variant="soft" size="sm" className="mt-3">
+        <ButtonLink href={routes.consultations} variant="on-color" size="sm" className="mt-3">
           احجز استشارة
         </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+/** This month's points of the plan. Nothing while points are not in use, or when no plan of the student gives any. */
+function AiPointsBanner() {
+  const points = usePoints();
+  if (!points?.plan) return null;
+  return (
+    <div className="ma-alert ma-alert--info" role="status">
+      <Sparkles aria-hidden="true" className="fill-none" />
+      <div>
+        <p className="ma-alert__title">نقاط ماستري الذكي</p>
+        <p className="ma-alert__text tabular-nums">
+          متبقٍ لك {formatNumber(points.monthly)} من {formatNumber(points.month_total)} هذا الشهر
+          {points.refills_at ? `، وتتجدد في ${formatDate(points.refills_at)}` : ""}.
+          {points.purchased > 0 ? ` ولديك ${formatNumber(points.purchased)} من النقاط التي اشتريتها.` : ""}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink href={routes.studentMasteryAi()} variant="on-color" size="sm">
+            افتح ماستري الذكي
+          </ButtonLink>
+          <ButtonLink href={routes.studentPoints} variant="on-color" size="sm">
+            شراء نقاط
+          </ButtonLink>
+        </div>
       </div>
     </div>
   );
@@ -470,6 +498,7 @@ export function MySubscriptionPage() {
         </div>
       ) : null}
       <PerksBanner />
+      <AiPointsBanner />
       {items.map((subscription) => (
         <SubscriptionCard key={subscription.subscription_id} subscription={subscription} />
       ))}

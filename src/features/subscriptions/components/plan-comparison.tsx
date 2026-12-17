@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { AppLink } from "@/components/ui/app-link";
 import { formatNumber } from "@/lib/format";
 
-import { labsLine, PLAN_TYPE_LABELS, type Audience, type CatalogFeatureVM, type PlanVM } from "../model/plans";
+import { AI_FEATURE_KEY, aiPointsCount, labsLine, PLAN_TYPE_LABELS, type Audience, type CatalogFeatureVM, type PlanVM } from "../model/plans";
 
 import { FeatureIcon } from "./feature-icon";
+import { vatLine } from "./plan-card";
 
 type Row = { key: string; label: ReactNode; cell: (plan: PlanVM) => ReactNode };
 
@@ -35,6 +36,7 @@ function baseRows(audience: Audience): Row[] {
           </span>
           {plan.perSeat ? <span className="text-xs text-fg-muted">لكل موظف</span> : null}
           {plan.perMonth ? <span className="text-xs text-fg-muted">{plan.perMonth}</span> : null}
+          {plan.taxPercent > 0 ? <span className="text-xs text-fg-muted">{vatLine(plan)}</span> : null}
         </span>
       ),
     },
@@ -42,6 +44,7 @@ function baseRows(audience: Audience): Row[] {
     { key: "type", label: "نوع الباقة", cell: (plan) => PLAN_TYPE_LABELS[plan.planType] },
     { key: "programs", label: "البرامج", cell: programs },
     { key: "labs", label: "المختبرات التفاعلية", cell: (plan) => labsLine(plan.labs) ?? missing },
+    { key: "ai-points", label: "نقاط ماستري الذكي", cell: (plan) => aiPointsCount(plan) ?? missing },
   ];
   if (audience === "company") {
     rows.push({
@@ -125,7 +128,12 @@ export function PlanComparisonTable({
   if (sorted.length < 2) return null;
   const headings = columnHeadings(sorted);
   const anyLabs = sorted.some((plan) => labsLine(plan.labs));
-  const rows = [...baseRows(audience).filter((row) => row.key !== "labs" || anyLabs), ...featureRows(sorted, catalog)];
+  const anyPoints = sorted.some((plan) => plan.aiPoints);
+  const rows = [
+    ...baseRows(audience).filter((row) => (row.key !== "labs" || anyLabs) && (row.key !== "ai-points" || anyPoints)),
+    // The points row already says who has it.
+    ...featureRows(sorted, anyPoints ? catalog.filter((feature) => feature.key !== AI_FEATURE_KEY) : catalog),
+  ];
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
