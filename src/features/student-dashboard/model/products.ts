@@ -2,8 +2,8 @@ import type { OwnedProductResponse } from "@/lib/api/commerce";
 import { KIND_ORDER, kindLabel, kindPluralLabel } from "@/lib/shop/labels";
 import type { ShopItemKind } from "@/lib/shop/store";
 
-const TYPE_LABELS: Record<string, string> = { ...kindLabel, bundle: "حزمة" } satisfies Partial<
-  Record<ShopItemKind | "bundle", string>
+const TYPE_LABELS: Record<string, string> = { ...kindLabel, bundle: "حزمة", ai_points: "نقاط" } satisfies Partial<
+  Record<ShopItemKind | "bundle" | "ai_points", string>
 >;
 
 /** Singular label of a catalog product type ("دورة"); the raw code when unknown. */
@@ -11,7 +11,7 @@ export function productTypeLabel(productType: string): string {
   return TYPE_LABELS[productType] ?? productType;
 }
 
-const TYPE_PLURAL_LABELS: Record<string, string> = { ...kindPluralLabel, bundle: "الحزم" };
+const TYPE_PLURAL_LABELS: Record<string, string> = { ...kindPluralLabel, bundle: "الحزم", ai_points: "النقاط" };
 
 /** Plural label of a catalog product type, for filter chips ("الدورات"). */
 export function productTypePluralLabel(productType: string): string {

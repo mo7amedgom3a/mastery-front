@@ -10747,6 +10747,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ai/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Ai Packs
+         * @description The packs on sale, with the VAT and the total the card is charged.
+         */
+        get: operations["my_ai_packs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai/packs/{pack_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Ai Pack Checkout
+         * @description Open the card payment page for one pack. The points are added when the payment is confirmed, not here.
+         */
+        post: operations["my_ai_pack_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -26035,6 +26075,69 @@ export interface components {
             refills_at: string | null;
             /** Costs */
             costs: components["schemas"]["AiActionCost"][];
+        };
+        /** AiPackCheckoutIn */
+        AiPackCheckoutIn: {
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
+        };
+        /**
+         * AiPackOut
+         * @description Money is in minor units (cents), as in the rest of checkout.
+         */
+        AiPackOut: {
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Points */
+            points: number;
+            /** Price Minor */
+            price_minor: number;
+            /**
+             * Tax Minor
+             * @description VAT, added to the price
+             */
+            tax_minor: number;
+            /**
+             * Total Minor
+             * @description What the card is charged
+             */
+            total_minor: number;
+            /**
+             * Total Sar
+             * @description For information only: the total in riyals at today's rate
+             */
+            total_sar: number | null;
+        };
+        /** AiPacksOut */
+        AiPacksOut: {
+            /**
+             * Can Buy
+             * @description false: the student has no course now, so there is nothing to use points on
+             */
+            can_buy: boolean;
+            /** Currency Code */
+            currency_code: string;
+            /** Tax Percent */
+            tax_percent: number;
+            /** Tax Label */
+            tax_label: string;
+            /** Expires Days */
+            expires_days: number;
+            /**
+             * Refund Days
+             * @description A pack can be returned within this, while none of its points were used
+             */
+            refund_days: number;
+            /**
+             * Packs
+             * @description Cheapest first; empty while nothing is charged
+             */
+            packs: components["schemas"]["AiPackOut"][];
         };
         /** ClaimCertificateIn */
         ClaimCertificateIn: {
@@ -52159,6 +52262,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiActivityOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_ai_packs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiPacksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_ai_pack_checkout: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                pack_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPackCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
                 };
             };
             /** @description Validation Error */

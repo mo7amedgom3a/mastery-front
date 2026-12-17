@@ -12,6 +12,8 @@ export type RefundPreview = {
   allocated_minor: number;
   remaining_minor: number;
   eligible: boolean;
+  /** A pack of points goes back whole: there is no amount to choose. */
+  full_amount_only?: boolean;
   reasons: string[];
   resources: { resource_id: string; resource_type: string }[];
 };

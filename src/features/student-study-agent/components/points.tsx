@@ -71,6 +71,22 @@ export function PointsButton({ points }: { points: StudyPoints }) {
   );
 }
 
+/** The two ways to get more: a plan, for those without one, and a pack. */
+export function MorePoints({ points }: { points: StudyPoints }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {points.plan ? null : (
+        <ButtonLink href={routes.subscriptions} size="sm">
+          اشترك لنقاط أكثر
+        </ButtonLink>
+      )}
+      <ButtonLink href={routes.studentPoints} size="sm" variant={points.plan ? "primary" : "secondary"}>
+        اشترِ نقاطًا
+      </ButtonLink>
+    </div>
+  );
+}
+
 function PointsDetails({ points }: { points: StudyPoints }) {
   const [shown, setShown] = useState(PAGE);
   // One more than shown tells whether there is more.
@@ -85,11 +101,7 @@ function PointsDetails({ points }: { points: StudyPoints }) {
         </p>
         {points.purchased > 0 ? <p className="m-0 text-fg-muted tabular-nums">إضافية: {formatNumber(points.purchased)}. تُستخدم بعد نقاط الشهر.</p> : null}
       </div>
-      {points.plan ? null : (
-        <ButtonLink href={routes.subscriptions} size="sm" className="self-start">
-          اشترك لنقاط أكثر
-        </ButtonLink>
-      )}
+      <MorePoints points={points} />
       <section aria-labelledby="study-points-costs" className="flex flex-col gap-1">
         <h3 id="study-points-costs" className="m-0 text-sm leading-6 font-bold">
           كم نقطة يستخدم كل طلب؟
@@ -164,11 +176,7 @@ export function PointsUsedUp({ points, needed }: { points: StudyPoints; needed?:
         {needed ? `يحتاج هذا حتى ${pointsText(needed)}، ورصيدك ${formatNumber(points.total)}.` : "لا تكفي نقاطك لرسالة جديدة."}
         {points.refills_at ? ` تتجدد نقاط الشهر في ${formatDate(points.refills_at)}.` : ""}
       </p>
-      {points.plan ? null : (
-        <ButtonLink href={routes.subscriptions} size="sm">
-          اشترك لنقاط أكثر
-        </ButtonLink>
-      )}
+      <MorePoints points={points} />
     </div>
   );
 }

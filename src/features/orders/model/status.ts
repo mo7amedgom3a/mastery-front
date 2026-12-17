@@ -63,6 +63,9 @@ const refundCaseStatuses: Record<string, StatusView> = {
 const refundReasons: Record<string, string> = {
   open_request_exists: "لديك طلب استرداد قيد المراجعة لهذا المنتج.",
   outside_30_day_window: "انتهت مهلة طلب الاسترداد (30 يومًا من الشراء).",
+  outside_14_day_window: "انتهت مهلة استرداد النقاط (14 يومًا من الشراء).",
+  points_used: "استخدمت نقاطًا من هذه الحزمة، لذا لم تعد قابلة للاسترداد.",
+  points_not_added: "لم تُضف نقاط هذه الحزمة إلى رصيدك بعد. تواصل مع الدعم.",
   payment_not_captured: "لم يكتمل الدفع بعد.",
   learning_started: "بدأت التعلم في هذا المنتج، لذا لم يعد قابلًا للاسترداد.",
   subscription_period_ended: "انتهت فترة الاشتراك المدفوعة.",

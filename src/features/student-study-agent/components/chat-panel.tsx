@@ -16,7 +16,7 @@ import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 import { artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
 import { messageBlock } from "../model/points";
 import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
-import { PointsButton, PointsUsedUp } from "./points";
+import { MorePoints, PointsButton, PointsUsedUp } from "./points";
 import { StudyAnswerView, StudyMarkdown } from "./study-answer";
 
 /** Within this distance of the end, the log keeps following the answer as it grows. */
@@ -184,7 +184,7 @@ export function ChatPanel({
           </p>
         ) : null}
         {exhausted && !running ? (
-          blockedBy === "points" && points ? <PointsUsedUp points={points} /> : limits ? <LimitReached limits={limits} /> : null
+          blockedBy === "points" && points ? <PointsUsedUp points={points} /> : limits ? <LimitReached limits={limits} points={points} /> : null
         ) : noSources && !running ? (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
             <p className="m-0">لم تحدد أي مصدر. اختر دورة أو درسًا لأجيبك منه.</p>
@@ -378,13 +378,14 @@ function AnswerSkeleton() {
   );
 }
 
-function LimitReached({ limits }: { limits: StudyLimits }) {
+function LimitReached({ limits, points }: { limits: StudyLimits; points: StudyPoints | null }) {
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
       <p className="m-0">
         استخدمت رسائل اليوم كلها ({formatNumber(limits.messages_limit)}). تتجدد الساعة {formatTimeOfDay(new Date(limits.resets_at))}.
       </p>
-      {limits.plan ? null : (
+      {/* Bought points go on past the day's count. */}
+      {points ? <MorePoints points={points} /> : limits.plan ? null : (
         <ButtonLink href={routes.subscriptions} size="sm">
           اشترك لرسائل أكثر
         </ButtonLink>

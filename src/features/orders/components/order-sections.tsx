@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarX,
+  Coins,
   GraduationCap,
   Infinity as Lifetime,
   Layers,
@@ -83,6 +84,8 @@ export function OrderLines({ order, artwork }: { order: OrderDetailResponse; art
               >
                 {known?.image ? (
                   <Image src={known.image} alt="" fill sizes={THUMB_SIZES} className="object-cover" />
+                ) : line.product_type === "ai_points" ? (
+                  <Coins aria-hidden="true" className="size-8 fill-none text-ink" strokeWidth={1.5} />
                 ) : (
                   <PlayCircle aria-hidden="true" className="size-8 fill-none text-ink" strokeWidth={1.5} />
                 )}

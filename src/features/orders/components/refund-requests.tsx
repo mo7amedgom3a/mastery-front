@@ -63,11 +63,13 @@ function RequestForm({ orderId, line, preview, onDone }: { orderId: string; line
 
   const amountId = `${id}-amount`;
   const reasonId = `${id}-reason`;
+  const whole = preview.full_amount_only === true;
   const amountHint = `اتركه فارغًا لاسترداد كامل المبلغ المتاح (${max} ${preview.currency_code}).`;
   const reasonHint = "سيقرأ فريقنا السبب قبل اتخاذ القرار.";
   return (
     <form className="flex flex-col gap-4 border-t border-line pt-4" onSubmit={submit} noValidate>
-      <Field id={amountId} label={`المبلغ (${preview.currency_code})`} error={amountError} hint={amountHint}>
+      {whole ? <p className="m-0 text-sm">تُعاد الحزمة كاملة بمبلغها كله.</p> : null}
+      {whole ? null : <Field id={amountId} label={`المبلغ (${preview.currency_code})`} error={amountError} hint={amountHint}>
         <input
           id={amountId}
           className="ma-input"
@@ -82,7 +84,7 @@ function RequestForm({ orderId, line, preview, onDone }: { orderId: string; line
           onChange={(event) => setAmount(event.target.value)}
           {...describedBy(amountId, amountError, amountHint)}
         />
-      </Field>
+      </Field>}
       <Field id={reasonId} label="سبب الطلب" error={reasonError} hint={reasonHint}>
         <textarea
           id={reasonId}
@@ -203,7 +205,10 @@ export function RefundRequests({ order, artwork }: { order: OrderDetailResponse;
           الاسترداد
         </h2>
         <p className="m-0 text-sm text-fg-muted">
-          يمكنك طلب الاسترداد خلال 30 يومًا من الشراء ما دمت لم تبدأ التعلم. يراجع فريقنا كل طلب ونبلغك بالقرار بالبريد وفي الإشعارات.
+          {lines.every((line) => line.product_type === "ai_points")
+            ? "يمكنك إعادة حزمة النقاط كاملة خلال 14 يومًا من الشراء ما دمت لم تستخدم أي نقطة منها."
+            : "يمكنك طلب الاسترداد خلال 30 يومًا من الشراء ما دمت لم تبدأ التعلم."}{" "}
+          يراجع فريقنا كل طلب ونبلغك بالقرار بالبريد وفي الإشعارات.
         </p>
       </div>
       {requestable ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
@@ -14,11 +14,13 @@ import { StatusTag } from "@/features/orders/components/status-tag";
 import { isPaymentSettled, orderNumber, orderStatus } from "@/features/orders/model/status";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries, getPaymentIntent, reconcilePayment } from "@/lib/api/commerce";
+import { studyKeys, studyQueries, type StudyPointsActivity } from "@/lib/api/study";
 import { subscriptionQueries } from "@/lib/api/subscriptions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { trackCheckout } from "@/lib/observability/behavior";
 import { syncAccountCart } from "@/lib/shop/cart-sync";
 import { refreshOwnedProducts } from "@/lib/shop/use-owned-products";
+import { pointsText } from "@/features/student-study-agent/model/points";
 import { useTeamCheckoutStore } from "@/features/subscriptions/model/team-checkout-store";
 
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
@@ -92,6 +94,8 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   }, [paid]);
 
   const order = useQuery({ ...commerceQueries.order(orderId), enabled: paid });
+  // A pack of points opens no course. Until the order is here, the return address tells.
+  const isPoints = order.data ? (order.data.lines ?? []).some((line) => line.product_type === "ai_points") : next === routes.studentPoints;
   // A subscription order grants access under the subscription, not the order.
   const subscriptionsStartedAt = useRef<number | null>(null);
   const subscriptions = useQuery({
@@ -109,7 +113,7 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   const accessStartedAt = useRef<number | null>(null);
   const access = useQuery({
     ...commerceQueries.entitlements({ limit: 100 }),
-    enabled: paid,
+    enabled: paid && !isPoints,
     refetchInterval: (query) => {
       accessStartedAt.current ??= Date.now();
       const found = query.state.data?.items.some((entitlement) => sources.has(entitlement.source_id));
@@ -153,7 +157,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   if (intent.error instanceof ApiError && intent.error.status === 404) return <NoOrder />;
 
   if (failed) {
-    return (
+    return isPoints ? (
+      <Notice
+        tone="danger"
+        title="لم تكتمل عملية الدفع"
+        text="لم يُخصم أي مبلغ ولم تُضف نقاط. يمكنك المحاولة مجدداً ببطاقة أخرى."
+        action={{ href: routes.studentPoints, label: "العودة إلى الحزم" }}
+      />
+    ) : (
       <Notice
         tone="danger"
         title="لم تكتمل عملية الدفع"
@@ -206,6 +217,8 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
               تلقائياً. أرسلنا الفاتورة إلى بريدك الإلكتروني.
             </p>
           </>
+        ) : isPoints ? (
+          <PointsAdded orderedAt={detail?.created_at ?? null} />
         ) : free ? (
           <>
             <h2 className="m-0 text-3xl leading-[1.4] font-bold">أهلاً بك! تمّ تسجيلك مجاناً</h2>
@@ -257,7 +270,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
               </ButtonLink>
             </li>
           ) : null}
-          {team || returnTo ? null : (
+          {isPoints ? (
+            <li>
+              <ButtonLink href={routes.studentMasteryAi()} variant="primary">
+                افتح ماستري الذكي
+              </ButtonLink>
+            </li>
+          ) : null}
+          {team || returnTo || isPoints ? null : (
             <li>
               <ButtonLink href={routes.studentAccess} variant="primary">
                 ابدأ التعلّم الآن
@@ -286,7 +306,7 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
       ) : null}
 
       {/* Company plans: programs are set up during onboarding, so there is nothing to list yet. */}
-      {team && !accessItems?.length ? null : (
+      {isPoints || (team && !accessItems?.length) ? null : (
       <section aria-labelledby="order-access-title" className="flex flex-col gap-4">
         <h2 id="order-access-title" className="m-0 text-xl font-bold">
           وصولك
@@ -326,6 +346,32 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
     </div>
   );
 }
+
+/** The points follow the payment by a moment, so this waits for them before saying that they are there. */
+function PointsAdded({ orderedAt }: { orderedAt: string | null }) {
+  const client = useQueryClient();
+  const [startedAt] = useState(() => Date.now());
+  const activity = useQuery({
+    ...studyQueries.pointsActivity(10),
+    enabled: orderedAt !== null,
+    refetchInterval: (query) => (grantSince(query.state.data, orderedAt) || Date.now() - startedAt > ACCESS_WAIT_MS ? false : FAST_POLL_MS),
+  });
+  const added = grantSince(activity.data, orderedAt)?.points;
+  useEffect(() => {
+    if (added) void client.invalidateQueries({ queryKey: studyKeys.points(), exact: true });
+  }, [added, client]);
+  return (
+    <div role="status" className="flex flex-col gap-4">
+      <h2 className="m-0 text-3xl leading-[1.4] font-bold">{added ? `أُضيفت ${pointsText(added)} إلى رصيدك` : "تمّ الدفع، ونضيف نقاطك الآن"}</h2>
+      <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
+        {added ? "يمكنك استخدامها في ماستري الذكي من الآن." : "تظهر النقاط في رصيدك خلال دقائق، ولا حاجة لإعادة الدفع."} أرسلنا الفاتورة إلى بريدك الإلكتروني.
+      </p>
+    </div>
+  );
+}
+
+const grantSince = (activity: StudyPointsActivity[] | undefined, since: string | null) =>
+  since ? activity?.find((item) => item.kind === "grant" && item.what === "pack" && Date.parse(item.at) >= Date.parse(since)) : undefined;
 
 function ConfirmingSkeleton() {
   return (

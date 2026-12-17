@@ -49836,6 +49836,152 @@
           }
         }
       }
+    },
+    "/api/v1/me/ai/packs": {
+      "get": {
+        "tags": [
+          "AI points"
+        ],
+        "summary": "My Ai Packs",
+        "description": "The packs on sale, with the VAT and the total the card is charged.",
+        "operationId": "my_ai_packs",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiPacksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ai/packs/{pack_id}/checkout": {
+      "post": {
+        "tags": [
+          "AI points"
+        ],
+        "summary": "My Ai Pack Checkout",
+        "description": "Open the card payment page for one pack. The points are added when the payment is confirmed, not here.",
+        "operationId": "my_ai_pack_checkout",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pack Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiPackCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -104282,6 +104428,140 @@
           "costs"
         ],
         "title": "AiBalanceOut"
+      },
+      "AiPackCheckoutIn": {
+        "properties": {
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AiPackCheckoutIn"
+      },
+      "AiPackOut": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pack Id"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "price_minor": {
+            "type": "integer",
+            "title": "Price Minor"
+          },
+          "tax_minor": {
+            "type": "integer",
+            "title": "Tax Minor",
+            "description": "VAT, added to the price"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor",
+            "description": "What the card is charged"
+          },
+          "total_sar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Sar",
+            "description": "For information only: the total in riyals at today's rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pack_id",
+          "points",
+          "price_minor",
+          "tax_minor",
+          "total_minor",
+          "total_sar"
+        ],
+        "title": "AiPackOut",
+        "description": "Money is in minor units (cents), as in the rest of checkout."
+      },
+      "AiPacksOut": {
+        "properties": {
+          "can_buy": {
+            "type": "boolean",
+            "title": "Can Buy",
+            "description": "false: the student has no course now, so there is nothing to use points on"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "tax_percent": {
+            "type": "number",
+            "title": "Tax Percent"
+          },
+          "tax_label": {
+            "type": "string",
+            "title": "Tax Label"
+          },
+          "expires_days": {
+            "type": "integer",
+            "title": "Expires Days"
+          },
+          "refund_days": {
+            "type": "integer",
+            "title": "Refund Days",
+            "description": "A pack can be returned within this, while none of its points were used"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/AiPackOut"
+            },
+            "type": "array",
+            "title": "Packs",
+            "description": "Cheapest first; empty while nothing is charged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_buy",
+          "currency_code",
+          "tax_percent",
+          "tax_label",
+          "expires_days",
+          "refund_days",
+          "packs"
+        ],
+        "title": "AiPacksOut"
       }
     },
     "securitySchemes": {

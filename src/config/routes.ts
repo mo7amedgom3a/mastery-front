@@ -160,6 +160,8 @@ export const routes = {
   studentLearningPathAfterPlan: (pathId: string) => route(`/students/learning-path?plan_subscribed=${encodeURIComponent(pathId)}`),
   /** «ماستري الذكي»: the study agent over the student's own lectures, optionally with one course (product id or slug) selected. */
   studentMasteryAi: (course?: string) => route(course ? `/students/mastery-ai?course=${encodeURIComponent(course)}` : "/students/mastery-ai"),
+  /** The point packs of «ماستري الذكي», and the balance. */
+  studentPoints: route("/students/mastery-ai/points"),
   studentPlanner: (date?: string) => route(date ? `/students/planner?date=${encodeURIComponent(date)}` : "/students/planner"),
   studentTransactions: route("/students/transactions"),
   studentInvoices: route("/students/invoices"),
@@ -223,4 +225,5 @@ export const routes = {
   marketerProfile: route("/marketer/profile"),
   privacy: route("/privacy"),
   terms: route("/terms"),
+  pointsTerms: route("/terms#points"),
 } as const;

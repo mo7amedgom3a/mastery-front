@@ -51,6 +51,9 @@ export type StudyWeakTopic = SuccessResponse<"study_weak_topics">[number];
 /** Points of the month, bought points and what each kind of work costs. `charging` false: show no points. */
 export type StudyPoints = SuccessResponse<"my_ai_balance">;
 export type StudyPointsActivity = SuccessResponse<"my_ai_activity">[number];
+/** The packs on sale, with VAT. `packs` is empty while nothing is charged. */
+export type StudyPacks = SuccessResponse<"my_ai_packs">;
+export type StudyPack = StudyPacks["packs"][number];
 export type StudyMark = components["schemas"]["StudyMarkIn"]["status"];
 
 export type StudyTurnEvent =
@@ -84,6 +87,8 @@ const paths = {
   weakTopics: "/api/v1/me/study/weak-topics",
   points: "/api/v1/me/ai/balance",
   pointsActivity: "/api/v1/me/ai/activity",
+  packs: "/api/v1/me/ai/packs",
+  packCheckout: "/api/v1/me/ai/packs/{pack_id}/checkout",
 } as const;
 
 export const studyKeys = {
@@ -99,6 +104,7 @@ export const studyKeys = {
   dueCards: () => [...studyKeys.all, "due-cards"] as const,
   weakTopics: () => [...studyKeys.all, "weak-topics"] as const,
   points: () => [...studyKeys.all, "points"] as const,
+  packs: () => [...studyKeys.all, "packs"] as const,
 };
 
 export const isMaking = (artifact: StudyArtifact) => artifact.status === "queued" || artifact.status === "running";
@@ -184,7 +190,24 @@ export const studyQueries = {
       staleTime: 0,
       retry: 1,
     }),
+  packs: () =>
+    queryOptions({
+      queryKey: studyKeys.packs(),
+      queryFn: ({ signal }) => customerRequest<StudyPacks>("GET", paths.packs, withAuthCookies({ signal })),
+      staleTime: 60_000,
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    }),
 };
+
+/** The card payment page for one pack. The points are added when the payment is confirmed. */
+export function startPackCheckout(packId: string, body: RequestBody<"my_ai_pack_checkout">, idempotencyKey: string) {
+  return customerRequest<SuccessResponse<"my_ai_pack_checkout">>("POST", paths.packCheckout, {
+    ...withAuthCookies(),
+    headers: { "Idempotency-Key": idempotencyKey },
+    path: { pack_id: packId },
+    body,
+  });
+}
 
 export function updateStudyConversation(id: string, body: StudyConversationPatch): Promise<StudyConversation> {
   return customerRequest<StudyConversation>("PATCH", paths.conversation, { ...withAuthCookies(), path: { conversation_id: id }, body });

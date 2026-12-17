@@ -12,6 +12,7 @@ import {
   type CheckoutSessionResponse,
   type ShippingAddress,
 } from "@/lib/api/commerce";
+import { startPackCheckout } from "@/lib/api/study";
 import { createSubscriptionCheckout, type SubscriptionCheckoutResponse } from "@/lib/api/subscriptions";
 import { trackAuth, trackCheckout } from "@/lib/observability/behavior";
 import { currentReferral } from "@/lib/referral";
@@ -59,7 +60,9 @@ export type CheckoutTarget =
       /** An internal page the success page sends the student to once the subscription is active. */
       returnTo?: string | null;
       payment?: undefined;
-    };
+    }
+  /** A pack of points for «ماستري الذكي»: card only. */
+  | { mode: "points"; packId: string; payment?: undefined };
 
 const STRIPE: CheckoutPayment = { provider: "stripe" };
 
@@ -231,8 +234,12 @@ async function prepareDiploma(
   };
 }
 
-function messageFor(error: unknown, provider: CheckoutPayment["provider"]): string {
+function messageFor(error: unknown, provider: CheckoutPayment["provider"], mode: CheckoutTarget["mode"]): string {
   if (error instanceof CheckoutProblem) return error.message;
+  if (error instanceof ApiError && mode === "points") {
+    if (error.status === 403) return "تحتاج إلى دورة أو اشتراك فعّال لشراء النقاط.";
+    if (error.status === 404) return "لم تعد هذه الحزمة متاحة. حدّث الصفحة واختر حزمة أخرى.";
+  }
   if (error instanceof ApiError && provider === "tamara") {
     const code = errorCode(error);
     const incentive = code === "voucher_unavailable" || Boolean(code?.startsWith("coupon_"));
@@ -327,6 +334,15 @@ export function useStartCheckout() {
           coupon_code: target.couponCode ?? null,
         };
         session = await openSession((key) => createSubscriptionCheckout(body, key), fingerprint);
+      } else if (target.mode === "points") {
+        const origin = window.location.origin;
+        fingerprint = `points|stripe|${target.packId}`;
+        const body = {
+          // `next` tells the return page what was bought before the order is loaded.
+          success_url: `${origin}${routes.checkoutSuccess}?next=${encodeURIComponent(routes.studentPoints)}`,
+          cancel_url: `${origin}${routes.studentPoints}`,
+        };
+        session = await openSession((key) => startPackCheckout(target.packId, body, key), fingerprint);
       } else {
         const prepared =
           target.mode === "cart"
@@ -354,7 +370,7 @@ export function useStartCheckout() {
         useShopStore.getState().openAuthGate();
         trackAuth("auth_gate_opened");
       } else {
-        setError(messageFor(cause, (target.payment ?? STRIPE).provider));
+        setError(messageFor(cause, (target.payment ?? STRIPE).provider, target.mode));
       }
     } finally {
       if (!leaving) {
