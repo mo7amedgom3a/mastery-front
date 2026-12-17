@@ -1,4 +1,5 @@
 import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings } from "@/lib/api/study";
+import { formatClock, formatCount } from "@/lib/format";
 
 export const MAX_MESSAGE = 2000;
 
@@ -42,12 +43,18 @@ export const MODE_SETTINGS: { name: keyof StudyModeSettings; label: string; opti
   },
 ];
 
+/** The count on the button that opens the sources. */
+export const SOURCE_FORMS = { one: "مصدر واحد محدد", two: "مصدران محددان", few: "مصادر محددة", many: "مصدرًا محددًا" } as const;
 export const COURSE_FORMS = { one: "دورة واحدة", two: "دورتان", few: "دورات", many: "دورة" } as const;
 export const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درسًا" } as const;
 export const QUESTION_FORMS = { one: "سؤال واحد", two: "سؤالان", few: "أسئلة", many: "سؤالًا" } as const;
 export const CARD_FORMS = { one: "بطاقة واحدة", two: "بطاقتان", few: "بطاقات", many: "بطاقة" } as const;
 export const MINUTE_FORMS = { one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة" } as const;
 export const MESSAGE_FORMS = { one: "رسالة واحدة", two: "رسالتان", few: "رسائل", many: "رسالة" } as const;
+
+/** A passage from the first seconds of a lesson has no minute worth showing: "0:00" only looks broken. */
+const FIRST_SECONDS = 5;
+export const citedAt = (start: number | null | undefined): string | null => (typeof start === "number" && start >= FIRST_SECONDS ? formatClock(start) : null);
 
 /** Why an answer did not come, in the student's words. A failed answer is not counted; a stopped one may be. */
 export function turnErrorText(code: string | null): string {
@@ -67,7 +74,7 @@ export function turnErrorText(code: string | null): string {
 export const ARTIFACT_KINDS: { value: StudyArtifactKind; label: string; hint: string; counts?: readonly number[] }[] = [
   { value: "mind_map", label: "خريطة ذهنية", hint: "الأفكار وفروعها" },
   { value: "flowchart", label: "مخطط خطوات", hint: "عملية خطوة بخطوة" },
-  { value: "quiz", label: "اختبار قصير", hint: "تصحيح فوري بعد كل سؤال", counts: [8, 5, 12, 15] },
+  { value: "quiz", label: "اختبار قصير", hint: "أسئلة بلا وقت محدد، تتابعها متى شئت", counts: [8, 5, 12, 15] },
   { value: "exam", label: "امتحان تجريبي", hint: "بوقت محدد ونتيجة في النهاية", counts: [20, 10, 30] },
   { value: "flashcards", label: "بطاقات مراجعة", hint: "تعود إليك في موعدها", counts: [16, 8, 30] },
   { value: "study_guide", label: "دليل دراسي", hint: "المفاهيم والمصطلحات وأسئلة للمراجعة" },
@@ -76,6 +83,27 @@ export const ARTIFACT_KINDS: { value: StudyArtifactKind; label: string; hint: st
 ];
 /** Read as text, kept in versions and downloaded as PDF. */
 export const isWritten = (kind: string) => kind === "study_guide" || kind === "briefing" || kind === "timeline";
+/** What the button will make, with how many. The counts on offer are never one or two. */
+export function createLabel(kind: StudyArtifactKind, count?: number): string {
+  switch (kind) {
+    case "quiz":
+      return `أنشئ اختبارًا قصيرًا من ${formatCount(count ?? 0, QUESTION_FORMS)}`;
+    case "exam":
+      return `أنشئ امتحانًا تجريبيًا من ${formatCount(count ?? 0, QUESTION_FORMS)}`;
+    case "flashcards":
+      return `أنشئ ${formatCount(count ?? 0, CARD_FORMS)} للمراجعة`;
+    case "mind_map":
+      return "أنشئ خريطة ذهنية";
+    case "flowchart":
+      return "أنشئ مخطط خطوات";
+    case "study_guide":
+      return "أنشئ دليلًا دراسيًا";
+    case "briefing":
+      return "أنشئ ملخصًا سريعًا";
+    case "timeline":
+      return "أنشئ خطًا زمنيًا";
+  }
+}
 export const artifactKindLabel = (kind: string) => ARTIFACT_KINDS.find((item) => item.value === kind)?.label ?? "عنصر";
 
 export const DIFFICULTIES: { value: StudyDifficulty; label: string }[] = [

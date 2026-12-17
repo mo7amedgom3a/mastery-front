@@ -1,10 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, GraduationCap, MessagesSquare, SlidersHorizontal, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, GraduationCap, MessagesSquare, Sparkles, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import {
   deleteStudyConversation,
+  isMaking,
   studyKeys,
   studyQueries,
   updateStudyConversation,
@@ -28,12 +29,13 @@ import { formatCount } from "@/lib/format";
 
 import { ChatPanel } from "./components/chat-panel";
 import { ItemPanel } from "./components/item-panel";
-import { ItemsSection } from "./components/items-section";
+import { HistoryMenu } from "./components/history-menu";
+import { CreateSection, ItemsList } from "./components/items-section";
 import { SourcesPanel } from "./components/sources-panel";
 import { DueCards, WeakTopics } from "./components/practice-section";
 import { StudyPanel } from "./components/study-panel";
-import { COURSE_FORMS, LESSON_FORMS, modeLabel } from "./model/copy";
-import { ALL_COURSES, isAllCourses, type StudyScope } from "./model/scope";
+import { COURSE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
+import { ALL_COURSES, countOf, isAllCourses, type Selection, type StudyScope } from "./model/scope";
 import { useStudyChat, type ChatSetup } from "./model/use-study-chat";
 import { useStudyItems } from "./model/use-study-items";
 
@@ -47,10 +49,10 @@ type View = "sources" | "chat" | "panel";
 const VIEWS: { value: View; label: string; icon: LucideIcon }[] = [
   { value: "sources", label: "المصادر", icon: BookOpen },
   { value: "chat", label: "المحادثة", icon: MessagesSquare },
-  { value: "panel", label: "المذاكرة", icon: SlidersHorizontal },
+  { value: "panel", label: "الأدوات", icon: Sparkles },
 ];
 
-/** «ماستري الذكي»: ask about your own lectures. Sources, chat and study settings side by side. */
+/** «ماستري الذكي»: ask about your own lectures. The chat and the study tools side by side; the sources open over it. */
 export function StudyPage() {
   const home = useQuery(studyQueries.home());
 
@@ -116,7 +118,13 @@ function Workspace({ home }: { home: StudyHome }) {
   const queryClient = useQueryClient();
   const conversationId = params.get("chat");
   const itemId = params.get("item");
+  /** A phone shows one of the three at a time. */
   const [view, setView] = useState<View>("chat");
+  /** From a laptop up: a drawer over the chat, or a column beside it where there is room. */
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  /** The conversation whose sources were all cleared ("" for a new one). */
+  const [cleared, setCleared] = useState<string | null>(null);
+  const sources = useRef<HTMLElement>(null);
   // For a new conversation; «اسأل ماستري» on a course card opens with that course selected.
   const [setup, setSetup] = useState<ChatSetup>(() => {
     const course = home.courses.find((item) => isCourse(item, params.get("course")) && item.searchable_lessons > 0);
@@ -170,6 +178,22 @@ function Workspace({ home }: { home: StudyHome }) {
   const openItem = (id: string) => open(conversationId, { item: id, replace: itemId !== null });
 
   const { scope } = current;
+  const selection: Selection = cleared === (conversationId ?? "") ? null : scope;
+  const select = (next: Selection) => {
+    setCleared(next ? null : (conversationId ?? ""));
+    if (next) change({ scope: next });
+  };
+  const toggleSources = () => {
+    setView("sources");
+    setSourcesOpen((open) => !open);
+  };
+  const closeSources = () => {
+    setSourcesOpen(false);
+    document.getElementById("study-sources-toggle")?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (sourcesOpen) sources.current?.focus({ preventScroll: true });
+  }, [sourcesOpen]);
   /** Asks in the open conversation when its sources include these lessons, otherwise in a new one about their courses. */
   const askAbout = (question: string, sources: readonly Pick<StudyCitation, "course_id" | "lesson_id" | "locked">[]) => {
     const cited = sources.filter((citation) => !citation.locked);
@@ -177,6 +201,7 @@ function Workspace({ home }: { home: StudyHome }) {
       isAllCourses(scope) || cited.every((citation) => scope.course_ids.includes(citation.course_id) || scope.lesson_ids.includes(citation.lesson_id));
     const fresh = covered ? undefined : { course_ids: [...new Set(cited.map((citation) => citation.course_id))], lesson_ids: [] };
     chat.clearError();
+    setCleared(null);
     open(fresh ? null : conversationId);
     void chat.send(question, fresh);
   };
@@ -185,9 +210,10 @@ function Workspace({ home }: { home: StudyHome }) {
   const onlyCourse = home.courses.length === 1 ? home.courses[0] : null;
   const nothingSearchable = home.courses.every((course) => course.searchable_lessons === 0);
 
+  const sourcesLabel = selection === null ? "لا مصادر محددة" : isAllCourses(selection) ? "كل دوراتي" : formatCount(countOf(selection), SOURCE_FORMS);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <ViewTabs view={view} onView={setView} className="lg:hidden" />
       {nothingSearchable || unprepared ? (
         <p role="status" className="m-0 rounded-ctl bg-(--fill-soft) px-4 py-3 text-sm leading-6">
           {nothingSearchable
@@ -195,54 +221,110 @@ function Workspace({ home }: { home: StudyHome }) {
             : `محاضرات «${unprepared?.title}» لم تُجهّز للمذاكرة بعد. يمكنك السؤال من دوراتك الأخرى.`}
         </p>
       ) : null}
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_17rem]">
-        <Side title="المصادر" className={cn(view === "sources" ? "flex" : "hidden", view === "panel" ? "lg:hidden xl:flex" : "lg:flex")} tabs={<ViewTabs view={view} onView={setView} side className="hidden lg:flex xl:hidden" />}>
-          <SourcesPanel courses={home.courses} partial={home.partial} scope={scope} onChange={(next) => change({ scope: next })} />
-        </Side>
-        <div className={cn("min-h-0 min-w-0 flex-col lg:order-none lg:flex", view === "chat" ? "flex" : "hidden")}>
+      <div className="relative flex min-h-0 flex-1">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={closeSources}
+          className={cn(
+            "absolute inset-0 z-20 hidden cursor-default rounded-panel border-0 bg-black/30 transition-[opacity,visibility] duration-200 lg:block min-[1560px]:hidden",
+            sourcesOpen ? "visible opacity-100" : "invisible opacity-0",
+          )}
+        />
+        {/* A phone: one of the three tabs. A laptop: a drawer. A wide screen: a column that makes its own room. */}
+        <div
+          className={cn(
+            "min-h-0 min-w-0 flex-1 transition-[translate,opacity,visibility,width] duration-200 motion-reduce:transition-none",
+            view === "sources" ? "flex" : "hidden",
+            "lg:absolute lg:inset-y-0 lg:start-0 lg:z-30 lg:flex lg:w-80 min-[1560px]:static min-[1560px]:flex-none min-[1560px]:overflow-hidden",
+            sourcesOpen ? "min-[1560px]:w-[21rem]" : "lg:invisible lg:translate-x-6 lg:opacity-0 min-[1560px]:w-0 min-[1560px]:translate-x-0",
+          )}
+        >
+          <section
+            ref={sources}
+            id="study-sources"
+            tabIndex={-1}
+            aria-label="المصادر"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && sourcesOpen) closeSources();
+            }}
+            className="flex min-h-0 w-full flex-col gap-3 rounded-panel border border-line bg-surface p-4 outline-none lg:shadow-lg min-[1560px]:w-80 min-[1560px]:shrink-0 min-[1560px]:shadow-none"
+          >
+            <header className="flex min-h-9 items-center justify-between gap-2">
+              <h2 className="m-0 text-base leading-7 font-bold">المصادر</h2>
+              <span className="text-[13px] leading-5 text-fg-muted lg:hidden">{sourcesLabel}</span>
+              <button type="button" aria-label="إغلاق المصادر" onClick={closeSources} className="ma-btn ma-btn--bare ma-btn--icon -me-2 hidden size-10 min-h-10 lg:inline-flex">
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </header>
+            <SourcesPanel courses={home.courses} partial={home.partial} selection={selection} onChange={select} />
+          </section>
+        </div>
+        <div className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex", view === "chat" ? "flex" : "hidden")}>
           {itemId === DUE ? <DueCardsView onClose={() => open(conversationId)} /> : null}
           {itemId && itemId !== DUE ? <ItemPanel key={itemId} id={itemId} items={items} onOpen={openItem} onClose={() => open(conversationId)} onAsk={askAbout} askBlocked={askBlocked} /> : null}
           <ChatPanel
             hidden={itemId !== null}
-            // A fresh box and scroll position per conversation; the first answer keeps the panel it was asked in.
             chat={chat}
             limits={home.limits ?? null}
-            sourcesText={sourcesText(scope, home.courses)}
-            modeText={modeLabel(current.mode)}
+            sourcesLabel={sourcesLabel}
+            sourcesOpen={sourcesOpen}
+            noSources={selection === null}
+            making={items.items.filter(isMaking)}
+            history={
+              <HistoryMenu
+                conversations={conversations.data ?? (conversations.isError ? [] : undefined)}
+                currentId={itemId ? null : conversationId}
+                onOpen={(id) => {
+                  chat.clearError();
+                  open(id);
+                }}
+                onDelete={remove}
+              />
+            }
             starters={startersFor(single ?? onlyCourse)}
             onNew={() => {
               setSetup((value) => ({ ...value, mode: current.mode, settings: current.settings, scope: ALL_COURSES }));
+              setCleared(null);
               chat.clearError();
               open(null);
             }}
-            onOpenSources={() => setView("sources")}
-            onOpenMode={() => setView("panel")}
+            onToggleSources={toggleSources}
             onOpenItem={openItem}
           />
         </div>
-        <Side
-          title="المذاكرة"
-          className={cn(view === "panel" ? "flex lg:-order-1 xl:order-none" : "hidden xl:flex")}
-          tabs={<ViewTabs view={view} onView={setView} side className="hidden lg:flex xl:hidden" />}
+        <section
+          aria-label="أدوات المذاكرة"
+          className={cn("min-h-0 flex-col rounded-panel border border-line bg-surface p-4 lg:ms-4 lg:flex lg:w-80 lg:shrink-0", view === "panel" ? "flex min-w-0 flex-1 lg:flex-none" : "hidden")}
         >
           <StudyPanel
-            items={
+            create={
+              <CreateSection
+                items={items}
+                selection={selection && isAllCourses(selection) && onlyCourse ? { course_ids: [onlyCourse.course_id], lesson_ids: [] } : selection}
+                sourcesText={sourcesText(scope, home.courses)}
+                limits={home.limits ?? null}
+                onOpenSources={() => {
+                  setView("sources");
+                  setSourcesOpen(true);
+                }}
+              />
+            }
+            library={
               <>
                 <DueCards current={itemId === DUE} onOpen={() => openItem(DUE)} />
-                <WeakTopics
-                  askBlocked={askBlocked}
-                  onAsk={(topic) => askAbout(`اشرح لي «${topic.topic}» من درس «${topic.lesson_name}»`, [{ ...topic, locked: false }])}
-                />
-                <ItemsSection
+                <ItemsList
                   items={items}
-                  scope={isAllCourses(scope) && onlyCourse ? { course_ids: [onlyCourse.course_id], lesson_ids: [] } : scope}
-                  sourcesText={sourcesText(scope, home.courses)}
-                  limits={home.limits ?? null}
                   currentId={itemId}
                   onOpen={openItem}
                   onDeleted={(id) => {
                     if (id === itemId) open(conversationId, { replace: true });
                   }}
+                />
+                <WeakTopics
+                  askBlocked={askBlocked}
+                  onAsk={(topic) => askAbout(`اشرح لي «${topic.topic}» من درس «${topic.lesson_name}»`, [{ ...topic, locked: false }])}
                 />
               </>
             }
@@ -250,17 +332,10 @@ function Workspace({ home }: { home: StudyHome }) {
             settings={current.settings}
             onMode={(mode) => change({ mode })}
             onSettings={(settings) => change({ settings })}
-            limits={home.limits ?? null}
-            conversations={conversations.data ?? []}
-            currentId={itemId ? null : conversationId}
-            onOpen={(id) => {
-              chat.clearError();
-              open(id);
-            }}
-            onDelete={remove}
           />
-        </Side>
+        </section>
       </div>
+      <ViewTabs view={view} onView={setView} />
     </div>
   );
 }
@@ -279,36 +354,22 @@ function sourcesText(scope: StudyScope, courses: StudyCourse[]): string {
     .join(" و");
 }
 
-function Side({ title, tabs, className, children }: { title: string; tabs: ReactNode; className: string; children: ReactNode }) {
+/** On a phone, at the bottom under the thumb: one of the three at a time. */
+function ViewTabs({ view, onView }: { view: View; onView: (view: View) => void }) {
   return (
-    <section aria-label={title} className={cn("min-h-0 flex-col gap-3 rounded-panel border border-line bg-surface p-3", className)}>
-      {tabs}
-      <h2 className="m-0 px-1 text-base font-bold lg:sr-only xl:not-sr-only">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-/**
- * One panel at a time on a phone (three tabs). Beside the chat on a laptop, the side column switches between
- * sources and study settings (two tabs). A wide screen shows all three and no tabs.
- */
-function ViewTabs({ view, onView, side = false, className }: { view: View; onView: (view: View) => void; side?: boolean; className: string }) {
-  const active = side && view === "chat" ? "sources" : view;
-  return (
-    <div role="group" aria-label="أقسام الصفحة" className={cn("flex gap-1 rounded-ctl bg-(--fill-soft) p-1", className)}>
-      {VIEWS.filter((item) => !side || item.value !== "chat").map(({ value, label, icon: Icon }) => (
+    <div role="group" aria-label="أقسام الصفحة" className="flex shrink-0 gap-1 rounded-ctl bg-(--fill-soft) p-1 lg:hidden">
+      {VIEWS.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           type="button"
-          aria-pressed={active === value}
+          aria-pressed={view === value}
           onClick={() => onView(value)}
           className={cn(
-            "flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-ctl border-0 font-[inherit] text-sm font-semibold",
-            active === value ? "bg-surface text-fg shadow-sm" : "bg-transparent text-fg-muted hover:text-fg",
+            "flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-ctl border-0 font-[inherit] text-xs font-semibold",
+            view === value ? "bg-surface text-fg shadow-sm" : "bg-transparent text-fg-muted hover:text-fg",
           )}
         >
-          <Icon aria-hidden="true" className="size-4" />
+          <Icon aria-hidden="true" className="size-5" />
           {label}
         </button>
       ))}

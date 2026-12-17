@@ -5,36 +5,36 @@ import { useState } from "react";
 
 import { BidiText } from "@/components/content/bidi";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { isMaking, type StudyArtifact, type StudyArtifactKind, type StudyDifficulty, type StudyLimits } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatNumber, formatTimeOfDay } from "@/lib/format";
 
-import { ARTIFACT_KINDS, CARD_FORMS, DIFFICULTIES, QUESTION_FORMS, artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
-import { isAllCourses, type StudyScope } from "../model/scope";
+import { ARTIFACT_KINDS, CARD_FORMS, createLabel, DIFFICULTIES, QUESTION_FORMS, artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
+import { ALL_COURSES, isAllCourses, type Selection } from "../model/scope";
+import { useInstantCheck } from "../model/use-instant-check";
 import type { useStudyItems } from "../model/use-study-items";
 import { ArtifactIcon } from "./artifact-icon";
+import { Switch } from "./switch";
 
 const MAX_TOPIC = 200;
 
-/** Make a map, a quiz, cards or a written guide from the selected sources, and the ones made before. */
-export function ItemsSection({
+/** Make a map, a quiz, cards or a written guide from the selected sources. */
+export function CreateSection({
   items,
-  scope,
+  selection,
   sourcesText,
   limits,
-  currentId,
-  onOpen,
-  onDeleted,
+  onOpenSources,
 }: {
   items: ReturnType<typeof useStudyItems>;
-  scope: StudyScope;
+  selection: Selection;
   sourcesText: string;
   limits: StudyLimits | null;
-  currentId: string | null;
-  onOpen: (id: string) => void;
-  onDeleted: (id: string) => void;
+  onOpenSources: () => void;
 }) {
+  const [instant, setInstant] = useInstantCheck();
   const [topic, setTopic] = useState("");
   const [missing, setMissing] = useState(false);
   const [picked, setPicked] = useState<StudyArtifactKind>("mind_map");
@@ -42,11 +42,16 @@ export function ItemsSection({
   const [difficulty, setDifficulty] = useState<StudyDifficulty | undefined>();
   const kind = ARTIFACT_KINDS.find((entry) => entry.value === picked) ?? ARTIFACT_KINDS[0];
   // "Everything" is too wide to make something of: without a topic, one course or some lessons are needed.
+  const scope = selection ?? ALL_COURSES;
   const needsTopic = isAllCourses(scope) || (scope.lesson_ids.length === 0 && scope.course_ids.length > 1);
   const exhausted = limits !== null && limits.items_left <= 0;
   const error = missing ? "اكتب موضوعًا، أو اختر دورة واحدة أو دروسًا من المصادر." : exhausted ? null : items.createError;
 
   const create = async () => {
+    if (!selection) {
+      onOpenSources();
+      return;
+    }
     if (needsTopic && !topic.trim()) {
       setMissing(true);
       document.getElementById("study-topic")?.focus();
@@ -61,12 +66,11 @@ export function ItemsSection({
   };
 
   return (
-    <>
-      <section aria-labelledby="study-create-title" className="flex flex-col gap-2">
-        <h3 id="study-create-title" className="m-0 flex items-baseline justify-between gap-2 text-sm font-bold">
-          أنشئ من محاضراتك
+    <section aria-labelledby="study-create-title" className="flex flex-col gap-3">
+        <h3 id="study-create-title" className="m-0 flex items-baseline justify-between gap-2 text-base leading-7 font-bold">
+          ماذا تريد أن تنشئ؟
           {limits && !exhausted ? (
-            <span className="text-xs font-normal text-fg-muted tabular-nums">
+            <span className="text-[13px] font-normal text-fg-muted tabular-nums">
               بقي {formatNumber(limits.items_left)} من {formatNumber(limits.items_limit)} لليوم
             </span>
           ) : null}
@@ -84,6 +88,35 @@ export function ItemsSection({
           </div>
         ) : (
           <>
+            <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0">
+              <legend className="sr-only">النوع</legend>
+              {ARTIFACT_KINDS.map((entry) => (
+                <label
+                  key={entry.value}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-ctl border px-2.5 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                    entry.value === picked ? "border-fg bg-(--fill-soft) ring-1 ring-fg" : "border-line hover:border-fg",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="study-kind"
+                    value={entry.value}
+                    checked={entry.value === picked}
+                    onChange={() => {
+                      setPicked(entry.value);
+                      setCount(undefined);
+                    }}
+                    className="sr-only"
+                  />
+                  <ArtifactIcon kind={entry.value} />
+                  <span className="min-w-0 text-sm leading-5 font-semibold">{entry.label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p aria-live="polite" className="m-0 text-[13px] leading-5 text-fg-muted">
+              {kind.hint}
+            </p>
             <div className="ma-field">
               <label htmlFor="study-topic" className="ma-label">
                 الموضوع{needsTopic ? "" : " (اختياري)"}
@@ -104,43 +137,20 @@ export function ItemsSection({
                 className="ma-input text-base md:text-sm"
               />
             </div>
-            <p id="study-topic-sources" className="m-0 text-xs leading-5 text-fg-muted">
-              من: <BidiText text={sourcesText} />
+            <p id="study-topic-sources" className="-mt-1 m-0 text-[13px] leading-5 text-fg-muted">
+              {selection ? (
+                <>
+                  من: <BidiText text={sourcesText} />
+                </>
+              ) : (
+                "لم تحدد أي مصدر."
+              )}
             </p>
             {error ? (
               <p id="study-topic-error" role="alert" className="m-0 text-sm leading-6 text-danger">
                 {error}
               </p>
             ) : null}
-            <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0">
-              <legend className="ma-label mb-1 p-0">النوع</legend>
-              {ARTIFACT_KINDS.map((entry) => (
-                <label
-                  key={entry.value}
-                  className={cn(
-                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-ctl border px-2.5 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-focus",
-                    entry.value === picked ? "border-fg bg-(--fill-soft)" : "border-line hover:border-fg",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="study-kind"
-                    value={entry.value}
-                    checked={entry.value === picked}
-                    onChange={() => {
-                      setPicked(entry.value);
-                      setCount(undefined);
-                    }}
-                    className="sr-only"
-                  />
-                  <ArtifactIcon kind={entry.value} />
-                  <span className="min-w-0 text-sm leading-5 font-semibold">{entry.label}</span>
-                </label>
-              ))}
-            </fieldset>
-            <p aria-live="polite" className="m-0 text-xs leading-5 text-fg-muted">
-              {kind.hint}
-            </p>
             {kind.counts ? (
               <div className="grid grid-cols-2 gap-2">
                 <div className="ma-field">
@@ -177,15 +187,21 @@ export function ItemsSection({
                 </div>
               </div>
             ) : null}
-            <Button block variant="secondary" disabled={items.creating !== null} onClick={() => void create()}>
-              {items.creating ? "يبدأ…" : "أنشئ"}
+            {kind.value === "quiz" ? <Switch label="تصحيح فوري بعد كل سؤال" hint={instant ? undefined : "تظهر الإجابات الصحيحة مع النتيجة"} checked={instant} onChange={setInstant} /> : null}
+            <Button block disabled={items.creating !== null} onClick={() => void create()} className="h-auto min-h-12 whitespace-normal">
+              {items.creating ? "يبدأ…" : selection ? createLabel(kind.value, count ?? kind.counts?.[0]) : "اختر المصادر أولًا"}
             </Button>
           </>
         )}
-      </section>
+    </section>
+  );
+}
 
+/** Everything made before, and what is being made now. */
+export function ItemsList({ items, currentId, onOpen, onDeleted }: { items: ReturnType<typeof useStudyItems>; currentId: string | null; onOpen: (id: string) => void; onDeleted: (id: string) => void }) {
+  return (
       <section aria-labelledby="study-items-title" className="flex flex-col gap-1">
-        <h3 id="study-items-title" className="m-0 mb-1 text-sm font-bold">
+        <h3 id="study-items-title" className="m-0 mb-1 text-base leading-7 font-bold">
           ما أنشأته
         </h3>
         <p aria-live="polite" className="sr-only">
@@ -193,6 +209,8 @@ export function ItemsSection({
         </p>
         {items.failed ? (
           <p className="m-0 text-sm leading-6 text-fg-muted">تعذّر تحميل ما أنشأته. أعد فتح الصفحة بعد قليل.</p>
+        ) : items.loading ? (
+          <Skeleton className="h-24" />
         ) : items.items.length === 0 ? (
           <p className="m-0 text-sm leading-6 text-fg-muted">يُحفظ هنا كل ما تنشئه لتعود إليه متى شئت.</p>
         ) : (
@@ -213,7 +231,6 @@ export function ItemsSection({
           </ul>
         )}
       </section>
-    </>
   );
 }
 
@@ -266,8 +283,8 @@ function ItemRow({
   const details = making ? artifactProgressText(item) : item.status === "done" ? `${artifactKindLabel(item.kind)} · ${formatDate(item.created_at)}` : artifactErrorText(item);
   const text = (
     <span className="min-w-0 flex-1">
-      <BidiText text={item.title} className="block truncate text-sm font-medium" />
-      <span className={cn("block text-xs leading-5 text-fg-muted", item.status === "done" && "truncate")}>{state === "failed" ? "تعذّر إيقافه. حاول مجددًا." : details}</span>
+      <BidiText text={item.title} className="line-clamp-2 text-sm leading-6 font-medium" />
+      <span className="block text-[13px] leading-5 text-fg-muted">{state === "failed" ? "تعذّر إيقافه. حاول مجددًا." : details}</span>
     </span>
   );
   return (
@@ -275,6 +292,7 @@ function ItemRow({
       {item.status === "done" ? (
         <button
           type="button"
+          title={item.title}
           onClick={() => onOpen(item.artifact_id)}
           aria-current={current ? "true" : undefined}
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-1.5 text-start font-[inherit] text-fg"

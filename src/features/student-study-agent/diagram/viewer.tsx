@@ -9,7 +9,7 @@ import type { StudyArtifactDetail, StudyDiagramNode } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
-import { SourceChips } from "../components/source-chips";
+import { SourceList } from "../components/source-list";
 import { artifactKindLabel } from "../model/copy";
 import { DiagramCanvas } from "./canvas";
 import { download, toPng, toSvg } from "./export";
@@ -118,7 +118,7 @@ export default function DiagramViewer({
           <ArrowRight aria-hidden="true" className="size-4" />
         </Tool>
         <div className="min-w-0 flex-1 basis-40">
-          <h2 id="study-item-title" className="m-0 truncate text-sm leading-6 font-bold">
+          <h2 id="study-item-title" className="m-0 line-clamp-2 text-sm leading-6 font-bold">
             <BidiText text={item.title} />
           </h2>
           <p className="m-0 text-xs leading-5 text-fg-muted">{artifactKindLabel(item.kind)}</p>
@@ -229,7 +229,7 @@ function Details({
         event.preventDefault();
         onClose();
       }}
-      className="absolute inset-x-2 bottom-2 z-20 flex max-h-[80%] md:max-h-[60%] flex-col gap-3 overflow-y-auto overscroll-contain rounded-panel border border-line-strong bg-surface p-4 shadow-lg outline-none md:inset-x-auto md:start-3 md:bottom-3 md:w-88"
+      className="absolute inset-x-2 bottom-2 z-20 flex max-h-[80%] md:max-h-[60%] flex-col gap-3 overflow-y-auto overscroll-contain rounded-panel border border-line-strong bg-surface p-4 shadow-lg transition-[opacity,translate] duration-200 outline-none motion-reduce:transition-none starting:translate-y-3 starting:opacity-0 md:inset-x-auto md:start-3 md:bottom-3 md:w-88"
     >
       <div className="flex items-start gap-2">
         <h3 id="study-node-title" className="m-0 min-w-0 flex-1 pt-1.5 text-base leading-7 font-bold">
@@ -244,7 +244,7 @@ function Details({
           <BidiText text={node.note} />
         </p>
       ) : null}
-      <SourceChips citations={citations} label={node ? "مصادر الفكرة" : "مصادر الرسم"} />
+      <SourceList citations={citations} label={node ? "مصادر الفكرة" : "مصادر الرسم"} />
       {node ? (
         <div className="flex flex-col items-start gap-1">
           <Button size="sm" variant="soft" disabled={askBlocked !== null} onClick={() => onAsk(questionAbout(node, item))} className="min-h-11 gap-2">

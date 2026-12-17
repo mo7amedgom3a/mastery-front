@@ -14,12 +14,9 @@ export default function Page() {
       aria-labelledby="student-mastery-ai-title"
       className="flex h-[calc(100dvh-var(--header-h)-3rem)] min-h-[30rem] flex-col gap-3 lg:h-[calc(100dvh-var(--header-h)-4rem)]"
     >
-      <header className="flex flex-wrap items-baseline gap-x-3">
-        <h1 id="student-mastery-ai-title" className="m-0 text-2xl leading-[1.4] font-bold">
-          ماستري الذكي
-        </h1>
-        <p className="m-0 hidden text-sm leading-7 text-fg-muted md:block">اسأل عن محاضراتك، وراجع المصدر بالدرس والدقيقة.</p>
-      </header>
+      <h1 id="student-mastery-ai-title" className="m-0 text-xl leading-[1.4] font-bold md:text-2xl">
+        ماستري الذكي
+      </h1>
       {/* The page reads `?chat=` and `?course=` from the URL, which needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-[60vh]" />}>
         <StudyPage />

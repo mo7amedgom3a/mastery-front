@@ -32,6 +32,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
       topbar={({ open, openMenu, openSearch }) => (
         <StudentTopbar open={open} onOpenMenu={openMenu} onOpenSearch={openSearch} />
       )}
+      sidebarSearch={false}
       search={(onClose) => <StudentSearch onClose={onClose} />}
     >
       {children}

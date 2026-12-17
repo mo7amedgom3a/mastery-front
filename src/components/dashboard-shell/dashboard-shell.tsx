@@ -60,6 +60,8 @@ export type DashboardShellProps = {
   topbar: (controls: Controls) => ReactNode;
   /** The command palette, mounted only while open. */
   search?: (onClose: () => void) => ReactNode;
+  /** Off where the topbar already has the search button, so the page has one. */
+  sidebarSearch?: boolean;
   /** Extra layers (e.g. an AI panel) rendered next to the main column. */
   overlay?: ReactNode;
   children: ReactNode;
@@ -71,7 +73,7 @@ export type DashboardShellProps = {
  * the topbar. Escape closes the drawer and Ctrl/⌘+K opens search.
  */
 export function DashboardShell({
-  sidebarId, label, homeHref, subtitle, nav, footer, drawerExtra, topbar, search, overlay, collapsibleKey, children,
+  sidebarId, label, homeHref, subtitle, nav, footer, drawerExtra, topbar, search, sidebarSearch = true, overlay, collapsibleKey, children,
 }: DashboardShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -205,7 +207,7 @@ export function DashboardShell({
           </button>
         </div>
 
-        {search ? (
+        {search && sidebarSearch ? (
           <button
             type="button"
             aria-haspopup="dialog"

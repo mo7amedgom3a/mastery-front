@@ -16,7 +16,7 @@ type Look = { fill: string; stroke: string; text: string; radius: number };
 
 function look(node: StudyDiagramNode, height: number): Look {
   if (node.level === 0) return { fill: INK, stroke: INK, text: "#ffffff", radius: 12 };
-  if (node.level === 1) return { fill: CORAL, stroke: CORAL, text: INK, radius: 12 };
+  if (node.level === 1) return { fill: "#ffddd9", stroke: "#ffddd9", text: INK, radius: 12 };
   if (node.level === 2) return { fill: "#f0eff1", stroke: "#f0eff1", text: INK, radius: 12 };
   if (isPill(node)) return { fill: INK, stroke: INK, text: "#ffffff", radius: height / 2 };
   if (node.kind === "decision") return { fill: "#ffe9e6", stroke: CORAL, text: INK, radius: 12 };

@@ -134,7 +134,7 @@ export default function DocumentView({
                 else sections.current.delete(section.id);
               }}
               // The header of the page already names a timeline.
-              className={section.style === "timeline" ? "sr-only" : "m-0 scroll-mt-4 border-b-2 border-accent pb-2 text-lg leading-8 font-bold outline-none"}
+              className={section.style === "timeline" ? "sr-only" : "m-0 scroll-mt-4 border-b border-line pb-2 text-lg leading-8 font-bold outline-none"}
             >
               <BidiText text={section.heading} />
             </h3>
@@ -173,7 +173,7 @@ function SectionItems({ section, citations }: { section: StudySection; citations
         {section.items.map((item, index) => (
           <li key={item.id} className="relative flex gap-4 pb-6 last:pb-0">
             {index < section.items.length - 1 ? <span aria-hidden="true" className="absolute start-[0.9375rem] top-9 bottom-1 w-0.5 bg-(--fill-soft-active)" /> : null}
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-(--fill-soft) text-sm font-bold text-fg tabular-nums">
               {formatNumber(index + 1)}
             </span>
             <div className="min-w-0 flex-1 pt-0.5">

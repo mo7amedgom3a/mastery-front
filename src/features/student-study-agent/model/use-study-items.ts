@@ -123,6 +123,7 @@ export function useStudyItems() {
 
   return {
     items,
+    loading: list.isPending,
     failed: list.isError && !list.data,
     announcement,
     create: (request: StudyItemRequest) => once(() => create.mutateAsync(request)),

@@ -16,27 +16,28 @@ import { catalogProductHref } from "@/lib/shop/product-links";
 import { artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
 import { ArtifactIcon } from "./artifact-icon";
 import { CitationPopover } from "./citation-popover";
-import { SourceChips } from "./source-chips";
+import { SourceList } from "./source-list";
 
 const CITATION = /\[\^(\d{1,3})\]/g;
 const CITATION_HREF = /^#source-(\d{1,3})$/;
 /** A citation still being typed at the end of a preview. */
 const OPEN_CITATION = /\s*\[\^?\d*$/;
 
-const CHIP = "mx-0.5 inline-grid min-w-5 place-items-center rounded-full px-1 align-[0.15em] text-[11px] leading-5 font-bold tabular-nums";
+/** A small grey number above the line, so the text reads without stopping at it. */
+const CHIP = "px-0.5 align-super text-[11px] leading-none font-medium text-fg-muted tabular-nums";
 
 const Citations = createContext<readonly StudyCitation[]>([]);
 
 function CitationChip({ number }: { number: number }) {
   const citation = useContext(Citations).find((item) => item.number === number);
   // While the answer is being written its sources are not checked yet, so the number does not open.
-  if (!citation) return <span className={`${CHIP} bg-(--fill-soft) text-fg-muted`}>{formatNumber(number)}</span>;
+  if (!citation) return <span className={CHIP}>{formatNumber(number)}</span>;
   return (
     <CitationPopover
       citation={citation}
       label={`المصدر ${formatNumber(number)}: ${citation.lesson_name}`}
       // The invisible edge makes a small number easy to tap.
-      className={`${CHIP} relative cursor-pointer border-0 bg-accent font-[inherit] text-on-accent after:absolute after:-inset-2.5 hover:opacity-80`}
+      className={`${CHIP} relative cursor-pointer rounded-chip border-0 bg-transparent py-0 font-[inherit] after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:bg-(--fill-soft-active) hover:text-fg`}
     >
       {formatNumber(number)}
     </CitationPopover>
@@ -68,7 +69,9 @@ export function StudyMarkdown({ text, citations = [], preview = false }: { text:
   const source = (preview ? text.replace(OPEN_CITATION, "") : text).replace(CITATION, "[$1](#source-$1)");
   return (
     <Citations.Provider value={citations}>
-      <ChatMarkdown source={source} dir={dir} components={COMPONENTS[dir]} />
+      <div className="[&_ol]:marker:text-fg-muted [&_ul]:marker:text-fg-muted">
+        <ChatMarkdown source={source} dir={dir} components={COMPONENTS[dir]} />
+      </div>
     </Citations.Provider>
   );
 }
@@ -78,7 +81,12 @@ export function StudyAnswerView({ answer, onOpenItem }: { answer: StudyAnswer; o
   return (
     <div className="flex flex-col gap-3">
       <StudyMarkdown text={answer.text} citations={answer.citations} />
-      <SourceChips citations={answer.citations} label="مصادر الإجابة" />
+      {answer.citations.length > 0 ? (
+        <section aria-label="مصادر الإجابة" className="flex flex-col gap-1 border-t border-line pt-2">
+          <h3 className="m-0 px-2 text-[13px] leading-6 font-semibold text-fg-muted">المصادر</h3>
+          <SourceList citations={answer.citations} label="مصادر الإجابة" />
+        </section>
+      ) : null}
       {/* Missing from a backend older than this page. */}
       {(answer.artifacts ?? []).map((item) => (
         <ArtifactCard key={item.artifact_id} item={item} onOpen={onOpenItem} />
@@ -96,7 +104,7 @@ export function StudyAnswerView({ answer, onOpenItem }: { answer: StudyAnswer; o
                     <BidiText text={item.title} className="block font-semibold" />
                     <span className="text-xs text-fg-muted">{productTypeLabel(item.product_type)}</span>
                   </span>
-                  <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-accent" />
+                  <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
                 </AppLink>
               </li>
             ))}
@@ -122,12 +130,12 @@ function ArtifactCard({ item, onOpen }: { item: StudyArtifactRef; onOpen: (id: s
     >
       <ArtifactIcon kind={item.kind} making={current ? isMaking(current) : false} />
       <span className="min-w-0 flex-1">
-        <BidiText text={current?.title ?? item.title} className="block truncate font-semibold" />
+        <BidiText text={current?.title ?? item.title} className="line-clamp-2 leading-6 font-semibold" />
         <span className="block text-xs leading-5 text-fg-muted">
           {!data ? artifactKindLabel(item.kind) : !current ? "حُذف هذا العنصر." : ready ? `افتح: ${artifactKindLabel(item.kind)}` : isMaking(current) ? artifactProgressText(current) : artifactErrorText(current)}
         </span>
       </span>
-      {ready ? <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-accent" /> : null}
+      {ready ? <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-fg-muted" /> : null}
     </button>
   );
 }
@@ -148,7 +156,7 @@ function CopyAnswer({ text }: { text: string }) {
     <button
       type="button"
       onClick={() => void copy()}
-      className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-ctl border-0 bg-transparent px-2 font-[inherit] text-xs text-fg-muted hover:bg-(--fill-soft) hover:text-fg"
+      className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-ctl border-0 bg-transparent px-2 font-[inherit] text-[13px] text-fg-muted hover:bg-(--fill-soft) hover:text-fg"
     >
       <Icon aria-hidden="true" className="size-3.5" />
       <span aria-live="polite">{copied ? "نُسخت" : "نسخ الإجابة"}</span>

@@ -92,8 +92,10 @@ async function withTimeout<T>(work: Promise<T>): Promise<T> {
   }
 }
 
+type Rect = Pick<Placed, "x" | "y" | "width" | "height">;
+
 /** From the side of the parent that faces the child. */
-function curve(parent: Placed, child: Placed): string {
+export function curve(parent: Rect, child: Rect): string {
   const toLeft = child.x < parent.x;
   const from = { x: toLeft ? parent.x : parent.x + parent.width, y: parent.y + parent.height / 2 };
   const to = { x: toLeft ? child.x + child.width : child.x, y: child.y + child.height / 2 };

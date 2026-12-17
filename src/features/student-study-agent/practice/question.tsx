@@ -6,7 +6,7 @@ import type { StudyAttempt, StudyAttemptQuestion, StudyCitation, StudyQuestionRe
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
-import { SourceChips } from "../components/source-chips";
+import { SourceList } from "../components/source-list";
 
 export const MAX_RESPONSE = 1500;
 
@@ -169,7 +169,7 @@ function Result({ attempt, question, result, answered, ask }: { attempt: StudyAt
       <p className="m-0 text-sm leading-7">
         <BidiText text={result.explanation} />
       </p>
-      <SourceChips citations={citations} label="مصادر الإجابة" />
+      <SourceList citations={citations} label="مصادر الإجابة" />
       {verdict === "right" ? null : (
         <div className="flex flex-col items-start gap-1">
           <Button

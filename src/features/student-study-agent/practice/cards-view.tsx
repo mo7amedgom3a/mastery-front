@@ -1,43 +1,58 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { BidiText } from "@/components/content/bidi";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProgressTrack } from "@/features/student-dashboard/components/progress-track";
-import { studyQueries, type StudyArtifactDetail } from "@/lib/api/study";
-import { cn } from "@/lib/cn";
-import { formatCalendarDate, formatCount, formatNumber } from "@/lib/format";
+import { studyQueries, type StudyArtifactDetail, type StudyCardRating } from "@/lib/api/study";
+import { formatCount, formatNumber } from "@/lib/format";
 
-import { SourceChips } from "../components/source-chips";
 import { artifactKindLabel, CARD_FORMS, CARD_RATINGS } from "../model/copy";
 import { isDue, useCardSession, type SessionCard } from "../model/use-card-session";
+import { CardGallery } from "./card-gallery";
+import { FlipCard } from "./flip-card";
 import { Frame } from "./frame";
 
 const KIND = artifactKindLabel("flashcards");
 
-/** One deck: its cards of today, or all of them when the student wants more. */
+/** One deck: all its cards to open and turn over, and the review of those whose day has come. */
 export default function DeckView({ item, onClose }: { item: StudyArtifactDetail; onClose: () => void }) {
   const all = item.cards.map((card): SessionCard => ({ artifactId: item.artifact_id, deck: item.title, card, citations: item.citations }));
-  const [session, setSession] = useState(() => ({ id: 0, cards: all.filter((entry) => isDue(entry.card)) }));
-  const next = item.cards.map((card) => card.due_date).filter((day) => typeof day === "string").sort()[0];
-  const again = (
-    <Button variant="soft" onClick={() => setSession({ id: session.id + 1, cards: all })}>
-      راجع كل البطاقات ({formatNumber(all.length)})
-    </Button>
-  );
-  if (session.cards.length === 0) {
+  const due = all.filter((entry) => isDue(entry.card));
+  const [session, setSession] = useState<readonly SessionCard[] | null>(null);
+  if (session) {
     return (
-      <Frame title={item.title} kind={KIND} onClose={onClose}>
-        <p className="m-0 text-xl leading-8 font-bold">لا توجد بطاقات مستحقة اليوم</p>
-        {next ? <p className="m-0 text-sm leading-7 text-fg-muted">تعود أقرب بطاقة يوم {formatCalendarDate(next)}.</p> : null}
-        <div>{again}</div>
-      </Frame>
+      <Session
+        title={item.title}
+        cards={session}
+        onClose={() => setSession(null)}
+        more={
+          <Button variant="soft" onClick={() => setSession(null)}>
+            كل البطاقات
+          </Button>
+        }
+        onLeave={onClose}
+      />
     );
   }
-  return <Session key={session.id} title={item.title} cards={session.cards} onClose={onClose} more={again} />;
+  return (
+    <CardGallery
+      item={item}
+      onClose={onClose}
+      actions={
+        due.length > 0 ? (
+          <Button onClick={() => setSession(due)}>ابدأ المراجعة</Button>
+        ) : (
+          <Button variant="soft" onClick={() => setSession(all)}>
+            راجع كل البطاقات
+          </Button>
+        )
+      }
+    />
+  );
 }
 
 /** Today's cards from every deck. */
@@ -68,7 +83,7 @@ export function DueCardsView({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Session({ title, cards, onClose, more }: { title: string; cards: readonly SessionCard[]; onClose: () => void; more?: ReactNode }) {
+function Session({ title, cards, onClose, onLeave = onClose, more }: { title: string; cards: readonly SessionCard[]; onClose: () => void; /** Back to the chat, where `onClose` is back to the deck. */ onLeave?: () => void; more?: ReactNode }) {
   const session = useCardSession(cards);
   const { current } = session;
   const done = session.total - session.left;
@@ -91,117 +106,113 @@ function Session({ title, cards, onClose, more }: { title: string; cards: readon
         </div>
         {unsent}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={onClose}>العودة إلى المحادثة</Button>
+          <Button onClick={onLeave}>العودة إلى المحادثة</Button>
           {more}
         </div>
       </Frame>
     );
   }
   return (
-    <CardFace key={session.ratings} entry={current} focus={session.ratings > 0} title={title} onClose={onClose} onRate={session.rate}>
+    <Review entry={current} showing={session.ratings} left={session.left} title={title} onClose={onClose} onRate={session.rate}>
       <ProgressTrack value={done} max={session.total} label={`بقي ${formatCount(session.left, CARD_FORMS)}`} valueLabel={`${formatNumber(done)} من ${formatNumber(session.total)}`} ariaLabel="البطاقات التي راجعتها" />
       {unsent}
-    </CardFace>
+    </Review>
   );
 }
 
+/** Forgotten cards go back under the pile, the others off it. */
+const thrown = {
+  enter: { opacity: 0, y: 14, scale: 0.95 },
+  center: { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 },
+  leave: (forgotten: boolean) => (forgotten ? { opacity: 0, y: 40, scale: 0.9 } : { opacity: 0, x: -220, rotate: -6 }),
+};
+
 /** One showing of a card: the question, then its answer and how well it was remembered. Keys 1 to 4 rate it. */
-function CardFace({
+function Review({
   entry,
-  focus,
+  showing,
+  left,
   title,
   onClose,
   onRate,
   children,
 }: {
   entry: SessionCard;
-  focus: boolean;
+  /** Tells one showing of a card from the next. */
+  showing: number;
+  left: number;
   title: string;
   onClose: () => void;
-  onRate: (rating: (typeof CARD_RATINGS)[number]["value"]) => void;
+  onRate: (rating: StudyCardRating) => void;
   children: ReactNode;
 }) {
   const { card, deck, citations } = entry;
-  const [open, setOpen] = useState(false);
-  const front = useRef<HTMLButtonElement>(null);
-  const back = useRef<HTMLDivElement>(null);
+  const [side, setSide] = useState({ showing, flipped: false, seen: false });
+  const [forgotten, setForgotten] = useState(false);
+  const now = side.showing === showing ? side : { showing, flipped: false, seen: false };
+  const flip = () => setSide({ showing, flipped: !now.flipped, seen: true });
+  const rate = useCallback(
+    (rating: StudyCardRating) => {
+      setForgotten(rating === "again");
+      onRate(rating);
+    },
+    [onRate],
+  );
   useEffect(() => {
-    if (open) {
-      back.current?.focus({ preventScroll: true });
-      back.current?.scrollIntoView({ block: "nearest" });
-    }
-    else if (focus) front.current?.focus({ preventScroll: true });
-  }, [open, focus]);
-  useEffect(() => {
-    if (!open) return;
+    if (!now.seen) return;
     const onKey = (event: KeyboardEvent) => {
       const rating = CARD_RATINGS[Number(event.key) - 1];
       if (!rating || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [role=dialog]")) return;
-      onRate(rating.value);
+      rate(rating.value);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onRate, open]);
+  }, [rate, now.seen]);
 
-  const topic = card.topic || (deck === title ? "" : deck);
   return (
-    <Frame
-      title={title}
-      kind={KIND}
-      onClose={onClose}
-      footer={
-        <div className="mx-auto w-full max-w-2xl">
-          {open ? (
-            <div role="group" aria-label="كيف تذكّرتها؟" className="grid grid-cols-4 gap-2">
-              {CARD_RATINGS.map((rating) => (
-                <button
-                  key={rating.value}
-                  type="button"
-                  onClick={() => onRate(rating.value)}
-                  className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-ctl border border-line bg-transparent px-1 py-1.5 font-[inherit] text-fg hover:border-fg hover:bg-(--fill-soft)"
-                >
-                  <span className="text-sm font-semibold">{rating.label}</span>
-                  <span className="hidden text-xs leading-5 text-fg-muted sm:block">{rating.hint}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Button block onClick={() => setOpen(true)}>
-              أظهر الإجابة
-            </Button>
-          )}
-        </div>
-      }
-    >
-      {children}
-      <article className="flex flex-col overflow-hidden rounded-panel border border-line-strong">
-        <button
-          ref={front}
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className={cn(
-            "flex w-full cursor-pointer flex-col items-center justify-center border-0 bg-transparent text-center font-[inherit] text-fg hover:bg-(--fill-soft)",
-            // Once open the answer needs the room, most of all on a phone.
-            open ? "gap-1 p-4" : "min-h-44 gap-3 p-5",
-          )}
-        >
-          {topic ? (
-            <span className="text-xs text-fg-muted">
-              <BidiText text={topic} />
-            </span>
-          ) : null}
-          <BidiText text={card.front} className={cn("block font-bold", open ? "text-base leading-7" : "text-lg leading-8")} />
-          {open ? null : <span className="text-xs text-fg-muted">تذكّر الإجابة أولًا، ثم اضغط لإظهارها</span>}
-        </button>
-        {open ? (
-          <div ref={back} tabIndex={-1} className="flex flex-col gap-4 border-t border-line p-4 outline-none md:p-5">
-            <BidiText text={card.back} className="block text-start text-base leading-8" />
-            <SourceChips citations={citations.filter((citation) => card.sources.includes(citation.number))} label="مصادر البطاقة" />
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.28, ease: [0.3, 0.7, 0.2, 1] }}>
+      <Frame
+        title={title}
+        kind={KIND}
+        onClose={onClose}
+        footer={
+          <div className="mx-auto w-full max-w-2xl">
+            {now.seen ? (
+              <div role="group" aria-label="كيف تذكّرتها؟" className="grid grid-cols-4 gap-2">
+                {CARD_RATINGS.map((rating) => (
+                  <button
+                    key={rating.value}
+                    type="button"
+                    onClick={() => rate(rating.value)}
+                    className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-ctl border border-line bg-transparent px-1 py-1.5 font-[inherit] text-fg hover:border-fg hover:bg-(--fill-soft)"
+                  >
+                    <span className="text-sm font-semibold">{rating.label}</span>
+                    <span className="hidden text-[13px] leading-5 text-fg-muted sm:block">{rating.hint}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <Button block onClick={flip}>
+                أظهر الإجابة
+              </Button>
+            )}
           </div>
-        ) : null}
-      </article>
-    </Frame>
+        }
+      >
+        {children}
+        <div className="relative mx-auto mb-5 h-[clamp(17rem,48dvh,26rem)] w-full max-w-xl">
+          {/* The cards still to come, under this one. */}
+          {[2, 1].map((depth) =>
+            left > depth ? <div key={depth} aria-hidden="true" className="absolute inset-0 origin-bottom rounded-panel border border-line-strong bg-surface" style={{ transform: `translateY(${depth * 9}px) scale(${1 - depth * 0.04})`, opacity: 1 - depth * 0.3 }} /> : null,
+          )}
+          <AnimatePresence initial={false} custom={forgotten}>
+            <motion.div key={showing} custom={forgotten} variants={thrown} initial="enter" animate="center" exit="leave" className="absolute inset-0">
+              <FlipCard card={card} topic={card.topic || (deck === title ? "" : deck)} citations={citations} flipped={now.flipped} onFlip={flip} focus={showing > 0} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </Frame>
+    </MotionConfig>
   );
 }

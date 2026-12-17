@@ -401,7 +401,7 @@ test("empty dashboard panels provide discovery actions and visible section links
   await expect(action).toHaveAttribute("href", "/students/access");
 });
 
-test("mobile dashboard search fits the viewport and opens from both shell controls", async ({ page, context, baseURL }) => {
+test("mobile dashboard search fits the viewport and has one way in", async ({ page, context, baseURL }) => {
   await mockLms(page);
   await signInCustomer(context, baseURL!);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -415,7 +415,9 @@ test("mobile dashboard search fits the viewport and opens from both shell contro
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
   await dialog.getByRole("button", { name: "إغلاق البحث" }).click();
   await page.getByRole("button", { name: "فتح القائمة" }).click();
-  await page.getByRole("button", { name: /ابحث أو انتقل/ }).click();
+  await expect(page.getByRole("button", { name: /ابحث أو انتقل/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "البحث في لوحة الطالب", exact: true }).click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("searchbox").fill("اختباراتي");
   await dialog.getByRole("link", { name: /اختباراتي/ }).click();

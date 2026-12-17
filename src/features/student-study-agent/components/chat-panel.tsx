@@ -1,47 +1,57 @@
 "use client";
 
-import { LoaderCircle, MessageSquarePlus, RotateCcw, SendHorizontal, Settings2, Square, Wifi } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BookOpen, LoaderCircle, MessageSquarePlus, RotateCcw, SendHorizontal, Square, Wifi } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BidiText } from "@/components/content/bidi";
+import { AppLink } from "@/components/ui/app-link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
-import type { StudyAnswer, StudyLimits, StudyMessage } from "@/lib/api/study";
+import type { StudyAnswer, StudyArtifact, StudyLimits, StudyMessage } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 
-import { MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
+import { artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
 import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
 import { StudyAnswerView, StudyMarkdown } from "./study-answer";
 
 /** Within this distance of the end, the log keeps following the answer as it grows. */
 const FOLLOW_PX = 80;
+const MAX_FOLLOW_UPS = 3;
+/** From here the way to more messages shows. */
+const LOW_MESSAGES = 5;
 
 export function ChatPanel({
   hidden,
   chat,
   limits,
-  sourcesText,
-  modeText,
+  sourcesLabel,
+  sourcesOpen,
+  noSources,
+  making,
+  history,
   starters,
   onNew,
-  onOpenSources,
-  onOpenMode,
+  onToggleSources,
   onOpenItem,
 }: {
   /** While a diagram is open over it: the draft stays. */
   hidden: boolean;
   chat: ReturnType<typeof useStudyChat>;
   limits: StudyLimits | null;
-  /** «كل دوراتي», or what is selected. */
-  sourcesText: string;
-  modeText: string;
+  /** «كل دوراتي», or how many sources are selected. */
+  sourcesLabel: string;
+  sourcesOpen: boolean;
+  /** Everything was cleared: nothing can be asked until a source is chosen. */
+  noSources: boolean;
+  /** Items being made now. */
+  making: readonly StudyArtifact[];
+  history: ReactNode;
   starters: string[];
   onNew: () => void;
-  onOpenSources: () => void;
-  onOpenMode: () => void;
+  onToggleSources: () => void;
   onOpenItem: (id: string) => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -51,6 +61,9 @@ export function ChatPanel({
   const { messages, live, pending, busy, running, conversation } = chat;
   const exhausted = limits !== null && limits.messages_left <= 0;
   const blank = !conversation && !chat.loading && !pending && !chat.loadError;
+  const blocked = exhausted || noSources;
+  const last = messages.at(-1);
+  const followUps = !busy && !blocked && last?.answer ? (last.answer as StudyAnswer).follow_ups.slice(0, MAX_FOLLOW_UPS) : [];
 
   useEffect(() => {
     const box = log.current;
@@ -68,7 +81,7 @@ export function ChatPanel({
   }, [draft]);
 
   const send = async (text: string) => {
-    if (busy || exhausted || !text.trim()) return;
+    if (busy || blocked || !text.trim()) return;
     following.current = true;
     setDraft("");
     if (!(await chat.send(text))) setDraft((current) => current || text);
@@ -80,16 +93,31 @@ export function ChatPanel({
 
   return (
     <section aria-labelledby="study-chat-title" className={cn("min-h-0 flex-1 flex-col rounded-panel border border-line bg-surface", hidden ? "hidden" : "flex")}>
-      <header className="flex items-center gap-2 border-b border-line py-2 ps-4 pe-2">
-        <h2 id="study-chat-title" className="m-0 min-w-0 flex-1 truncate text-sm font-bold">
+      <header className="flex items-center gap-1 border-b border-line p-2">
+        <button
+          type="button"
+          id="study-sources-toggle"
+          aria-expanded={sourcesOpen}
+          aria-controls="study-sources"
+          onClick={onToggleSources}
+          className={cn(
+            "hidden min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-ctl border-0 px-3 font-[inherit] text-sm font-semibold text-fg hover:bg-(--fill-soft) lg:inline-flex",
+            sourcesOpen ? "bg-(--fill-soft)" : "bg-transparent",
+          )}
+        >
+          <BookOpen aria-hidden="true" className="size-4 text-fg-muted" />
+          {sourcesLabel}
+        </button>
+        <span aria-hidden="true" className="hidden h-6 w-px bg-line lg:block" />
+        <h2 id="study-chat-title" title={conversation?.title ?? undefined} className="m-0 min-w-0 flex-1 truncate px-2 text-sm font-bold">
           {conversation ? <BidiText text={conversation.title || messages[0]?.question || "محادثة"} /> : "محادثة جديدة"}
         </h2>
         {blank ? null : (
-          <Button variant="bare" size="sm" onClick={onNew} className="min-h-11 gap-2">
-            <MessageSquarePlus aria-hidden="true" className="size-4" />
-            محادثة جديدة
-          </Button>
+          <button type="button" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={onNew} className="ma-btn ma-btn--bare ma-btn--icon size-11 min-h-11 shrink-0">
+            <MessageSquarePlus aria-hidden="true" className="size-5" />
+          </button>
         )}
+        {history}
       </header>
 
       <div
@@ -105,7 +133,7 @@ export function ChatPanel({
         }}
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 outline-none focus-visible:outline-2 focus-visible:outline-focus md:p-5"
       >
-        {chat.loading ? <Skeleton className="h-40" /> : null}
+        {chat.loading ? <AnswerSkeleton /> : null}
         {chat.loadError ? (
           <div className="flex flex-col items-start gap-3 text-sm">
             <p className="m-0">تعذّر فتح هذه المحادثة. قد تكون محذوفة.</p>
@@ -114,13 +142,13 @@ export function ChatPanel({
             </Button>
           </div>
         ) : null}
-        {blank ? <Welcome starters={starters} disabled={exhausted} onPick={(text) => void send(text)} /> : null}
+        {blank ? <Welcome starters={starters} disabled={blocked} onPick={(text) => void send(text)} /> : null}
         {messages.map((message, index) => (
           <Exchange
             key={message.run_id}
             message={message}
             live={live?.runId === message.run_id ? live : null}
-            last={index === messages.length - 1 && !busy && !exhausted}
+            last={index === messages.length - 1 && !busy && !blocked}
             onSend={(text) => void send(text)}
             onReconnect={chat.reconnect}
             onOpenItem={onOpenItem}
@@ -135,6 +163,15 @@ export function ChatPanel({
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-2 border-t border-line p-3">
+        {making.map((item) => (
+          <p key={item.artifact_id} className="m-0 flex min-w-0 items-center gap-2 text-[13px] leading-5 text-fg-muted">
+            <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin" />
+            <span className="min-w-0">
+              نجهّز «<BidiText text={item.title} />». {artifactProgressText(item)}
+            </span>
+          </p>
+        ))}
+        <Chips items={followUps} onPick={(text) => void send(text)} label="أسئلة متابعة" compact />
         {chat.error && !exhausted ? (
           <p role="alert" className="m-0 text-sm text-danger">
             {chat.error}
@@ -142,6 +179,13 @@ export function ChatPanel({
         ) : null}
         {exhausted && !running ? (
           <LimitReached limits={limits} />
+        ) : noSources && !running ? (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
+            <p className="m-0">لم تحدد أي مصدر. اختر دورة أو درسًا لأجيبك منه.</p>
+            <Button size="sm" onClick={() => (sourcesOpen ? undefined : onToggleSources())} className={cn(sourcesOpen && "lg:hidden")}>
+              اختر المصادر
+            </Button>
+          </div>
         ) : (
           <div className="flex items-end gap-2">
             <label htmlFor="study-input" className="sr-only">
@@ -179,27 +223,22 @@ export function ChatPanel({
             )}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-1 text-xs text-fg-muted">
-          <button type="button" onClick={onOpenSources} className={cn(META, "max-w-[60%] min-w-0 lg:pointer-events-none lg:ps-0")}>
-            <span className="truncate">المصادر: {sourcesText}</span>
-          </button>
-          <button type="button" onClick={onOpenMode} className={cn(META, "xl:pointer-events-none")}>
-            <Settings2 aria-hidden="true" className="size-3.5 shrink-0" />
-            {modeText}
-          </button>
-          {limits && !exhausted ? (
-            <span className="ms-auto tabular-nums">
-              {limits.messages_left === limits.messages_limit ? `${formatCount(limits.messages_limit, MESSAGE_FORMS)} لليوم` : `بقي ${formatNumber(limits.messages_left)} من ${formatNumber(limits.messages_limit)} لليوم`}
-            </span>
-          ) : null}
-        </div>
+        {limits && !blocked ? (
+          <p className="m-0 flex flex-wrap items-center gap-x-2 px-1 text-[13px] leading-5 text-fg-muted tabular-nums">
+            {limits.messages_left === limits.messages_limit
+              ? `${formatCount(limits.messages_limit, MESSAGE_FORMS)} لليوم`
+              : `بقي ${formatNumber(limits.messages_left)} من ${formatNumber(limits.messages_limit)} لليوم`}
+            {limits.plan || limits.messages_left > LOW_MESSAGES ? null : (
+              <AppLink href={routes.subscriptions} className="font-semibold text-fg underline underline-offset-4">
+                اشترك لرسائل أكثر
+              </AppLink>
+            )}
+          </p>
+        ) : null}
       </form>
     </section>
   );
 }
-
-const META =
-  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-ctl border-0 bg-transparent px-2 font-[inherit] text-xs text-fg-muted hover:bg-(--fill-soft) hover:text-fg";
 
 function Welcome({ starters, disabled, onPick }: { starters: string[]; disabled: boolean; onPick: (text: string) => void }) {
   return (
@@ -214,17 +253,21 @@ function Welcome({ starters, disabled, onPick }: { starters: string[]; disabled:
   );
 }
 
-function Chips({ items, disabled = false, onPick, label }: { items: string[]; disabled?: boolean; onPick: (text: string) => void; label: string }) {
+/** `compact`: one line to slide along on a phone, so the chat keeps its room. */
+function Chips({ items, disabled = false, compact = false, onPick, label }: { items: string[]; disabled?: boolean; compact?: boolean; onPick: (text: string) => void; label: string }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label={label} className="m-0 flex list-none flex-wrap gap-2 p-0">
+    <ul aria-label={label} className={cn("m-0 flex list-none gap-2 p-0", compact ? "-mx-3 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" : "flex-wrap")}>
       {items.map((item) => (
-        <li key={item} className="max-w-full">
+        <li key={item} className={compact ? "max-w-72 shrink-0 md:max-w-full md:shrink" : "max-w-full"}>
           <button
             type="button"
             disabled={disabled}
             onClick={() => onPick(item)}
-            className="min-h-11 cursor-pointer rounded-ctl border border-line bg-transparent px-3 py-2 text-start font-[inherit] text-sm leading-6 text-fg hover:border-fg disabled:cursor-default disabled:opacity-50"
+            className={cn(
+              "h-full min-h-11 cursor-pointer rounded-ctl border border-line bg-transparent px-3 text-start font-[inherit] text-fg hover:border-fg disabled:cursor-default disabled:opacity-50",
+              compact ? "py-1.5 text-[13px] leading-5" : "py-2 text-sm leading-6",
+            )}
           >
             <BidiText text={item} />
           </button>
@@ -253,7 +296,7 @@ function Exchange({
 }: {
   message: StudyMessage;
   live: LiveTurn | null;
-  /** The newest exchange, when the student can write: follow-up questions and retry show here only. */
+  /** The newest exchange, when the student can write: retry shows here only. */
   last: boolean;
   onSend: (text: string) => void;
   onReconnect: () => void;
@@ -265,10 +308,7 @@ function Exchange({
     <div className="flex flex-col gap-4">
       <Question text={message.question} />
       {answer ? (
-        <>
-          <StudyAnswerView answer={answer} onOpenItem={onOpenItem} />
-          {last ? <Chips items={answer.follow_ups} onPick={onSend} label="أسئلة متابعة" /> : null}
-        </>
+        <StudyAnswerView answer={answer} onOpenItem={onOpenItem} />
       ) : failed ? (
         <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
           <p className="m-0">{turnErrorText(message.error_code)}</p>
@@ -299,13 +339,26 @@ function Exchange({
   );
 }
 
-/** What the agent is doing now. */
+/** What the agent is doing now, over the shape of the answer to come. */
 function Working({ steps, writing = false }: { steps: string[]; writing?: boolean }) {
   return (
-    <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
-      <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-      {writing ? "يكتب الإجابة…" : (steps.at(-1) ?? "يفكّر…")}
-    </p>
+    <div className="flex flex-col gap-3">
+      <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+        {writing ? "يكتب الإجابة…" : (steps.at(-1) ?? "يفكّر…")}
+      </p>
+      {writing ? null : <AnswerSkeleton />}
+    </div>
+  );
+}
+
+function AnswerSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex max-w-xl flex-col gap-2.5">
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-11/12" />
+      <Skeleton className="h-4 w-2/3" />
+    </div>
   );
 }
 

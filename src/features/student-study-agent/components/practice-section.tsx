@@ -6,9 +6,9 @@ import { ChevronLeft, Layers } from "lucide-react";
 import { BidiText } from "@/components/content/bidi";
 import { studyQueries, type StudyWeakTopic } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
-import { formatClock, formatCount, formatNumber } from "@/lib/format";
+import { formatCount, formatNumber } from "@/lib/format";
 
-import { CARD_FORMS } from "../model/copy";
+import { CARD_FORMS, citedAt } from "../model/copy";
 
 /** The cards whose day has come, from every deck. Nothing when there are none. */
 export function DueCards({ current, onOpen }: { current: boolean; onOpen: () => void }) {
@@ -22,7 +22,7 @@ export function DueCards({ current, onOpen }: { current: boolean; onOpen: () => 
       aria-current={current ? "true" : undefined}
       className={cn("flex min-h-14 w-full shrink-0 cursor-pointer items-center gap-3 rounded-ctl border border-line p-3 text-start font-[inherit] text-fg hover:border-fg", current ? "bg-(--fill-soft)" : "bg-transparent")}
     >
-      <Layers aria-hidden="true" className="size-5 shrink-0 text-accent" />
+      <Layers aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold">بطاقات اليوم</span>
         <span className="block text-xs leading-5 text-fg-muted">{formatCount(count, CARD_FORMS)} للمراجعة</span>
@@ -57,16 +57,16 @@ export function WeakTopics({ onAsk, askBlocked }: { onAsk: (topic: StudyWeakTopi
               </span>
               <span className="text-xs leading-5 text-fg-muted">
                 <BidiText text={topic.lesson_name} />
-                {topic.start_s === null ? null : (
+                {citedAt(topic.start_s) ? (
                   <>
                     {" عند "}
                     <bdi dir="ltr" className="tabular-nums">
-                      {formatClock(topic.start_s) ?? "0:00"}
+                      {citedAt(topic.start_s)}
                     </bdi>
                   </>
-                )}
+                ) : null}
               </span>
-              <span className="text-xs leading-5 font-semibold text-accent">اشرحه لي</span>
+              <span className="text-[13px] leading-5 font-semibold underline underline-offset-4">اشرحه لي</span>
             </button>
           </li>
         ))}

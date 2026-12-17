@@ -13,5 +13,5 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function ArtifactIcon({ kind, making = false }: { kind: string; making?: boolean }) {
   const Icon = making ? LoaderCircle : (ICONS[kind] ?? Network);
-  return <Icon aria-hidden="true" className={making ? "size-5 shrink-0 animate-spin text-fg-muted" : "size-5 shrink-0 text-accent"} />;
+  return <Icon aria-hidden="true" className={making ? "size-5 shrink-0 animate-spin text-fg-muted" : "size-5 shrink-0 text-fg-muted"} />;
 }

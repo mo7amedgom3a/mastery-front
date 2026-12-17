@@ -6,10 +6,12 @@ import {
   FloatingFocusManager,
   FloatingPortal,
   offset,
+  safePolygon,
   shift,
   useClick,
   useDismiss,
   useFloating,
+  useHover,
   useInteractions,
   useRole,
 } from "@floating-ui/react";
@@ -18,11 +20,14 @@ import { useId, useState, type ReactNode } from "react";
 
 import { BidiText } from "@/components/content/bidi";
 import type { StudyCitation } from "@/lib/api/study";
-import { formatClock } from "@/lib/format";
 
-/** A source button; it opens the lesson, its place in the course, the minute and a short excerpt. */
+import { citedAt } from "../model/copy";
+
+/** A source button; pointing at it or pressing it opens the lesson, its place in the course, the minute and a short excerpt. */
 export function CitationPopover({ citation, className, children, label }: { citation: StudyCitation; className: string; children: ReactNode; label: string }) {
   const [open, setOpen] = useState(false);
+  /** Opened by pressing: only then does the keyboard focus move in, and back out. */
+  const [pressed, setPressed] = useState(false);
   const headingId = useId();
   const {
     refs: { setReference, setFloating },
@@ -30,13 +35,20 @@ export function CitationPopover({ citation, className, children, label }: { cita
     context,
   } = useFloating({
     open,
-    onOpenChange: setOpen,
+    onOpenChange: (next, _event, reason) => {
+      setOpen(next);
+      setPressed(next && reason !== "hover");
+    },
     placement: "top",
     middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 })],
     whileElementsMounted: autoUpdate,
   });
-  const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: "dialog" })]);
-  const at = formatClock(citation.start_s) ?? (citation.start_s === null ? null : "0:00");
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useHover(context, { mouseOnly: true, delay: { open: 150, close: 100 }, handleClose: safePolygon() }),
+    useClick(context),
+    useDismiss(context), useRole(context, { role: "dialog" }),
+  ]);
+  const at = citedAt(citation.start_s);
 
   return (
     <>
@@ -45,7 +57,7 @@ export function CitationPopover({ citation, className, children, label }: { cita
       </button>
       {open ? (
         <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
+          <FloatingFocusManager context={context} modal={false} initialFocus={-1} disabled={!pressed}>
             <div
               ref={setFloating}
               style={floatingStyles}
@@ -78,10 +90,16 @@ export function CitationPopover({ citation, className, children, label }: { cita
                       <BidiText text={citation.excerpt} />
                     </blockquote>
                   ) : null}
-                  {at ? (
+                  {citation.start_s !== null ? (
                     <p className="m-0 flex items-center gap-2 text-fg-muted">
-                      <Clock aria-hidden="true" className="size-4 shrink-0 text-accent" />
-                      في الدرس عند <bdi dir="ltr" className="font-semibold text-fg tabular-nums">{at}</bdi>
+                      <Clock aria-hidden="true" className="size-4 shrink-0" />
+                      {at ? (
+                        <>
+                          في الدرس عند <bdi dir="ltr" className="font-semibold text-fg tabular-nums">{at}</bdi>
+                        </>
+                      ) : (
+                        "من بداية الدرس"
+                      )}
                     </p>
                   ) : null}
                 </>

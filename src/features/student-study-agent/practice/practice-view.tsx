@@ -12,7 +12,9 @@ import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatNumber } from "@/lib/format";
 
 import { artifactKindLabel, attemptErrorText, MINUTE_FORMS, QUESTION_FORMS } from "../model/copy";
+import { Switch } from "../components/switch";
 import { useAttempt } from "../model/use-attempt";
+import { useInstantCheck } from "../model/use-instant-check";
 import { Frame } from "./frame";
 import { QuestionBody, verdictOf, type Ask } from "./question";
 import { Timer } from "./timer";
@@ -47,6 +49,7 @@ type Start = { starting: boolean; startError: string | null; onStart: () => void
 
 function Intro({ item, onClose, onOpen, starting, startError, onStart }: Start & { item: StudyArtifactDetail; onClose: () => void; onOpen: (attemptId: string) => void }) {
   const exam = item.kind === "exam";
+  const [instant, setInstant] = useInstantCheck();
   return (
     <Frame title={item.title} kind={artifactKindLabel(item.kind)} onClose={onClose}>
       <div className="flex flex-col gap-3">
@@ -63,13 +66,18 @@ function Intro({ item, onClose, onOpen, starting, startError, onStart }: Start &
             </>
           ) : (
             <>
-              <li>ترى الإجابة الصحيحة وسببها بعد كل سؤال.</li>
+              <li>{instant ? "ترى الإجابة الصحيحة وسببها بعد كل سؤال." : "ترى الإجابات الصحيحة وأسبابها مع النتيجة."}</li>
               <li>لا يوجد وقت محدد، ويمكنك المتابعة لاحقًا من حيث توقفت.</li>
             </>
           )}
           <li>للتدريب فقط: لا يؤثر في تقدّمك أو شهادتك.</li>
         </ul>
       </div>
+      {exam ? null : (
+        <div className="max-w-sm">
+          <Switch label="تصحيح فوري بعد كل سؤال" checked={instant} onChange={setInstant} />
+        </div>
+      )}
       <div className="flex flex-col items-start gap-2">
         <Button onClick={onStart} disabled={starting}>
           {starting ? "يبدأ…" : `${item.attempts.length > 0 ? "ابدأ محاولة جديدة" : exam ? "ابدأ الامتحان" : "ابدأ الاختبار"}`}
@@ -150,6 +158,7 @@ function AttemptView({ item, attemptId, onClose, onHistory, ask, ...start }: Sta
 function Taking({ taking, attempt, onClose, ask }: { taking: ReturnType<typeof useAttempt>; attempt: StudyAttempt; onClose: () => void; ask: Ask }) {
   const { questions } = attempt;
   const exam = attempt.kind === "exam";
+  const [instant] = useInstantCheck();
   const isAnswered = (question: StudyAttempt["questions"][number]) => (exam ? taking.valueOf(question.id).trim() !== "" : question.result !== null);
   const [index, setIndex] = useState(() => {
     const open = questions.findIndex((question) => (exam ? !question.response : !question.result));
@@ -188,7 +197,9 @@ function Taking({ taking, attempt, onClose, ask }: { taking: ReturnType<typeof u
     if (exam || left > 0) setFinishing(true);
     else taking.submit();
   };
-  const verdict = question.result ? verdictOf(question.result) : null;
+  // With the correction left to the end, a graded answer shows only as saved.
+  const hidden = !exam && !instant && question.result !== null;
+  const verdict = question.result && !hidden ? verdictOf(question.result) : null;
 
   return (
     <Frame
@@ -290,10 +301,10 @@ function Taking({ taking, attempt, onClose, ask }: { taking: ReturnType<typeof u
       <QuestionBody
         key={question.id}
         attempt={attempt}
-        question={question}
+        question={hidden ? { ...question, result: null } : question}
         headingId={headingId}
         value={value}
-        locked={taking.submitting || (!exam && checking)}
+        locked={taking.submitting || hidden || (!exam && checking)}
         onPick={(next) => taking.pick(question.id, next)}
         onType={(next) => taking.type(question.id, next)}
         onBlur={exam ? () => taking.save(question.id) : undefined}
@@ -301,7 +312,7 @@ function Taking({ taking, attempt, onClose, ask }: { taking: ReturnType<typeof u
       />
       {!exam && question.type === "short_answer" && !question.result ? (
         <Button className="self-start" disabled={checking || !value.trim()} onClick={() => taking.save(question.id)}>
-          {checking ? "يصحّح إجابتك…" : "تحقّق من إجابتي"}
+          {instant ? (checking ? "يصحّح إجابتك…" : "تحقّق من إجابتي") : checking ? "يحفظ…" : "احفظ إجابتي"}
         </Button>
       ) : null}
       {error ? (
@@ -314,8 +325,8 @@ function Taking({ taking, attempt, onClose, ask }: { taking: ReturnType<typeof u
           )}
         </div>
       ) : null}
-      <p aria-live="polite" className={exam ? "m-0 text-xs text-fg-muted" : "sr-only"}>
-        {exam ? (taking.saving ? "يحفظ…" : error || answered === 0 ? "" : "حُفظت إجاباتك") : verdict ? { right: "إجابة صحيحة.", partly: "إجابة ناقصة.", wrong: "إجابة غير صحيحة.", ungraded: "لم تُصحّح الإجابة." }[verdict] : ""}
+      <p aria-live="polite" className={exam || hidden ? "m-0 text-[13px] leading-5 text-fg-muted" : "sr-only"}>
+        {hidden ? "حُفظت إجابتك. يظهر التصحيح مع النتيجة." : exam ? (taking.saving ? "يحفظ…" : error || answered === 0 ? "" : "حُفظت إجاباتك") : verdict ? { right: "إجابة صحيحة.", partly: "إجابة ناقصة.", wrong: "إجابة غير صحيحة.", ungraded: "لم تُصحّح الإجابة." }[verdict] : ""}
       </p>
     </Frame>
   );
