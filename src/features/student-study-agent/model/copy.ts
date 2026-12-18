@@ -1,4 +1,4 @@
-import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings, StudyPlanSession, StudyWeekday } from "@/lib/api/study";
+import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings, StudyNote, StudyPlanSession, StudyWeekday } from "@/lib/api/study";
 import { formatClock, formatCount } from "@/lib/format";
 
 export const MAX_MESSAGE = 2000;
@@ -49,6 +49,7 @@ export const COURSE_FORMS = { one: "دورة واحدة", two: "دورتان", f
 export const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درسًا" } as const;
 export const QUESTION_FORMS = { one: "سؤال واحد", two: "سؤالان", few: "أسئلة", many: "سؤالًا" } as const;
 export const CARD_FORMS = { one: "بطاقة واحدة", two: "بطاقتان", few: "بطاقات", many: "بطاقة" } as const;
+export const NOTE_FORMS = { one: "ملاحظة واحدة", two: "ملاحظتان", few: "ملاحظات", many: "ملاحظة" } as const;
 export const MINUTE_FORMS = { one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة" } as const;
 export const SESSION_FORMS = { one: "جلسة واحدة", two: "جلستان", few: "جلسات", many: "جلسة" } as const;
 export const MESSAGE_FORMS = { one: "رسالة واحدة", two: "رسالتان", few: "رسائل", many: "رسالة" } as const;
@@ -218,3 +219,12 @@ export function attemptErrorText(code: string | null): string {
       return "تعذّر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.";
   }
 }
+
+/** The longest note the API keeps. */
+export const NOTE_MAX = 160;
+
+export const NOTE_KINDS: { value: StudyNote["kind"]; label: string; title: string; example: string }[] = [
+  { value: "goal", label: "هدف", title: "أهدافك", example: "أريد اجتياز اختبار الشهادة في مارس" },
+  { value: "preference", label: "تفضيل", title: "ما تفضّله في الشرح", example: "أفضّل الأمثلة العملية القصيرة" },
+  { value: "difficulty", label: "صعوبة", title: "ما تجده صعبًا", example: "أجد المؤشرات المالية صعبة" },
+];

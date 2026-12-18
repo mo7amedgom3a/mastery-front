@@ -39,6 +39,7 @@ export function ChatPanel({
   onNew,
   onToggleSources,
   onOpenItem,
+  onOpenMemory,
 }: {
   /** While a diagram is open over it: the draft stays. */
   hidden: boolean;
@@ -58,6 +59,7 @@ export function ChatPanel({
   onNew: () => void;
   onToggleSources: () => void;
   onOpenItem: (id: string) => void;
+  onOpenMemory: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -158,6 +160,7 @@ export function ChatPanel({
             onSend={(text) => void send(text)}
             onReconnect={chat.reconnect}
             onOpenItem={onOpenItem}
+            onOpenMemory={onOpenMemory}
           />
         ))}
         {pending ? (
@@ -309,6 +312,7 @@ function Exchange({
   onSend,
   onReconnect,
   onOpenItem,
+  onOpenMemory,
 }: {
   message: StudyMessage;
   live: LiveTurn | null;
@@ -317,6 +321,7 @@ function Exchange({
   onSend: (text: string) => void;
   onReconnect: () => void;
   onOpenItem: (id: string) => void;
+  onOpenMemory: () => void;
 }) {
   const answer = message.answer as StudyAnswer | null;
   const failed = message.status === "failed" || message.status === "cancelled";
@@ -324,7 +329,7 @@ function Exchange({
     <div className="flex flex-col gap-4">
       <Question text={message.question} />
       {answer ? (
-        <StudyAnswerView answer={answer} runId={message.run_id} onOpenItem={onOpenItem} />
+        <StudyAnswerView answer={answer} runId={message.run_id} onOpenItem={onOpenItem} onOpenMemory={onOpenMemory} />
       ) : failed ? (
         <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
           <p className="m-0">{turnErrorText(message.error_code)}</p>

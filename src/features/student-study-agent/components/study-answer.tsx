@@ -16,6 +16,7 @@ import { catalogProductHref } from "@/lib/shop/product-links";
 import { artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
 import { ArtifactIcon } from "./artifact-icon";
 import { CitationPopover } from "./citation-popover";
+import { RememberedNotes } from "./memory-view";
 import { SourceList } from "./source-list";
 import { StudyPlanCard } from "./study-plan-card";
 
@@ -78,7 +79,7 @@ export function StudyMarkdown({ text, citations = [], preview = false }: { text:
 }
 
 /** A finished answer: the text, its sources, a course to consider when the student's own do not cover it. */
-export function StudyAnswerView({ answer, runId, onOpenItem }: { answer: StudyAnswer; runId: string; onOpenItem: (id: string) => void }) {
+export function StudyAnswerView({ answer, runId, onOpenItem, onOpenMemory }: { answer: StudyAnswer; runId: string; onOpenItem: (id: string) => void; onOpenMemory: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <StudyMarkdown text={answer.text} citations={answer.citations} />
@@ -113,6 +114,7 @@ export function StudyAnswerView({ answer, runId, onOpenItem }: { answer: StudyAn
           </ul>
         </section>
       ) : null}
+      {answer.memory ? <RememberedNotes memory={answer.memory} onOpen={onOpenMemory} /> : null}
       <CopyAnswer text={answer.text} />
     </div>
   );

@@ -61,6 +61,10 @@ export type StudyPlanSession = StudyPlan["sessions"][number];
 export type StudyWeekday = StudyPlanChoices["days"][number];
 export type StudyPlanSave = RequestBody<"study_plan_save">;
 export type StudyPlanSaved = components["schemas"]["StudyPlanSavedOut"];
+/** What the agent remembers about the student. An answer names the notes it added by id only. */
+export type StudyMemory = SuccessResponse<"study_memory">;
+export type StudyNote = StudyMemory["notes"][number];
+export type StudyNoteAdd = RequestBody<"study_note_add">;
 export type StudyMark = components["schemas"]["StudyMarkIn"]["status"];
 
 export type StudyTurnEvent =
@@ -92,6 +96,10 @@ const paths = {
   dueCards: "/api/v1/me/study/cards/due",
   cardReview: "/api/v1/me/study/artifacts/{artifact_id}/cards/{card_id}/review",
   weakTopics: "/api/v1/me/study/weak-topics",
+  dismissTopic: "/api/v1/me/study/weak-topics/dismiss",
+  memory: "/api/v1/me/study/memory",
+  notes: "/api/v1/me/study/memory/notes",
+  note: "/api/v1/me/study/memory/notes/{memory_id}",
   planPreview: "/api/v1/me/study/plans/preview",
   plans: "/api/v1/me/study/plans",
   points: "/api/v1/me/ai/balance",
@@ -112,6 +120,7 @@ export const studyKeys = {
   attempt: (id: string) => [...studyKeys.all, "attempt", id] as const,
   dueCards: () => [...studyKeys.all, "due-cards"] as const,
   weakTopics: () => [...studyKeys.all, "weak-topics"] as const,
+  memory: () => [...studyKeys.all, "memory"] as const,
   points: () => [...studyKeys.all, "points"] as const,
   packs: () => [...studyKeys.all, "packs"] as const,
 };
@@ -183,6 +192,14 @@ export const studyQueries = {
       queryFn: ({ signal }) => customerRequest<StudyWeakTopic[]>("GET", paths.weakTopics, withAuthCookies({ signal })),
       staleTime: 60_000,
       retry: 1,
+    }),
+  /** Fails on a backend older than this page: the notes are not offered then. */
+  memory: () =>
+    queryOptions({
+      queryKey: studyKeys.memory(),
+      queryFn: ({ signal }) => customerRequest<StudyMemory>("GET", paths.memory, withAuthCookies({ signal })),
+      staleTime: 60_000,
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
     }),
   /** Fails on a backend older than this page: no points are shown then. */
   points: () =>
@@ -264,6 +281,29 @@ export function studyErrorCode(error: unknown): string | null {
   const detail = error instanceof ApiError ? error.details.detail : null;
   const code = detail && typeof detail === "object" ? (detail as { code?: unknown }).code : null;
   return typeof code === "string" ? code : null;
+}
+
+/** Off: nothing is saved or used, and the notes stay until they are deleted. */
+export function switchStudyMemory(enabled: boolean): Promise<void> {
+  return customerRequest<void>("PUT", paths.memory, { ...withAuthCookies(), body: { enabled } });
+}
+
+export function clearStudyMemory(): Promise<void> {
+  return customerRequest<void>("DELETE", paths.memory, withAuthCookies());
+}
+
+/** A note that says the same as another returns that one. */
+export function addStudyNote(body: StudyNoteAdd): Promise<StudyNote> {
+  return customerRequest<StudyNote>("POST", paths.notes, { ...withAuthCookies(), body });
+}
+
+export function deleteStudyNote(id: string): Promise<void> {
+  return customerRequest<void>("DELETE", paths.note, { ...withAuthCookies(), path: { memory_id: id } });
+}
+
+/** The student knows this topic now: it comes back only after a new wrong answer. */
+export function dismissStudyTopic(topic: string): Promise<void> {
+  return customerRequest<void>("POST", paths.dismissTopic, { ...withAuthCookies(), body: { topic } });
 }
 
 /** The plan these choices give today. Nothing is saved, and no message or point is spent. */

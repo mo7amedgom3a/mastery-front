@@ -10072,6 +10072,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/study/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Memory */
+        get: operations["study_memory"];
+        /** Study Memory Switch */
+        put: operations["study_memory_switch"];
+        post?: never;
+        /** Study Memory Clear */
+        delete: operations["study_memory_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/memory/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Note Add
+         * @description A note in the student's own words. One that says the same as another returns that one.
+         */
+        post: operations["study_note_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/memory/notes/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Study Note Delete
+         * @description Deleting one that is already gone is fine.
+         */
+        delete: operations["study_note_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/weak-topics/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Weak Topic Dismiss
+         * @description The student knows this topic now. It comes back only after a new wrong answer.
+         */
+        post: operations["study_weak_topic_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/study/cards/due": {
         parameters: {
             query?: never;
@@ -10880,6 +10959,7 @@ export interface components {
              */
             artifacts: components["schemas"]["StudyArtifactRef"][];
             plan?: components["schemas"]["StudyPlanOut"] | null;
+            memory?: components["schemas"]["StudyAnswerMemoryOut"] | null;
         };
         /**
          * StudyArtifactDetailOut
@@ -11807,6 +11887,70 @@ export interface components {
              * @description Something else the student has at that hour
              */
             clash: string | null;
+        };
+        /** StudyAnswerMemoryOut */
+        StudyAnswerMemoryOut: {
+            /**
+             * Saved
+             * @description Notes of `/me/study/memory`. One that is no longer there was deleted
+             */
+            saved: string[];
+            /** Forgotten */
+            forgotten: number;
+        };
+        /** StudyMemoryIn */
+        StudyMemoryIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** StudyMemoryOut */
+        StudyMemoryOut: {
+            /**
+             * Enabled
+             * @description Off: nothing is saved or used; the notes stay until they are deleted
+             */
+            enabled: boolean;
+            /** Notes */
+            notes: components["schemas"]["StudyNoteOut"][];
+            /** Limit */
+            limit: number;
+        };
+        /** StudyNoteIn */
+        StudyNoteIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal" | "preference" | "difficulty";
+            /** Text */
+            text: string;
+        };
+        /** StudyNoteOut */
+        StudyNoteOut: {
+            /**
+             * Memory Id
+             * Format: uuid
+             */
+            memory_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal" | "preference" | "difficulty";
+            /** Text */
+            text: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "agent" | "student";
+            /** Created At */
+            created_at: string | null;
+        };
+        /** StudyTopicIn */
+        StudyTopicIn: {
+            /** Topic */
+            topic: string;
         };
         /**
          * StudyQuestionOut
@@ -30344,6 +30488,198 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudyPlanSavedOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_memory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyMemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_memory_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyMemoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_memory_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_note_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_note_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_weak_topic_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyTopicIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

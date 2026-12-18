@@ -32,6 +32,7 @@ import { ItemPanel } from "./components/item-panel";
 import { HistoryMenu } from "./components/history-menu";
 import { CreateSection, ItemsList } from "./components/items-section";
 import { SourcesPanel } from "./components/sources-panel";
+import { MemoryButton, MemoryView } from "./components/memory-view";
 import { DueCards, WeakTopics } from "./components/practice-section";
 import { StudyPanel } from "./components/study-panel";
 import { COURSE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
@@ -44,6 +45,8 @@ const DueCardsView = dynamic(() => import("./practice/cards-view").then((module)
 
 /** `?item=` for today's cards from every deck, in place of one item's id. */
 const DUE = "due";
+/** `?item=` for what the agent remembers about the student. */
+const MEMORY = "memory";
 
 type View = "sources" | "chat" | "panel";
 
@@ -266,7 +269,8 @@ function Workspace({ home }: { home: StudyHome }) {
         </div>
         <div className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex", view === "chat" ? "flex" : "hidden")}>
           {itemId === DUE ? <DueCardsView onClose={() => open(conversationId)} /> : null}
-          {itemId && itemId !== DUE ? <ItemPanel key={itemId} id={itemId} items={items} onOpen={openItem} onClose={() => open(conversationId)} onAsk={askAbout} askBlocked={askBlocked} /> : null}
+          {itemId === MEMORY ? <MemoryView onClose={() => open(conversationId)} /> : null}
+          {itemId && itemId !== DUE && itemId !== MEMORY ? <ItemPanel key={itemId} id={itemId} items={items} onOpen={openItem} onClose={() => open(conversationId)} onAsk={askAbout} askBlocked={askBlocked} /> : null}
           <ChatPanel
             hidden={itemId !== null}
             chat={chat}
@@ -296,6 +300,7 @@ function Workspace({ home }: { home: StudyHome }) {
             }}
             onToggleSources={toggleSources}
             onOpenItem={openItem}
+            onOpenMemory={() => openItem(MEMORY)}
           />
         </div>
         <section
@@ -331,6 +336,7 @@ function Workspace({ home }: { home: StudyHome }) {
                   askBlocked={askBlocked}
                   onAsk={(topic) => askAbout(`اشرح لي «${topic.topic}» من درس «${topic.lesson_name}»`, [{ ...topic, locked: false }])}
                 />
+                <MemoryButton current={itemId === MEMORY} onOpen={() => openItem(MEMORY)} />
               </>
             }
             mode={current.mode}

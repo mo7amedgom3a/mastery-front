@@ -1,10 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Layers } from "lucide-react";
 
 import { BidiText } from "@/components/content/bidi";
-import { studyQueries, type StudyWeakTopic } from "@/lib/api/study";
+import { dismissStudyTopic, studyKeys, studyQueries, type StudyWeakTopic } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber } from "@/lib/format";
 
@@ -34,7 +34,16 @@ export function DueCards({ current, onOpen }: { current: boolean; onOpen: () => 
 
 /** What the student got wrong lately, with the lesson and minute to go back to. */
 export function WeakTopics({ onAsk, askBlocked }: { onAsk: (topic: StudyWeakTopic) => void; askBlocked: string | null }) {
+  const queryClient = useQueryClient();
   const { data } = useQuery(studyQueries.weakTopics());
+  const dismiss = useMutation({
+    mutationFn: dismissStudyTopic,
+    onMutate: async (name: string) => {
+      await queryClient.cancelQueries({ queryKey: studyKeys.weakTopics() });
+      queryClient.setQueryData<StudyWeakTopic[]>(studyKeys.weakTopics(), (list) => list?.filter((topic) => topic.topic !== name));
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: studyKeys.weakTopics() }),
+  });
   if (!data?.length) return null;
   return (
     <section aria-labelledby="study-weak-title" className="flex flex-col gap-1">
@@ -43,7 +52,7 @@ export function WeakTopics({ onAsk, askBlocked }: { onAsk: (topic: StudyWeakTopi
       </h3>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {data.slice(0, 5).map((topic) => (
-          <li key={`${topic.lesson_id}-${topic.topic}`}>
+          <li key={`${topic.lesson_id}-${topic.topic}`} className="flex flex-col">
             <button
               type="button"
               disabled={askBlocked !== null}
@@ -67,6 +76,14 @@ export function WeakTopics({ onAsk, askBlocked }: { onAsk: (topic: StudyWeakTopi
                 ) : null}
               </span>
               <span className="text-[13px] leading-5 font-semibold underline underline-offset-4">اشرحه لي</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => dismiss.mutate(topic.topic)}
+              aria-label={`أعرف هذا الموضوع الآن: ${topic.topic}`}
+              className="min-h-9 w-fit cursor-pointer rounded-ctl border-0 bg-transparent px-3 text-start font-[inherit] text-[13px] text-fg-muted hover:bg-(--fill-soft) hover:text-fg"
+            >
+              أعرفه الآن
             </button>
           </li>
         ))}
