@@ -10,7 +10,8 @@ import { markStudyLesson, studyKeys, studyQueries, type StudyCourse, type StudyL
 import { formatClock, formatCount, formatNumber } from "@/lib/format";
 
 import { LESSON_FORMS } from "../model/copy";
-import { ALL_COURSES, FULL, hasCourse, isAllCourses, toggleCourse, toggleLesson, type Selection } from "../model/scope";
+import { ALL_COURSES, FULL, hasCourse, isAllCourses, toggleCourse, toggleLesson, type Everything, type Selection } from "../model/scope";
+import { MyFiles } from "./my-files";
 
 /** Searching looks inside the lessons too, for as many courses as can be asked about at once. */
 const SEARCH_LESSONS_IN = 12;
@@ -36,7 +37,12 @@ export function SourcesPanel({
   const [filter, setFilter] = useState("");
   const [full, setFull] = useState(false);
   const needle = filter.trim().toLowerCase();
-  const all = courses.filter((course) => course.searchable_lessons > 0).map((course) => course.course_id);
+  // Fails on a backend older than this page: no files are shown then.
+  const files = useQuery(studyQueries.files());
+  const all: Everything = {
+    courses: courses.filter((course) => course.searchable_lessons > 0).map((course) => course.course_id),
+    files: (files.data?.files ?? []).filter((file) => file.status === "ready").map((file) => file.file_id),
+  };
   const inside = useQueries({
     queries: courses.slice(0, SEARCH_LESSONS_IN).map((course) => ({ ...studyQueries.outline(course.course_id), enabled: needle.length >= SEARCH_FROM })),
     combine: (results) => ({
@@ -61,12 +67,12 @@ export function SourcesPanel({
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           aria-label="ابحث في المصادر"
-          placeholder="ابحث عن دورة أو درس"
+          placeholder="ابحث عن دورة أو درس أو ملف"
           className="ma-input min-h-11 w-full ps-9 text-base md:text-sm"
         />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <Bulk disabled={all.length === 0 || (selection !== null && isAllCourses(selection))} onClick={() => change(ALL_COURSES)}>
+        <Bulk disabled={(all.courses.length === 0 && all.files.length === 0) || (selection !== null && isAllCourses(selection))} onClick={() => change(ALL_COURSES)}>
           تحديد الكل
         </Bulk>
         <Bulk disabled={selection === null} onClick={() => change(null)}>
@@ -78,24 +84,28 @@ export function SourcesPanel({
           وصلت إلى الحد الأقصى للاختيار. اختر الدورة كاملة بدل دروسها، أو ألغِ بعض المصادر.
         </p>
       ) : null}
-      <ul aria-label="دوراتك" className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto overscroll-contain p-0">
-        {shown.map((course) => (
-          <CourseRow
-            key={course.course_id}
-            course={course}
-            selection={selection}
-            all={all}
-            // A course found by its own name shows all its lessons; one found by a lesson shows only those.
-            needle={needle && !course.title.toLowerCase().includes(needle) ? needle : ""}
-            onChange={change}
-          />
-        ))}
-        {shown.length === 0 ? (
-          <li role="status" className="px-2 py-3 text-sm leading-6 text-fg-muted">
-            {inside.loading ? "يبحث في الدروس…" : "لا توجد دورة أو درس بهذا الاسم."}
-          </li>
-        ) : null}
-      </ul>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
+        {files.data ? <MyFiles data={files.data} selection={selection} all={all} needle={needle} tick={TICK} onChange={change} /> : null}
+        {files.data ? <h3 className="m-0 text-sm leading-6 font-bold">دوراتي</h3> : null}
+        <ul aria-label="دوراتك" className="m-0 flex list-none flex-col p-0">
+          {shown.map((course) => (
+            <CourseRow
+              key={course.course_id}
+              course={course}
+              selection={selection}
+              all={all}
+              // A course found by its own name shows all its lessons; one found by a lesson shows only those.
+              needle={needle && !course.title.toLowerCase().includes(needle) ? needle : ""}
+              onChange={change}
+            />
+          ))}
+          {shown.length === 0 ? (
+            <li role="status" className="px-2 py-3 text-sm leading-6 text-fg-muted">
+              {inside.loading ? "يبحث في الدروس…" : "لا توجد دورة أو درس بهذا الاسم."}
+            </li>
+          ) : null}
+        </ul>
+      </div>
       {partial ? <p className="m-0 text-[13px] leading-5 text-fg-muted">تعذّر الوصول إلى منصة التعلّم الآن، وقد تكون بعض دوراتك غير ظاهرة.</p> : null}
     </div>
   );
@@ -114,7 +124,7 @@ function Bulk({ disabled, onClick, children }: { disabled: boolean; onClick: () 
   );
 }
 
-function CourseRow({ course, selection, all, needle, onChange }: { course: StudyCourse; selection: Selection; all: readonly string[]; needle: string; onChange: (selection: Selection | typeof FULL) => void }) {
+function CourseRow({ course, selection, all, needle, onChange }: { course: StudyCourse; selection: Selection; all: Everything; needle: string; onChange: (selection: Selection | typeof FULL) => void }) {
   const queryClient = useQueryClient();
   const [opened, setOpened] = useState(false);
   const open = opened || needle !== "";

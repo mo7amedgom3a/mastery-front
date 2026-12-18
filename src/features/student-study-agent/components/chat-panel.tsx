@@ -190,7 +190,7 @@ export function ChatPanel({
           blockedBy === "points" && points ? <PointsUsedUp points={points} /> : limits ? <LimitReached limits={limits} points={points} /> : null
         ) : noSources && !running ? (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-(--fill-soft) p-3 text-sm leading-6">
-            <p className="m-0">لم تحدد أي مصدر. اختر دورة أو درسًا لأجيبك منه.</p>
+            <p className="m-0">لم تحدد أي مصدر. اختر دورة أو درسًا أو ملفًا لأجيبك منه.</p>
             <Button size="sm" onClick={() => (sourcesOpen ? undefined : onToggleSources())} className={cn(sourcesOpen && "lg:hidden")}>
               اختر المصادر
             </Button>

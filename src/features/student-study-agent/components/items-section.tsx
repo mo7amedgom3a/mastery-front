@@ -13,7 +13,7 @@ import { formatCount, formatDate, formatNumber, formatTimeOfDay } from "@/lib/fo
 
 import { ARTIFACT_KINDS, CARD_FORMS, createLabel, DIFFICULTIES, QUESTION_FORMS, artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
 import { costOf, itemBlock } from "../model/points";
-import { ALL_COURSES, isAllCourses, type Selection } from "../model/scope";
+import { ALL_COURSES, filesOf, isAllCourses, type Selection } from "../model/scope";
 import { useInstantCheck } from "../model/use-instant-check";
 import type { useStudyItems } from "../model/use-study-items";
 import { ArtifactIcon } from "./artifact-icon";
@@ -47,7 +47,8 @@ export function CreateSection({
   const kind = ARTIFACT_KINDS.find((entry) => entry.value === picked) ?? ARTIFACT_KINDS[0];
   // "Everything" is too wide to make something of: without a topic, one course or some lessons are needed.
   const scope = selection ?? ALL_COURSES;
-  const needsTopic = isAllCourses(scope) || (scope.lesson_ids.length === 0 && scope.course_ids.length > 1);
+  // A single file or a few files name the item well enough; several courses do not.
+  const needsTopic = isAllCourses(scope) || (scope.lesson_ids.length === 0 && filesOf(scope).length === 0 && scope.course_ids.length > 1);
   const blockedBy = itemBlock(limits, points, kind.value);
   const exhausted = blockedBy === "day";
   const error = missing ? "اكتب موضوعًا، أو اختر دورة واحدة أو دروسًا من المصادر." : exhausted ? null : items.createError;

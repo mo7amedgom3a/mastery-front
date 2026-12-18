@@ -12,7 +12,7 @@ import { CitationPopover } from "./citation-popover";
 /** More than this and the rest wait behind a button. */
 const SHOWN = 4;
 
-/** Where it was said, as a numbered list: each opens the lesson, the minute and a short excerpt. */
+/** Where it was said, as a numbered list: each opens the lesson, the minute and a short excerpt, or the student's file and its page. */
 export function SourceList({ citations, label }: { citations: readonly StudyCitation[]; label: string }) {
   const [all, setAll] = useState(false);
   if (citations.length === 0) return null;
@@ -32,7 +32,9 @@ export function SourceList({ citations, label }: { citations: readonly StudyCita
               >
                 <span className="min-w-4 shrink-0 text-fg-muted tabular-nums">{formatNumber(citation.number)}</span>
                 <BidiText text={citation.lesson_name} className="min-w-0 underline decoration-(--fill-soft-active) underline-offset-4" />
-                {at ? (
+                {citation.file_id && citation.page ? (
+                  <span className="shrink-0 text-fg-muted tabular-nums">ص {formatNumber(citation.page)}</span>
+                ) : at ? (
                   <bdi dir="ltr" className="shrink-0 text-fg-muted tabular-nums">
                     {at}
                   </bdi>

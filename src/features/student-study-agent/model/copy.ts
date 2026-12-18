@@ -53,6 +53,8 @@ export const NOTE_FORMS = { one: "ملاحظة واحدة", two: "ملاحظتا
 export const MINUTE_FORMS = { one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة" } as const;
 export const SESSION_FORMS = { one: "جلسة واحدة", two: "جلستان", few: "جلسات", many: "جلسة" } as const;
 export const MESSAGE_FORMS = { one: "رسالة واحدة", two: "رسالتان", few: "رسائل", many: "رسالة" } as const;
+export const FILE_FORMS = { one: "ملف واحد", two: "ملفان", few: "ملفات", many: "ملفًا" } as const;
+export const PAGE_FORMS = { one: "صفحة واحدة", two: "صفحتان", few: "صفحات", many: "صفحة" } as const;
 
 /** A passage from the first seconds of a lesson has no minute worth showing: "0:00" only looks broken. */
 const FIRST_SECONDS = 5;

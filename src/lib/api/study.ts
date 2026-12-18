@@ -66,6 +66,11 @@ export type StudyMemory = SuccessResponse<"study_memory">;
 export type StudyNote = StudyMemory["notes"][number];
 export type StudyNoteAdd = RequestBody<"study_note_add">;
 export type StudyMark = components["schemas"]["StudyMarkIn"]["status"];
+/** The student's own files («ملفاتي»). Only `ready` ones are used in answers; `unrelated` ones are kept but never used. */
+export type StudyFile = components["schemas"]["StudyFileOut"];
+export type StudyFiles = components["schemas"]["StudyFilesOut"];
+export type StudyFileLimits = components["schemas"]["StudyFileLimitsOut"];
+type StudyFileUpload = components["schemas"]["StudyFileUploadOut"];
 
 export type StudyTurnEvent =
   | { type: "accepted"; run_id: string; conversation_id: string }
@@ -106,6 +111,10 @@ const paths = {
   pointsActivity: "/api/v1/me/ai/activity",
   packs: "/api/v1/me/ai/packs",
   packCheckout: "/api/v1/me/ai/packs/{pack_id}/checkout",
+  files: "/api/v1/me/study/files",
+  file: "/api/v1/me/study/files/{file_id}",
+  fileComplete: "/api/v1/me/study/files/{file_id}/complete",
+  fileDownload: "/api/v1/me/study/files/{file_id}/download",
 } as const;
 
 export const studyKeys = {
@@ -123,7 +132,11 @@ export const studyKeys = {
   memory: () => [...studyKeys.all, "memory"] as const,
   points: () => [...studyKeys.all, "points"] as const,
   packs: () => [...studyKeys.all, "packs"] as const,
+  files: () => [...studyKeys.all, "files"] as const,
 };
+
+/** Being uploaded or read: the list is read again until it settles. */
+export const isFileBusy = (file: StudyFile) => file.status === "uploading" || file.status === "processing";
 
 export const isMaking = (artifact: StudyArtifact) => artifact.status === "queued" || artifact.status === "running";
 
@@ -199,6 +212,15 @@ export const studyQueries = {
       queryKey: studyKeys.memory(),
       queryFn: ({ signal }) => customerRequest<StudyMemory>("GET", paths.memory, withAuthCookies({ signal })),
       staleTime: 60_000,
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    }),
+  /** Read again every three seconds while a file is being read. Fails on a backend older than this page: no files are shown then. */
+  files: () =>
+    queryOptions({
+      queryKey: studyKeys.files(),
+      queryFn: ({ signal }) => customerRequest<StudyFiles>("GET", paths.files, withAuthCookies({ signal })),
+      staleTime: 60_000,
+      refetchInterval: (query) => (query.state.data?.files.some(isFileBusy) ? 3_000 : false),
       retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
     }),
   /** Fails on a backend older than this page: no points are shown then. */
@@ -375,4 +397,66 @@ export function submitStudyAttempt(attemptId: string): Promise<StudyAttempt> {
 /** Sending the same `client_request_id` again moves the card once, so a lost reply is safe to repeat. */
 export function reviewStudyCard(artifactId: string, cardId: string, body: StudyCardReview): Promise<StudyCardReviewed> {
   return customerRequest<StudyCardReviewed>("POST", paths.cardReview, { ...withAuthCookies(), path: { artifact_id: artifactId, card_id: cardId }, body });
+}
+
+/** A refused upload: `code` is the API's (`files_limit`, `uploads_limit`, `too_large`, `unsupported`, `no_access`…), or `upload_failed` when the bytes did not arrive. */
+export class StudyFileError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+/** Send the bytes to the private link, with progress from 0 to 1. Not through `customerRequest`: the link is the storage's, not the API's. */
+function putFile(url: string, headers: Record<string, string>, file: File, onProgress: (share: number) => void, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new StudyFileError("upload_failed")));
+    request.onerror = () => reject(new StudyFileError("upload_failed"));
+    request.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
+    request.send(file);
+  });
+}
+
+/**
+ * Upload one file: ask for a private link, send the bytes to it, then say it arrived. One `requestId` per file:
+ * trying again with it after a failure returns the same file with a new link, and counts one upload.
+ * `onStarted` gets the file's id once its place is reserved.
+ */
+export async function uploadStudyFile(
+  file: File,
+  requestId: string,
+  onProgress: (share: number) => void,
+  onStarted?: (fileId: string) => void,
+  signal?: AbortSignal,
+): Promise<StudyFile> {
+  let started: StudyFileUpload;
+  try {
+    started = await customerRequest<StudyFileUpload>("POST", paths.files, {
+      ...withAuthCookies({ signal }),
+      body: { name: file.name, size_bytes: file.size, client_request_id: requestId },
+    });
+  } catch (error) {
+    const code = studyErrorCode(error);
+    throw code ? new StudyFileError(code) : error;
+  }
+  onStarted?.(started.file.file_id);
+  if (!started.upload_url) return started.file;
+  await putFile(started.upload_url, started.upload_headers, file, onProgress, signal);
+  return customerRequest<StudyFile>("POST", paths.fileComplete, { ...withAuthCookies({ signal }), path: { file_id: started.file.file_id } });
+}
+
+/** Removes the file, its text and its search entries. Answers that cited it keep the citation, shown as no longer available. */
+export function deleteStudyFile(id: string): Promise<void> {
+  return customerRequest<void>("DELETE", paths.file, { ...withAuthCookies(), path: { file_id: id } });
+}
+
+/** A private link to the file itself. It works for a few minutes, so ask for it when it is needed. */
+export function studyFileLink(id: string): Promise<{ url: string; expires_in: number }> {
+  return customerRequest<{ url: string; expires_in: number }>("GET", paths.fileDownload, { ...withAuthCookies(), path: { file_id: id } });
 }

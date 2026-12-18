@@ -172,6 +172,7 @@ export function useStudyChat({
           title: null,
           mode: setup.mode,
           settings: setup.settings,
+          file_ids: [],
           ...(fresh ?? setup.scope),
           created_at: now,
         }),

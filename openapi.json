@@ -47199,6 +47199,374 @@
         }
       }
     },
+    "/api/v1/me/study/files": {
+      "get": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study Files List",
+        "description": "Newest first, with the limits. Files nobody is reading are started again here.",
+        "operationId": "study_files",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFilesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study File Upload",
+        "description": "Reserve a place and get a signed upload URL. Over a limit: 429 with `files_limit` or `uploads_limit`.",
+        "operationId": "study_file_upload",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyFileUploadIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFileUploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/files/{file_id}/complete": {
+      "post": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study File Complete",
+        "description": "The upload is done: reading starts. Safe to send again.",
+        "operationId": "study_file_complete",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/files/{file_id}": {
+      "get": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study File",
+        "operationId": "study_file",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study File Delete",
+        "description": "The file, its text and its vectors are removed. It no longer counts toward the files kept.",
+        "operationId": "study_file_delete",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/study/files/{file_id}/download": {
+      "get": {
+        "tags": [
+          "Study agent"
+        ],
+        "summary": "Study File Download",
+        "description": "A link to the student's own file, for a few minutes.",
+        "operationId": "study_file_download",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFileLinkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/planner/calendar": {
       "get": {
         "tags": [
@@ -51490,6 +51858,30 @@
             "title": "Locked",
             "description": "The student can no longer open this lesson",
             "default": false
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Set for a passage of the student's own file: lesson_id is then 0, lesson_name is the file's name"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           }
         },
         "type": "object",
@@ -51548,6 +51940,15 @@
             },
             "type": "array",
             "title": "Lesson Ids"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "File Ids",
+            "default": []
           },
           "created_at": {
             "type": "string",
@@ -51631,6 +52032,15 @@
             },
             "type": "array",
             "title": "Lesson Ids"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "File Ids",
+            "default": []
           },
           "created_at": {
             "type": "string",
@@ -53094,6 +53504,15 @@
             "type": "array",
             "maxItems": 200,
             "title": "Lesson Ids"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "File Ids"
           }
         },
         "additionalProperties": false,
@@ -106058,6 +106477,280 @@
           "packs"
         ],
         "title": "AiPacksOut"
+      },
+      "StudyFileOut": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pdf",
+                  "docx",
+                  "pptx",
+                  "text"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploading",
+              "processing",
+              "ready",
+              "unrelated",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "ready: answers can use it. unrelated: kept, but not about the student's courses, so never used"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code",
+            "description": "When failed: too_large, too_many_pages, unsupported, scanned, empty, unreadable, not_uploaded or processing_failed"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id",
+            "description": "The course a ready file belongs to, when one could be told"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "name",
+          "kind",
+          "size_bytes",
+          "pages",
+          "status",
+          "error_code",
+          "course_id",
+          "created_at",
+          "processed_at"
+        ],
+        "title": "StudyFileOut"
+      },
+      "StudyFileUploadIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "description": "The file name; its extension says the kind"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes"
+          },
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Client Request Id",
+            "description": "Sending it again returns the same file"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "size_bytes",
+          "client_request_id"
+        ],
+        "title": "StudyFileUploadIn"
+      },
+      "StudyFileUploadOut": {
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/StudyFileOut"
+          },
+          "upload_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Url",
+            "description": "PUT the bytes here with `upload_headers`, then call complete. null: this request was made before and the file is past uploading"
+          },
+          "upload_headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Upload Headers"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Seconds the upload URL works"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "upload_url",
+          "upload_headers",
+          "expires_in"
+        ],
+        "title": "StudyFileUploadOut"
+      },
+      "StudyFileLimitsOut": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files",
+            "description": "Files kept at once"
+          },
+          "files_used": {
+            "type": "integer",
+            "title": "Files Used"
+          },
+          "uploads": {
+            "type": "integer",
+            "title": "Uploads",
+            "description": "Uploads a day (Riyadh)"
+          },
+          "uploads_today": {
+            "type": "integer",
+            "title": "Uploads Today"
+          },
+          "max_mb": {
+            "type": "integer",
+            "title": "Max Mb"
+          },
+          "max_pages": {
+            "type": "integer",
+            "title": "Max Pages"
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan"
+          },
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "files_used",
+          "uploads",
+          "uploads_today",
+          "max_mb",
+          "max_pages",
+          "plan",
+          "extensions"
+        ],
+        "title": "StudyFileLimitsOut"
+      },
+      "StudyFilesOut": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/StudyFileLimitsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "limits"
+        ],
+        "title": "StudyFilesOut"
+      },
+      "StudyFileLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_in"
+        ],
+        "title": "StudyFileLinkOut"
       }
     },
     "securitySchemes": {

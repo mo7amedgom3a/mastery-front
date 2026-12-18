@@ -20,6 +20,7 @@ import {
   type StudyConversationDetail,
   type StudyConversationPatch,
   type StudyCourse,
+  type StudyFile,
   type StudyHome,
   type StudyMode,
 } from "@/lib/api/study";
@@ -35,8 +36,8 @@ import { SourcesPanel } from "./components/sources-panel";
 import { MemoryButton, MemoryView } from "./components/memory-view";
 import { DueCards, WeakTopics } from "./components/practice-section";
 import { StudyPanel } from "./components/study-panel";
-import { COURSE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
-import { ALL_COURSES, countOf, isAllCourses, type Selection, type StudyScope } from "./model/scope";
+import { COURSE_FORMS, FILE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
+import { ALL_COURSES, countOf, filesOf, isAllCourses, withoutMissing, type Selection, type StudyScope } from "./model/scope";
 import { useStudyChat, type ChatSetup } from "./model/use-study-chat";
 import { messageBlock, usePoints } from "./model/points";
 import { useStudyItems } from "./model/use-study-items";
@@ -151,11 +152,13 @@ function Workspace({ home }: { home: StudyHome }) {
   const points = usePoints();
   const blockedBy = messageBlock(home.limits ?? null, points);
   const conversations = useQuery(studyQueries.conversations());
+  const files = useQuery(studyQueries.files());
+  const readyFiles = (files.data?.files ?? []).filter((file) => file.status === "ready");
   const current: ChatSetup = chat.conversation
     ? {
         mode: chat.conversation.mode as StudyMode,
         settings: chat.conversation.settings,
-        scope: { course_ids: chat.conversation.course_ids, lesson_ids: chat.conversation.lesson_ids },
+        scope: { course_ids: chat.conversation.course_ids, lesson_ids: chat.conversation.lesson_ids, file_ids: chat.conversation.file_ids ?? [] },
       }
     : setup;
 
@@ -183,8 +186,10 @@ function Workspace({ home }: { home: StudyHome }) {
 
   const openItem = (id: string) => open(conversationId, { item: id, replace: itemId !== null });
 
-  const { scope } = current;
-  const selection: Selection = cleared === (conversationId ?? "") ? null : scope;
+  // A deleted file is no longer a source, even in a conversation that chose it.
+  const kept = files.data ? new Set(files.data.files.map((file) => file.file_id)) : null;
+  const scope = withoutMissing(current.scope, kept) ?? ALL_COURSES;
+  const selection: Selection = cleared === (conversationId ?? "") ? null : withoutMissing(current.scope, kept);
   const select = (next: Selection) => {
     setCleared(next ? null : (conversationId ?? ""));
     if (next) change({ scope: next });
@@ -200,23 +205,35 @@ function Workspace({ home }: { home: StudyHome }) {
   useEffect(() => {
     if (sourcesOpen) sources.current?.focus({ preventScroll: true });
   }, [sourcesOpen]);
-  /** Asks in the open conversation when its sources include these lessons, otherwise in a new one about their courses. */
-  const askAbout = (question: string, sources: readonly Pick<StudyCitation, "course_id" | "lesson_id" | "locked">[]) => {
+  /** Asks in the open conversation when its sources include these lessons and files, otherwise in a new one about their courses and files. */
+  const askAbout = (question: string, sources: readonly Pick<StudyCitation, "course_id" | "lesson_id" | "file_id" | "locked">[]) => {
     const cited = sources.filter((citation) => !citation.locked);
+    // What the conversation itself holds: one whose files were all deleted covers nothing.
+    const held = current.scope;
     const covered =
-      isAllCourses(scope) || cited.every((citation) => scope.course_ids.includes(citation.course_id) || scope.lesson_ids.includes(citation.lesson_id));
-    const fresh = covered ? undefined : { course_ids: [...new Set(cited.map((citation) => citation.course_id))], lesson_ids: [] };
+      isAllCourses(held) ||
+      cited.every((citation) =>
+        citation.file_id ? filesOf(held).includes(citation.file_id) : held.course_ids.includes(citation.course_id) || held.lesson_ids.includes(citation.lesson_id),
+      );
+    const fresh = covered
+      ? undefined
+      : {
+          course_ids: [...new Set(cited.filter((citation) => !citation.file_id).map((citation) => citation.course_id))],
+          lesson_ids: [],
+          file_ids: [...new Set(cited.flatMap((citation) => (citation.file_id ? [citation.file_id] : [])))],
+        };
     chat.clearError();
     setCleared(null);
     open(fresh ? null : conversationId);
     void chat.send(question, fresh);
   };
   const askBlocked = chat.busy ? "انتظر حتى تكتمل الإجابة الحالية." : blockedBy === "day" ? "استخدمت رسائل اليوم كلها." : blockedBy === "points" ? "لا تكفي نقاطك لرسالة جديدة." : null;
-  const single = scope.lesson_ids.length === 0 && scope.course_ids.length === 1 ? (home.courses.find((item) => item.course_id === scope.course_ids[0]) ?? null) : null;
+  const single = scope.lesson_ids.length === 0 && filesOf(scope).length === 0 && scope.course_ids.length === 1 ? (home.courses.find((item) => item.course_id === scope.course_ids[0]) ?? null) : null;
   const onlyCourse = home.courses.length === 1 ? home.courses[0] : null;
   const nothingSearchable = home.courses.every((course) => course.searchable_lessons === 0);
 
-  const sourcesLabel = selection === null ? "لا مصادر محددة" : isAllCourses(selection) ? "كل دوراتي" : formatCount(countOf(selection), SOURCE_FORMS);
+  const everything = readyFiles.length > 0 ? "كل دوراتي وملفاتي" : "كل دوراتي";
+  const sourcesLabel = selection === null ? "لا مصادر محددة" : isAllCourses(selection) ? everything : formatCount(countOf(selection), SOURCE_FORMS);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -311,8 +328,8 @@ function Workspace({ home }: { home: StudyHome }) {
             create={
               <CreateSection
                 items={items}
-                selection={selection && isAllCourses(selection) && onlyCourse ? { course_ids: [onlyCourse.course_id], lesson_ids: [] } : selection}
-                sourcesText={sourcesText(scope, home.courses)}
+                selection={selection && isAllCourses(selection) && onlyCourse && readyFiles.length === 0 ? { course_ids: [onlyCourse.course_id], lesson_ids: [] } : selection}
+                sourcesText={sourcesText(scope, home.courses, readyFiles, everything)}
                 limits={home.limits ?? null}
                 points={points}
                 onOpenSources={() => {
@@ -351,15 +368,21 @@ function Workspace({ home }: { home: StudyHome }) {
   );
 }
 
-function sourcesText(scope: StudyScope, courses: StudyCourse[]): string {
-  if (isAllCourses(scope)) return "كل دوراتي";
-  if (scope.course_ids.length === 1 && scope.lesson_ids.length === 0) {
+function sourcesText(scope: StudyScope, courses: StudyCourse[], files: readonly StudyFile[], everything: string): string {
+  if (isAllCourses(scope)) return everything;
+  const fileIds = filesOf(scope);
+  if (scope.course_ids.length === 1 && scope.lesson_ids.length === 0 && fileIds.length === 0) {
     const title = courses.find((course) => course.course_id === scope.course_ids[0])?.title;
     if (title) return title;
+  }
+  if (fileIds.length === 1 && scope.course_ids.length === 0 && scope.lesson_ids.length === 0) {
+    const name = files.find((file) => file.file_id === fileIds[0])?.name;
+    if (name) return name;
   }
   return [
     scope.course_ids.length > 0 ? formatCount(scope.course_ids.length, COURSE_FORMS) : null,
     scope.lesson_ids.length > 0 ? formatCount(scope.lesson_ids.length, LESSON_FORMS) : null,
+    fileIds.length > 0 ? formatCount(fileIds.length, FILE_FORMS) : null,
   ]
     .filter(Boolean)
     .join(" و");

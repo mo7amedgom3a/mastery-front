@@ -10211,6 +10211,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/study/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Files List
+         * @description Newest first, with the limits. Files nobody is reading are started again here.
+         */
+        get: operations["study_files"];
+        put?: never;
+        /**
+         * Study File Upload
+         * @description Reserve a place and get a signed upload URL. Over a limit: 429 with `files_limit` or `uploads_limit`.
+         */
+        post: operations["study_file_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/files/{file_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study File Complete
+         * @description The upload is done: reading starts. Safe to send again.
+         */
+        post: operations["study_file_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study File */
+        get: operations["study_file"];
+        put?: never;
+        post?: never;
+        /**
+         * Study File Delete
+         * @description The file, its text and its vectors are removed. It no longer counts toward the files kept.
+         */
+        delete: operations["study_file_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/study/files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study File Download
+         * @description A link to the student's own file, for a few minutes.
+         */
+        get: operations["study_file_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/planner/calendar": {
         parameters: {
             query?: never;
@@ -11349,6 +11434,13 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /**
+             * File Id
+             * @description Set for a passage of the student's own file: lesson_id is then 0, lesson_name is the file's name
+             */
+            file_id?: string | null;
+            /** Page */
+            page?: number | null;
         };
         /** StudyConversationDetailOut */
         StudyConversationDetailOut: {
@@ -11369,6 +11461,11 @@ export interface components {
             course_ids: string[];
             /** Lesson Ids */
             lesson_ids: number[];
+            /**
+             * File Ids
+             * @default []
+             */
+            file_ids: string[];
             /**
              * Created At
              * Format: date-time
@@ -11398,6 +11495,11 @@ export interface components {
             course_ids: string[];
             /** Lesson Ids */
             lesson_ids: number[];
+            /**
+             * File Ids
+             * @default []
+             */
+            file_ids: string[];
             /**
              * Created At
              * Format: date-time
@@ -12032,6 +12134,8 @@ export interface components {
             course_ids?: string[];
             /** Lesson Ids */
             lesson_ids?: number[];
+            /** File Ids */
+            file_ids?: string[];
         };
         /** StudySectionOut */
         StudySectionOut: {
@@ -26664,6 +26768,116 @@ export interface components {
              */
             packs: components["schemas"]["AiPackOut"][];
         };
+        /** StudyFileOut */
+        StudyFileOut: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: ("pdf" | "docx" | "pptx" | "text") | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Pages */
+            pages: number | null;
+            /**
+             * Status
+             * @description ready: answers can use it. unrelated: kept, but not about the student's courses, so never used
+             * @enum {string}
+             */
+            status: "uploading" | "processing" | "ready" | "unrelated" | "failed";
+            /**
+             * Error Code
+             * @description When failed: too_large, too_many_pages, unsupported, scanned, empty, unreadable, not_uploaded or processing_failed
+             */
+            error_code: string | null;
+            /**
+             * Course Id
+             * @description The course a ready file belongs to, when one could be told
+             */
+            course_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Processed At */
+            processed_at: string | null;
+        };
+        /** StudyFileUploadIn */
+        StudyFileUploadIn: {
+            /**
+             * Name
+             * @description The file name; its extension says the kind
+             */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Client Request Id
+             * @description Sending it again returns the same file
+             */
+            client_request_id: string;
+        };
+        /** StudyFileUploadOut */
+        StudyFileUploadOut: {
+            file: components["schemas"]["StudyFileOut"];
+            /**
+             * Upload Url
+             * @description PUT the bytes here with `upload_headers`, then call complete. null: this request was made before and the file is past uploading
+             */
+            upload_url: string | null;
+            /** Upload Headers */
+            upload_headers: {
+                [key: string]: string;
+            };
+            /**
+             * Expires In
+             * @description Seconds the upload URL works
+             */
+            expires_in: number;
+        };
+        /** StudyFileLimitsOut */
+        StudyFileLimitsOut: {
+            /**
+             * Files
+             * @description Files kept at once
+             */
+            files: number;
+            /** Files Used */
+            files_used: number;
+            /**
+             * Uploads
+             * @description Uploads a day (Riyadh)
+             */
+            uploads: number;
+            /** Uploads Today */
+            uploads_today: number;
+            /** Max Mb */
+            max_mb: number;
+            /** Max Pages */
+            max_pages: number;
+            /** Plan */
+            plan: boolean;
+            /** Extensions */
+            extensions: string[];
+        };
+        /** StudyFilesOut */
+        StudyFilesOut: {
+            /** Files */
+            files: components["schemas"]["StudyFileOut"][];
+            limits: components["schemas"]["StudyFileLimitsOut"];
+        };
+        /** StudyFileLinkOut */
+        StudyFileLinkOut: {
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
+        };
         /** ClaimCertificateIn */
         ClaimCertificateIn: {
             /** Product Id */
@@ -30779,6 +30993,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyWeakTopicOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_file_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyFileUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFileUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_file_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFileOut"];
                 };
             };
             /** @description Validation Error */
@@ -51551,6 +51864,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsQuizListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_file_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_file_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFileLinkOut"];
                 };
             };
             /** @description Validation Error */
