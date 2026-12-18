@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import type { CatalogProductResponse } from "@/lib/api/catalog";
 import type { ProductContentResponse } from "@/lib/api/product-content";
 import { expertKeyOfRef, routes } from "@/config/routes";
@@ -43,6 +44,23 @@ export function introVideoSource(
     title: `الفيديو التعريفي: ${name ?? ""}`,
     duration: null,
   };
+}
+
+/**
+ * The page a product lives on, from the type and slug the API returns. Staff can change a product's type: the
+ * API then answers an old slug (`diploma-401`) with the product under its new one (`live-cmtd`, `course-389`),
+ * and the page redirects there. A live diploma lives on `/live/<slug>`.
+ */
+export function canonicalProductHref(
+  productType: string | null | undefined,
+  slug: string | null | undefined,
+  kind: "course" | "diploma",
+  id: number,
+): Route {
+  if (productType === "live_diploma" && slug) return routes.liveTraining(slug);
+  const match = /^(course|diploma)-([1-9]\d{0,9})$/.exec(slug ?? "");
+  const number = match ? Number(match[2]) : id;
+  return kind === "diploma" ? routes.diploma(number) : routes.course(number);
 }
 
 export function mapB2CProductDetail(
@@ -135,7 +153,7 @@ export function mapB2CProductDetail(
     content: studioContent,
     curriculum,
     trainers: metaTrainers.length > 0 ? metaTrainers : trainers,
-    href: kind === "diploma" ? routes.diploma(id) : routes.course(id),
+    href: canonicalProductHref(product.product_type, product.slug, kind, id),
     indexable: product.status === "published",
   };
 

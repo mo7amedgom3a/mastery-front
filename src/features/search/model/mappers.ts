@@ -285,13 +285,21 @@ function cardTags(item: SearchItemDto, catalog: SearchCatalog, type: ProductType
  */
 function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM | null {
   let card: RailCardVM | null = null;
-  if (item.course && isPublishable(item.course)) {
-    const kind: ProductType = item.course.is_diploma ? "diploma" : "course";
+  // The B2C type wins over the legacy record: staff may have turned an LMS course into a live diploma.
+  if (item.product_type === "live_diploma") {
+    card = b2cCard(item);
+  } else if (item.course && isPublishable(item.course)) {
+    const kind: ProductType =
+      item.product_type === "diploma" || item.product_type === "course"
+        ? (item.product_type as ProductType)
+        : item.course.is_diploma
+          ? "diploma"
+          : "course";
     const names = item.instructors.map((name) => cleanText(name)).filter((name): name is string => !!name);
     // The index has names only: these cards show the plain instructor icon, no photo.
     const trainers = [...new Set(names)].map((name) => ({ name, avatar: null }));
     const instructors: InstructorNames = new Map([[`${kind}:${item.course.id}`, trainers]]);
-    card = courseCard(item.course, instructors);
+    card = courseCard({ ...item.course, is_diploma: kind === "diploma" }, instructors);
   } else if (item.package && isPublishable(item.package)) {
     card = packageCard(item.package);
   } else if (item.consultation && isPublishableConsultation(item.consultation)) {

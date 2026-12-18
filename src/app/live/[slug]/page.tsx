@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { baseOpenGraph } from "@/config/site";
 import { getLiveTrainingDetail } from "@/features/live-training/api/get-live-trainings";
 import { LiveTrainingDetailPage } from "@/features/live-training/live-training-detail-page";
+import { movedProductHref } from "@/features/product-detail/api/moved-product";
 import { toPlainText } from "@/lib/format";
 
 // Incremental static regeneration: each slug is rendered on its first visit (no build-time
@@ -48,6 +49,11 @@ export default async function LiveTrainingPage({ params }: PageProps<"/live/[slu
   const { slug } = await params;
   const training = await getLiveTrainingDetail(slug);
   if (!training) {
+    // A live diploma staff turned into a course or diploma: its old URL follows it.
+    const moved = await movedProductHref(slug);
+    if (moved) {
+      permanentRedirect(moved);
+    }
     notFound();
   }
   return <LiveTrainingDetailPage training={training} />;
