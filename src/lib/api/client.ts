@@ -5,6 +5,14 @@ const API_PREFIX = "/api/v1";
 const APP_PROXY_PREFIX = "/api/b2c";
 /** Short enough that a stalled backend fails a read, not the build's 60-second page limit. */
 const BUILD_READ_TIMEOUT_MS = 10_000;
+/** Longest Retry-After the build waits out once on a 429 before the read fails. */
+const BUILD_MAX_RETRY_AFTER_MS = 20_000;
+/**
+ * `next build` reads send this shared key so the API does not rate-limit the whole prerender as one
+ * visitor (a 429 there bakes empty pages into the deploy). Build only, never at runtime: the Worker
+ * also renders per-visitor requests, which must keep their limits. Never a NEXT_PUBLIC_ variable.
+ */
+const STOREFRONT_KEY_HEADER = "X-Storefront-Key";
 
 type QueryValue = string | number | boolean | null | undefined;
 type QueryParams = Record<string, QueryValue | QueryValue[]>;
@@ -66,20 +74,28 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const { body, headers: requestHeaders, path: pathParams, query, context, sameOrigin, ...requestOptions } = options;
-  const headers = buildHeaders(requestHeaders, context);
+  const headers = buildHeaders(requestHeaders, context, method);
   const url = sameOrigin ? buildAppUrl(path, pathParams, query) : buildApiUrl(path, pathParams, query);
 
   if (body !== undefined && !isFormData(body) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(url, {
-    ...requestOptions,
-    signal: withBuildTimeout(requestOptions.signal),
-    method,
-    headers,
-    body: body === undefined ? undefined : serializeBody(body),
-  });
+  const send = () =>
+    fetch(url, {
+      ...requestOptions,
+      signal: withBuildTimeout(requestOptions.signal),
+      method,
+      headers,
+      body: body === undefined ? undefined : serializeBody(body),
+    });
+
+  let response = await send();
+  const retryAfterMs = response.status === 429 ? buildRetryDelayMs(method, response) : null;
+  if (retryAfterMs !== null) {
+    await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
+    response = await send();
+  }
 
   if (!response.ok) {
     throw await createApiError(response, url);
@@ -109,8 +125,36 @@ function withBuildTimeout(signal: AbortSignal | null | undefined): AbortSignal |
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-function buildHeaders(headers: HeadersInit | undefined, context: ApiRequestContext | undefined): Headers {
+/**
+ * `next build` only: how long to wait before retrying a rate-limited read once, or null to fail now.
+ * A failed build-time read prerenders an empty page (for example «لا توجد دورات بث مباشر») that
+ * stays live until the next successful revalidation.
+ */
+function buildRetryDelayMs(method: string, response: Response): number | null {
+  if (process.env.NEXT_PHASE !== "phase-production-build" || !isReadMethod(method)) {
+    return null;
+  }
+  const seconds = Number(response.headers.get("Retry-After"));
+  const delayMs = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 5_000;
+  return delayMs <= BUILD_MAX_RETRY_AFTER_MS ? delayMs : BUILD_MAX_RETRY_AFTER_MS;
+}
+
+function isReadMethod(method: string): boolean {
+  const upper = method.toUpperCase();
+  return upper === "GET" || upper === "HEAD";
+}
+
+function buildHeaders(
+  headers: HeadersInit | undefined,
+  context: ApiRequestContext | undefined,
+  method: string,
+): Headers {
   const builtHeaders = new Headers(headers);
+
+  const storefrontKey = process.env.NEXT_PHASE === "phase-production-build" ? process.env.STOREFRONT_BUILD_KEY : undefined;
+  if (storefrontKey && isReadMethod(method)) {
+    builtHeaders.set(STOREFRONT_KEY_HEADER, storefrontKey);
+  }
 
   if (context?.clientFingerprint) {
     builtHeaders.set("X-Client-Fingerprint", context.clientFingerprint);
