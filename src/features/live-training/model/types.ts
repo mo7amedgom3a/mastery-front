@@ -85,8 +85,14 @@ export type LiveTrainingDetailsDto = {
   whatsapp: string | null;
 };
 
+/** Page design: the standard live page, or the cinematic masterclass (`marketing.layout`, set in the admin). */
+export type LiveLayout = "standard" | "masterclass";
+
 export type LiveTrainingDetailDto = LiveTrainingDto & {
   details: LiveTrainingDetailsDto;
+  layout: LiveLayout;
+  /** `marketing.whatsapp`: the page's WhatsApp number (wins over `details.whatsapp`). */
+  whatsapp: string | null;
   /** Saved page README (markdown with `:::` card elements); replaces `details` when set. */
   readme: string | null;
 };
@@ -119,6 +125,8 @@ export type LiveTrainingVM = {
   /** USD amount, for structured data. */
   priceAmount: number;
   priceSar: number | null;
+  /** IANA zone the dates are written in. */
+  timezone: string;
   /** ISO start of the first session and end of the last (structured data). */
   startsAt: string;
   endsAt: string;
@@ -135,6 +143,7 @@ export type LiveTrainingVM = {
 
 export type LiveTrainingDetailVM = LiveTrainingVM & {
   details: LiveTrainingDetailsDto;
+  layout: LiveLayout;
   /** Page README; when set the body sections are rendered from it instead of `details`. */
   readme: string | null;
   /** `https://wa.me/…` link, or null. */

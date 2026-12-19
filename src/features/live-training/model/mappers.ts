@@ -35,6 +35,7 @@ type Marketing = {
   featured?: boolean;
   whatsapp?: string | null;
   details?: LiveTrainingDetailsDto;
+  layout?: string | null;
 };
 
 const EMPTY_DETAILS: LiveTrainingDetailsDto = {
@@ -200,6 +201,8 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     style: marketing.style ?? "coral",
     featured: marketing.featured ?? false,
     details: marketing.details ?? EMPTY_DETAILS,
+    layout: marketing.layout === "masterclass" ? "masterclass" : "standard",
+    whatsapp: marketing.whatsapp ?? null,
     readme: diploma.readme?.trim() ? diploma.readme : null,
   };
 }
@@ -209,6 +212,8 @@ export function toListItem(dto: LiveTrainingDetailDto): LiveTrainingDto {
   const item: Partial<LiveTrainingDetailDto> = { ...dto };
   delete item.details;
   delete item.readme;
+  delete item.layout;
+  delete item.whatsapp;
   return item as LiveTrainingDto;
 }
 
@@ -234,6 +239,7 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     price: toPricing(dto.price.usd),
     priceAmount: dto.price.usd,
     priceSar: dto.price.sar,
+    timezone: dto.timezone,
     startsAt: dto.starts_at,
     endsAt: dto.ends_at,
     trailerEmbedUrl: dto.intro_video_youtube_id
@@ -248,10 +254,11 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
 }
 
 export function toLiveTrainingDetailVM(dto: LiveTrainingDetailDto): LiveTrainingDetailVM {
-  const digits = dto.details.whatsapp?.replace(/\D/g, "") ?? "";
+  const digits = (dto.whatsapp ?? dto.details.whatsapp)?.replace(/\D/g, "") ?? "";
   return {
     ...toLiveTrainingVM(dto),
     details: dto.details,
+    layout: dto.layout,
     readme: dto.readme,
     whatsappHref: digits ? `https://wa.me/${digits}` : null,
     whatsappLabel: digits ? `+${digits}` : null,

@@ -18,6 +18,8 @@
 @import "../styles/announcement.css" layer(components);
 
 @import "../styles/product-detail.css" layer(components);
+/* Masterclass live page (features/live-training/masterclass). */
+@import "../styles/masterclass.css" layer(components);
 
 /* Kit breakpoints (docs/04-layout.md): mobile-first 600 · 900 · 1200. */
 @theme {

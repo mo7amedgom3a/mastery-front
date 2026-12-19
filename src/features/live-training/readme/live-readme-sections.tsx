@@ -54,7 +54,7 @@ function ElementView({ element, training }: { element: LiveElement; training: Li
 }
 
 /** One main-column section: its prose and card elements in the order the README gives them. */
-function MainSection({ section, training }: { section: LiveSection; training: LiveTrainingDetailVM }) {
+export function MainSection({ section, training }: { section: LiveSection; training: LiveTrainingDetailVM }) {
   const prose = sectionElements(section).length === 0;
   return (
     <Block id={section.id} title={section.title}>
@@ -76,7 +76,7 @@ function MainSection({ section, training }: { section: LiveSection; training: Li
 }
 
 /** A band section: certificates (+ features) or the FAQ, with any prose under its header. */
-function BandSection({ section }: { section: LiveSection }) {
+export function BandSection({ section }: { section: LiveSection }) {
   const elements = sectionElements(section);
   const prose = section.segments.flatMap((segment) => (segment.kind === "markdown" ? [segment.text] : []));
   const faq = elements.find((element) => element.kind === "faq");

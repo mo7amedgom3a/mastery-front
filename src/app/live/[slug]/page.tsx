@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { baseOpenGraph } from "@/config/site";
 import { getLiveTrainingDetail } from "@/features/live-training/api/get-live-trainings";
 import { LiveTrainingDetailPage } from "@/features/live-training/live-training-detail-page";
+import { MasterclassPage } from "@/features/live-training/masterclass/masterclass-page";
 import { movedProductHref } from "@/features/product-detail/api/moved-product";
 import { toPlainText } from "@/lib/format";
 
@@ -56,5 +57,6 @@ export default async function LiveTrainingPage({ params }: PageProps<"/live/[slu
     }
     notFound();
   }
-  return <LiveTrainingDetailPage training={training} />;
+  // `marketing.layout` (admin): the cinematic masterclass page, or the standard live page.
+  return training.layout === "masterclass" ? <MasterclassPage training={training} /> : <LiveTrainingDetailPage training={training} />;
 }
