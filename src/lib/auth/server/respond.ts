@@ -43,6 +43,13 @@ export function isBackendStatus(error: unknown, status: number): error is ApiErr
  * said stays in the server log: its messages quote the legacy system and are not for the browser.
  */
 export function backendFailure(scope: string, error: unknown): NextResponse {
+  if (isBackendStatus(error, 403) && error.message === "Account is suspended") {
+    return authError(
+      403,
+      "account_suspended",
+      "حسابك موقوف حالياً ولا يمكن تسجيل الدخول به. تواصل مع فريق الدعم لإعادة تفعيله.",
+    );
+  }
   if (isBackendStatus(error, 429)) {
     const retryAfter = Number(error.details.retryAfter);
     return authError(

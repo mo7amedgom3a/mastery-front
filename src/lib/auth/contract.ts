@@ -14,6 +14,7 @@ export type AuthErrorCode =
   | "register_failed"
   | "unauthenticated"
   | "rate_limited"
+  | "account_suspended"
   | "unavailable";
 
 /** `detail` is the message shown to the visitor; it is the field `ApiError` reads. */
