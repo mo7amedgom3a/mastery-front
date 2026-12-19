@@ -161,6 +161,15 @@ export const routes = {
   studentLearningPath: (replan?: boolean) => route(replan ? "/students/learning-path?replan=1" : "/students/learning-path"),
   /** Back on the path after subscribing to the plan it recommends: the page adds the path's courses to the subscription. */
   studentLearningPathAfterPlan: (pathId: string) => route(`/students/learning-path?plan_subscribed=${encodeURIComponent(pathId)}`),
+  /** One path: its stages as a list or a map, its cost and its actions. */
+  studentLearningPathDetail: (pathId: string) => route(`/students/learning-path/${encodeURIComponent(pathId)}`),
+  /** The path builder: tick, remove, swap or add steps (a running path is edited as a draft). */
+  studentLearningPathEdit: (pathId: string) => route(`/students/learning-path/${encodeURIComponent(pathId)}/edit`),
+  /** The guided wizard for a new path: goal, then budget and hours, then review. */
+  studentLearningPathNew: route("/students/learning-path/new"),
+  /** Paths side by side. */
+  studentLearningPathCompare: (pathIds: readonly string[]) =>
+    route(`/students/learning-path/compare?ids=${pathIds.map(encodeURIComponent).join(",")}`),
   /** «ماستري الذكي»: the study agent over the student's own lectures, optionally with one course (product id or slug) selected. */
   studentMasteryAi: (course?: string) => route(course ? `/students/mastery-ai?course=${encodeURIComponent(course)}` : "/students/mastery-ai"),
   /** The point packs of «ماستري الذكي», and the balance. */

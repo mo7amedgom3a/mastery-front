@@ -21,6 +21,15 @@ export type LearningPathMessage = LearningPathConversation["messages"][number];
 export type LearningPathMemory = SuccessResponse<"learning_paths_memory">;
 export type LearningPathMemoryItem = LearningPathMemory["items"][number];
 export type LearningPathForget = SuccessResponse<"learning_paths_forget">;
+export type LearningPathPricing = LearningPath["pricing"];
+export type LearningPathSaved = NonNullable<LearningPathHome["saved"]>[number];
+export type LearningPathEditOp = RequestBody<"learning_paths_edit">["ops"][number];
+export type LearningPathEditResult = SuccessResponse<"learning_paths_edit">;
+export type LearningPathChange = LearningPathEditResult["changes"][number];
+export type LearningPathBudgetWarning = LearningPathEditResult["warnings"][number];
+export type LearningPathPublishMode = RequestBody<"learning_paths_publish">["mode"];
+export type LearningPathSuggestion = SuccessResponse<"learning_paths_suggestions">["items"][number];
+export type LearningPathSuggestionKind = "course" | "consultation";
 
 const learningPathPaths = {
   home: "/api/v1/me/learning-paths",
@@ -32,6 +41,12 @@ const learningPathPaths = {
   conversation: "/api/v1/me/learning-paths/conversation",
   memory: "/api/v1/me/learning-paths/memory",
   memoryItem: "/api/v1/me/learning-paths/memory/{memory_id}",
+  draft: "/api/v1/me/learning-paths/{path_id}/draft",
+  edits: "/api/v1/me/learning-paths/{path_id}/edits",
+  publish: "/api/v1/me/learning-paths/{path_id}/publish",
+  pause: "/api/v1/me/learning-paths/{path_id}/pause",
+  resume: "/api/v1/me/learning-paths/{path_id}/resume",
+  suggestions: "/api/v1/me/learning-paths/{path_id}/suggestions",
 } as const;
 
 export const learningPathKeys = {
@@ -39,7 +54,10 @@ export const learningPathKeys = {
   home: () => [...learningPathKeys.all, "home"] as const,
   path: (pathId: string) => [...learningPathKeys.all, "path", pathId] as const,
   memory: () => [...learningPathKeys.all, "memory"] as const,
+  suggestions: (pathId: string, params: SuggestionParams) => [...learningPathKeys.all, "suggestions", pathId, params] as const,
 };
+
+export type SuggestionParams = { kind: LearningPathSuggestionKind; phase?: number; stepId?: string; limit?: number };
 
 export function getLearningPathHome(options?: AuthenticatedRequestOptions): Promise<LearningPathHome> {
   return customerRequest<LearningPathHome>("GET", learningPathPaths.home, withAuthCookies(options));
@@ -96,12 +114,77 @@ export function forgetAllLearningPathMemory(): Promise<LearningPathForget> {
   return customerRequest<LearningPathForget>("DELETE", learningPathPaths.memory, withAuthCookies());
 }
 
+/** A copy of a running path to edit (or the one already open); proposals and drafts come back as they are. */
+export function forkLearningPathDraft(pathId: string): Promise<LearningPath> {
+  return customerRequest<LearningPath>("POST", learningPathPaths.draft, { ...withAuthCookies(), path: { path_id: pathId } });
+}
+
+/**
+ * Applies the student's edits (or the AI's, after the student approves its preview). A running path is
+ * copied into a draft first, so the returned path can have another id. `revision` guards against a stale page.
+ */
+export function editLearningPath(
+  pathId: string,
+  ops: LearningPathEditOp[],
+  revision?: number,
+  source: "student" | "agent_edit" = "student",
+): Promise<LearningPathEditResult> {
+  return customerRequest<LearningPathEditResult>("POST", learningPathPaths.edits, {
+    ...withAuthCookies(),
+    path: { path_id: pathId },
+    body: { ops, revision: revision ?? null, source },
+  });
+}
+
+/** A draft either replaces the running path (`replace`) or is kept as a saved suggestion (`save_new`). */
+export function publishLearningPathDraft(pathId: string, mode: LearningPathPublishMode): Promise<LearningPathAccept> {
+  return customerRequest<LearningPathAccept>("POST", learningPathPaths.publish, {
+    ...withAuthCookies(),
+    path: { path_id: pathId },
+    body: { mode },
+  });
+}
+
+/** Deletes a draft the student made; the running path is untouched. */
+export function discardLearningPathDraft(pathId: string): Promise<void> {
+  return customerRequest<void>("DELETE", learningPathPaths.path, { ...withAuthCookies(), path: { path_id: pathId } });
+}
+
+export function pauseLearningPath(pathId: string): Promise<LearningPath> {
+  return customerRequest<LearningPath>("POST", learningPathPaths.pause, { ...withAuthCookies(), path: { path_id: pathId } });
+}
+
+export function resumeLearningPath(pathId: string): Promise<LearningPath> {
+  return customerRequest<LearningPath>("POST", learningPathPaths.resume, { ...withAuthCookies(), path: { path_id: pathId } });
+}
+
+/** Consultations that fit the path (or a phase), or alternatives to one step; the path's own products are left out. */
+export function getLearningPathSuggestions(pathId: string, params: SuggestionParams, options?: AuthenticatedRequestOptions): Promise<LearningPathSuggestion[]> {
+  return customerRequest<SuccessResponse<"learning_paths_suggestions">>("GET", learningPathPaths.suggestions, {
+    ...withAuthCookies(options),
+    path: { path_id: pathId },
+    query: { kind: params.kind, phase: params.phase ?? null, step_id: params.stepId ?? null, limit: params.limit ?? 6 },
+  }).then((response) => response.items);
+}
+
 export const learningPathQueries = {
   home: (context?: ApiRequestContext) =>
     queryOptions({
       queryKey: learningPathKeys.home(),
       queryFn: ({ signal }) => getLearningPathHome({ signal, context }),
       staleTime: 30_000,
+    }),
+  path: (pathId: string, context?: ApiRequestContext) =>
+    queryOptions({
+      queryKey: learningPathKeys.path(pathId),
+      queryFn: ({ signal }) => getLearningPath(pathId, { signal, context }),
+      staleTime: 15_000,
+    }),
+  suggestions: (pathId: string, params: SuggestionParams) =>
+    queryOptions({
+      queryKey: learningPathKeys.suggestions(pathId, params),
+      queryFn: ({ signal }) => getLearningPathSuggestions(pathId, params, { signal }),
+      staleTime: 60_000,
     }),
   memory: () =>
     queryOptions({

@@ -49464,7 +49464,7 @@
           "Learning paths"
         ],
         "summary": "Learning Paths Home",
-        "description": "The student's current path (active, else the latest proposal), a pending re-plan, and earlier versions.",
+        "description": "The student's current path (the one they follow, else the latest suggestion), a pending re-plan, the\nsuggestions and drafts waiting for a decision, and earlier paths.",
         "operationId": "learning_paths_home",
         "security": [
           {
@@ -49563,6 +49563,62 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Discard",
+        "description": "Throw a draft away («إبقاء الحالي»): the path the student follows is unchanged.",
+        "operationId": "learning_paths_discard",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -50877,6 +50933,472 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/draft": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Draft",
+        "description": "The copy to edit: a suggestion or draft as it is; for the path the student follows, its draft\n(made on the first call, the same one afterwards).",
+        "operationId": "learning_paths_draft",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningPathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/edits": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Edit",
+        "description": "Tick steps in or out, remove, swap, insert or move them; the path is priced and scheduled again.\nEditing the path the student follows edits its draft (``path.path_id`` is then the draft's).",
+        "operationId": "learning_paths_edit",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathEditsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathEditOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/publish": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Publish",
+        "description": "The student's decision on a draft: ``replace`` the path they follow (the draft starts now; finished\nsteps carry over) or ``save_new`` (kept as a suggestion beside it).",
+        "operationId": "learning_paths_publish",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishDraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/pause": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Pause",
+        "operationId": "learning_paths_pause",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningPathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/resume": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Resume",
+        "operationId": "learning_paths_resume",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningPathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/suggestions": {
+      "get": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Suggestions",
+        "description": "Products that fit the path and are not in it yet: consultations on its topic (``kind=consultation``,\noptionally for a ``phase``), or alternatives to one step (``step_id``).",
+        "operationId": "learning_paths_suggestions",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(consultation|course|live_diploma|package)$",
+              "default": "consultation",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "phase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 24,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Phase"
+            }
+          },
+          {
+            "name": "step_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "default": 6,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsOut"
                 }
               }
             }
@@ -103873,8 +104395,20 @@
           "via_plan": {
             "type": "boolean",
             "title": "Via Plan",
-            "default": false,
-            "description": "Granted by the path's subscription plan (picked into it after subscribing), not bought"
+            "description": "Granted by the path's subscription plan (picked into it after subscribing), not bought",
+            "default": false
+          },
+          "included": {
+            "type": "boolean",
+            "title": "Included",
+            "description": "False: the student unticked it (kept, but not priced or scheduled)",
+            "default": true
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Who added it: ai, student or agent_edit",
+            "default": "ai"
           }
         },
         "type": "object",
@@ -104105,6 +104639,28 @@
                 "type": "null"
               }
             ]
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/PricingOut"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Send it back with edits; a stale one is refused (409)",
+            "default": 0
+          },
+          "supersedes_path_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Path Id",
+            "description": "A draft: the path it would replace"
           }
         },
         "type": "object",
@@ -104131,7 +104687,8 @@
           "offer_preview",
           "offer",
           "phases",
-          "steps"
+          "steps",
+          "pricing"
         ],
         "title": "LearningPathOut"
       },
@@ -104369,10 +104926,24 @@
             "type": "string",
             "enum": [
               "build",
-              "replan"
+              "replan",
+              "edit"
             ],
             "title": "Mode",
             "default": "build"
+          },
+          "path_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path Id",
+            "description": "mode=edit: the path to change (a preview comes back)"
           },
           "locale": {
             "type": "string",
@@ -104382,6 +104953,18 @@
             ],
             "title": "Locale",
             "default": "ar"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "build_now"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
           }
         },
         "type": "object",
@@ -104423,6 +105006,24 @@
             },
             "type": "array",
             "title": "History"
+          },
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/PathSummaryOut"
+            },
+            "type": "array",
+            "title": "Saved",
+            "description": "Suggestions and the student's drafts waiting for a decision, newest first"
+          },
+          "concurrency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConcurrencyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -104471,6 +105072,114 @@
               }
             ],
             "title": "Created At"
+          },
+          "track_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Label"
+          },
+          "supersedes_path_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Path Id"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code",
+            "default": "USD"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "The path's one total (pricing.total)",
+            "default": 0
+          },
+          "list_total": {
+            "type": "number",
+            "title": "List Total",
+            "default": 0
+          },
+          "phases": {
+            "type": "integer",
+            "title": "Phases",
+            "default": 0
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps",
+            "description": "Included steps",
+            "default": 0
+          },
+          "done_steps": {
+            "type": "integer",
+            "title": "Done Steps",
+            "default": 0
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Kinds",
+            "description": "Included steps by kind"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
           }
         },
         "type": "object",
@@ -104483,7 +105192,8 @@
           "created_by_type",
           "created_at"
         ],
-        "title": "PathSummaryOut"
+        "title": "PathSummaryOut",
+        "description": "A path in a list: enough to switch to it and to compare it with another."
       },
       "CartSkippedOut": {
         "properties": {
@@ -106751,6 +107461,521 @@
           "expires_in"
         ],
         "title": "StudyFileLinkOut"
+      },
+      "BudgetWarningOut": {
+        "properties": {
+          "phase": {
+            "type": "integer",
+            "title": "Phase"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "The phase's cost in the budget currency (with the plan's monthly price)"
+          },
+          "budget": {
+            "type": "number",
+            "title": "Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "amount",
+          "budget"
+        ],
+        "title": "BudgetWarningOut"
+      },
+      "ConcurrencyOut": {
+        "properties": {
+          "max_running": {
+            "type": "integer",
+            "title": "Max Running",
+            "description": "Paths a student follows at once",
+            "default": 1
+          },
+          "max_saved": {
+            "type": "integer",
+            "title": "Max Saved",
+            "description": "Suggestions and drafts kept beside it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_saved"
+        ],
+        "title": "ConcurrencyOut"
+      },
+      "EditOpIn": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "include",
+              "remove",
+              "swap",
+              "insert",
+              "move"
+            ],
+            "title": "Op"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "included": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "lab_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "after_step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Step Id"
+          },
+          "before_step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Step Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "EditOpIn",
+        "description": "One change to a path (see ``domain/edits.EditOp``)."
+      },
+      "PathChangeOut": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "swapped",
+              "moved",
+              "included",
+              "excluded"
+            ],
+            "title": "Change"
+          },
+          "step_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Step Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "phase": {
+            "type": "integer",
+            "title": "Phase"
+          },
+          "from_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Title"
+          },
+          "from_phase": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Phase"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "step_id",
+          "title",
+          "kind",
+          "phase"
+        ],
+        "title": "PathChangeOut"
+      },
+      "PathEditOut": {
+        "properties": {
+          "path": {
+            "$ref": "#/components/schemas/LearningPathOut"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PathChangeOut"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "before_total": {
+            "type": "number",
+            "title": "Before Total"
+          },
+          "after_total": {
+            "type": "number",
+            "title": "After Total"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetWarningOut"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "changes",
+          "before_total",
+          "after_total",
+          "warnings"
+        ],
+        "title": "PathEditOut"
+      },
+      "PathEditsIn": {
+        "properties": {
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/EditOpIn"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Ops"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision",
+            "description": "The path's revision the edits were made on"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "student",
+              "agent_edit"
+            ],
+            "title": "Source",
+            "description": "agent_edit when the student applies the planner's previewed edits",
+            "default": "student"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ops"
+        ],
+        "title": "PathEditsIn"
+      },
+      "PricingOut": {
+        "properties": {
+          "list_total": {
+            "type": "number",
+            "title": "List Total",
+            "description": "What is left to pay for, at list price (products + consultations)"
+          },
+          "discount_percent": {
+            "type": "number",
+            "title": "Discount Percent"
+          },
+          "discount_total": {
+            "type": "number",
+            "title": "Discount Total"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "list_total minus the personal discount"
+          },
+          "earned_percent": {
+            "type": "number",
+            "title": "Earned Percent",
+            "description": "The discount the path earns, even if an admin must still approve it"
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          },
+          "plan_covered_total": {
+            "type": "number",
+            "title": "Plan Covered Total",
+            "description": "List price of the courses the subscription plan grants"
+          },
+          "to_buy_count": {
+            "type": "integer",
+            "title": "To Buy Count"
+          },
+          "to_buy_total": {
+            "type": "number",
+            "title": "To Buy Total",
+            "description": "Cart products still to buy, after the discount"
+          },
+          "consultations_count": {
+            "type": "integer",
+            "title": "Consultations Count"
+          },
+          "consultations_total": {
+            "type": "number",
+            "title": "Consultations Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "list_total",
+          "discount_percent",
+          "discount_total",
+          "total",
+          "earned_percent",
+          "needs_review",
+          "plan_covered_total",
+          "to_buy_count",
+          "to_buy_total",
+          "consultations_count",
+          "consultations_total"
+        ],
+        "title": "PricingOut",
+        "description": "The one price of the path: every total on the page comes from here."
+      },
+      "PublishDraftIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "save_new"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "PublishDraftIn"
+      },
+      "SuggestionOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "next_cohort_starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cohort Starts On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "title",
+          "product_type",
+          "kind",
+          "slug",
+          "price",
+          "currency_code",
+          "hours",
+          "owned"
+        ],
+        "title": "SuggestionOut"
+      },
+      "SuggestionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SuggestionsOut"
       }
     },
     "securitySchemes": {

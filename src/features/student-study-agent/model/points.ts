@@ -31,7 +31,8 @@ export const itemBlock = (limits: StudyLimits | null, points: StudyPoints | null
 
 export const costOf = (points: StudyPoints | null, action: string) => points?.costs.find((cost) => cost.action === action);
 
-export const actionLabel = (action: string) => (action === "message" ? "رسالة" : action === "grading" ? "تصحيح إجابة مكتوبة" : artifactKindLabel(action));
+export const actionLabel = (action: string) =>
+  action === "message" ? "رسالة" : action === "grading" ? "تصحيح إجابة مكتوبة" : action === "path" ? "رسالة لمخطِّط المسار" : artifactKindLabel(action);
 
 /** One line of the points list: what they were used for, or where they came from. */
 export function activityLabel(kind: string, what: string): string {

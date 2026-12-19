@@ -20,15 +20,6 @@ export const STEP_STATUS_LABELS: Record<string, string> = {
   skipped: "تم تخطّيها",
 };
 
-export const PATH_STATUS_LABELS: Record<string, string> = {
-  proposed: "مقترح",
-  active: "قيد التنفيذ",
-  completed: "مكتمل",
-  archived: "مؤرشف",
-  superseded: "استُبدل بنسخة أحدث",
-  draft: "مسودة",
-};
-
 /** What the planner understood about the student (path insights and remembered facts). */
 export const INSIGHT_KIND_LABELS: Record<string, string> = {
   pain_point: "ما يعيقك",
@@ -54,12 +45,6 @@ export function stepHref(step: LearningPathStep): Route | null {
   if (step.owned && step.kind !== "consultation") return routes.studentAccess;
   if (step.product_slug && step.product_type) return productHref({ product_type: step.product_type, slug: step.product_slug });
   return null;
-}
-
-/** The first phase that still has something to buy (the "buy phase n" button), or null. */
-export function nextPurchasePhase(steps: readonly LearningPathStep[]): number | null {
-  const phases = steps.filter((step) => step.purchasable && !step.owned && step.kind !== "consultation").map((step) => step.phase);
-  return phases.length > 0 ? Math.min(...phases) : null;
 }
 
 export const HOUR_FORMS = { one: "ساعة واحدة", two: "ساعتان", few: "ساعات", many: "ساعة" } as const;

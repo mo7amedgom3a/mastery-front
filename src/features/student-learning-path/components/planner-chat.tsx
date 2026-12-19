@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { formatCount, formatNumber } from "@/lib/format";
 
 import { streamPlannerTurn, type PlannerBrief, type PlannerEvent, type PlannerInsight, type PlannerMode } from "../model/stream";
+import { PlannerCost, PlannerPointsUsedUp, plannerErrorText, usePlannerPoints } from "./planner-points";
 
 const MAX_MESSAGE = 1500;
 const BUILD_NOW_TEXT = "ابنِ المسار الآن بما تعرفه";
@@ -40,7 +41,10 @@ type ChatMessage =
 
 type Progress = { key: string; label: string; done: boolean; ok: boolean };
 
-const STARTERS: Record<PlannerMode, string[]> = {
+/** The chat builds or re-plans whole paths; precise edits live in the builder's AI box. */
+type ChatMode = Exclude<PlannerMode, "edit">;
+
+const STARTERS: Record<ChatMode, string[]> = {
   build: ["أريد مسارًا لأصبح مدير مبيعات", "أبدأ من الصفر في التسويق الرقمي", "أريد تطوير مهاراتي في القيادة"],
   replan: ["تأخرت عن الخطة، أعد جدولتها", "ميزانيتي تغيّرت", "أريد التركيز على التطبيق العملي"],
 };
@@ -93,7 +97,7 @@ export function PlannerChat({
   onClose,
   initialDraft,
 }: {
-  mode: PlannerMode;
+  mode: ChatMode;
   hasPath: boolean;
   onPath: (path: LearningPath) => void;
   /** After every turn (the planner may have remembered something new). */
@@ -114,6 +118,7 @@ export function PlannerChat({
   const log = useRef<HTMLDivElement | null>(null);
   // Set once the student acts, so a late restore never overwrites a new conversation.
   const touched = useRef(false);
+  const plannerPoints = usePlannerPoints();
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
@@ -159,19 +164,26 @@ export function PlannerChat({
       } else {
         setMessages((items) => [
           ...items,
-          { id: newId(), role: "planner", text: reply.text, options: reply.options, insights, tone: reply.kind === "unavailable" ? "error" : undefined },
+          {
+            id: newId(),
+            role: "planner",
+            text: reply.text,
+            options: "options" in reply ? reply.options : undefined,
+            insights,
+            tone: reply.kind === "unavailable" ? "error" : undefined,
+          },
         ]);
       }
       if (event.path) onPath(event.path);
     } else if (event.type === "error") {
-      const text = event.code === "rejected" ? event.message : "تعذّر إكمال الخطة الآن. حاول مجددًا بعد قليل.";
+      const text = plannerErrorText(event, "تعذّر إكمال الخطة الآن. حاول مجددًا بعد قليل.");
       setMessages((items) => [...items, { id: newId(), role: "planner", text, tone: "error" }]);
     }
   };
 
   const send = async (raw: string, action?: "build_now") => {
     const message = raw.trim().slice(0, MAX_MESSAGE);
-    if (!message || busy) return;
+    if (!message || busy || plannerPoints.blocked) return;
     touched.current = true;
     setMessages((items) => [...items, { id: newId(), role: "student", text: message }]);
     setDraft("");
@@ -189,6 +201,7 @@ export function PlannerChat({
       setBusy(false);
       setProgress([]);
       setUnderstood([]);
+      plannerPoints.refresh();
       onTurnEnd?.();
     }
   };
@@ -328,6 +341,9 @@ export function PlannerChat({
         </div>
       ) : null}
 
+      {plannerPoints.points && plannerPoints.blocked ? <PlannerPointsUsedUp points={plannerPoints.points} /> : null}
+      {plannerPoints.points && !plannerPoints.blocked ? <PlannerCost points={plannerPoints.points} /> : null}
+
       <form onSubmit={submit} className="flex items-end gap-2">
         <label htmlFor="planner-chat-input" className="sr-only">
           رسالتك للمخطِّط
@@ -346,9 +362,9 @@ export function PlannerChat({
           rows={2}
           placeholder={hasPath ? "اطلب تعديلًا، مثل: ميزانيتي ٣٠٠ ريال شهريًا" : "مثال: أريد أن أصبح مدير مبيعات، ميزانيتي ٥٠٠ ريال شهريًا"}
           className="min-h-11 flex-1 resize-none rounded-panel border border-line bg-surface-alt px-3 py-2 font-[inherit] text-sm text-fg"
-          disabled={busy}
+          disabled={busy || plannerPoints.blocked}
         />
-        <Button type="submit" disabled={busy || !draft.trim()} aria-label="إرسال">
+        <Button type="submit" disabled={busy || plannerPoints.blocked || !draft.trim()} aria-label="إرسال">
           {busy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <SendHorizontal aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
         </Button>
       </form>

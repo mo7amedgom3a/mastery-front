@@ -10657,7 +10657,8 @@ export interface paths {
         };
         /**
          * Learning Paths Home
-         * @description The student's current path (active, else the latest proposal), a pending re-plan, and earlier versions.
+         * @description The student's current path (the one they follow, else the latest suggestion), a pending re-plan, the
+         *     suggestions and drafts waiting for a decision, and earlier paths.
          */
         get: operations["learning_paths_home"];
         put?: never;
@@ -10679,7 +10680,11 @@ export interface paths {
         get: operations["learning_paths_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Learning Paths Discard
+         * @description Throw a draft away («إبقاء الحالي»): the path the student follows is unchanged.
+         */
+        delete: operations["learning_paths_discard"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10845,6 +10850,124 @@ export interface paths {
          * @description Forget one remembered fact; the planner never uses it again.
          */
         delete: operations["learning_paths_forget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Draft
+         * @description The copy to edit: a suggestion or draft as it is; for the path the student follows, its draft
+         *     (made on the first call, the same one afterwards).
+         */
+        post: operations["learning_paths_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Edit
+         * @description Tick steps in or out, remove, swap, insert or move them; the path is priced and scheduled again.
+         *     Editing the path the student follows edits its draft (``path.path_id`` is then the draft's).
+         */
+        post: operations["learning_paths_edit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Publish
+         * @description The student's decision on a draft: ``replace`` the path they follow (the draft starts now; finished
+         *     steps carry over) or ``save_new`` (kept as a suggestion beside it).
+         */
+        post: operations["learning_paths_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Learning Paths Pause */
+        post: operations["learning_paths_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Learning Paths Resume */
+        post: operations["learning_paths_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learning Paths Suggestions
+         * @description Products that fit the path and are not in it yet: consultations on its topic (``kind=consultation``,
+         *     optionally for a ``phase``), or alternatives to one step (``step_id``).
+         */
+        get: operations["learning_paths_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -29107,7 +29230,19 @@ export interface components {
              * @description Granted by the path's subscription plan (picked into it after subscribing), not bought
              * @default false
              */
-            via_plan?: boolean;
+            via_plan: boolean;
+            /**
+             * Included
+             * @description False: the student unticked it (kept, but not priced or scheduled)
+             * @default true
+             */
+            included: boolean;
+            /**
+             * Source
+             * @description Who added it: ai, student or agent_edit
+             * @default ai
+             */
+            source: string;
         };
         /**
          * SubscriptionPlanOut
@@ -29223,6 +29358,209 @@ export interface components {
              */
             insights?: components["schemas"]["InsightOut"][];
             subscription_plan?: components["schemas"]["SubscriptionPlanOut"] | null;
+            pricing: components["schemas"]["PricingOut"];
+            /**
+             * Revision
+             * @description Send it back with edits; a stale one is refused (409)
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Supersedes Path Id
+             * @description A draft: the path it would replace
+             */
+            supersedes_path_id?: string | null;
+        };
+        /** BudgetWarningOut */
+        BudgetWarningOut: {
+            /** Phase */
+            phase: number;
+            /**
+             * Amount
+             * @description The phase's cost in the budget currency (with the plan's monthly price)
+             */
+            amount: number;
+            /** Budget */
+            budget: number;
+        };
+        /** ConcurrencyOut */
+        ConcurrencyOut: {
+            /**
+             * Max Running
+             * @description Paths a student follows at once
+             * @default 1
+             */
+            max_running: number;
+            /**
+             * Max Saved
+             * @description Suggestions and drafts kept beside it
+             */
+            max_saved: number;
+        };
+        /**
+         * EditOpIn
+         * @description One change to a path (see ``domain/edits.EditOp``).
+         */
+        EditOpIn: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "include" | "remove" | "swap" | "insert" | "move";
+            /** Step Id */
+            step_id?: string | null;
+            /** Included */
+            included?: boolean | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Lab Slug */
+            lab_slug?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Phase */
+            phase?: number | null;
+            /** After Step Id */
+            after_step_id?: string | null;
+            /** Before Step Id */
+            before_step_id?: string | null;
+        };
+        /** PathChangeOut */
+        PathChangeOut: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "swapped" | "moved" | "included" | "excluded";
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Phase */
+            phase: number;
+            /** From Title */
+            from_title?: string | null;
+            /** From Phase */
+            from_phase?: number | null;
+        };
+        /** PathEditOut */
+        PathEditOut: {
+            path: components["schemas"]["LearningPathOut"];
+            /** Changes */
+            changes: components["schemas"]["PathChangeOut"][];
+            /** Before Total */
+            before_total: number;
+            /** After Total */
+            after_total: number;
+            /** Warnings */
+            warnings: components["schemas"]["BudgetWarningOut"][];
+        };
+        /** PathEditsIn */
+        PathEditsIn: {
+            /** Ops */
+            ops: components["schemas"]["EditOpIn"][];
+            /**
+             * Revision
+             * @description The path's revision the edits were made on
+             */
+            revision?: number | null;
+            /**
+             * Source
+             * @description agent_edit when the student applies the planner's previewed edits
+             * @default student
+             * @enum {string}
+             */
+            source?: "student" | "agent_edit";
+        };
+        /**
+         * PricingOut
+         * @description The one price of the path: every total on the page comes from here.
+         */
+        PricingOut: {
+            /**
+             * List Total
+             * @description What is left to pay for, at list price (products + consultations)
+             */
+            list_total: number;
+            /** Discount Percent */
+            discount_percent: number;
+            /** Discount Total */
+            discount_total: number;
+            /**
+             * Total
+             * @description list_total minus the personal discount
+             */
+            total: number;
+            /**
+             * Earned Percent
+             * @description The discount the path earns, even if an admin must still approve it
+             */
+            earned_percent: number;
+            /** Needs Review */
+            needs_review: boolean;
+            /**
+             * Plan Covered Total
+             * @description List price of the courses the subscription plan grants
+             */
+            plan_covered_total: number;
+            /** To Buy Count */
+            to_buy_count: number;
+            /**
+             * To Buy Total
+             * @description Cart products still to buy, after the discount
+             */
+            to_buy_total: number;
+            /** Consultations Count */
+            consultations_count: number;
+            /** Consultations Total */
+            consultations_total: number;
+        };
+        /** PublishDraftIn */
+        PublishDraftIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "replace" | "save_new";
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string;
+            /** Product Type */
+            product_type: string;
+            /** Kind */
+            kind: string;
+            /** Slug */
+            slug: string | null;
+            /** Price */
+            price: number | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Hours */
+            hours: number | null;
+            /** Owned */
+            owned: boolean;
+            /** Image */
+            image?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Next Cohort Starts On */
+            next_cohort_starts_on?: string | null;
+        };
+        /** SuggestionsOut */
+        SuggestionsOut: {
+            /** Items */
+            items: components["schemas"]["SuggestionOut"][];
         };
         /** AcceptOut */
         AcceptOut: {
@@ -29300,13 +29638,20 @@ export interface components {
              * @default build
              * @enum {string}
              */
-            mode: "build" | "replan";
+            mode: "build" | "replan" | "edit";
+            /**
+             * Path Id
+             * @description mode=edit: the path to change (a preview comes back)
+             */
+            path_id?: string | null;
             /**
              * Locale
              * @default ar
              * @enum {string}
              */
             locale: "ar" | "en";
+            /** Action */
+            action?: "build_now" | null;
         };
         /** LearningPathHomeOut */
         LearningPathHomeOut: {
@@ -29317,8 +29662,17 @@ export interface components {
             proposal?: components["schemas"]["LearningPathOut"] | null;
             /** History */
             history: components["schemas"]["PathSummaryOut"][];
+            /**
+             * Saved
+             * @description Suggestions and the student's drafts waiting for a decision, newest first
+             */
+            saved?: components["schemas"]["PathSummaryOut"][];
+            concurrency?: components["schemas"]["ConcurrencyOut"] | null;
         };
-        /** PathSummaryOut */
+        /**
+         * PathSummaryOut
+         * @description A path in a list: enough to switch to it and to compare it with another.
+         */
         PathSummaryOut: {
             /**
              * Path Id
@@ -29337,6 +29691,56 @@ export interface components {
             created_by_type: string;
             /** Created At */
             created_at: string | null;
+            /** Track Label */
+            track_label?: string | null;
+            /** Supersedes Path Id */
+            supersedes_path_id?: string | null;
+            /** Weekly Hours */
+            weekly_hours?: number | null;
+            budget?: components["schemas"]["BudgetOut"] | null;
+            /**
+             * Currency Code
+             * @default USD
+             */
+            currency_code: string;
+            /**
+             * Total
+             * @description The path's one total (pricing.total)
+             * @default 0
+             */
+            total: number;
+            /**
+             * List Total
+             * @default 0
+             */
+            list_total: number;
+            /**
+             * Phases
+             * @default 0
+             */
+            phases: number;
+            /**
+             * Steps
+             * @description Included steps
+             * @default 0
+             */
+            steps: number;
+            /**
+             * Done Steps
+             * @default 0
+             */
+            done_steps: number;
+            /**
+             * Kinds
+             * @description Included steps by kind
+             */
+            kinds?: {
+                [key: string]: number;
+            };
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
         };
         /** CartSkippedOut */
         CartSkippedOut: {
@@ -53292,6 +53696,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathEditsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathEditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_suggestions: {
+        parameters: {
+            query?: {
+                kind?: string;
+                phase?: number | null;
+                step_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionsOut"];
                 };
             };
             /** @description Validation Error */

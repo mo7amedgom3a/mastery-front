@@ -3,13 +3,11 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { StudentPageHeader } from "@/features/student-dashboard/components/student-page-header";
-import { LearningPathPage } from "@/features/student-learning-path/learning-path-page";
-import { loadOfferPlans } from "@/features/subscriptions/api/load-plans";
+import { LearningPathHub } from "@/features/student-learning-path/components/hub/hub-page";
 
 export const metadata: Metadata = { title: "مساري الذكي" };
 
-export default async function Page() {
-  const offerPlans = await loadOfferPlans();
+export default function Page() {
   return (
     <section aria-labelledby="student-learning-path-title">
       <StudentPageHeader
@@ -17,9 +15,9 @@ export default async function Page() {
         title="مساري الذكي"
         lead="مسار تعلّم مبني على ملفك وتقدّمك: دورات ودبلومات ومختبرات واستشارة خبير، مقسّمة على مراحل تناسب وقتك وميزانيتك."
       />
-      {/* The page reads `?replan=` from the URL, which needs a Suspense boundary. */}
+      {/* The hub reads `?replan=` and `?plan_subscribed=` from the URL, which needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-96" />}>
-        <LearningPathPage offerPlans={offerPlans} />
+        <LearningPathHub />
       </Suspense>
     </section>
   );

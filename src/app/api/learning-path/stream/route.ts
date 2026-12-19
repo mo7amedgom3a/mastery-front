@@ -15,23 +15,27 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 type StreamBody = {
   message: string;
   session_id: string | null;
-  mode: "build" | "replan";
+  mode: "build" | "replan" | "edit";
   locale: "ar" | "en";
+  /** The path an "edit" turn changes. */
+  path_id?: string;
   /** "build_now": skip the remaining needs-analysis questions. */
   action?: "build_now";
 };
 
 function parseBody(raw: unknown): StreamBody | null {
   if (!raw || typeof raw !== "object") return null;
-  const { message, session_id: sessionId, mode, locale, action } = raw as Record<string, unknown>;
+  const { message, session_id: sessionId, mode, locale, action, path_id: pathId } = raw as Record<string, unknown>;
   if (typeof message !== "string") return null;
   const text = message.trim();
   if (!text || text.length > MAX_MESSAGE_CHARS) return null;
   if (sessionId != null && (typeof sessionId !== "string" || !UUID_PATTERN.test(sessionId))) return null;
+  if (mode === "edit" && (typeof pathId !== "string" || !UUID_PATTERN.test(pathId))) return null;
   return {
     message: text,
     session_id: sessionId ?? null,
-    mode: mode === "replan" ? "replan" : "build",
+    mode: mode === "replan" ? "replan" : mode === "edit" ? "edit" : "build",
+    ...(mode === "edit" ? { path_id: pathId as string } : {}),
     locale: locale === "en" ? "en" : "ar",
     ...(action === "build_now" ? { action: "build_now" as const } : {}),
   };

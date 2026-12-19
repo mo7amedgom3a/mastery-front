@@ -1,13 +1,23 @@
 import { ApiError } from "@/lib/api/client";
-import type { LearningPath } from "@/lib/api/learning-paths";
+import type { LearningPath, LearningPathChange, LearningPathEditOp } from "@/lib/api/learning-paths";
 import { refreshOnce } from "@/lib/auth/client";
 import { createRequestId, getClientFingerprint } from "@/lib/customer-tracking";
 
-export type PlannerMode = "build" | "replan";
+export type PlannerMode = "build" | "replan" | "edit";
 
 export type PlannerReply =
   | { kind: "ask"; question: string; options: string[]; purpose: string | null }
   | { kind: "path"; path_id: string; title: string; steps: number }
+  /** A preview of precise changes to one path; nothing is saved until the student applies `ops`. */
+  | {
+      kind: "edit";
+      text: string;
+      path_id: string;
+      ops: LearningPathEditOp[];
+      changes: LearningPathChange[];
+      before_total: number;
+      after_total: number;
+    }
   | { kind: "message" | "unavailable"; text: string; options?: string[] };
 
 export type PlannerInsight = { kind: string; text: string; evidence?: string | null };
@@ -43,13 +53,17 @@ export type PlannerEvent =
   | { type: "tool_result"; name: string; ok: boolean; count?: number | null; step?: number }
   | { type: "step"; step?: number }
   | { type: "final"; reply: PlannerFinalReply; path: LearningPath | null }
-  | { type: "error"; code: "rejected" | "unavailable" | "failed"; message: string };
+  | { type: "error"; code: "rejected" | "unavailable" | "failed"; message: string }
+  /** Too few AI points for a planner message (in points; `needed` is what a message needs to start). */
+  | { type: "error"; code: "points_used_up"; message: string; needed: number; available: number };
 
 export type PlannerRequest = {
   message: string;
   sessionId: string;
   mode: PlannerMode;
   locale: "ar" | "en";
+  /** The path an "edit" turn changes. */
+  pathId?: string;
   /** Skip the remaining needs-analysis questions and build with what the planner knows. */
   action?: "build_now";
 };
@@ -68,6 +82,7 @@ function post(request: PlannerRequest, signal: AbortSignal): Promise<Response> {
       mode: request.mode,
       locale: request.locale,
       ...(request.action ? { action: request.action } : {}),
+      ...(request.pathId ? { path_id: request.pathId } : {}),
     }),
     signal,
   });
