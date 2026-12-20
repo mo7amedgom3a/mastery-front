@@ -17,7 +17,7 @@ import type { CatalogFeatureVM, PlanVM } from "@/features/subscriptions/model/pl
 import { B2bMotion } from "./components/b2b-motion";
 import { FieldGrid } from "./components/field-grid";
 import { HeroStoryVideo } from "./components/hero-story-video";
-import { LogoMarquee } from "./components/logo-marquee";
+import { ClientLogoBelt } from "./components/client-logo-belt";
 import { ServicesStack } from "./components/services-stack";
 import {
   b2bCompanies,
@@ -163,19 +163,17 @@ export function B2bLandingPage({
             <p className="b2b-fields-note">{b2bLibrary.note}</p>
           </Section>
 
-          {data.companies.length > 0 ? (
-            <Section id="companies" tone="alt" aria-labelledby="b2b-companies-title">
-              <SectionHeader
-                id="b2b-companies-title"
-                label={b2bCompanies.label}
-                index="05"
-                title={b2bCompanies.title}
-                lead={b2bCompanies.lead}
-              />
-              <LogoMarquee companies={data.companies} />
-              <p className="b2b-companies-note">{b2bCompanies.note}</p>
-            </Section>
-          ) : null}
+          <Section id="companies" tone="alt" aria-labelledby="b2b-companies-title">
+            <SectionHeader
+              id="b2b-companies-title"
+              label={b2bCompanies.label}
+              index="05"
+              title={b2bCompanies.title}
+              lead={b2bCompanies.lead}
+            />
+            <ClientLogoBelt className="mt-10 md:mt-12" />
+            <p className="b2b-companies-note">{b2bCompanies.note}</p>
+          </Section>
 
           <Section id="plans" tone="alt" aria-labelledby="b2b-plans-title">
             <SectionHeader

@@ -274,11 +274,16 @@ export function MegaMenu() {
             anchor={() => rootRef.current?.closest(".ma-nav__inner") ?? null}
             side="bottom"
             align="center"
+            // The anchor is the sticky header: a fixed popup stays glued to it while the page scrolls.
+            // With the default `absolute`, the popup scrolled away with the page every frame and was
+            // pulled back by the next position update, so it shook under the header.
+            positionMethod="fixed"
             collisionAvoidance={{ side: "none" }}
             className="z-[60] outline-none"
           >
-            <NavigationMenu.Popup className="h-[var(--popup-height)] w-[var(--anchor-width)] overflow-hidden rounded-b-panel border border-t-0 border-line-strong bg-surface shadow-lg transition-[height,opacity] duration-150 ease-out outline-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none">
-              <NavigationMenu.Viewport className="relative h-full w-full" />
+            <NavigationMenu.Popup className="flex h-[var(--popup-height)] max-h-[calc(var(--available-height)-1rem)] w-[var(--anchor-width)] flex-col overflow-hidden rounded-b-panel border border-t-0 border-line-strong bg-surface shadow-lg transition-[height,opacity] duration-150 ease-out outline-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+              {/* Shorter screens: the panel scrolls inside itself instead of running off the bottom. */}
+              <NavigationMenu.Viewport className="relative min-h-0 w-full flex-auto overflow-y-auto overscroll-contain" />
             </NavigationMenu.Popup>
           </NavigationMenu.Positioner>
         </NavigationMenu.Portal>

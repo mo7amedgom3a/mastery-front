@@ -223,6 +223,84 @@ body {
     animation-play-state: paused;
   }
 
+  /* ---------- Client-logo belt (Sales Academy style, ClientLogoBelt) ----------
+     The belt box is LTR: under RTL a max-content track anchors right, and sliding it left would
+     empty the right side instead of feeding the copy in. Logos are one-tone files (off-white on
+     transparent): inked dark on light surfaces, shown as they are on dark ones. */
+  .client-belt {
+    direction: ltr;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .client-belt__track {
+    display: flex;
+    width: max-content;
+    animation: client-belt 60s linear infinite;
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+  .client-belt--gsap .client-belt__track {
+    animation: none;
+  }
+  .client-belt__group {
+    display: flex;
+    align-items: center;
+    gap: clamp(44px, 6vw, 80px);
+    margin: 0;
+    padding: 4px clamp(44px, 6vw, 80px) 4px 0;
+    list-style: none;
+  }
+  .client-belt__logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 64px;
+  }
+  .client-belt__logo img {
+    width: auto;
+    max-width: 132px;
+    height: auto;
+    max-height: 42px;
+    object-fit: contain;
+    filter: brightness(0);
+    opacity: 0.5;
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+  .client-belt__logo:hover img {
+    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+  [data-theme="dark"] .client-belt__logo img {
+    filter: none;
+    opacity: 0.72;
+  }
+  [data-theme="dark"] .client-belt__logo:hover img {
+    opacity: 1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .client-belt__logo img {
+      filter: none;
+      opacity: 0.72;
+    }
+  }
+  /* A light section inside a dark page still inks the logos. */
+  [data-theme="dark"] [data-theme="light"] .client-belt__logo img {
+    filter: brightness(0);
+    opacity: 0.5;
+  }
+  @media (max-width: 767px) {
+    .client-belt__logo {
+      height: 56px;
+    }
+    .client-belt__logo img {
+      max-width: 116px;
+      max-height: 36px;
+    }
+  }
+
   /* ---------- Vertical marquee grid (hero background) ---------- */
   .vmarquee {
     position: relative;
@@ -323,6 +401,51 @@ body {
   .tab-progress__bar[data-paused] {
     animation-play-state: paused;
   }
+  /* Inside the active pill (ink in light, white in dark): a faint track in the pill's own text colour. */
+  .tab-progress--pill {
+    background: color-mix(in srgb, var(--surface) 22%, transparent);
+    border-radius: 2px;
+  }
+
+  /* Single-row tab bar: scrolls sideways, no scrollbar, fades only on a side with more tabs.
+     The gradient runs from the inline start: right in RTL (the default here), left in LTR. */
+  .tab-rail {
+    scrollbar-width: none;
+    --fade-s: 0px;
+    --fade-e: 0px;
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--fade-s),
+      #000 calc(100% - var(--fade-e)),
+      transparent
+    );
+  }
+  .tab-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-rail[data-fade-start] {
+    --fade-s: 2.5rem;
+  }
+  .tab-rail[data-fade-end] {
+    --fade-e: 2.5rem;
+  }
+  [dir="ltr"] .tab-rail {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-s),
+      #000 calc(100% - var(--fade-e)),
+      transparent
+    );
+  }
+
+  /* Stage: panels share one grid cell; the inactive ones stay in the HTML but out of sight. */
+  .tab-stage__panel[data-state="inactive"] {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
 
   /* ---------- Mobile navigation (native popover, no JS) ---------- */
   .mobile-nav {
@@ -415,6 +538,11 @@ body {
     transform: translateY(calc(-100% - var(--vmarquee-gap)));
   }
 }
+@keyframes client-belt {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
 @keyframes tab-progress {
   to {
     transform: scaleX(1);
@@ -455,6 +583,12 @@ body {
   }
   .tab-progress__bar[data-running] {
     transform: none;
+  }
+  .client-belt {
+    overflow-x: auto;
+  }
+  .client-belt__group[aria-hidden="true"] {
+    display: none;
   }
 }
 

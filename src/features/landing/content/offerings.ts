@@ -3,7 +3,17 @@ import type { Route } from "next";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
 
-export type OfferingId = "courses" | "diplomas" | "live" | "packages" | "bundles" | "consultations" | "podcast" | "business";
+export type OfferingId =
+  | "courses"
+  | "diplomas"
+  | "live"
+  | "labs"
+  | "mastery-ai"
+  | "packages"
+  | "bundles"
+  | "consultations"
+  | "podcast"
+  | "business";
 
 export type Offering = {
   id: OfferingId;
@@ -47,6 +57,24 @@ export const offerings: readonly Offering[] = [
     points: ["جلسات حيّة مع المدرّب", "دفعات بمواعيد واضحة", "تسجيل الجلسات للمراجعة"],
     cta: { label: "شاهد البث القادم", href: routes.live },
     color: "pink",
+  },
+  {
+    id: "labs",
+    label: "المحاكاة",
+    title: "مختبرات محاكاة تتخذ فيها القرار بنفسك",
+    body: "سيناريوهات من بيئات عمل حقيقية: أرقام فعلية، وعملاء وزملاء يتفاعلون مع كل قرار تتخذه، ومراقب يقيّم أداءك فوراً. تتعلّم بالممارسة لا بالمشاهدة.",
+    points: ["مواقف عمل حقيقية في مجالات متعددة", "شخصيات تتفاعل مع قراراتك", "تقييم فوري لمهاراتك"],
+    cta: { label: "جرّب المختبرات", href: routes.labs },
+    color: "teal",
+  },
+  {
+    id: "mastery-ai",
+    label: "ماستري الذكي",
+    title: "ماستري الذكي: مساعد مذاكرة من محاضراتك",
+    body: "اسأل عن أي فكرة في دوراتك، فيجيبك من محاضراتك أنت ويذكر الدرس والدقيقة، ثم يحوّل ما تتعلّمه إلى خرائط ذهنية واختبارات وبطاقات مراجعة وخطة مذاكرة.",
+    points: ["إجابات من محاضراتك مع الدرس والدقيقة", "خرائط ذهنية واختبارات وبطاقات مراجعة", "خطة مذاكرة وملخّصات PDF"],
+    cta: { label: "افتح ماستري الذكي", href: routes.studentMasteryAi() },
+    color: "purple",
   },
   {
     id: "packages",

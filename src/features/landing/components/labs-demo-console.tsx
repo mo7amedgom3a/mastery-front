@@ -213,7 +213,7 @@ export function LabsDemoConsole() {
         role="log"
         aria-live="polite"
         aria-label={`محادثة مع ${demoPersona.name}`}
-        className="flex h-[22rem] flex-col gap-3 overflow-y-auto px-4 py-4 sm:h-[24rem]"
+        className="flex h-[19rem] flex-col gap-3 overflow-y-auto px-4 py-4 sm:h-[21rem]"
       >
         <p className="m-0 rounded-ctl bg-(--fill-soft) px-3 py-2 text-xs leading-5 text-fg-muted">{demoLab.brief}</p>
         {messages.map((message) =>

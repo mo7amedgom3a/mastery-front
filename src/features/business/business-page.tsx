@@ -16,7 +16,7 @@ import { formatNumber } from "@/lib/format";
 import { B2bMotion } from "./components/b2b-motion";
 import { FieldGrid } from "./components/field-grid";
 import { HeroStoryVideo } from "./components/hero-story-video";
-import { LogoMarquee } from "./components/logo-marquee";
+import { ClientLogoBelt } from "./components/client-logo-belt";
 import { ServiceCards } from "./components/service-cards";
 import { BusinessJsonLd } from "./seo/business-json-ld";
 import { StatBand } from "./components/stat-band";
@@ -148,18 +148,16 @@ export function BusinessPage({ data, plans }: { data: LandingVM; plans: PlanVM[]
             </div>
           </Section>
 
-          {data.companies.length > 0 ? (
-            <Section id="companies" tone="alt" aria-labelledby="business-companies-title">
-              <SectionHeader
-                id="business-companies-title"
-                label={copy.companies.label}
-                index="05"
-                title={copy.companies.title}
-              />
-              <LogoMarquee companies={data.companies} />
-              <p className="b2b-companies-note">{copy.companies.note}</p>
-            </Section>
-          ) : null}
+          <Section id="companies" tone="alt" aria-labelledby="business-companies-title">
+            <SectionHeader
+              id="business-companies-title"
+              label={copy.companies.label}
+              index="05"
+              title={copy.companies.title}
+            />
+            <ClientLogoBelt className="mt-10 md:mt-12" />
+            <p className="b2b-companies-note">{copy.companies.note}</p>
+          </Section>
 
           {data.stories.length > 0 ? (
             <StoriesSpotlight

@@ -2,13 +2,15 @@ import type { gsap as GsapType } from "gsap";
 import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 
 /**
- * Lazy GSAP + ScrollTrigger for the masterclass page (ported from the Sales Academy site's
- * `motion/gsap.ts`): loaded once, registered once, so every section shares one ticker and one refresh
- * cycle, and nothing from GSAP is in the page's first payload.
+ * Lazy GSAP for the whole app (first written for the masterclass page, ported from the Sales Academy
+ * site's `motion/gsap.ts`): loaded once, registered once, so every section shares one ticker and one
+ * refresh cycle, and nothing from GSAP is in the page's first payload. `loadGsapCore()` is GSAP alone
+ * for sections that don't scroll-scrub; `loadGsap()` adds ScrollTrigger.
  */
 type Loaded = { gsap: typeof GsapType; ScrollTrigger: typeof ScrollTriggerType };
 
 let pending: Promise<Loaded> | null = null;
+let corePending: Promise<typeof GsapType> | null = null;
 let loadedTrigger: typeof ScrollTriggerType | null = null;
 let refreshTimer = 0;
 
@@ -18,6 +20,17 @@ export const MQ = {
   desktop: "(min-width: 1200px) and (prefers-reduced-motion: no-preference)",
   tablet: "(min-width: 900px) and (prefers-reduced-motion: no-preference)",
 } as const;
+
+/** GSAP without ScrollTrigger: the same module instance `loadGsap()` resolves to. */
+export function loadGsapCore(): Promise<typeof GsapType> {
+  if (!corePending) {
+    corePending = import("gsap").then((module) => module.gsap);
+    corePending.catch(() => {
+      corePending = null;
+    });
+  }
+  return corePending;
+}
 
 export function loadGsap(): Promise<Loaded> {
   if (!pending) {
