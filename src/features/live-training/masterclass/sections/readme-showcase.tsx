@@ -36,11 +36,12 @@ export function ChallengesQuote({ section }: { section: LiveSection }) {
       <div className="ma-container">
         <div data-mc-reveal className="mc-quote mc-panel grid items-end gap-8 overflow-hidden md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           {image ? (
-            <div className="mc-quote__media relative order-last self-end md:order-none">
-              <Image src={image.src} alt={image.alt} width={360} height={390} sizes="(min-width: 900px) 360px, 70vw" className="mx-auto block h-auto w-full max-w-[22rem]" />
+            <div className="mc-quote__media relative self-end">
+              {/* Eager: the panel starts hidden for its reveal, and some phone browsers never load a lazy image there. */}
+              <Image src={image.src} alt={image.alt} width={360} height={390} loading="eager" sizes="(min-width: 768px) 360px, 60vw" className="mx-auto block h-auto w-full max-w-[15rem] md:max-w-[22rem]" />
             </div>
           ) : null}
-          <div className="relative flex flex-col p-6 pb-0 md:p-10 md:ps-0">
+          <div className="relative flex flex-col p-6 pt-0 md:p-10 md:pt-10 md:ps-0">
             <h2 id={`${section.id}-title`} className="m-0 max-w-[34rem] text-xl font-bold leading-9 text-fg-muted md:text-2xl md:leading-10">
               {section.title}
             </h2>

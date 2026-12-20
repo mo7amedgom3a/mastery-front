@@ -17,12 +17,19 @@ type Group = { title: string; items: string[] };
 type SceneState = "static" | "idle" | "play";
 
 const ICONS = { spark: Sparkles, megaphone: Megaphone, chart: BarChart3 } as const;
-/** The scene starts once the claim markers have had their time. */
-const AFTER_CLAIM = 1700;
+/** The scene follows the claim markers closely, so the card is never an empty frame for long. */
+const AFTER_CLAIM = 450;
+/** One loop: the scene plays and holds the final picture, then rewinds and plays again. */
+const PLAY_MS = 6200;
+const REWIND_MS = 700;
 const pad = (n: number) => String(n).padStart(2, "0");
 const delay = (ms: number) => ({ "--d": `${AFTER_CLAIM + ms}ms` }) as CSSProperties;
 
-/** Arms the card after hydration and plays it once, the first time most of it is on screen. */
+/**
+ * Arms the card after hydration, plays it as soon as it starts entering the screen and keeps replaying
+ * it (play → hold → rewind) while it is on screen. Leaving the screen rewinds it, so coming back plays
+ * it from the start.
+ */
 function usePlayOnView<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const reduce = useReducedMotion();
@@ -31,19 +38,33 @@ function usePlayOnView<T extends HTMLElement>() {
   useEffect(() => {
     const node = ref.current;
     if (!node || reduce || typeof IntersectionObserver === "undefined") return;
+    let timer = 0;
+    const stop = () => window.clearTimeout(timer);
+    const loop = () => {
+      setState("play");
+      timer = window.setTimeout(() => {
+        setState("idle");
+        timer = window.setTimeout(loop, REWIND_MS);
+      }, PLAY_MS);
+    };
     // Async so the armed (hidden) state is a separate commit from hydration.
     const arm = requestAnimationFrame(() => setState((s) => (s === "static" ? "idle" : s)));
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        setState("play");
-        observer.disconnect();
+        stop();
+        if (entry?.isIntersecting) {
+          // Two frames: the idle picture paints first, so the transitions always run.
+          timer = window.setTimeout(loop, 32);
+        } else {
+          setState("idle");
+        }
       },
-      { threshold: 0.35 },
+      { threshold: 0.12 },
     );
     observer.observe(node);
     return () => {
       cancelAnimationFrame(arm);
+      stop();
       observer.disconnect();
     };
   }, [reduce]);
@@ -195,7 +216,7 @@ function PillarCard({ group, pillar, index, outcomes }: { group: Group; pillar?:
  * «ماذا ستحقق من البرنامج؟»: the three pillars one after another, each a card with the Sales Academy
  * before/after claim (the usual way struck through, the Training Star way underlined by a hand-drawn
  * marker) and its own scene: صناعة القيمة builds a product layer by layer, الحضور والانتشار broadcasts
- * outward, النمو والاستمرار draws a growth curve through milestones. Each card plays once on view; the
+ * outward, النمو والاستمرار draws a growth curve through milestones. Each card loops while on screen; the
  * final picture is the server render (no JS, reduced motion). Outcomes come from the README
  * `:::training` groups, the before/after lines from `content.outcomes`.
  */

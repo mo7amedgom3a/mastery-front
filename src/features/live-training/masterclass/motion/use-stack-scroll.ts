@@ -5,8 +5,8 @@ import { useEffect, useRef } from "react";
 
 import { loadGsap, requestRefresh } from "./gsap";
 
-/** Where the pile is on: wide and tall enough for a whole card to stay in view while it is stuck. */
-const STACK_MEDIA = "(min-width: 900px) and (min-height: 640px)";
+/** Where the pile is on: phones too; only very short screens (a phone on its side) keep the plain list. */
+const STACK_MEDIA = "(min-height: 560px)";
 
 /**
  * Stacked-scroll cards (ported from the Sales Academy site). Each direct child of the ref is a sticky
@@ -15,7 +15,8 @@ const STACK_MEDIA = "(min-width: 900px) and (min-height: 640px)";
  * (GSAP scrub), so the newest card reads as the front one. `deps` re-runs it when the items change
  * (a week tab switch).
  *
- * Phones, short screens and reduced motion keep a plain list.
+ * Very short screens and reduced motion keep a plain list. On phones the pile steps less (10px), and a
+ * card taller than the screen sticks by its foot, so it scrolls through before the next one covers it.
  */
 export function useStackScroll<T extends HTMLElement>(deps: unknown[] = [], { shrink = 0.04, offset = 24 }: { shrink?: number; offset?: number } = {}) {
   const ref = useRef<T>(null);
@@ -38,10 +39,11 @@ export function useStackScroll<T extends HTMLElement>(deps: unknown[] = [], { sh
           if (items.length < 2 || !last) return;
 
           const place = () => {
+            const step = window.matchMedia("(min-width: 900px)").matches ? 18 : 10;
             const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 72;
             let changed = false;
             items.forEach((item, index) => {
-              const wanted = header + offset + index * 18;
+              const wanted = header + offset + index * step;
               const fit = window.innerHeight - item.offsetHeight - 16;
               const top = `${Math.round(Math.min(wanted, fit))}px`;
               if (item.style.top !== top) {
