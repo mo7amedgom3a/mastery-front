@@ -72030,6 +72030,18 @@
             "title": "Category Name",
             "description": "The product's category, for the library filters."
           },
+          "product_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Image Url",
+            "description": "The product's cover, whatever its status (an archived diploma keeps its art); null when it has none."
+          },
           "program_ids": {
             "items": {
               "type": "string",
@@ -72465,6 +72477,18 @@
             ],
             "title": "Category Name",
             "description": "The product's category, for the library filters."
+          },
+          "product_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Image Url",
+            "description": "The product's cover, whatever its status (an archived diploma keeps its art); null when it has none."
           },
           "program_ids": {
             "items": {
@@ -75514,6 +75538,14 @@
               }
             ],
             "title": "Refresh Expires At"
+          },
+          "file_cookies": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "File Cookies",
+            "description": "CloudFront cookie name → value for the LMS's lesson files: set each on the shared parent domain (path /, readable by the LMS's script, which replaces them). Empty when the LMS gave none."
           }
         },
         "type": "object",

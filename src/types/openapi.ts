@@ -18148,6 +18148,11 @@ export interface components {
              */
             category_name?: string | null;
             /**
+             * Product Image Url
+             * @description The product's cover, whatever its status (an archived diploma keeps its art); null when it has none.
+             */
+            product_image_url?: string | null;
+            /**
              * Program Ids
              * @description The customer's bundles/packages that contain this product (empty for a standalone purchase).
              */
@@ -18295,6 +18300,11 @@ export interface components {
              * @description The product's category, for the library filters.
              */
             category_name?: string | null;
+            /**
+             * Product Image Url
+             * @description The product's cover, whatever its status (an archived diploma keeps its art); null when it has none.
+             */
+            product_image_url?: string | null;
             /**
              * Program Ids
              * @description The customer's bundles/packages that contain this product (empty for a standalone purchase).
@@ -19403,6 +19413,13 @@ export interface components {
             refresh_token?: string | null;
             /** Refresh Expires At */
             refresh_expires_at?: string | null;
+            /**
+             * File Cookies
+             * @description CloudFront cookie name → value for the LMS's lesson files: set each on the shared parent domain (path /, readable by the LMS's script, which replaces them). Empty when the LMS gave none.
+             */
+            file_cookies?: {
+                [key: string]: string;
+            };
         };
         /** LoginChallengeResponse */
         LoginChallengeResponse: {

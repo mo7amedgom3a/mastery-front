@@ -24,7 +24,7 @@ import { AskMasteryLink } from "@/features/student-dashboard/components/ask-mast
 import { ContinueLearningButton } from "@/features/student-dashboard/components/continue-learning-button";
 import { LearningProgress } from "@/features/student-dashboard/components/learning-progress";
 import { routes } from "@/config/routes";
-import { productTypeLabel } from "@/features/student-dashboard/model/products";
+import { productTypeLabel, safeImage } from "@/features/student-dashboard/model/products";
 import { LMS_PRODUCT_TYPES } from "@/lib/api/lms";
 import type {
   EntitlementResponse,
@@ -320,12 +320,14 @@ export function AccessCard({
   // Every course card shows its completion (active, paused and expired alike; BUG-022): live LMS first (what the
   // home page shows), then the synced snapshot, then 0% before the first lesson. Revoked access shows none.
   const progress = learnable && !revoked ? (liveProgress ?? entitlement.progress_pct ?? 0) : null;
+  // LMS cover, then the shop's art, then the product's own cover: only the last survives archiving (old diplomas).
+  const cover = image ?? safeImage(entitlement.product_image_url);
 
   return (
     <article className="ma-card relative h-full">
       <div className={cn("ma-card__media relative grid place-items-center overflow-hidden p-0", brandBg[brandColorAt(index)])}>
-        {image ? (
-          <Image src={image} alt="" fill sizes={CARD_SIZES} className="object-cover" />
+        {cover ? (
+          <Image src={cover} alt="" fill sizes={CARD_SIZES} className="object-cover" />
         ) : (
           <TypeIcon aria-hidden="true" className="size-12 fill-none text-ink" strokeWidth={1.5} />
         )}

@@ -8,7 +8,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookie-names";
 import { clearSessionCookies } from "@/lib/auth/server/cookies";
 import { backendHeaders, backendOptions } from "@/lib/auth/server/forward";
 import { rejectCrossOrigin } from "@/lib/auth/server/guard";
-import { browserLmsRefreshToken, clearLmsCookie, onSharedDomain, setLmsCookie } from "@/lib/auth/server/lms";
+import { browserLmsRefreshToken, clearLmsCookie, onSharedDomain, setLmsCookie, setLmsFileCookies } from "@/lib/auth/server/lms";
 import { authError } from "@/lib/auth/server/respond";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -22,6 +22,8 @@ type BackendLaunch = {
   redirect_url?: string | null;
   refresh_token?: string | null;
   refresh_expires_at?: string | null;
+  /** CloudFront cookie name → value for the LMS's lesson files (empty when the LMS gave none). */
+  file_cookies?: Record<string, string> | null;
 };
 
 /**
@@ -99,6 +101,7 @@ export async function POST(request: NextRequest) {
   });
   // No token: a launch a moment ago (double click, second tab) already set the current cookie.
   if (launch.refresh_token) setLmsCookie(response, launch.refresh_token, launch.refresh_expires_at);
+  setLmsFileCookies(response, launch.file_cookies);
   return response;
 }
 

@@ -39,6 +39,22 @@ export function setLmsCookie(response: NextResponse, token: string, expiresAt?: 
   });
 }
 
+/** The CloudFront signed cookies that open the LMS's lesson files (PDFs, attachments). */
+const LMS_FILE_COOKIES = new Set(["CloudFront-Policy", "CloudFront-Key-Pair-Id", "CloudFront-Signature"]);
+const FILE_COOKIE_VALUE = /^[A-Za-z0-9_~=-]{1,4096}$/;
+
+/**
+ * Sets the LMS's file cookies as its own sign-in does: parent domain, path /, readable by its script
+ * (it deletes and rewrites them when a course is picked inside the LMS), ending with the browser
+ * session. A launch deep-links into the course, so without them its PDFs never load.
+ */
+export function setLmsFileCookies(response: NextResponse, cookies: Record<string, string> | null | undefined): void {
+  for (const [name, value] of Object.entries(cookies ?? {})) {
+    if (!LMS_FILE_COOKIES.has(name) || !FILE_COOKIE_VALUE.test(value)) continue;
+    response.cookies.set(name, value, { domain: LMS_COOKIE_DOMAIN, path: "/", secure: true, sameSite: "lax" });
+  }
+}
+
 /** Removes the shared cookie; only a `Set-Cookie` with the same domain and path does. */
 export function clearLmsCookie(response: NextResponse): void {
   response.cookies.set(LMS_REFRESH_COOKIE, "", {
