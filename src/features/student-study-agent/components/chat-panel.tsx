@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, LoaderCircle, MessageSquarePlus, RotateCcw, SendHorizontal, Square, Wifi } from "lucide-react";
+import { BookOpen, ChevronsLeft, ChevronsRight, FileText, LoaderCircle, MessageSquarePlus, Paperclip, RotateCcw, SendHorizontal, Square, Wifi, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BidiText } from "@/components/content/bidi";
@@ -9,13 +9,15 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
-import type { StudyAnswer, StudyArtifact, StudyLimits, StudyMessage, StudyPoints } from "@/lib/api/study";
+import type { StudyAnswer, StudyArtifact, StudyFile, StudyFiles, StudyLimits, StudyMessage, StudyPoints } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 
-import { artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
+import { artifactKindLabel, artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
 import { messageBlock } from "../model/points";
 import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
+import { uploadError, useFileUploads, type Upload } from "../model/use-file-uploads";
+import { ArtifactIcon } from "./artifact-icon";
 import { MorePoints, PointsButton, PointsUsedUp } from "./points";
 import { StudyAnswerView, StudyMarkdown } from "./study-answer";
 
@@ -34,8 +36,12 @@ export function ChatPanel({
   sourcesOpen,
   noSources,
   making,
+  ready,
+  onShowResults,
   history,
   starters,
+  files,
+  onAttach,
   onNew,
   onToggleSources,
   onOpenItem,
@@ -54,8 +60,16 @@ export function ChatPanel({
   noSources: boolean;
   /** Items being made now. */
   making: readonly StudyArtifact[];
+  /** Finished during this visit and not opened yet. */
+  ready: readonly StudyArtifact[];
+  /** Shows «نتائجي» in the tools panel. */
+  onShowResults: () => void;
   history: ReactNode;
   starters: string[];
+  /** The student's files and upload limits; undefined while loading. */
+  files: StudyFiles | undefined;
+  /** A file uploaded from the chat: it joins this conversation's sources. */
+  onAttach: (file: StudyFile) => void;
   onNew: () => void;
   onToggleSources: () => void;
   onOpenItem: (id: string) => void;
@@ -65,6 +79,15 @@ export function ChatPanel({
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const following = useRef(true);
+  const picker = useRef<HTMLInputElement>(null);
+  /** Files attached since the last message, shown over the box until it is sent. */
+  const [attached, setAttached] = useState<string[]>([]);
+  const attach = useFileUploads(files?.limits, (file) => {
+    setAttached((list) => [...list.filter((id) => id !== file.file_id), file.file_id]);
+    onAttach(file);
+  });
+  const attachedFiles = attached.flatMap((id) => files?.files.find((file) => file.file_id === id) ?? []);
+  const attachBlocked = attach.blocked && attach.blocked !== "loading" && files ? uploadError(attach.blocked, files.limits) : null;
   const { messages, live, pending, busy, running, conversation } = chat;
   const blockedBy = messageBlock(limits, points);
   const exhausted = blockedBy !== null;
@@ -92,7 +115,8 @@ export function ChatPanel({
     if (busy || blocked || !text.trim()) return;
     following.current = true;
     setDraft("");
-    if (!(await chat.send(text))) setDraft((current) => current || text);
+    if (await chat.send(text)) setAttached([]);
+    else setDraft((current) => current || text);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -115,6 +139,12 @@ export function ChatPanel({
         >
           <BookOpen aria-hidden="true" className="size-4 text-fg-muted" />
           {sourcesLabel}
+          {/* Toward the sidebar's edge when it is open (fold it away), away from it when closed (bring it out). */}
+          {sourcesOpen ? (
+            <ChevronsLeft aria-hidden="true" className="size-4 text-fg-muted rtl:-scale-x-100" />
+          ) : (
+            <ChevronsRight aria-hidden="true" className="size-4 text-fg-muted rtl:-scale-x-100" />
+          )}
         </button>
         <span aria-hidden="true" className="hidden h-6 w-px bg-line lg:block" />
         <h2 id="study-chat-title" title={conversation?.title ?? undefined} className="m-0 min-w-0 flex-1 truncate px-2 text-sm font-bold">
@@ -172,15 +202,37 @@ export function ChatPanel({
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-2 border-t border-line p-3">
+        {ready.slice(0, 2).map((item) => (
+          <div key={item.artifact_id} role="status" className="flex min-w-0 items-center gap-3 rounded-ctl border border-accent bg-(--fill-soft) py-1.5 ps-3 pe-1.5 text-sm leading-5">
+            <ArtifactIcon kind={item.kind} />
+            <span className="min-w-0 flex-1">
+              <span className="font-bold">جاهز: </span>
+              {artifactKindLabel(item.kind)} «<BidiText text={item.title} />»
+            </span>
+            <Button size="sm" onClick={() => onOpenItem(item.artifact_id)} className="shrink-0">
+              افتح
+            </Button>
+          </div>
+        ))}
         {making.map((item) => (
           <p key={item.artifact_id} className="m-0 flex min-w-0 items-center gap-2 text-[13px] leading-5 text-fg-muted">
             <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               نجهّز «<BidiText text={item.title} />». {artifactProgressText(item)}
             </span>
+            <button type="button" onClick={onShowResults} className="min-h-8 shrink-0 cursor-pointer border-0 bg-transparent px-1 font-[inherit] font-semibold text-fg underline underline-offset-4">
+              في نتائجي
+            </button>
           </p>
         ))}
         <Chips items={followUps} onPick={(text) => void send(text)} label="أسئلة متابعة" compact />
+        <Attachments
+          uploads={attach.uploads}
+          files={attachedFiles}
+          onRetry={attach.retry}
+          onDismiss={attach.dismiss}
+          onHide={(id) => setAttached((list) => list.filter((other) => other !== id))}
+        />
         {chat.error && !exhausted ? (
           <p role="alert" className="m-0 text-sm text-danger">
             {chat.error}
@@ -197,6 +249,29 @@ export function ChatPanel({
           </div>
         ) : (
           <div className="flex items-end gap-2">
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              accept={attach.accept.join(",")}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                attach.uploadAll(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <Button
+              variant="bare"
+              disabled={attach.blocked !== null}
+              onClick={() => picker.current?.click()}
+              aria-label="إرفاق ملف"
+              title={attachBlocked ?? "إرفاق ملف: PDF أو Word أو PowerPoint أو نص"}
+              className="ma-btn--icon size-12 min-h-12 shrink-0"
+            >
+              <Paperclip aria-hidden="true" className="size-5" />
+            </Button>
             <label htmlFor="study-input" className="sr-only">
               سؤالك لماستري الذكي
             </label>
@@ -380,6 +455,78 @@ function AnswerSkeleton() {
       <Skeleton className="h-4 w-11/12" />
       <Skeleton className="h-4 w-2/3" />
     </div>
+  );
+}
+
+const FILE_STATE: Record<StudyFile["status"], string> = {
+  uploading: "يُرفع…",
+  processing: "يُجهَّز للقراءة…",
+  ready: "جاهز",
+  unrelated: "ليس عن دوراتك، فلن يُجاب منه",
+  failed: "تعذّرت قراءته",
+};
+
+/** What was attached from the chat: uploads in flight or refused, then the saved files and how far their reading got. */
+function Attachments({
+  uploads,
+  files,
+  onRetry,
+  onDismiss,
+  onHide,
+}: {
+  uploads: Upload[];
+  files: StudyFile[];
+  onRetry: (upload: Upload) => (() => void) | null;
+  onDismiss: (upload: Upload) => void;
+  onHide: (fileId: string) => void;
+}) {
+  if (uploads.length + files.length === 0) return null;
+  return (
+    <ul aria-label="الملفات المرفقة" className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {uploads.map((item) => {
+        const retry = onRetry(item);
+        return (
+          <li key={item.key} className="flex max-w-full min-w-0 items-center gap-2 rounded-ctl border border-line py-1 ps-2.5 pe-1 text-[13px] leading-5">
+            {item.error ? <FileText aria-hidden="true" className="size-4 shrink-0 text-danger" /> : <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin text-fg-muted" />}
+            <BidiText text={item.name} className="max-w-48 truncate" />
+            {item.error ? (
+              <span role="alert" className="min-w-0 text-danger">
+                {item.error}
+                {retry ? (
+                  <>
+                    {" "}
+                    <button type="button" onClick={retry} className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] font-semibold text-fg underline underline-offset-4">
+                      حاول مجددًا
+                    </button>
+                  </>
+                ) : null}
+              </span>
+            ) : (
+              <span className="text-fg-muted tabular-nums">{formatNumber(Math.round(item.share * 100))}٪</span>
+            )}
+            {item.error ? (
+              <button type="button" onClick={() => onDismiss(item)} aria-label={`إلغاء: ${item.name}`} className="ma-btn ma-btn--bare ma-btn--icon size-8 min-h-8 shrink-0">
+                <X aria-hidden="true" className="size-3.5 text-fg-muted" />
+              </button>
+            ) : null}
+          </li>
+        );
+      })}
+      {files.map((file) => (
+        <li key={file.file_id} className="flex max-w-full min-w-0 items-center gap-2 rounded-ctl border border-line py-1 ps-2.5 pe-1 text-[13px] leading-5">
+          {file.status === "processing" || file.status === "uploading" ? (
+            <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin text-fg-muted" />
+          ) : (
+            <FileText aria-hidden="true" className={cn("size-4 shrink-0", file.status === "ready" ? "text-fg-muted" : "text-danger")} />
+          )}
+          <BidiText text={file.name} className="max-w-48 truncate" />
+          <span className={file.status === "failed" || file.status === "unrelated" ? "text-danger" : "text-fg-muted"}>{FILE_STATE[file.status]}</span>
+          <button type="button" onClick={() => onHide(file.file_id)} aria-label={`إخفاء: ${file.name}`} className="ma-btn ma-btn--bare ma-btn--icon size-8 min-h-8 shrink-0">
+            <X aria-hidden="true" className="size-3.5 text-fg-muted" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

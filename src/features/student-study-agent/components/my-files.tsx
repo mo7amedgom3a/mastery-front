@@ -9,10 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import {
   deleteStudyFile,
-  StudyFileError,
   studyFileLink,
   studyKeys,
-  uploadStudyFile,
   type StudyFile,
   type StudyFileLimits,
   type StudyFiles,
@@ -21,12 +19,11 @@ import { formatCount, formatNumber } from "@/lib/format";
 
 import { FILE_FORMS, PAGE_FORMS } from "../model/copy";
 import { FULL, hasFile, toggleFile, type Everything, type Selection } from "../model/scope";
+import { uploadError, useFileUploads, type Upload } from "../model/use-file-uploads";
 
 /** A file read less than this long ago may not be found by a search yet. */
 const SETTLING_MS = 2 * 60_000;
 
-/** One upload from this page. `fileId` once its place is reserved; `file` is kept to try again. */
-type Upload = { key: string; name: string; share: number; error: string | null; fileId: string | null; file: File | null };
 
 /** The student's own files: upload with progress, what became of each, and a tick for each ready one. */
 export function MyFiles({
@@ -45,43 +42,13 @@ export function MyFiles({
   tick: string;
   onChange: (selection: Selection | typeof FULL) => void;
 }) {
-  const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [uploads, setUploads] = useState<Upload[]>([]);
   const { limits } = data;
-  const accept = limits.extensions.map((extension) => (extension.startsWith(".") ? extension : `.${extension}`));
-  const blocked = limits.files_used >= limits.files ? "files_limit" : limits.uploads_today >= limits.uploads ? "uploads_limit" : null;
+  const { uploads, accept, blocked, uploadAll, retry, dismiss } = useFileUploads(limits);
   // A file being uploaded from this page shows once, as its upload.
   const mine = new Set(uploads.flatMap((item) => (item.fileId ? [item.fileId] : [])));
   const listed = data.files.filter((file) => !mine.has(file.file_id));
   const shown = needle ? listed.filter((file) => file.name.toLowerCase().includes(needle)) : listed;
-
-  const patch = (key: string, change: Partial<Upload>) => setUploads((list) => list.map((item) => (item.key === key ? { ...item, ...change } : item)));
-  const upload = async (file: File) => {
-    const key = crypto.randomUUID();
-    const suffix = file.name.includes(".") ? `.${file.name.split(".").pop()?.toLowerCase()}` : "";
-    const refused = !accept.includes(suffix) ? "unsupported" : file.size > limits.max_mb * 1024 * 1024 ? "too_large" : file.size === 0 ? "empty" : null;
-    setUploads((list) => [...list, { key, name: file.name, share: 0, error: refused ? uploadError(refused, limits) : null, fileId: null, file: refused ? null : file }]);
-    if (!refused) await send(key, file);
-  };
-  /** First time or again: the same key returns the same file, so trying again does not count another upload. */
-  const send = async (key: string, file: File) => {
-    patch(key, { error: null, share: 0 });
-    try {
-      const saved = await uploadStudyFile(file, key, (share) => patch(key, { share }), (fileId) => patch(key, { fileId }));
-      queryClient.setQueryData<StudyFiles>(studyKeys.files(), (current) =>
-        current ? { ...current, files: [saved, ...current.files.filter((item) => item.file_id !== saved.file_id)] } : current,
-      );
-      setUploads((list) => list.filter((item) => item.key !== key));
-    } catch (error) {
-      const code = error instanceof StudyFileError ? error.code : "";
-      // Only a failed transfer is worth trying again; a refusal stays refused.
-      patch(key, { error: uploadError(code, limits), ...(code === "upload_failed" || code === "" ? {} : { file: null }) });
-    } finally {
-      // The counts changed either way: a refused or broken upload may still have used one of today's.
-      void queryClient.invalidateQueries({ queryKey: studyKeys.files() });
-    }
-  };
 
   return (
     <section aria-labelledby="study-my-files" className="flex flex-col gap-1 border-b border-line pb-3">
@@ -98,9 +65,8 @@ export function MyFiles({
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
-            const chosen = [...(event.target.files ?? [])].slice(0, Math.max(0, limits.uploads - limits.uploads_today));
+            uploadAll(event.target.files);
             event.target.value = "";
-            for (const file of chosen) void upload(file);
           }}
         />
         <Button size="sm" variant="secondary" disabled={blocked !== null} onClick={() => input.current?.click()}>
@@ -121,16 +87,8 @@ export function MyFiles({
             <UploadRow
               key={item.key}
               upload={item}
-              onRetry={item.file ? () => void send(item.key, item.file as File) : null}
-              onDismiss={() => {
-                setUploads((list) => list.filter((other) => other.key !== item.key));
-                // A reserved place is given back; the upload still counts for today.
-                if (item.fileId) {
-                  void deleteStudyFile(item.fileId)
-                    .catch(() => undefined)
-                    .then(() => queryClient.invalidateQueries({ queryKey: studyKeys.files() }));
-                }
-              }}
+              onRetry={retry(item)}
+              onDismiss={() => dismiss(item)}
             />
           ))}
           {shown.map((file) => (
@@ -339,25 +297,3 @@ function fileError(code: string | null, limits: StudyFileLimits): string {
 }
 
 /** Why an upload was refused. */
-function uploadError(code: string, limits: StudyFileLimits): string {
-  switch (code) {
-    case "files_limit":
-      return limits.plan
-        ? `وصلت إلى حد الملفات (${formatNumber(limits.files)}). احذف ملفًا لترفع غيره.`
-        : `وصلت إلى حد الملفات (${formatNumber(limits.files)}). احذف ملفًا لترفع غيره، أو اشترك في ماستري بلس لملفات أكثر.`;
-    case "uploads_limit":
-      return `رفعت ${formatNumber(limits.uploads)} ملفات اليوم، وهو الحد اليومي. يمكنك الرفع مجددًا غدًا.`;
-    case "too_large":
-      return `الملف أكبر من ${formatNumber(limits.max_mb)} ميغابايت.`;
-    case "unsupported":
-      return "نوع الملف غير مدعوم. ارفع PDF أو Word أو PowerPoint أو ملفًا نصيًا.";
-    case "empty":
-      return "الملف فارغ.";
-    case "no_access":
-      return "رفع الملفات متاح لمن لديه دورة فعّالة.";
-    case "upload_failed":
-      return "تعذّر رفع الملف. تحقق من اتصالك.";
-    default:
-      return "تعذّر رفع الملف. حاول مجددًا.";
-  }
-}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, GraduationCap, MessagesSquare, Sparkles, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronsLeft, GraduationCap, MessagesSquare, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +35,7 @@ import { CreateSection, ItemsList } from "./components/items-section";
 import { SourcesPanel } from "./components/sources-panel";
 import { MemoryButton, MemoryView } from "./components/memory-view";
 import { DueCards, WeakTopics } from "./components/practice-section";
-import { StudyPanel } from "./components/study-panel";
+import { StudyPanel, type PanelTab } from "./components/study-panel";
 import { COURSE_FORMS, FILE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
 import { ALL_COURSES, countOf, filesOf, isAllCourses, withoutMissing, type Selection, type StudyScope } from "./model/scope";
 import { useStudyChat, type ChatSetup } from "./model/use-study-chat";
@@ -125,8 +125,12 @@ function Workspace({ home }: { home: StudyHome }) {
   const itemId = params.get("item");
   /** A phone shows one of the three at a time. */
   const [view, setView] = useState<View>("chat");
-  /** From a laptop up: a drawer over the chat, or a column beside it where there is room. */
-  const [sourcesOpen, setSourcesOpen] = useState(false);
+  /** The tools panel's tab: what to make, or what was made. */
+  const [panelTab, setPanelTab] = useState<PanelTab>("create");
+  /** From a laptop up: a drawer over the chat, or a column beside it where there is room. Open at first, so the sources show. */
+  const [sourcesOpen, setSourcesOpen] = useState(true);
+  /** Open at first is not a request to move the focus there. */
+  const opened = useRef(false);
   /** The conversation whose sources were all cleared ("" for a new one). */
   const [cleared, setCleared] = useState<string | null>(null);
   const sources = useRef<HTMLElement>(null);
@@ -184,7 +188,15 @@ function Workspace({ home }: { home: StudyHome }) {
     queryClient.removeQueries({ queryKey: studyKeys.conversation(id) });
   };
 
-  const openItem = (id: string) => open(conversationId, { item: id, replace: itemId !== null });
+  const openItem = (id: string) => {
+    items.seen(id);
+    open(conversationId, { item: id, replace: itemId !== null });
+  };
+  /** «نتائجي», in view: on a phone the tools tab too. */
+  const showResults = () => {
+    setPanelTab("results");
+    setView("panel");
+  };
 
   // A deleted file is no longer a source, even in a conversation that chose it.
   const kept = files.data ? new Set(files.data.files.map((file) => file.file_id)) : null;
@@ -203,8 +215,18 @@ function Workspace({ home }: { home: StudyHome }) {
     document.getElementById("study-sources-toggle")?.focus({ preventScroll: true });
   };
   useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      return;
+    }
     if (sourcesOpen) sources.current?.focus({ preventScroll: true });
   }, [sourcesOpen]);
+  /** A file attached in the chat becomes one of this conversation's sources; "all" already takes in every file. */
+  const attachFile = (file: StudyFile) => {
+    if (selection && isAllCourses(selection)) return;
+    const base = selection ?? ALL_COURSES;
+    select({ ...base, file_ids: [...filesOf(base).filter((id) => id !== file.file_id), file.file_id] });
+  };
   /** Asks in the open conversation when its sources include these lessons and files, otherwise in a new one about their courses and files. */
   const askAbout = (question: string, sources: readonly Pick<StudyCitation, "course_id" | "lesson_id" | "file_id" | "locked">[]) => {
     const cited = sources.filter((citation) => !citation.locked);
@@ -251,7 +273,7 @@ function Workspace({ home }: { home: StudyHome }) {
           aria-hidden="true"
           onClick={closeSources}
           className={cn(
-            "absolute inset-0 z-20 hidden cursor-default rounded-panel border-0 bg-black/30 transition-[opacity,visibility] duration-200 lg:block min-[1560px]:hidden",
+            "absolute inset-0 z-20 hidden cursor-default rounded-panel border-0 bg-black/30 transition-[opacity,visibility] duration-200 lg:block min-[1200px]:hidden",
             sourcesOpen ? "visible opacity-100" : "invisible opacity-0",
           )}
         />
@@ -260,8 +282,8 @@ function Workspace({ home }: { home: StudyHome }) {
           className={cn(
             "min-h-0 min-w-0 flex-1 transition-[translate,opacity,visibility,width] duration-200 motion-reduce:transition-none",
             view === "sources" ? "flex" : "hidden",
-            "lg:absolute lg:inset-y-0 lg:start-0 lg:z-30 lg:flex lg:w-80 min-[1560px]:static min-[1560px]:flex-none min-[1560px]:overflow-hidden",
-            sourcesOpen ? "min-[1560px]:w-[21rem]" : "lg:invisible lg:translate-x-6 lg:opacity-0 min-[1560px]:w-0 min-[1560px]:translate-x-0",
+            "lg:absolute lg:inset-y-0 lg:start-0 lg:z-30 lg:flex lg:w-80 min-[1200px]:static min-[1200px]:flex-none min-[1200px]:overflow-hidden",
+            sourcesOpen ? "min-[1200px]:w-[21rem]" : "lg:invisible lg:translate-x-6 lg:opacity-0 min-[1200px]:w-0 min-[1200px]:translate-x-0",
           )}
         >
           <section
@@ -272,13 +294,14 @@ function Workspace({ home }: { home: StudyHome }) {
             onKeyDown={(event) => {
               if (event.key === "Escape" && sourcesOpen) closeSources();
             }}
-            className="flex min-h-0 w-full flex-col gap-3 rounded-panel border border-line bg-surface p-4 outline-none lg:shadow-lg min-[1560px]:w-80 min-[1560px]:shrink-0 min-[1560px]:shadow-none"
+            className="flex min-h-0 w-full flex-col gap-3 rounded-panel border border-line bg-surface p-4 outline-none lg:shadow-lg min-[1200px]:w-80 min-[1200px]:shrink-0 min-[1200px]:shadow-none"
           >
             <header className="flex min-h-9 items-center justify-between gap-2">
               <h2 className="m-0 text-base leading-7 font-bold">المصادر</h2>
               <span className="text-[13px] leading-5 text-fg-muted lg:hidden">{sourcesLabel}</span>
-              <button type="button" aria-label="إغلاق المصادر" onClick={closeSources} className="ma-btn ma-btn--bare ma-btn--icon -me-2 hidden size-10 min-h-10 lg:inline-flex">
-                <X aria-hidden="true" className="size-4" />
+              <button type="button" aria-label="إغلاق المصادر" title="إغلاق المصادر" onClick={closeSources} className="ma-btn ma-btn--bare ma-btn--icon -me-2 hidden size-10 min-h-10 lg:inline-flex">
+                {/* Points to the edge the sidebar folds into: the start side. */}
+                <ChevronsLeft aria-hidden="true" className="size-5 rtl:-scale-x-100" />
               </button>
             </header>
             <SourcesPanel courses={home.courses} partial={home.partial} selection={selection} onChange={select} />
@@ -297,6 +320,8 @@ function Workspace({ home }: { home: StudyHome }) {
             sourcesOpen={sourcesOpen}
             noSources={selection === null}
             making={items.items.filter(isMaking)}
+            ready={items.fresh}
+            onShowResults={showResults}
             history={
               <HistoryMenu
                 conversations={conversations.data ?? (conversations.isError ? [] : undefined)}
@@ -309,6 +334,8 @@ function Workspace({ home }: { home: StudyHome }) {
               />
             }
             starters={startersFor(single ?? onlyCourse)}
+            files={files.data}
+            onAttach={attachFile}
             onNew={() => {
               setSetup((value) => ({ ...value, mode: current.mode, settings: current.settings, scope: ALL_COURSES }));
               setCleared(null);
@@ -325,6 +352,11 @@ function Workspace({ home }: { home: StudyHome }) {
           className={cn("min-h-0 flex-col rounded-panel border border-line bg-surface p-4 lg:ms-4 lg:flex lg:w-80 lg:shrink-0", view === "panel" ? "flex min-w-0 flex-1 lg:flex-none" : "hidden")}
         >
           <StudyPanel
+            tab={panelTab}
+            onTab={setPanelTab}
+            results={items.items.length}
+            making={items.items.some(isMaking)}
+            fresh={items.fresh.length}
             create={
               <CreateSection
                 items={items}
@@ -336,6 +368,7 @@ function Workspace({ home }: { home: StudyHome }) {
                   setView("sources");
                   setSourcesOpen(true);
                 }}
+                onCreated={() => setPanelTab("results")}
               />
             }
             library={

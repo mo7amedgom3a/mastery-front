@@ -20,8 +20,6 @@ import { ArtifactIcon } from "./artifact-icon";
 import { PointsButton, PointsEstimate, PointsUsedUp } from "./points";
 import { Switch } from "./switch";
 
-const MAX_TOPIC = 200;
-
 /** Make a map, a quiz, cards or a written guide from the selected sources. */
 export function CreateSection({
   items,
@@ -30,6 +28,7 @@ export function CreateSection({
   limits,
   points,
   onOpenSources,
+  onCreated,
 }: {
   items: ReturnType<typeof useStudyItems>;
   selection: Selection;
@@ -37,37 +36,39 @@ export function CreateSection({
   limits: StudyLimits | null;
   points: StudyPoints | null;
   onOpenSources: () => void;
+  /** Something started: the results tab takes over, so the student sees it being made. */
+  onCreated: () => void;
 }) {
   const [instant, setInstant] = useInstantCheck();
-  const [topic, setTopic] = useState("");
   const [missing, setMissing] = useState(false);
   const [picked, setPicked] = useState<StudyArtifactKind>("mind_map");
   const [count, setCount] = useState<number | undefined>();
   const [difficulty, setDifficulty] = useState<StudyDifficulty | undefined>();
   const kind = ARTIFACT_KINDS.find((entry) => entry.value === picked) ?? ARTIFACT_KINDS[0];
-  // "Everything" is too wide to make something of: without a topic, one course or some lessons are needed.
+  // "Everything" is too wide to make something of: one course, some lessons or files are needed.
   const scope = selection ?? ALL_COURSES;
   // A single file or a few files name the item well enough; several courses do not.
-  const needsTopic = isAllCourses(scope) || (scope.lesson_ids.length === 0 && filesOf(scope).length === 0 && scope.course_ids.length > 1);
+  const tooWide = isAllCourses(scope) || (scope.lesson_ids.length === 0 && filesOf(scope).length === 0 && scope.course_ids.length > 1);
   const blockedBy = itemBlock(limits, points, kind.value);
   const exhausted = blockedBy === "day";
-  const error = missing ? "اكتب موضوعًا، أو اختر دورة واحدة أو دروسًا من المصادر." : exhausted ? null : items.createError;
+  const error = missing && tooWide ? "اختر دورة واحدة أو دروسًا أو ملفًا من المصادر." : exhausted ? null : items.createError;
 
   const create = async () => {
     if (!selection) {
       onOpenSources();
       return;
     }
-    if (needsTopic && !topic.trim()) {
+    if (tooWide) {
       setMissing(true);
-      document.getElementById("study-topic")?.focus();
+      onOpenSources();
       return;
     }
+    setMissing(false);
     try {
-      await items.create({ kind: kind.value, topic: topic.trim(), scope, ...(kind.counts ? { count, difficulty } : {}) });
-      setTopic("");
+      await items.create({ kind: kind.value, topic: "", scope, ...(kind.counts ? { count, difficulty } : {}) });
+      onCreated();
     } catch {
-      // `createError` says why; the topic stays.
+      // `createError` says why.
     }
   };
 
@@ -125,26 +126,6 @@ export function CreateSection({
             <p aria-live="polite" className="m-0 text-[13px] leading-5 text-fg-muted">
               {kind.hint}
             </p>
-            <div className="ma-field">
-              <label htmlFor="study-topic" className="ma-label">
-                الموضوع{needsTopic ? "" : " (اختياري)"}
-              </label>
-              <input
-                id="study-topic"
-                dir="auto"
-                value={topic}
-                maxLength={MAX_TOPIC}
-                onChange={(event) => {
-                  setTopic(event.target.value);
-                  setMissing(false);
-                  items.clearError();
-                }}
-                placeholder="مثل: إدارة ضغوط العمل"
-                aria-invalid={missing || undefined}
-                aria-describedby={error ? "study-topic-error" : "study-topic-sources"}
-                className="ma-input text-base md:text-sm"
-              />
-            </div>
             <p id="study-topic-sources" className="-mt-1 m-0 text-[13px] leading-5 text-fg-muted">
               {selection ? (
                 <>
@@ -206,29 +187,61 @@ export function CreateSection({
   );
 }
 
-/** Everything made before, and what is being made now. */
+/** Everything made before, and what is being made now: one filter chip per kind there is, then a card each. */
 export function ItemsList({ items, currentId, onOpen, onDeleted }: { items: ReturnType<typeof useStudyItems>; currentId: string | null; onOpen: (id: string) => void; onDeleted: (id: string) => void }) {
+  const [filter, setFilter] = useState<string>("all");
+  const kinds = ARTIFACT_KINDS.flatMap((entry) => {
+    const count = items.items.filter((item) => item.kind === entry.value).length;
+    return count > 0 ? [{ value: entry.value as string, label: entry.label, count }] : [];
+  });
+  // A kind whose last item was deleted leaves its filter.
+  const active = filter === "all" || kinds.some((entry) => entry.value === filter) ? filter : "all";
+  const shown = active === "all" ? items.items : items.items.filter((item) => item.kind === active);
   return (
-      <section aria-labelledby="study-items-title" className="flex flex-col gap-1">
-        <h3 id="study-items-title" className="m-0 mb-1 text-base leading-7 font-bold">
-          ما أنشأته
-        </h3>
-        <p aria-live="polite" className="sr-only">
-          {items.announcement}
+    <section aria-labelledby="study-items-title" className="flex flex-col gap-3">
+      <h3 id="study-items-title" className="m-0 text-base leading-7 font-bold">
+        ما أنشأته
+      </h3>
+      <p aria-live="polite" className="sr-only">
+        {items.announcement}
+      </p>
+      {items.failed ? (
+        <p className="m-0 text-sm leading-6 text-fg-muted">تعذّر تحميل ما أنشأته. أعد فتح الصفحة بعد قليل.</p>
+      ) : items.loading ? (
+        <Skeleton className="h-24" />
+      ) : items.items.length === 0 ? (
+        <p className="m-0 rounded-ctl border border-dashed border-line p-4 text-sm leading-6 text-fg-muted">
+          لم تنشئ شيئًا بعد. اختر من «إنشاء» خريطة ذهنية أو مخططًا أو اختبارًا، وستجده هنا متى شئت.
         </p>
-        {items.failed ? (
-          <p className="m-0 text-sm leading-6 text-fg-muted">تعذّر تحميل ما أنشأته. أعد فتح الصفحة بعد قليل.</p>
-        ) : items.loading ? (
-          <Skeleton className="h-24" />
-        ) : items.items.length === 0 ? (
-          <p className="m-0 text-sm leading-6 text-fg-muted">يُحفظ هنا كل ما تنشئه لتعود إليه متى شئت.</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {items.items.map((item) => (
+      ) : (
+        <>
+          {kinds.length > 1 ? (
+            <div role="group" aria-label="تصفية حسب النوع" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+              {[{ value: "all", label: "الكل", count: items.items.length }, ...kinds].map((entry) => (
+                <button
+                  key={entry.value}
+                  type="button"
+                  aria-pressed={entry.value === active}
+                  onClick={() => setFilter(entry.value)}
+                  className={cn(
+                    "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 font-[inherit] text-[13px] font-semibold",
+                    entry.value === active ? "border-fg bg-fg text-surface" : "border-line bg-transparent text-fg hover:border-fg",
+                  )}
+                >
+                  {entry.value === "all" ? null : <ArtifactIcon kind={entry.value} small />}
+                  {entry.label}
+                  <span className="font-normal tabular-nums opacity-70">{formatNumber(entry.count)}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {shown.map((item) => (
               <ItemRow
                 key={item.artifact_id}
                 item={item}
                 current={item.artifact_id === currentId}
+                fresh={items.isFresh(item.artifact_id)}
                 onOpen={onOpen}
                 onStop={items.stop}
                 onDelete={async (id) => {
@@ -238,20 +251,24 @@ export function ItemsList({ items, currentId, onOpen, onDeleted }: { items: Retu
               />
             ))}
           </ul>
-        )}
-      </section>
+        </>
+      )}
+    </section>
   );
 }
 
 function ItemRow({
   item,
   current,
+  fresh,
   onOpen,
   onStop,
   onDelete,
 }: {
   item: StudyArtifact;
   current: boolean;
+  /** Finished during this visit and not opened yet. */
+  fresh: boolean;
   onOpen: (id: string) => void;
   onStop: (id: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -269,7 +286,7 @@ function ItemRow({
 
   if (asking) {
     return (
-      <li className="flex flex-col gap-2 rounded-ctl bg-(--fill-soft) p-3 text-sm">
+      <li className="flex flex-col gap-2 rounded-panel bg-(--fill-soft) p-3 text-sm">
         <p className="m-0">
           حذف «<BidiText text={item.title} />»{item.status === "done" && item.version > 1 ? " بكل نسخه" : ""}؟
         </p>
@@ -289,32 +306,47 @@ function ItemRow({
       </li>
     );
   }
-  const details = making ? artifactProgressText(item) : item.status === "done" ? `${artifactKindLabel(item.kind)} · ${formatDate(item.created_at)}` : artifactErrorText(item);
-  const text = (
-    <span className="min-w-0 flex-1">
-      <BidiText text={item.title} className="line-clamp-2 text-sm leading-6 font-medium" />
-      <span className="block text-[13px] leading-5 text-fg-muted">{state === "failed" ? "تعذّر إيقافه. حاول مجددًا." : details}</span>
-    </span>
-  );
+  const failed = !making && item.status !== "done";
+  const details = making ? artifactProgressText(item) : item.status === "done" ? formatDate(item.created_at) : artifactErrorText(item);
   return (
-    <li className={cn("flex items-center rounded-ctl", current && "bg-(--fill-soft)", item.status === "done" && !current && "hover:bg-(--fill-soft)")}>
-      {item.status === "done" ? (
-        <button
-          type="button"
-          title={item.title}
-          onClick={() => onOpen(item.artifact_id)}
-          aria-current={current ? "true" : undefined}
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-1.5 text-start font-[inherit] text-fg"
-        >
-          <ArtifactIcon kind={item.kind} />
-          {text}
-        </button>
-      ) : (
-        <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-1.5">
-          <ArtifactIcon kind={item.kind} making={making} />
-          {text}
-        </div>
+    <li
+      className={cn(
+        "flex items-start gap-1 rounded-panel border p-1 transition-colors",
+        fresh ? "border-accent bg-(--fill-soft)" : current ? "border-fg bg-(--fill-soft)" : "border-line",
+        item.status === "done" && !current && !fresh && "hover:border-fg",
       )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3 p-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-ctl bg-coral/10">
+          <ArtifactIcon kind={item.kind} making={making} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex flex-wrap items-center gap-x-2 text-xs leading-5 font-semibold text-fg-muted">
+            {artifactKindLabel(item.kind)}
+            {fresh ? <span className="rounded-full bg-accent px-1.5 text-on-accent">جديد</span> : null}
+          </span>
+          <BidiText text={item.title} className="line-clamp-2 text-sm leading-6 font-bold" />
+          <span className={cn("block text-[13px] leading-5", failed || state === "failed" ? "text-danger" : "text-fg-muted")}>{state === "failed" ? "تعذّر إيقافه. حاول مجددًا." : details}</span>
+          {making ? (
+            <span aria-hidden="true" className="mt-1 block h-1 overflow-hidden rounded-full bg-(--fill-soft)">
+              <span className="block h-full w-1/3 animate-pulse rounded-full bg-fg/60" />
+            </span>
+          ) : null}
+          {item.status === "done" ? (
+            <Button
+              size="sm"
+              variant={fresh ? "primary" : "secondary"}
+              title={item.title}
+              onClick={() => onOpen(item.artifact_id)}
+              aria-current={current ? "true" : undefined}
+              aria-label={`افتح: ${item.title}`}
+              className="mt-1 self-start"
+            >
+              {current ? "مفتوح الآن" : "افتح"}
+            </Button>
+          ) : null}
+        </span>
+      </div>
       <button
         type="button"
         disabled={state === "busy"}
@@ -326,7 +358,7 @@ function ItemRow({
           }
         }}
         aria-label={making ? `إيقاف تجهيز: ${item.title}` : `حذف: ${item.title}`}
-        className="ma-btn ma-btn--bare ma-btn--icon size-11 min-h-11 shrink-0"
+        className="ma-btn ma-btn--bare ma-btn--icon size-10 min-h-10 shrink-0"
       >
         {making ? <Square aria-hidden="true" className="size-4 text-fg-muted" /> : <Trash2 aria-hidden="true" className="size-4 text-fg-muted" />}
       </button>

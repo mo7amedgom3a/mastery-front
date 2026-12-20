@@ -256,6 +256,8 @@ type AccessCardProps = {
 };
 
 const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
+/** Set-up states that are finished: their «مفعّل» tag would only repeat the active/expired tag. */
+const DONE_FULFILLMENT = new Set(["fulfilled", "completed"]);
 
 const typeIcon: Record<string, LucideIcon> = {
   course: BookOpen,
@@ -336,7 +338,8 @@ export function AccessCard({
       <div className="ma-card__body">
         <div className="flex flex-wrap gap-2">
           <StatusTag status={entitlementStatus(entitlement.status)} />
-          {entitlement.fulfillment_status ? <StatusTag status={fulfillmentStatus(entitlement.fulfillment_status)} /> : null}
+          {/* A finished set-up says nothing the active/expired tag doesn't; only in-progress or failed set-ups show. */}
+          {entitlement.fulfillment_status && !DONE_FULFILLMENT.has(entitlement.fulfillment_status) ? <StatusTag status={fulfillmentStatus(entitlement.fulfillment_status)} /> : null}
         </div>
         <h3 className="ma-card__title line-clamp-2">{title}</h3>
         {instructor ? (

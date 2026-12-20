@@ -63,6 +63,8 @@ export function useStudyItems() {
   const items = list.data ?? [];
   const making = useRef<ReadonlySet<string>>(new Set());
   const [announcement, setAnnouncement] = useState("");
+  /** Made during this visit and not opened yet, newest first: shown as new until opened. */
+  const [fresh, setFresh] = useState<string[]>([]);
 
   useEffect(() => {
     if (!list.data) return;
@@ -70,6 +72,8 @@ export function useStudyItems() {
     making.current = new Set(list.data.filter(isMaking).map((item) => item.artifact_id));
     if (ended.length === 0) return;
     setAnnouncement(ended.map((item) => (item.status === "done" ? `جاهز: ${item.title}` : artifactErrorText(item))).join(" "));
+    const done = ended.filter((item) => item.status === "done").map((item) => item.artifact_id);
+    if (done.length > 0) setFresh((current) => [...done, ...current.filter((id) => !done.includes(id))]);
     for (const item of ended) void queryClient.invalidateQueries({ queryKey: studyKeys.artifact(item.artifact_id) });
     // Every version carries the list of the others.
     if (ended.some((item) => isWritten(item.kind))) void queryClient.invalidateQueries({ queryKey: studyKeys.artifactDetails() });
@@ -127,6 +131,11 @@ export function useStudyItems() {
 
   return {
     items,
+    /** Finished during this visit and not opened yet. */
+    fresh: fresh.flatMap((id) => items.find((item) => item.artifact_id === id && item.status === "done") ?? []),
+    isFresh: (id: string) => fresh.includes(id),
+    /** Opened: no longer new. */
+    seen: (id: string) => setFresh((current) => (current.includes(id) ? current.filter((other) => other !== id) : current)),
     loading: list.isPending,
     failed: list.isError && !list.data,
     announcement,

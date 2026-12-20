@@ -22,7 +22,7 @@ export function DueCards({ current, onOpen }: { current: boolean; onOpen: () => 
       aria-current={current ? "true" : undefined}
       className={cn("flex min-h-14 w-full shrink-0 cursor-pointer items-center gap-3 rounded-ctl border border-line p-3 text-start font-[inherit] text-fg hover:border-fg", current ? "bg-(--fill-soft)" : "bg-transparent")}
     >
-      <Layers aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
+      <Layers aria-hidden="true" className="size-5 shrink-0 text-coral" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold">بطاقات اليوم</span>
         <span className="block text-xs leading-5 text-fg-muted">{formatCount(count, CARD_FORMS)} للمراجعة</span>
