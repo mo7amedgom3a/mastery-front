@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChevronsLeft, ChevronsRight, FileText, LoaderCircle, MessageSquarePlus, Paperclip, RotateCcw, SendHorizontal, Square, Wifi, X } from "lucide-react";
+import { BookOpen, ChevronsLeft, History, ChevronsRight, FileText, LoaderCircle, MessageSquarePlus, Paperclip, RotateCcw, SendHorizontal, Square, Wifi, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BidiText } from "@/components/content/bidi";
@@ -94,6 +94,7 @@ export function ChatPanel({
   const blank = !conversation && !chat.loading && !pending && !chat.loadError;
   const blocked = exhausted || noSources;
   const last = messages.at(-1);
+  const firstKept = summarizedFrom(messages);
   const followUps = !busy && !blocked && last?.answer ? (last.answer as StudyAnswer).follow_ups.slice(0, MAX_FOLLOW_UPS) : [];
 
   useEffect(() => {
@@ -182,8 +183,9 @@ export function ChatPanel({
         ) : null}
         {blank ? <Welcome starters={starters} disabled={blocked} onPick={(text) => void send(text)} /> : null}
         {messages.map((message, index) => (
+          <div key={message.run_id} className="flex flex-col gap-4">
+          {message.run_id === firstKept && index > 0 ? <SummarizedMarker /> : null}
           <Exchange
-            key={message.run_id}
             message={message}
             live={live?.runId === message.run_id ? live : null}
             last={index === messages.length - 1 && !busy && !blocked}
@@ -192,6 +194,7 @@ export function ChatPanel({
             onOpenItem={onOpenItem}
             onOpenMemory={onOpenMemory}
           />
+          </div>
         ))}
         {pending ? (
           <div className="flex flex-col gap-4">
@@ -431,6 +434,29 @@ function Exchange({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** The run_id of the first message the assistant still reads word for word, when the earlier ones were summarised. */
+function summarizedFrom(messages: StudyMessage[]): string | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const context = (messages[index].answer as StudyAnswer | null)?.context;
+    if (context?.summarized) return context.first_kept;
+  }
+  return null;
+}
+
+/** Where the summary of a long conversation ends: the assistant remembers what came before as a summary. */
+function SummarizedMarker() {
+  return (
+    <div role="note" className="flex items-center gap-3 text-xs text-fg-muted">
+      <span aria-hidden="true" className="h-px flex-1 bg-line" />
+      <span className="flex items-center gap-1.5" title="يتذكّر المساعد ملخّص الرسائل السابقة، ويعود إلى تفاصيلها عند الحاجة.">
+        <History aria-hidden="true" className="size-3.5" />
+        تم تلخيص المحادثة السابقة
+      </span>
+      <span aria-hidden="true" className="h-px flex-1 bg-line" />
     </div>
   );
 }

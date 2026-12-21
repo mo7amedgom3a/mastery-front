@@ -11168,6 +11168,7 @@ export interface components {
             artifacts: components["schemas"]["StudyArtifactRef"][];
             plan?: components["schemas"]["StudyPlanOut"] | null;
             memory?: components["schemas"]["StudyAnswerMemoryOut"] | null;
+            context?: components["schemas"]["StudyAnswerContextOut"] | null;
         };
         /**
          * StudyArtifactDetailOut
@@ -12114,6 +12115,21 @@ export interface components {
             clash: string | null;
         };
         /** StudyAnswerMemoryOut */
+        /**
+         * StudyAnswerContextOut
+         * @description The conversation was long, so the messages before `first_kept` reached the assistant as a summary.
+         */
+        StudyAnswerContextOut: {
+            /** Summarized */
+            summarized: boolean;
+            /** Summary Version */
+            summary_version: number;
+            /**
+             * First Kept
+             * @description run_id of the first message still sent word for word
+             */
+            first_kept: string;
+        };
         StudyAnswerMemoryOut: {
             /**
              * Saved

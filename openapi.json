@@ -51481,6 +51481,16 @@
                 "type": "null"
               }
             ]
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyAnswerContextOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -53718,6 +53728,31 @@
           "clash"
         ],
         "title": "StudyPlanSessionOut"
+      },
+      "StudyAnswerContextOut": {
+        "properties": {
+          "summarized": {
+            "type": "boolean",
+            "title": "Summarized"
+          },
+          "summary_version": {
+            "type": "integer",
+            "title": "Summary Version"
+          },
+          "first_kept": {
+            "type": "string",
+            "title": "First Kept",
+            "description": "run_id of the first message still sent word for word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summarized",
+          "summary_version",
+          "first_kept"
+        ],
+        "title": "StudyAnswerContextOut",
+        "description": "The conversation was long, so the messages before `first_kept` reached the assistant as a summary."
       },
       "StudyAnswerMemoryOut": {
         "properties": {
