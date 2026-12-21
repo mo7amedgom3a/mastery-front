@@ -55,7 +55,7 @@ export type AdvisorClarification = {
 
 /** The learning path the planner built from this chat; the student reviews and accepts it at `url`. */
 export type AdvisorLearningPath = {
-  status: "proposed" | "question" | "in_progress";
+  status: "proposed" | "question" | "in_progress" | "building" | "sign_in";
   url: string;
   path_id?: string | null;
   title?: string | null;

@@ -29685,6 +29685,12 @@ export interface components {
              */
             saved?: components["schemas"]["PathSummaryOut"][];
             concurrency?: components["schemas"]["ConcurrencyOut"] | null;
+            /**
+             * Building
+             * @description The planner is building a path right now (e.g. started from the advisor chat)
+             * @default false
+             */
+            building?: boolean;
         };
         /**
          * PathSummaryOut

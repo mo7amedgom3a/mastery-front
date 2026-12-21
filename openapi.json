@@ -105056,6 +105056,12 @@
                 "type": "null"
               }
             ]
+          },
+          "building": {
+            "type": "boolean",
+            "title": "Building",
+            "description": "The planner is building a path right now (e.g. started from the advisor chat)",
+            "default": false
           }
         },
         "type": "object",

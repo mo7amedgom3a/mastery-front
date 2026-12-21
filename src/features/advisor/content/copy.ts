@@ -44,6 +44,12 @@ export const advisorCopy = {
   pathDiscount: (percent: number) => `خصم ${percent}% عند اعتماد المسار`,
   pathOpen: "راجع المسار واعتمده",
   pathContinue: "أكمل في صفحة مسارك",
+  pathBuildingTitle: "يبني المخطِّط مسارك الآن",
+  pathBuildingBody: "سيجهز خلال دقيقة تقريبًا مع خصم خاص بك، وإن احتاج معلومة سيسألك عنها في صفحة مسارك.",
+  pathBuildingOpen: "تابع بناء مسارك",
+  pathSignInTitle: "احصل على مسارك الشخصي",
+  pathSignInBody: "سجّل الدخول ليبني لك المخطِّط مسارًا مرتبًا حسب مستواك ووقتك وميزانيتك، مع خصم خاص بك.",
+  pathSignIn: "سجّل الدخول",
 } as const;
 
 

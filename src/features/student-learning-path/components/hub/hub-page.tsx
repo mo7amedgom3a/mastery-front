@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, Map as MapIcon, MessageSquareText, Plus } from "lucide-react";
+import { Columns3, LoaderCircle, Map as MapIcon, MessageSquareText, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -29,7 +29,8 @@ export function LearningPathHub() {
   const params = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const home = useQuery(learningPathQueries.home());
+  // A path the advisor chat started is built in the background: look again until it is done.
+  const home = useQuery({ ...learningPathQueries.home(), refetchInterval: (query) => (query.state.data?.building ? 4000 : false) });
   const actions = usePathActions();
   const [chatOpen, setChatOpen] = useState(params.get("replan") === "1");
   const [group, setGroup] = useState<HubGroup | null>(null);
@@ -42,6 +43,29 @@ export function LearningPathHub() {
   const planHandled = useRef(false);
   const planChecks = useRef(0);
   const { refetch: refetchHome } = home;
+
+  // The background build finished: show the new path, or open the chat with the planner's question.
+  const building = Boolean(home.data?.building);
+  const wasBuilding = useRef(false);
+  const knownPaths = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!home.data?.enabled) return;
+    const ids = new Set(
+      [home.data.current, home.data.proposal, ...(home.data.saved ?? []), ...home.data.history].filter(Boolean).map((p) => p!.path_id),
+    );
+    if (building) {
+      if (!wasBuilding.current) knownPaths.current = ids;
+      wasBuilding.current = true;
+      return;
+    }
+    if (!wasBuilding.current) return;
+    wasBuilding.current = false;
+    void queryClient.invalidateQueries({ queryKey: learningPathKeys.all });
+    const before = knownPaths.current ?? new Set<string>();
+    const fresh = [...ids].find((id) => !before.has(id));
+    if (fresh) router.push(routes.studentLearningPathDetail(fresh));
+    else setChatOpen(true);
+  }, [building, home.data, queryClient, router]);
   useEffect(() => {
     if (!subscribedPathId || planHandled.current || !home.data?.enabled) return;
     const path = [home.data.current, home.data.proposal].find((p) => p?.path_id === subscribedPathId);
@@ -96,6 +120,13 @@ export function LearningPathHub() {
     router.push(routes.studentLearningPathDetail(path.path_id));
   };
 
+  const buildingNotice = building ? (
+    <div role="status" className="flex items-center gap-3 rounded-panel border border-accent/30 bg-accent/5 p-4 text-sm">
+      <LoaderCircle aria-hidden="true" className="size-5 shrink-0 animate-spin fill-none text-accent" />
+      <p className="m-0">يبني المخطِّط مسارك الآن من طلبك في المستشار. سيظهر هنا خلال دقيقة تقريبًا، وإن احتاج معلومة سيسألك عنها.</p>
+    </div>
+  ) : null;
+
   const chat = (
     <div id="learning-path-chat" className="scroll-mt-[calc(var(--header-h)+1rem)]">
       <PlannerChat
@@ -111,6 +142,7 @@ export function LearningPathHub() {
   if (cards.length === 0) {
     return (
       <div className="flex flex-col gap-6">
+        {buildingNotice}
         <EmptyState
           icon={MapIcon}
           title="ابدأ مسارك الأول"
@@ -134,6 +166,7 @@ export function LearningPathHub() {
 
   return (
     <div className="flex flex-col gap-6">
+      {buildingNotice}
       {actions.notice ? (
         <p role={actions.notice.tone === "error" ? "alert" : "status"} className={actions.notice.tone === "error" ? "m-0 text-coral" : "m-0 text-green"}>
           {actions.notice.text}
