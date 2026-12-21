@@ -56,6 +56,33 @@ export function useTabPanel(): TabPanelState {
 }
 
 /**
+ * Scene state outside the tabs: a lone scene (useTabPanel consumer) that plays while it is on
+ * screen and the browser tab is visible, and holds its idle loop while `paused`.
+ */
+export function PanelInView({ paused = false, className, children }: { paused?: boolean; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [pageHidden, setPageHidden] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.25 });
+    observer.observe(node);
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+  return (
+    <div ref={ref} className={className}>
+      <TabPanelContext.Provider value={{ active: true, visible: inView && !pageHidden, paused }}>{children}</TabPanelContext.Provider>
+    </div>
+  );
+}
+
+/**
  * Timed tabs (ARIA tabs pattern): a single-row tab bar over a stage. The bar scrolls sideways when
  * the tabs don't fit, so adding a tab never makes the section taller; every panel sits in the same
  * grid cell, so the stage is as tall as the tallest panel and the page doesn't jump on auto-advance.

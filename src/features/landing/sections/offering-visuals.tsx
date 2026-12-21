@@ -15,10 +15,10 @@ import type { OfferingId } from "../content/offerings";
 type Gsap = typeof GsapType;
 type Timeline = ReturnType<Gsap["timeline"]>;
 /** Adds the scene's entrance to `intro` and its idle loop (played after the entrance) to `loop`. */
-type SceneBuild = (gsap: Gsap, intro: Timeline, loop: Timeline) => void;
+export type SceneBuild = (gsap: Gsap, intro: Timeline, loop: Timeline) => void;
 
 /** `[data-part="name"]`, scoped to the scene by the GSAP context. */
-const p = (name: string) => `[data-part="${name}"]`;
+export const p = (name: string) => `[data-part="${name}"]`;
 
 /**
  * Runs a scene's GSAP timelines while its tab panel is shown and on screen. The markup is the
@@ -27,7 +27,7 @@ const p = (name: string) => `[data-part="${name}"]`;
  * The idle loop holds still while the visitor has paused the tabs (WCAG 2.2.2).
  * `build` must be stable (the scenes pass module-level functions).
  */
-function useScene(build: SceneBuild) {
+export function useScene(build: SceneBuild) {
   const root = useRef<HTMLDivElement>(null);
   const { active, visible, paused } = useTabPanel();
   const reduce = useReducedMotion();
@@ -73,13 +73,16 @@ function useScene(build: SceneBuild) {
   return root;
 }
 
-function Stage({
+export function Stage({
   color,
   build,
+  className,
   children,
 }: {
   color: BrandColor;
   build: SceneBuild;
+  /** Overrides the default aspect ratio (or anything else on the frame). */
+  className?: string;
   children: ReactNode;
 }) {
   const ref = useScene(build);
@@ -92,6 +95,7 @@ function Stage({
       className={clsx(
         "relative aspect-[16/11] w-full overflow-hidden rounded-panel border border-line text-ink select-none md:aspect-[5/4]",
         brandBg[color],
+        className,
       )}
     >
       {children}
@@ -99,7 +103,7 @@ function Stage({
   );
 }
 
-const card = "absolute rounded-xl border-2 border-ink bg-white";
+export const card = "absolute rounded-xl border-2 border-ink bg-white";
 
 function Person({ className }: { className?: string }) {
   return (
