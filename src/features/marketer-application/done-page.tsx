@@ -36,8 +36,8 @@ export function ApplyDonePage() {
         حسابك على Stripe من «الأرباح والتحويلات» لتصلك أرباحك تلقائيًا في أول كل شهر.
       </p>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink href={routes.loginThen(routes.marketerDashboard)} variant="primary">دخول لوحة المسوّق</ButtonLink>
-        <ButtonLink href={routes.registerThen(routes.marketerDashboard)} variant="soft">إنشاء حساب بنفس البريد</ButtonLink>
+        <ButtonLink href={routes.login} variant="primary">تسجيل الدخول</ButtonLink>
+        <ButtonLink href={routes.register} variant="soft">إنشاء حساب بنفس البريد</ButtonLink>
         <ButtonLink href={routes.marketers} variant="ghost">العودة لبرنامج المسوقين</ButtonLink>
       </div>
     </motion.section>

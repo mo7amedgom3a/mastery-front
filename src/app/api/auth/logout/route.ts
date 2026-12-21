@@ -32,7 +32,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.json({ lmsLogoutUrl: lmsLogoutUrl(request) } satisfies SignOutResult, {
+  // The LMS holds a session of its own only once it was opened from this browser, which is what
+  // set its cookie. Without that cookie there is nothing to drop there, so skip the slow round trip
+  // through the LMS's logout page.
+  const lmsUrl = legacyRefreshToken ? lmsLogoutUrl(request) : null;
+  const response = NextResponse.json({ lmsLogoutUrl: lmsUrl } satisfies SignOutResult, {
     headers: { "Cache-Control": "private, no-store" },
   });
   clearSessionCookies(response);

@@ -83,6 +83,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async () => {
     let lmsLogoutUrl: string | null = null;
+    // Show the signed-out state at once; the request below only tidies up the server side.
+    get().setUnauthenticated();
     try {
       ({ lmsLogoutUrl } = await signOut());
     } finally {

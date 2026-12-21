@@ -12,6 +12,7 @@ import { trackAuth } from "@/lib/observability/behavior";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 
 import { accountLinks, AccountMenu, displayName } from "./account-menu";
+import { ExpertDashboardLink } from "./expert-dashboard-link";
 import { UserAvatar } from "./user-avatar";
 
 /**
@@ -26,13 +27,19 @@ export function HeaderAccount({ placement }: { placement: "bar" | "drawer" }) {
 
   if (!user) {
     return bar ? (
-      <ButtonLink href={routes.login} variant="secondary" size="sm" className="min-h-11 max-sm:hidden">
-        تسجيل الدخول
-      </ButtonLink>
+      <div className="flex items-center gap-2 max-sm:hidden">
+        <ExpertDashboardLink className="min-h-11" />
+        <ButtonLink href={routes.login} variant="secondary" size="sm" className="min-h-11">
+          تسجيل الدخول
+        </ButtonLink>
+      </div>
     ) : (
-      <ButtonLink href={routes.login} variant="primary" block>
-        تسجيل الدخول
-      </ButtonLink>
+      <div className="flex flex-col gap-3">
+        <ExpertDashboardLink block className="min-h-11" />
+        <ButtonLink href={routes.login} variant="primary" block>
+          تسجيل الدخول
+        </ButtonLink>
+      </div>
     );
   }
 
@@ -40,6 +47,12 @@ export function HeaderAccount({ placement }: { placement: "bar" | "drawer" }) {
     // Signed out in this browser even if the request fails; the server's copy then expires on its own.
     await useAuthStore.getState().logout().catch(() => undefined);
     trackAuth("signed_out");
+    // Account pages need a session: leaving them for the home page avoids a bounce through
+    // /login?next=… (which would then send the next sign-in straight back to the dashboard).
+    if (/^\/(students|marketer|expert)(?:[/?#]|$)/.test(window.location.pathname)) {
+      router.replace(routes.home);
+      return;
+    }
     // Re-render what the server made for a signed-in visitor.
     router.refresh();
   };

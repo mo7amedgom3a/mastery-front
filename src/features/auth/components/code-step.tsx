@@ -6,9 +6,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "@/components/ui/otp-input";
-import { routes } from "@/config/routes";
-import { isOnboardingSkipped } from "@/features/onboarding/model/skip";
-import { getLearningProfile } from "@/lib/api/customers";
 import { resendLoginCode } from "@/lib/auth/client";
 import type { AuthCustomer } from "@/lib/auth/contract";
 import { useAuthStore } from "@/lib/auth/store";
@@ -30,24 +27,7 @@ type CodeStepProps = {
   onBack: () => void;
 };
 
-/**
- * Where to land after signing in. With no particular destination (`/`), a customer who hasn't set up
- * their learning profile (and didn't skip it) goes to onboarding. A real `next` (e.g. back to
- * checkout) always wins, and a failed profile read never blocks signing in.
- */
-export async function landingPath(next: string, customerId: string): Promise<string> {
-  if (next !== "/" || isOnboardingSkipped(customerId)) return next;
-  try {
-    // A slow profile read must not hold the visitor on «جارٍ التحقق…» (BUG-016).
-    const profile = await withTimeout(getLearningProfile(), PROFILE_TIMEOUT_MS);
-    return profile.onboarding_completed_at ? next : routes.studentOnboarding();
-  } catch {
-    return next;
-  }
-}
-
 const VERIFY_TIMEOUT_MS = 20_000;
-const PROFILE_TIMEOUT_MS = 5_000;
 /** After a client-side navigation is started, how long before falling back to a full page load. */
 const NAVIGATION_FALLBACK_MS = 6_000;
 const TIMEOUT_MESSAGE = "استغرق التحقق وقتاً أطول من المعتاد. تأكّد من اتصالك ثم حاول مرة أخرى.";
@@ -111,7 +91,8 @@ export function CodeStep({ loginName, resendAfter, next, onSignedIn, onBack }: C
         onSignedIn(customer);
         return;
       }
-      destination = await landingPath(next, customer.customer_id);
+      // Back to where sign-in was asked for, else the home page (never the dashboard by default).
+      destination = next;
     } catch (error) {
       setFormError(error instanceof TimeoutError ? TIMEOUT_MESSAGE : authErrorMessage(error));
       setPending(false);

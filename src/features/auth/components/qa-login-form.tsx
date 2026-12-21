@@ -10,7 +10,6 @@ import { useAuthStore } from "@/lib/auth/store";
 
 import { authErrorMessage } from "../model/messages";
 import { qaLoginSchema, type QALoginInput } from "../model/schemas";
-import { landingPath } from "./code-step";
 import { describedBy, Field, FormError } from "./field";
 
 type FieldErrors = Partial<Record<keyof QALoginInput, string>>;
@@ -50,7 +49,7 @@ export function QALoginForm({ next, onSignedIn }: { next: string; onSignedIn?: (
         onSignedIn(customer);
         return;
       }
-      destination = await landingPath(next, customer.customer_id);
+      destination = next;
     } catch (error) {
       setFormError(authErrorMessage(error));
       setPending(false);

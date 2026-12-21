@@ -26,11 +26,37 @@ export function requestExpertCode(email: string): Promise<{ sent: boolean; resen
   return request("POST", paths.requestCode, { email });
 }
 
-export async function verifyExpertCode(email: string, code: string): Promise<ExpertMe> {
-  return (await request<{ expert: ExpertMe }>("POST", paths.verifyCode, { email, code })).expert;
+/**
+ * Marks this browser as one an expert signed in on, so the public header asks for the expert
+ * session (and offers the dashboard) only there, not on every guest's page view.
+ */
+const EXPERT_HINT_KEY = "mastery-expert-signed-in";
+
+export function setExpertHint(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(EXPERT_HINT_KEY, "1");
+    else localStorage.removeItem(EXPERT_HINT_KEY);
+  } catch {
+    // Storage blocked: the header just won't offer the expert dashboard.
+  }
 }
 
-export function expertSignOut(): Promise<unknown> {
+export function hasExpertHint(): boolean {
+  try {
+    return localStorage.getItem(EXPERT_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyExpertCode(email: string, code: string): Promise<ExpertMe> {
+  const expert = (await request<{ expert: ExpertMe }>("POST", paths.verifyCode, { email, code })).expert;
+  setExpertHint(true);
+  return expert;
+}
+
+export async function expertSignOut(): Promise<unknown> {
+  setExpertHint(false);
   return request("POST", paths.logout);
 }
 

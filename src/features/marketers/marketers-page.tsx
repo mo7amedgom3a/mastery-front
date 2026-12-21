@@ -102,7 +102,7 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
               <a href="#how-it-works" className={cn(buttonClass({ variant: "secondary", size: "lg" }))}>
                 كيف يعمل البرنامج؟
               </a>
-              <AppLink href={routes.loginThen(routes.marketerDashboard)} className={cn(buttonClass({ variant: "soft", size: "lg" }))}>
+              <AppLink href={routes.login} className={cn(buttonClass({ variant: "soft", size: "lg" }))}>
                 دخول المسوقين
               </AppLink>
             </div>

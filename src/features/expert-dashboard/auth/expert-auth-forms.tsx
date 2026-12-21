@@ -20,7 +20,8 @@ const EMAIL_HINT = "البريد الذي وصلتك عليه دعوة لوحة 
 
 function expertNext(value: string | undefined): Route {
   const path = safeNextPath(value);
-  return path.startsWith("/expert") && !path.startsWith(routes.expertLogin) ? (path as Route) : routes.expertDashboard;
+  // A page of the expert dashboard that asked for sign-in; otherwise the home page.
+  return path.startsWith("/expert/") && !path.startsWith(routes.expertLogin) ? (path as Route) : routes.home;
 }
 
 /**
