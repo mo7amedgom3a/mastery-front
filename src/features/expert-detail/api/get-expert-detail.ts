@@ -16,7 +16,7 @@ import {
 import { getInstructorNames } from "@/lib/api/instructor-names";
 import type { LegacyExpertResponse } from "@/lib/api/legacy";
 import { cachedRead, valueOf } from "@/lib/api/server-cache";
-import { previewRead } from "@/features/preview/require-preview-token";
+import { previewOrFreshRead, type PreviewAccess } from "@/features/preview/require-preview-token";
 
 import { mapExpertDetailData, type ExpertDetailSources } from "../model/mappers";
 import type { ExpertDetailData } from "../model/types";
@@ -86,13 +86,14 @@ export function toLegacyShape(detail: CatalogExpertDetail): LegacyExpertResponse
  * The expert with this key (a trainer, a consultant, or both under one profile), everything they offer,
  * and the rails under it; null when there is no such expert. Read from B2C (`/catalog/experts/{key}`).
  * Rails fail independently and are simply left off the page; a failed expert request throws, so ISR
- * keeps serving the last good page. `previewToken` (the admin Studio preview) skips the cache.
+ * keeps serving the last good page. `preview` (the admin or expert Studio preview) skips the cache.
  */
-export const getExpertDetail = cache(async (key: string, previewToken: string | null = null): Promise<ExpertDetailData | null> => {
-  const options = previewToken
-    ? // The preview may show a hidden expert and the Studio draft: the backend checks the admin's
-      // short-lived preview token (SEC-15); no shared secret is sent on a visitor's behalf.
-      previewRead(previewToken)
+export const getExpertDetail = cache(async (key: string, preview: PreviewAccess | null = null): Promise<ExpertDetailData | null> => {
+  const previewToken = preview?.token ?? null;
+  const options = preview
+    ? // The admin's token shows a hidden expert and the Studio draft (the backend checks it, SEC-15);
+      // without one (the expert studio) the public page is read fresh. No shared secret is ever sent.
+      previewOrFreshRead(preview, [expertCacheTag(key)])
     : cachedRead(EXPERT_REVALIDATE_SECONDS, [expertCacheTag(key)]);
   let detail: CatalogExpertDetail;
   try {

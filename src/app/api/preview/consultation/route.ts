@@ -1,21 +1,22 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { getConsultationDetail } from "@/features/consultation-detail/api/get-consultation-detail";
 import {
   PREVIEW_NO_STORE,
   previewFailed,
   previewNotFound,
-  previewTokenOf,
+  previewAccessOf,
 } from "@/features/preview/require-preview-token";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The consultation page data for the admin Studio's live preview; the unsaved page is overlaid in the browser.
- * Only for a `/preview/*` page holding the admin's preview token (`x-preview-token`, SEC-15/SEC-53).
+ * Only for a `/preview/*` page: the admin's preview token (`x-preview-token`) or a signed-in visitor
+ * (the expert studio); anyone else gets a 404 (SEC-15/SEC-53).
  */
-export async function GET(request: Request) {
-  if (!previewTokenOf(request)) return previewNotFound();
+export async function GET(request: NextRequest) {
+  if (!previewAccessOf(request)) return previewNotFound();
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) {
     return NextResponse.json({ error: "bad consultation id" }, { status: 400, headers: PREVIEW_NO_STORE });

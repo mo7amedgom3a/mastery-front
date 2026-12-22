@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { requirePreviewToken } from "@/features/preview/require-preview-token";
+import { requirePreviewAccess } from "@/features/preview/require-preview-token";
 
 import { AnnouncementBarPreviewPage } from "./preview-client";
 
@@ -9,8 +9,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-/** The admin's live announcement bar preview. The admin opens it with a short-lived `?token=`; anyone else gets a 404. */
+/**
+ * The admin's live announcement bar preview. Opened by the admin (short-lived `?token=`)
+ * or framed by the expert studio (signed in); anyone else gets a 404. It renders only what the framing
+ * page posts.
+ */
 export default async function Page({ searchParams }: PageProps<"/preview/announcement-bar">) {
-  await requirePreviewToken(searchParams);
+  await requirePreviewAccess(searchParams);
   return <AnnouncementBarPreviewPage />;
 }
