@@ -95,6 +95,7 @@ const legacySiteRedirects = [
   { source: "/privacy-policy", destination: "/privacy", permanent: true },
   { source: "/terms-of-use", destination: "/terms", permanent: true },
   { source: "/shopping-basket", destination: "/cart", permanent: true },
+  // /courses/course?coursetitle=…&id=… (the old course page) is src/app/courses/course/route.ts: staff map those links per product.
 ];
 
 /**
@@ -167,6 +168,16 @@ const nextConfig: NextConfig = {
           }))
         : []),
     ];
+  },
+  // A path no page answers may be an old-site link staff mapped in the admin («الروابط القديمة»):
+  // /legacy-link looks it up and redirects, or shows the usual 404. Fallback rewrites run only after
+  // every page and dynamic route missed, so they never shadow a real page.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: "/:path((?!api/|_next/|legacy-link)[^.]*)", destination: "/legacy-link?from=/:path" }],
+    };
   },
   async headers() {
     const headers = isIndexable()
