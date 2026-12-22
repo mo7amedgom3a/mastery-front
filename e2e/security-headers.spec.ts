@@ -16,7 +16,23 @@ test.describe("@security storefront browser boundaries", () => {
       expect(headers["permissions-policy"], path).toContain("camera=(self)");
       expect(headers["content-security-policy"], path).toContain("frame-ancestors 'none'");
       expect(headers["x-frame-options"], path).toBe("DENY");
+      expect(headers["content-security-policy"], path).toContain("script-src 'self'");
     }
+  });
+
+  test("preview pages and data need the admin's token or a session (SEC-15)", async ({ request }) => {
+    for (const path of ["/preview/expert/2", "/preview/blog", "/preview/blog?slug=x", "/preview/product", "/preview/lab"]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(404);
+      expect(response.headers()["cache-control"], path).toContain("no-store");
+    }
+    const data = await request.get("/api/preview/product?slug=course-1");
+    expect(data.status()).toBe(404);
+  });
+
+  test("/ingest sends only PostHog's own paths on (SEC-16)", async ({ request }) => {
+    const other = await request.get("/ingest/api/projects/");
+    expect(other.status()).toBe(404);
   });
 
   test("the admin preview is the only intentional cross-origin framing surface", async ({ request }) => {
