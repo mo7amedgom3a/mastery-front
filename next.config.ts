@@ -11,10 +11,6 @@ const faroAppId = process.env.FARO_APP_ID?.trim() || "2376";
 const faroStackId = process.env.FARO_STACK_ID?.trim() || "1934797";
 const faroApiKey = process.env.FARO_API_KEY?.trim();
 
-// PostHog ingestion, proxied same-origin under /ingest (fewer events lost to ad-blockers, no
-// third-party connection before the visitor interacts). EU projects use eu.i.posthog.com.
-const posthogHost = (process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || "https://us.i.posthog.com").replace(/\/$/, "");
-const posthogAssetsHost = posthogHost.replace(".i.posthog.com", "-assets.i.posthog.com");
 
 // Buckets the legacy backend serves product imagery from, plus the site's own upload host.
 // `b2blogos` holds the B2B trusted-company logos.
@@ -104,13 +100,8 @@ const nextConfig: NextConfig = {
   // PostHog's API paths end in a slash (`/e/`, `/flags/`), so the built-in slash-stripping redirect
   // is turned off and re-added below for every path except /ingest: page URLs keep one canonical form.
   skipTrailingSlashRedirect: true,
-  async rewrites() {
-    return [
-      { source: "/ingest/static/:path*", destination: `${posthogAssetsHost}/static/:path*` },
-      { source: "/ingest/array/:path*", destination: `${posthogAssetsHost}/array/:path*` },
-      { source: "/ingest/:path*", destination: `${posthogHost}/:path*` },
-    ];
-  },
+  // /ingest/* (PostHog) is a route handler, not a rewrite: a rewrite to an external host forwards
+  // every request header, the visitor's cookies included (SEC-16). See src/lib/observability/ingest-proxy.ts.
   async redirects() {
     return [
       { source: "/:path((?!ingest(?:/|$)).+)/", destination: "/:path", permanent: true },

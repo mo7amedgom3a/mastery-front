@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { safeNextPath } from "../src/features/auth/model/next-path";
+import { proxyIngest } from "../src/lib/observability/ingest-proxy";
 import { serializeJsonLd } from "../src/lib/seo/json-ld";
 
 const hostile = {
@@ -23,9 +24,67 @@ for (const value of [
 ]) {
   assert.equal(safeNextPath(value), "/", `unsafe next value: ${JSON.stringify(value)}`);
 }
-for (const value of ["/", "/students", "/courses/python?ref=x#top"]) {
+for (const value of ["/", "/students/orders/5", "/courses/python?ref=x#top"]) {
   assert.equal(safeNextPath(value), value);
 }
-assert.equal(safeNextPath(["/students", "/evil"]), "/students");
+assert.equal(safeNextPath(["/students/orders/5", "/evil"]), "/students/orders/5");
+// Dashboard homes land on the home page (next-path.ts).
+assert.equal(safeNextPath("/students"), "/");
 
 console.log("storefront JSON-LD/redirect sanitization: ok");
+
+// SEC-16: the /ingest proxy forwards no cookies or credentials either way.
+void (async () => {
+  const hosts = { api: "https://eu.i.posthog.com", assets: "https://eu-assets.i.posthog.com" };
+  const seen: Array<{ url: string; init: RequestInit }> = [];
+  const fakeFetch = (async (url: string, init: RequestInit) => {
+    seen.push({ url, init });
+    return new Response("{}", {
+      status: 200,
+      headers: { "content-type": "application/json", "set-cookie": "ph=1; Path=/", "x-other": "1" },
+    });
+  }) as unknown as typeof fetch;
+  const request = new Request("https://emasteryacademy.com/ingest/e/?ip=0&compression=gzip-js", {
+    method: "POST",
+    body: "payload",
+    headers: {
+      cookie: "mastery_session=secret; refreshToken=lms",
+      authorization: "Bearer secret",
+      "content-type": "text/plain",
+      "user-agent": "test-agent",
+      "cf-connecting-ip": "203.0.113.7",
+    },
+  });
+  const response = await proxyIngest(request, hosts, fakeFetch);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("set-cookie"), null, "no cookie may come back from PostHog");
+  assert.equal(response.headers.get("x-other"), null);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, "https://eu.i.posthog.com/e/?ip=0&compression=gzip-js");
+  const sent = new Headers(seen[0].init.headers);
+  assert.equal(sent.get("cookie"), null, "cookies must never reach PostHog");
+  assert.equal(sent.get("authorization"), null);
+  assert.equal(sent.get("content-type"), "text/plain");
+  assert.equal(sent.get("user-agent"), "test-agent");
+  assert.equal(sent.get("x-forwarded-for"), "203.0.113.7");
+  assert.deepEqual([...sent.keys()].sort(), ["content-type", "user-agent", "x-forwarded-for"]);
+
+  await proxyIngest(new Request("https://emasteryacademy.com/ingest/static/recorder.js?v=1"), hosts, fakeFetch);
+  assert.equal(seen[1].url, "https://eu-assets.i.posthog.com/static/recorder.js?v=1");
+
+  for (const [path, method] of [
+    ["/ingest/api/projects/1/", "GET"],
+    ["/ingest/../admin", "GET"],
+    ["/ingest/static/../e/", "GET"],
+    ["/ingest/e/", "GET"],
+    ["/ingest/decide/", "DELETE"],
+  ] as const) {
+    const blocked = await proxyIngest(new Request(`https://emasteryacademy.com${path}`, { method }), hosts, fakeFetch);
+    assert.equal(blocked.status, 404, `${method} ${path} must not be proxied`);
+  }
+  assert.equal(seen.length, 2);
+  console.log("ingest proxy drops cookies and unknown paths: ok");
+})().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});
