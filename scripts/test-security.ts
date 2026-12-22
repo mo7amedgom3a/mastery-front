@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { safeNextPath } from "../src/features/auth/model/next-path";
+import { allowedLiveKitUrl } from "../src/features/consultation-recorder/livekit-url";
 import { proxyIngest } from "../src/lib/observability/ingest-proxy";
 import { serializeJsonLd } from "../src/lib/seo/json-ld";
 
@@ -32,6 +33,15 @@ assert.equal(safeNextPath(["/students/orders/5", "/evil"]), "/students/orders/5"
 assert.equal(safeNextPath("/students"), "/");
 
 console.log("storefront JSON-LD/redirect sanitization: ok");
+
+// SEC-51: the recorder joins only an allow-listed LiveKit server.
+assert.equal(allowedLiveKitUrl("wss://mastery.livekit.cloud", ""), "wss://mastery.livekit.cloud");
+assert.equal(allowedLiveKitUrl("wss://evil.example", ""), null);
+assert.equal(allowedLiveKitUrl("wss://mastery.livekit.cloud.evil.example", ""), null);
+assert.equal(allowedLiveKitUrl("https://mastery.livekit.cloud", ""), null);
+assert.equal(allowedLiveKitUrl("wss://other.livekit.cloud", "wss://mastery.livekit.cloud"), null);
+assert.equal(allowedLiveKitUrl("wss://lk.internal:7880/", "wss://lk.internal:7880"), "wss://lk.internal:7880");
+console.log("recorder LiveKit allow-list: ok");
 
 // SEC-16: the /ingest proxy forwards no cookies or credentials either way.
 void (async () => {

@@ -12,20 +12,18 @@ import { RecorderStage } from "./recorder-stage";
 /** LiveKit's egress finalizes the recording when the page logs this. */
 const END_RECORDING = "END_RECORDING";
 
-type Params = { url: string | null; token: string | null };
-
-function readParams(): Params {
-  const query = new URLSearchParams(window.location.search);
-  return { url: query.get("url"), token: query.get("token") };
+function readToken(): string | null {
+  return new URLSearchParams(window.location.search).get("token");
 }
 
 /**
  * LiveKit egress opens this page in headless Chrome as `?url=<server>&token=<hidden recorder token>
  * &layout=<name>`, records what it renders, and mixes in the room's audio. The recorder is subscribe-only
  * and hidden, so participants never see it. With no token (someone opening the URL by hand) it renders nothing.
+ * The server URL comes from the page, which accepts only an allow-listed LiveKit server (SEC-51).
  */
-export default function RecorderRoot() {
-  const [{ url, token }] = useState(readParams);
+export default function RecorderRoot({ serverUrl: url }: { serverUrl: string | null }) {
+  const [token] = useState(readToken);
   if (!url || !token) return null;
   return (
     <LiveKitRoom
