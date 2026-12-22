@@ -16,6 +16,7 @@ import { saveTeamLead } from "@/lib/api/subscriptions";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
 import { PlanPrice } from "../components/plan-card";
+import { PlanCoupon, usePlanCoupon } from "../components/plan-coupon";
 import { onboardingCopy } from "../content/onboarding-copy";
 import { SeatStepper } from "../components/seat-stepper";
 import { TeamPriceBreakdown } from "../components/team-price-breakdown";
@@ -238,11 +239,13 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
     answers.setDirection(-1);
     router.push(routes.subscriptionTeam(plan.slug, "details"));
   };
+  const coupon = usePlanCoupon(plan.id, seats);
   const pay = () => {
     void checkout.start({
       mode: "subscription",
       planId: plan.id,
       seatCount: seats,
+      couponCode: coupon.appliedCode,
       companyName: answers.companyName.trim(),
       contact: {
         name: answers.contactName.trim(),
@@ -264,7 +267,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
       direction={answers.direction}
       onBack={back}
       onNext={pay}
-      canContinue={checked && !incomplete}
+      canContinue={checked && !incomplete && !coupon.checking}
       pending={checkout.busy}
       error={checkout.error}
       nextLabel="الدفع الآمن عبر Stripe"
@@ -301,6 +304,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
               <span className="ma-tag ma-tag--soft">{plan.interval === "year" ? "اشتراك سنوي" : "اشتراك شهري"}</span>
             </div>
             <PlanPrice plan={plan} />
+            <PlanCoupon planId={plan.id} state={coupon} />
           </section>
 
           <section aria-labelledby="team-company-title" className="flex flex-col gap-3 rounded-panel border border-line p-5">

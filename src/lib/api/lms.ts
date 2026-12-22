@@ -164,6 +164,15 @@ function refetchWhileStale(query: {
   return Number.isFinite(age) && age > STALE_ANSWER_MS ? STALE_REFETCH_MS : false;
 }
 
+/**
+ * One retry for a passing hiccup, none when the LMS was too slow or busy: the backend already waited
+ * for it (up to 8 s) and keeps loading in the background, so a second try only doubles the wait.
+ */
+function retryLmsRead(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && [429, 503, 504].includes(error.status)) return false;
+  return failureCount < 1;
+}
+
 export const lmsQueries = {
   quizAttempts: (params?: LmsQuizAttemptsParams) =>
     queryOptions({
@@ -192,7 +201,7 @@ export const lmsQueries = {
       queryFn: ({ signal }) => getLmsSummary({ signal }),
       staleTime: 60_000,
       refetchInterval: refetchWhileStale,
-      retry: 1,
+      retry: retryLmsRead,
     }),
   courses: (params?: LmsCoursesParams) =>
     queryOptions({
@@ -200,7 +209,7 @@ export const lmsQueries = {
       queryFn: ({ signal }) => listLmsCourses(params, { signal }),
       staleTime: 60_000,
       refetchInterval: refetchWhileStale,
-      retry: 1,
+      retry: retryLmsRead,
     }),
   quizzes: () =>
     queryOptions({
@@ -208,7 +217,7 @@ export const lmsQueries = {
       queryFn: ({ signal }) => listLmsQuizzes({ signal }),
       staleTime: 60_000,
       refetchInterval: refetchWhileStale,
-      retry: 1,
+      retry: retryLmsRead,
     }),
 };
 

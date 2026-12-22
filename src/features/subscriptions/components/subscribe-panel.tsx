@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
+import { formatMoney } from "@/lib/format";
 
 import type { PlanVM } from "../model/plans";
 import { parsePicks } from "../model/plan-offer";
@@ -52,11 +53,15 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
           size="lg"
           block
           onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode, returnTo: returnAfterPaying(plan) })}
-          disabled={checkout.busy}
+          disabled={checkout.busy || coupon.checking}
           className={checkout.busy ? "is-loading" : undefined}
         >
           اشترك الآن
-          {plan.offer ? <span dir="ltr">&nbsp;{plan.price}</span> : null}
+          {coupon.applied ? (
+            <span dir="ltr">&nbsp;{formatMoney(Number(coupon.applied.total), coupon.applied.currency_code)}</span>
+          ) : plan.offer ? (
+            <span dir="ltr">&nbsp;{plan.price}</span>
+          ) : null}
         </Button>
       )}
 

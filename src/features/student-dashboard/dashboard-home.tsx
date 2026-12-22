@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRoundPen } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -15,23 +16,59 @@ import { commerceQueries } from "@/lib/api/commerce";
 import { customerQueries } from "@/lib/api/customers";
 import { lmsQueries } from "@/lib/api/lms";
 import { useAuthStore } from "@/lib/auth/store";
+import { insightsQueries } from "@/lib/api/insights";
 import { formatCount } from "@/lib/format";
 
-import { LabsDashboardSection, LabsSkillPanel } from "@/features/labs/components/labs-dashboard";
 import { LearningPathPanel } from "@/features/student-learning-path/components/learning-path-panel";
 
 import { ExamsPanel } from "./components/exams-panel";
-import { InsightsSnapshotPanel } from "./components/insights-snapshot-panel";
 import { InviteFriendCard } from "./components/invite-friend-card";
 import { LearningListPanel } from "./components/learning-list-panel";
 import { LearningProgressPanel } from "./components/learning-progress-panel";
 import { LearningStatsPanel } from "./components/learning-stats-panel";
 import { NextConsultationPanel } from "./components/next-consultation-panel";
 import { NotificationsPanel } from "./components/notifications-panel";
-import { RecommendationGrid } from "./components/recommendation-grid";
 import { ResumeLearningHero } from "./components/resume-learning-hero";
 import { averageProgress, learningPrograms } from "./model/learning";
 import { useCatalogArtwork } from "./model/use-artwork";
+
+// Charts (recharts), the labs catalog and the animated loader (motion) are the heaviest parts of the
+// dashboard: they load as their own chunks after the learning hero and list, so slower machines show
+// the courses first instead of parsing all of it before anything appears.
+const InsightsSnapshotPanel = dynamic(
+  () => import("./components/insights-snapshot-panel").then((module) => module.InsightsSnapshotPanel),
+  { loading: () => <Skeleton className="h-52 rounded-panel" /> },
+);
+const LabsSkillPanel = dynamic(
+  () => import("@/features/labs/components/labs-dashboard").then((module) => module.LabsSkillPanel),
+  { loading: () => <Skeleton className="h-72 flex-1 rounded-panel" /> },
+);
+const LabsDashboardSection = dynamic(
+  () => import("@/features/labs/components/labs-dashboard").then((module) => module.LabsDashboardSection),
+  { loading: () => <Skeleton className="h-72 rounded-panel" /> },
+);
+const RecommendationGrid = dynamic(
+  () => import("./components/recommendation-grid").then((module) => module.RecommendationGrid),
+  { loading: () => <Skeleton className="h-64 rounded-panel" /> },
+);
+
+const DASHBOARD_COURSES = { page: 1, page_size: 50 } as const;
+
+/**
+ * Starts the dashboard's reads together with the onboarding check instead of after it, so the
+ * slowest one (the LMS courses) is already on its way while the profile is read.
+ */
+function usePrefetchDashboard() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void queryClient.prefetchQuery(lmsQueries.courses(DASHBOARD_COURSES));
+    void queryClient.prefetchQuery(lmsQueries.quizzes());
+    void queryClient.prefetchQuery(lmsQueries.summary());
+    void queryClient.prefetchQuery(commerceQueries.ownedProducts({ status: "active", limit: 100 }));
+    void queryClient.prefetchQuery(certificateQueries.mine());
+    void queryClient.prefetchQuery(insightsQueries.overview("30d"));
+  }, [queryClient]);
+}
 
 const noSubscription = () => () => undefined;
 
@@ -99,7 +136,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const user = useAuthStore((state) => state.user);
   // All of them (the API caps at 100), so the snapshot fallback covers every owned program.
   const owned = useQuery(commerceQueries.ownedProducts({ status: "active", limit: 100 }));
-  const lmsCourses = useQuery(lmsQueries.courses({ page: 1, page_size: 50 }));
+  const lmsCourses = useQuery(lmsQueries.courses(DASHBOARD_COURSES));
   const certificates = useQuery(certificateQueries.mine());
 
   const allProducts = owned.data?.items ?? [];
@@ -111,12 +148,13 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   );
   const average = averageProgress(programs);
 
-  // Wait for the live call before showing anything; once it fails, the real /me/products snapshot is
-  // the fallback. No mock data is involved.
-  const learningPending =
-    lmsCourses.isPending ||
-    (owned.isPending && lmsItems.length === 0) ||
-    (lmsCourses.isError && owned.isPending);
+  // The saved /me/products snapshot (real progress from the learner sync) shows as soon as it arrives;
+  // the live LMS list replaces it when it comes, and stays the fallback when that call fails. Only a
+  // student with no snapshot (LMS-only enrollments) waits for the LMS. No mock data is involved.
+  const snapshotReady = owned.isSuccess && allProducts.length > 0;
+  const learningPending = lmsCourses.isPending
+    ? !snapshotReady
+    : (owned.isPending && lmsItems.length === 0) || (lmsCourses.isError && owned.isPending);
   const learningError = lmsCourses.isError && owned.isError;
   const resume = learningPending ? null : (programs[0] ?? null);
 
@@ -136,7 +174,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const firstName = user?.full_name?.trim();
   const displayName = firstName && !firstName.includes("@") ? firstName.split(/\s+/)[0] : null;
   const hasLearning = programs.length > 0;
-  const ownsNothing = owned.isSuccess && allProducts.length === 0 && !hasLearning;
+  const ownsNothing = owned.isSuccess && !lmsCourses.isPending && allProducts.length === 0 && !hasLearning;
   const subtitle = learningPending
     ? "تابع من حيث توقفت، أو اكتشف شيئاً جديداً."
     : hasLearning
@@ -197,16 +235,20 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
           <InviteFriendCard />
         </div>
 
-        <div className="grid gap-6 @2xl:grid-cols-2 @4xl:col-span-2">
+        {/* Below the fold: skipped by layout and paint until scrolled near (cheaper on slow machines). */}
+        <div className="grid gap-6 [contain-intrinsic-size:auto_420px] [content-visibility:auto] @2xl:grid-cols-2 @4xl:col-span-2">
           <ExamsPanel />
           <LearningProgressPanel />
         </div>
 
-        <div className="@4xl:col-span-2">
+        <div className="[contain-intrinsic-size:auto_480px] [content-visibility:auto] @4xl:col-span-2">
           <LabsDashboardSection />
         </div>
 
-        <section aria-labelledby="what-next-title" className="@4xl:col-span-2 flex flex-col gap-4">
+        <section
+          aria-labelledby="what-next-title"
+          className="flex flex-col gap-4 [contain-intrinsic-size:auto_420px] [content-visibility:auto] @4xl:col-span-2"
+        >
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="flex flex-col gap-1">
               <h2 id="what-next-title" className="m-0 text-xl leading-8 font-bold">
@@ -225,6 +267,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
 }
 
 export function DashboardHome() {
+  usePrefetchDashboard();
   const gate = useOnboardingGate();
 
   if (!gate.ready) {

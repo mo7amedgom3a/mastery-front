@@ -31,17 +31,20 @@ function durationText(quote: SubscriptionQuote): string {
  * Signed-in visitors get the real price from `/subscriptions/quote`; `appliedCode` is the code checkout may send,
  * so a coupon that doesn't cover subscriptions never blocks the payment.
  */
-export function usePlanCoupon(planId: string) {
+export function usePlanCoupon(planId: string, seatCount?: number) {
   const code = useCheckoutIncentives((state) => state.couponCode);
   const signedIn = useAuthStore((state) => state.status === "authenticated");
+  // Company plans are priced for the chosen team size, so another size is another quote.
   const quote = useQuery({
-    queryKey: ["subscriptions", "quote", planId, code],
-    queryFn: () => quoteSubscription({ plan_id: planId, coupon_code: code }),
+    queryKey: ["subscriptions", "quote", planId, code, seatCount ?? null],
+    queryFn: () => quoteSubscription({ plan_id: planId, coupon_code: code, ...(seatCount ? { seat_count: seatCount } : {}) }),
     enabled: Boolean(signedIn && code),
     staleTime: 60_000,
   });
   const applied = quote.data?.coupon_status === "applied" ? quote.data : null;
-  return { code, signedIn, quote, applied, appliedCode: applied?.coupon_code ?? null };
+  // While the quote runs, checkout waits: starting it now would charge the full price.
+  const checking = Boolean(signedIn && code) && quote.isPending;
+  return { code, signedIn, quote, applied, checking, appliedCode: applied?.coupon_code ?? null };
 }
 
 export function PlanCoupon({ planId, state }: { planId: string; state: ReturnType<typeof usePlanCoupon> }) {
@@ -119,6 +122,7 @@ export function PlanCoupon({ planId, state }: { planId: string; state: ReturnTyp
         {!signedIn ? <span className="text-fg-muted">يُطبَّق الكوبون عند الدفع بعد تسجيل الدخول.</span> : null}
         {quote.isFetching && !quote.data ? <span className="text-fg-muted">جارٍ التحقق من الكوبون…</span> : null}
         {rejected ? <span className="text-fg-muted">{rejected}</span> : null}
+        {quote.isError ? <span className="text-fg-muted">تعذّر التحقق من الكوبون الآن، فلن يُطبَّق عند الدفع. أعد المحاولة بعد قليل.</span> : null}
       </div>
       <button type="button" className="ma-btn ma-btn--bare ma-btn--icon size-7" aria-label="إزالة الكوبون" onClick={() => setCoupon(null)}>
         <X aria-hidden="true" className="size-4" />

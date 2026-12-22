@@ -9,6 +9,7 @@ import { formatCount } from "@/lib/format";
 
 import { FeatureIcon } from "./components/feature-icon";
 import { PlanPrice } from "./components/plan-card";
+import { CouponPlanPrice } from "./components/coupon-plan-price";
 import { SubscribePanel } from "./components/subscribe-panel";
 import { onboardingCopy } from "./content/onboarding-copy";
 import { AI_FEATURE_KEY, aiPointsCount, labsLine, libraryLine, planTypeLabel, RESOURCE_TYPE_LABELS, type PlanVM } from "./model/plans";
@@ -206,7 +207,7 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
             <div className={plan.spotlight ? "ma-plan-glow" : undefined}>
               <div className="ma-plan">
                 {plan.spotlight ? <span className="ma-tag ma-tag--coral ma-plan__ribbon">الأفضل قيمة</span> : null}
-                <PlanPrice plan={plan} />
+                {preview ? <PlanPrice plan={plan} /> : <CouponPlanPrice plan={plan} />}
                 {plan.cardItems.length > 0 ? (
                   <ul className="ma-plan__features">
                     {plan.cardItems.map((item) => (
