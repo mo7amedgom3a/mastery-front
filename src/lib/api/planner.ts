@@ -14,6 +14,7 @@ type UpdatePlanOperation = "planner_update_plan";
 type SettingsOperation = "planner_get_settings";
 type UpdateSettingsOperation = "planner_update_settings";
 type UnsubscribeOperation = "planner_unsubscribe";
+type GoalsOperation = "planner_goals";
 
 export type PlannerCalendar = SuccessResponse<CalendarOperation>;
 export type PlannerEvent = PlannerCalendar["events"][number];
@@ -30,6 +31,8 @@ export type UpdatePlannerPlanRequest = RequestBody<UpdatePlanOperation>;
 export type PlannerSettings = SuccessResponse<SettingsOperation>;
 export type UpdatePlannerSettingsRequest = RequestBody<UpdateSettingsOperation>;
 export type PlannerUnsubscribeResponse = SuccessResponse<UnsubscribeOperation>;
+export type PlannerGoals = SuccessResponse<GoalsOperation>;
+export type PlannerGoal = PlannerGoals["goals"][number];
 
 /** Window bounds as ISO strings with an offset; the backend allows at most 62 days. */
 export type PlannerRange = { from: string; to: string };
@@ -42,6 +45,7 @@ const plannerPaths = {
   plan: "/api/v1/me/planner/plans/{plan_id}",
   settings: "/api/v1/me/planner/settings",
   unsubscribe: "/api/v1/planner/unsubscribe",
+  goals: "/api/v1/me/planner/goals",
 } as const;
 
 export const plannerKeys = {
@@ -53,7 +57,13 @@ export const plannerKeys = {
   allPlans: () => [...plannerKeys.plans(), "all"] as const,
   plan: (planId: string) => [...plannerKeys.plans(), "detail", planId] as const,
   settings: () => [...plannerKeys.all, "settings"] as const,
+  goals: () => [...plannerKeys.all, "goals"] as const,
 };
+
+/** This week's goal of every scheduled learning path (minutes and sessions done against the goal). */
+export function getPlannerGoals(options?: AuthenticatedRequestOptions): Promise<PlannerGoals> {
+  return customerRequest<PlannerGoals>("GET", plannerPaths.goals, withAuthCookies(options));
+}
 
 export function getPlannerCalendar(range: PlannerRange, options?: AuthenticatedRequestOptions): Promise<PlannerCalendar> {
   return customerRequest<PlannerCalendar>("GET", plannerPaths.calendar, {
@@ -144,6 +154,12 @@ export const plannerQueries = {
     queryOptions({
       queryKey: plannerKeys.plan(planId),
       queryFn: ({ signal }) => getPlannerPlan(planId, { signal, context }),
+      staleTime: 30_000,
+    }),
+  goals: (context?: ApiRequestContext) =>
+    queryOptions({
+      queryKey: plannerKeys.goals(),
+      queryFn: ({ signal }) => getPlannerGoals({ signal, context }),
       staleTime: 30_000,
     }),
   settings: (context?: ApiRequestContext) =>

@@ -49737,6 +49737,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -51399,6 +51416,844 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuggestionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memory": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory",
+        "operationId": "student_memory",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Add",
+        "description": "In the student's own words. The same text again returns the memory already kept.",
+        "operationId": "student_memory_add",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentMemoryAddIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Forget All",
+        "description": "Every memory, earlier-conversation summary and the profile, for every assistant.",
+        "operationId": "student_memory_forget_all",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryForgetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memory/profile": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Profile",
+        "description": "Written from the memories, kept until one changes. ``refresh`` writes it again.",
+        "operationId": "student_memory_profile",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Refresh"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memory/{memory_id}": {
+      "patch": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Edit",
+        "operationId": "student_memory_edit",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memory Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentMemoryEditIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Forget",
+        "description": "No assistant uses it again. Forgetting one already gone is fine.",
+        "operationId": "student_memory_forget",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memory Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memory/{memory_id}/confirm": {
+      "post": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Confirm",
+        "description": "An assistant's guess the student says is right: from now on every assistant uses it.",
+        "operationId": "student_memory_confirm",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memory Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentMemoryItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memory/settings": {
+      "put": {
+        "tags": [
+          "Insights"
+        ],
+        "summary": "Student Memory Settings",
+        "description": "Paused: no assistant reads or saves anything about the student; what is kept stays until deleted.",
+        "operationId": "student_memory_settings",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentMemorySettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/planner/goals": {
+      "get": {
+        "tags": [
+          "Planner"
+        ],
+        "summary": "Planner Goals",
+        "description": "This week's goal of every scheduled learning path: minutes and sessions done against the goal.",
+        "operationId": "planner_goals",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A day of the week to show (today by default).",
+              "title": "Day"
+            },
+            "description": "A day of the week to show (today by default)."
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannerGoalsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/schedule": {
+      "get": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Schedule",
+        "description": "The path's weekly study slots (none until the student schedules it), this week's goal and the next session.",
+        "operationId": "learning_paths_schedule",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathScheduleStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Schedule Save",
+        "description": "Lay the path out on the student's weekly slots: timed sessions on the calendar with reminders, a weekly\ngoal, deadline reminders and a weekly check-in. Saving again replaces the sessions still to come.",
+        "operationId": "learning_paths_schedule_save",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathScheduleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathScheduleSavedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Schedule Clear",
+        "description": "Back to one whole-day block per step; the weekly slots and their reminders stop.",
+        "operationId": "learning_paths_schedule_clear",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathScheduleSavedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/schedule/preview": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Schedule Preview",
+        "description": "What the slots would do, nothing saved: sessions, weekly time, the finish date and each step's dates.",
+        "operationId": "learning_paths_schedule_preview",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathScheduleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreviewOut"
                 }
               }
             }
@@ -99174,7 +100029,8 @@
               "plan",
               "live_cohort",
               "live_session",
-              "consultation"
+              "consultation",
+              "goal_deadline"
             ],
             "title": "Source"
           },
@@ -100862,6 +101718,30 @@
               }
             ],
             "title": "Updated At"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          },
+          "path_step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path Step Id"
           }
         },
         "type": "object",
@@ -104728,6 +105608,17 @@
             ],
             "title": "Supersedes Path Id",
             "description": "A draft: the path it would replace"
+          },
+          "pending_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingScheduleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A suggestion or draft: the weekly slots added to the calendar at accept"
           }
         },
         "type": "object",
@@ -104774,6 +105665,18 @@
               }
             ],
             "title": "Planner Error"
+          },
+          "schedule_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Error",
+            "description": "Why the weekly slots were not used (whole-day blocks instead)"
           }
         },
         "type": "object",
@@ -105337,6 +106240,12 @@
               }
             ],
             "title": "Brief"
+          },
+          "summary_version": {
+            "type": "integer",
+            "title": "Summary Version",
+            "description": "The summary the latest turn was given (0: none)",
+            "default": 0
           }
         },
         "type": "object",
@@ -105445,6 +106354,12 @@
               }
             ],
             "title": "At"
+          },
+          "summarized": {
+            "type": "boolean",
+            "title": "Summarized",
+            "description": "The messages before this one reached the planner as a summary (show «تم تلخيص المحادثة السابقة» above it)",
+            "default": false
           }
         },
         "type": "object",
@@ -108049,6 +108964,887 @@
           "items"
         ],
         "title": "SuggestionsOut"
+      },
+      "StudentMemoryAddIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "preference",
+              "difficulty",
+              "schedule",
+              "background",
+              "constraint"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "StudentMemoryAddIn"
+      },
+      "StudentMemoryEditIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "StudentMemoryEditIn"
+      },
+      "StudentMemoryForgetOut": {
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed"
+        ],
+        "title": "StudentMemoryForgetOut"
+      },
+      "StudentMemoryItemOut": {
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Memory Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "preference",
+              "difficulty",
+              "pain_point",
+              "weakness",
+              "strength",
+              "budget",
+              "schedule",
+              "background",
+              "constraint"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending_confirm"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "student",
+              "agent"
+            ],
+            "title": "Source"
+          },
+          "learned_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learned By"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "memory_id",
+          "kind",
+          "text",
+          "status",
+          "source"
+        ],
+        "title": "StudentMemoryItemOut"
+      },
+      "StudentMemoryOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentMemoryItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "own_kinds": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "goal",
+                "preference",
+                "difficulty",
+                "schedule",
+                "background",
+                "constraint"
+              ]
+            },
+            "type": "array",
+            "title": "Own Kinds"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "items",
+          "own_kinds",
+          "limit"
+        ],
+        "title": "StudentMemoryOut"
+      },
+      "StudentMemoryProfileOut": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "based_on": {
+            "type": "integer",
+            "title": "Based On",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "StudentMemoryProfileOut",
+        "description": "None when paused, with fewer than two memories, or when it could not be written now."
+      },
+      "StudentMemorySettingsIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "StudentMemorySettingsIn"
+      },
+      "WeeklySlotSchema": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "description": "Monday = 0 … Sunday = 6."
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start",
+            "description": "Local start time, HH:MM."
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 15.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start",
+          "minutes"
+        ],
+        "title": "WeeklySlotSchema"
+      },
+      "PathScheduleResponse": {
+        "properties": {
+          "schedule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Schedule Id"
+          },
+          "learning_path_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Learning Path Id"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklySlotSchema"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "session_reminder_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Reminder Minutes"
+          },
+          "weekly_goal_minutes": {
+            "type": "integer",
+            "title": "Weekly Goal Minutes"
+          },
+          "deadline_reminders": {
+            "type": "boolean",
+            "title": "Deadline Reminders"
+          },
+          "weekly_checkin": {
+            "type": "boolean",
+            "title": "Weekly Checkin"
+          },
+          "checkin_weekday": {
+            "type": "integer",
+            "title": "Checkin Weekday"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule_id",
+          "learning_path_id",
+          "plan_id",
+          "starts_on",
+          "slots",
+          "session_reminder_minutes",
+          "weekly_goal_minutes",
+          "deadline_reminders",
+          "weekly_checkin",
+          "checkin_weekday"
+        ],
+        "title": "PathScheduleResponse"
+      },
+      "WeekGoalResponse": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "goal_minutes": {
+            "type": "integer",
+            "title": "Goal Minutes"
+          },
+          "done_minutes": {
+            "type": "integer",
+            "title": "Done Minutes"
+          },
+          "planned_minutes": {
+            "type": "integer",
+            "title": "Planned Minutes"
+          },
+          "sessions_done": {
+            "type": "integer",
+            "title": "Sessions Done"
+          },
+          "sessions_planned": {
+            "type": "integer",
+            "title": "Sessions Planned"
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "goal_minutes",
+          "done_minutes",
+          "planned_minutes",
+          "sessions_done",
+          "sessions_planned",
+          "missed"
+        ],
+        "title": "WeekGoalResponse"
+      },
+      "PlannerGoalResponse": {
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/PathScheduleResponse"
+          },
+          "week": {
+            "$ref": "#/components/schemas/WeekGoalResponse"
+          },
+          "next_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannerItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule",
+          "week",
+          "next_session"
+        ],
+        "title": "PlannerGoalResponse"
+      },
+      "PlannerGoalsResponse": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerGoalResponse"
+            },
+            "type": "array",
+            "title": "Goals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goals"
+        ],
+        "title": "PlannerGoalsResponse"
+      },
+      "ScheduleSlotIn": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "description": "Monday = 0 … Sunday = 6."
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start",
+            "description": "Local start time, HH:MM."
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 15.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start",
+          "minutes"
+        ],
+        "title": "ScheduleSlotIn"
+      },
+      "PathScheduleIn": {
+        "properties": {
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleSlotIn"
+            },
+            "type": "array",
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Slots"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On",
+            "description": "First day to schedule (today when empty or past)."
+          },
+          "session_reminder_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Reminder Minutes",
+            "description": "Minutes before each session; null = none.",
+            "default": 30
+          },
+          "deadline_reminders": {
+            "type": "boolean",
+            "title": "Deadline Reminders",
+            "default": true
+          },
+          "weekly_checkin": {
+            "type": "boolean",
+            "title": "Weekly Checkin",
+            "default": true
+          },
+          "checkin_weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Checkin Weekday",
+            "description": "Monday = 0; Saturday (5) ends a Sunday week.",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "slots"
+        ],
+        "title": "PathScheduleIn"
+      },
+      "SchedulePreviewSessionOut": {
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Step Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "all_day": {
+            "type": "boolean",
+            "title": "All Day"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "of": {
+            "type": "integer",
+            "title": "Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_id",
+          "title",
+          "kind",
+          "starts_at",
+          "ends_at",
+          "all_day",
+          "number",
+          "of"
+        ],
+        "title": "SchedulePreviewSessionOut"
+      },
+      "SchedulePreviewStepOut": {
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Step Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_id",
+          "title",
+          "phase",
+          "start",
+          "end",
+          "sessions"
+        ],
+        "title": "SchedulePreviewStepOut"
+      },
+      "SchedulePreviewOut": {
+        "properties": {
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "weekly_minutes": {
+            "type": "integer",
+            "title": "Weekly Minutes"
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "title": "Sessions Per Week"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish"
+          },
+          "first_sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SchedulePreviewSessionOut"
+            },
+            "type": "array",
+            "title": "First Sessions"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/SchedulePreviewStepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions",
+          "weekly_minutes",
+          "sessions_per_week",
+          "finish",
+          "first_sessions",
+          "steps",
+          "warnings"
+        ],
+        "title": "SchedulePreviewOut"
+      },
+      "PathScheduleStateOut": {
+        "properties": {
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PathScheduleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekGoalResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannerItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule",
+          "week",
+          "next_session"
+        ],
+        "title": "PathScheduleStateOut"
+      },
+      "PathScheduleSavedOut": {
+        "properties": {
+          "path": {
+            "$ref": "#/components/schemas/LearningPathOut"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PathScheduleStateOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "state"
+        ],
+        "title": "PathScheduleSavedOut"
+      },
+      "PendingScheduleOut": {
+        "properties": {
+          "clear": {
+            "type": "boolean",
+            "title": "Clear",
+            "default": false
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/PendingSlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "session_reminder_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Reminder Minutes"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingPreviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "PendingScheduleOut",
+        "description": "Weekly slots chosen on a suggestion or draft (by the planner agent or the student): the sessions go on\nthe calendar when the path starts. ``clear``: it starts without timed sessions."
+      },
+      "PendingSlotOut": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday",
+            "description": "Monday = 0 … Sunday = 6."
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start",
+          "minutes"
+        ],
+        "title": "PendingSlotOut"
+      },
+      "PendingPreviewOut": {
+        "properties": {
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "weekly_minutes": {
+            "type": "integer",
+            "title": "Weekly Minutes"
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "title": "Sessions Per Week"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions",
+          "weekly_minutes",
+          "sessions_per_week",
+          "finish"
+        ],
+        "title": "PendingPreviewOut"
+      },
+      "AcceptIn": {
+        "properties": {
+          "add_to_calendar": {
+            "type": "boolean",
+            "title": "Add To Calendar",
+            "description": "Put the path's weekly study slots (if it has some) on the calendar",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AcceptIn"
       }
     },
     "securitySchemes": {

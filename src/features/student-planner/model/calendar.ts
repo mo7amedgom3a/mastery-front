@@ -1,4 +1,4 @@
-import { BookOpenCheck, CalendarRange, CheckSquare, GraduationCap, MessagesSquare, Radio, StickyNote, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, CalendarRange, CheckSquare, Flag, GraduationCap, MessagesSquare, Radio, StickyNote, type LucideIcon } from "lucide-react";
 
 import type { PlannerEvent, PlannerEventSource, PlannerRange } from "@/lib/api/planner";
 
@@ -79,12 +79,24 @@ export const SOURCE_META: Record<PlannerEventSource, SourceMeta> = {
   },
   live_session: { label: "محاضرة مباشرة", icon: Radio, swatch: "bg-teal" },
   consultation: { label: "استشارة", icon: MessagesSquare, swatch: "bg-pink" },
+  // The last day of a scheduled path step (its deadline), read-only.
+  goal_deadline: { label: "موعد إنهاء خطوة", icon: Flag, swatch: "bg-coral" },
 };
+
+/** A study session from a learning path's weekly slots: it can be ticked done, and counts toward the week's goal. */
+export function isScheduledSession(event: PlannerEvent): boolean {
+  return event.source === "study" && Boolean((event.extra as { schedule_id?: string | null }).schedule_id);
+}
+
+/** Events with a done checkbox: todos and scheduled study sessions. */
+export function canTick(event: PlannerEvent): boolean {
+  return event.source === "todo" || isScheduledSession(event);
+}
 
 /** Sources the filter chips toggle (a cohort range travels with its sessions). */
 export const FILTERS = [
   { key: "mine", label: "ملاحظاتي ومهامي", sources: ["note", "todo", "study"] },
-  { key: "plans", label: "الخطط", sources: ["plan"] },
+  { key: "plans", label: "الخطط", sources: ["plan", "goal_deadline"] },
   {
     key: "live",
     label: "الدبلومات المباشرة",

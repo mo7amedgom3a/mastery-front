@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, FileText, Loader2, RotateCcw, Send, Sparkles, Square, X } from "lucide-react";
+import { Brain, CheckCircle2, CircleAlert, FileText, Loader2, MessageSquare, RotateCcw, Send, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import type { Route } from "next";
 
 import { textDir } from "@/components/content/bidi";
+import { SummarizedMarker } from "@/components/content/summarized-marker";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { AdvisorMarkdown } from "@/features/advisor/components/advisor-markdown";
@@ -14,6 +15,7 @@ import { expertChangeKeys } from "@/lib/api/expert-changes";
 import { expertWorkspaceKeys, expertWorkspaceQueries } from "@/lib/api/expert-workspace";
 import { cn } from "@/lib/cn";
 
+import { ExpertMemoryView } from "./memory-view";
 import { copilotErrorText, useExpertCopilot, type CopilotMessage } from "./store";
 import type { ChangedDraft, CopilotPage } from "./stream";
 
@@ -52,7 +54,10 @@ export function ExpertCopilotPanel() {
   const seed = useExpertCopilot((s) => s.seed);
   const page = useExpertCopilot((s) => s.context.page);
   const changedTick = useExpertCopilot((s) => s.changedTick);
-  const { setOpen, send, stop, reset, clearSeed } = useExpertCopilot.getState();
+  const restoring = useExpertCopilot((s) => s.restoring);
+  const conversationId = useExpertCopilot((s) => s.conversationId);
+  const { setOpen, send, stop, reset, clearSeed, restore } = useExpertCopilot.getState();
+  const [view, setView] = useState<"chat" | "memory">("chat");
   const queryClient = useQueryClient();
   const status = useQuery({ ...expertWorkspaceQueries.agentStatus(), enabled: open });
   const [draft, setDraft] = useState("");
@@ -65,6 +70,11 @@ export function ExpertCopilotPanel() {
     setSeenSeed(seed);
     setDraft(seed);
   }
+
+  // The saved conversation comes back when the panel opens on an empty chat.
+  useEffect(() => {
+    if (open) void restore();
+  }, [open, restore]);
 
   useEffect(() => {
     if (!open) return;
@@ -105,6 +115,7 @@ export function ExpertCopilotPanel() {
   const submit = (text: string) => {
     if (!text.trim() || busy || disabled) return;
     setDraft("");
+    setView("chat");
     void send(text);
   };
   const onSubmit = (event: FormEvent) => {
@@ -136,8 +147,18 @@ export function ExpertCopilotPanel() {
             {remaining != null ? <span className="ms-1 whitespace-nowrap">(متبقٍ اليوم: {remaining})</span> : null}
           </p>
         </div>
-        {messages.length ? (
-          <button type="button" onClick={reset} aria-label="محادثة جديدة" className="ma-btn ma-btn--bare ma-btn--icon size-10">
+        <button
+          type="button"
+          onClick={() => setView(view === "memory" ? "chat" : "memory")}
+          aria-pressed={view === "memory"}
+          aria-label={view === "memory" ? "العودة للمحادثة" : "ما يتذكره المساعد عنك"}
+          title={view === "memory" ? "العودة للمحادثة" : "ما يتذكره المساعد عنك"}
+          className={cn("ma-btn ma-btn--bare ma-btn--icon size-10", view === "memory" && "text-accent")}
+        >
+          {view === "memory" ? <MessageSquare aria-hidden="true" className="size-4.5 fill-none" /> : <Brain aria-hidden="true" className="size-4.5 fill-none" />}
+        </button>
+        {messages.length || conversationId ? (
+          <button type="button" onClick={() => { reset(); setView("chat"); }} aria-label="محادثة جديدة" title="محادثة جديدة" className="ma-btn ma-btn--bare ma-btn--icon size-10">
             <RotateCcw aria-hidden="true" className="size-4.5 fill-none" />
           </button>
         ) : null}
@@ -147,7 +168,16 @@ export function ExpertCopilotPanel() {
       </header>
 
       <div ref={listRef} className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4" aria-live="polite">
-        {messages.length === 0 ? (
+        {view === "memory" ? (
+          <div className="flex flex-col gap-3">
+            <p className="m-0 font-bold text-fg">ما يتذكره المساعد عنك</p>
+            <ExpertMemoryView />
+          </div>
+        ) : restoring && messages.length === 0 ? (
+          <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
+            <Loader2 aria-hidden="true" className="size-4 animate-spin fill-none" /> جارٍ تحميل محادثتك…
+          </p>
+        ) : messages.length === 0 ? (
           <div className="flex flex-col gap-3">
             <p className="m-0 text-sm leading-7 text-fg-muted">
               أستطيع كتابة مقال جديد، تحسين ملفك أو صفحتك، واقتراح عناوين SEO. أقرأ محتواك أولًا ولا أنشر شيئًا: كل ما أكتبه مسودة تراجعها
@@ -168,7 +198,12 @@ export function ExpertCopilotPanel() {
             </div>
           </div>
         ) : (
-          messages.map((message) => <Message key={message.id} message={message} onPick={submit} canPick={!busy && !disabled} />)
+          messages.map((message) => (
+            <div key={message.id} className="contents">
+              {message.role === "user" && message.summarized ? <SummarizedMarker /> : null}
+              <Message message={message} onPick={submit} canPick={!busy && !disabled} />
+            </div>
+          ))
         )}
       </div>
 

@@ -10072,6 +10072,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Student Memory */
+        get: operations["student_memory"];
+        put?: never;
+        /**
+         * Student Memory Add
+         * @description In the student's own words. The same text again returns the memory already kept.
+         */
+        post: operations["student_memory_add"];
+        /**
+         * Student Memory Forget All
+         * @description Every memory, earlier-conversation summary and the profile, for every assistant.
+         */
+        delete: operations["student_memory_forget_all"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/memory/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student Memory Profile
+         * @description Written from the memories, kept until one changes. ``refresh`` writes it again.
+         */
+        get: operations["student_memory_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/memory/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Student Memory Forget
+         * @description No assistant uses it again. Forgetting one already gone is fine.
+         */
+        delete: operations["student_memory_forget"];
+        options?: never;
+        head?: never;
+        /** Student Memory Edit */
+        patch: operations["student_memory_edit"];
+        trace?: never;
+    };
+    "/api/v1/me/memory/{memory_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Student Memory Confirm
+         * @description An assistant's guess the student says is right: from now on every assistant uses it.
+         */
+        post: operations["student_memory_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/memory/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Student Memory Settings
+         * @description Paused: no assistant reads or saves anything about the student; what is kept stays until deleted.
+         */
+        put: operations["student_memory_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/study/memory": {
         parameters: {
             query?: never;
@@ -10290,6 +10396,75 @@ export interface paths {
         get: operations["study_file_download"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/planner/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Planner Goals
+         * @description This week's goal of every scheduled learning path: minutes and sessions done against the goal.
+         */
+        get: operations["planner_goals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learning Paths Schedule
+         * @description The path's weekly study slots (none until the student schedules it), this week's goal and the next session.
+         */
+        get: operations["learning_paths_schedule"];
+        /**
+         * Learning Paths Schedule Save
+         * @description Lay the path out on the student's weekly slots: timed sessions on the calendar with reminders, a weekly
+         *     goal, deadline reminders and a weekly check-in. Saving again replaces the sessions still to come.
+         */
+        put: operations["learning_paths_schedule_save"];
+        post?: never;
+        /**
+         * Learning Paths Schedule Clear
+         * @description Back to one whole-day block per step; the weekly slots and their reminders stop.
+         */
+        delete: operations["learning_paths_schedule_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/schedule/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Schedule Preview
+         * @description What the slots would do, nothing saved: sessions, weekly time, the finish date and each step's dates.
+         */
+        post: operations["learning_paths_schedule_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12141,6 +12316,88 @@ export interface components {
         };
         /** StudyMemoryIn */
         StudyMemoryIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** StudentMemoryAddIn */
+        StudentMemoryAddIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal" | "preference" | "difficulty" | "schedule" | "background" | "constraint";
+            /** Text */
+            text: string;
+        };
+        /** StudentMemoryEditIn */
+        StudentMemoryEditIn: {
+            /** Text */
+            text: string;
+        };
+        /** StudentMemoryForgetOut */
+        StudentMemoryForgetOut: {
+            /** Removed */
+            removed: number;
+        };
+        /** StudentMemoryItemOut */
+        StudentMemoryItemOut: {
+            /**
+             * Memory Id
+             * Format: uuid
+             */
+            memory_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal" | "preference" | "difficulty" | "pain_point" | "weakness" | "strength" | "budget" | "schedule" | "background" | "constraint";
+            /** Text */
+            text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "pending_confirm";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "student" | "agent";
+            /** Learned By */
+            learned_by?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** StudentMemoryOut */
+        StudentMemoryOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["StudentMemoryItemOut"][];
+            /** Own Kinds */
+            own_kinds: ("goal" | "preference" | "difficulty" | "schedule" | "background" | "constraint")[];
+            /** Limit */
+            limit: number;
+        };
+        /**
+         * StudentMemoryProfileOut
+         * @description None when paused, with fewer than two memories, or when it could not be written now.
+         */
+        StudentMemoryProfileOut: {
+            /** Text */
+            text?: string | null;
+            /** Generated At */
+            generated_at?: string | null;
+            /**
+             * Based On
+             * @default 0
+             */
+            based_on: number;
+        };
+        /** StudentMemorySettingsIn */
+        StudentMemorySettingsIn: {
             /** Enabled */
             enabled: boolean;
         };
@@ -27573,6 +27830,202 @@ export interface components {
             financial_account_id?: string | null;
         };
         /** CalendarEventResponse */
+        WeeklySlotSchema: {
+            /**
+             * Weekday
+             * @description Monday = 0 … Sunday = 6.
+             */
+            weekday: number;
+            /**
+             * Start
+             * @description Local start time, HH:MM.
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
+        };
+        PathScheduleResponse: {
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /**
+             * Learning Path Id
+             * Format: uuid
+             */
+            learning_path_id: string;
+            /** Plan Id */
+            plan_id: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Slots */
+            slots: components["schemas"]["WeeklySlotSchema"][];
+            /** Session Reminder Minutes */
+            session_reminder_minutes: number | null;
+            /** Weekly Goal Minutes */
+            weekly_goal_minutes: number;
+            /** Deadline Reminders */
+            deadline_reminders: boolean;
+            /** Weekly Checkin */
+            weekly_checkin: boolean;
+            /** Checkin Weekday */
+            checkin_weekday: number;
+        };
+        WeekGoalResponse: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Goal Minutes */
+            goal_minutes: number;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Sessions Done */
+            sessions_done: number;
+            /** Sessions Planned */
+            sessions_planned: number;
+            /** Missed */
+            missed: number;
+        };
+        PlannerGoalResponse: {
+            schedule: components["schemas"]["PathScheduleResponse"];
+            week: components["schemas"]["WeekGoalResponse"];
+            next_session: components["schemas"]["PlannerItemResponse"] | null;
+            /** Color */
+            color?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        PlannerGoalsResponse: {
+            /** Goals */
+            goals: components["schemas"]["PlannerGoalResponse"][];
+        };
+        ScheduleSlotIn: {
+            /**
+             * Weekday
+             * @description Monday = 0 … Sunday = 6.
+             */
+            weekday: number;
+            /**
+             * Start
+             * @description Local start time, HH:MM.
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
+        };
+        PathScheduleIn: {
+            /** Slots */
+            slots: components["schemas"]["ScheduleSlotIn"][];
+            /**
+             * Starts On
+             * @description First day to schedule (today when empty or past).
+             */
+            starts_on?: string | null;
+            /**
+             * Session Reminder Minutes
+             * @description Minutes before each session; null = none.
+             * @default 30
+             */
+            session_reminder_minutes: number | null;
+            /**
+             * Deadline Reminders
+             * @default true
+             */
+            deadline_reminders: boolean;
+            /**
+             * Weekly Checkin
+             * @default true
+             */
+            weekly_checkin: boolean;
+            /**
+             * Checkin Weekday
+             * @description Monday = 0; Saturday (5) ends a Sunday week.
+             * @default 5
+             */
+            checkin_weekday: number;
+        };
+        SchedulePreviewSessionOut: {
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** All Day */
+            all_day: boolean;
+            /** Number */
+            number: number;
+            /** Of */
+            of: number;
+        };
+        SchedulePreviewStepOut: {
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Title */
+            title: string;
+            /** Phase */
+            phase: number | null;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Sessions */
+            sessions: number;
+        };
+        SchedulePreviewOut: {
+            /** Sessions */
+            sessions: number;
+            /** Weekly Minutes */
+            weekly_minutes: number;
+            /** Sessions Per Week */
+            sessions_per_week: number;
+            /** Finish */
+            finish: string | null;
+            /** First Sessions */
+            first_sessions: components["schemas"]["SchedulePreviewSessionOut"][];
+            /** Steps */
+            steps: components["schemas"]["SchedulePreviewStepOut"][];
+            /** Warnings */
+            warnings: {
+                [key: string]: unknown;
+            }[];
+        };
+        PathScheduleStateOut: {
+            schedule: components["schemas"]["PathScheduleResponse"] | null;
+            week: components["schemas"]["WeekGoalResponse"] | null;
+            next_session: components["schemas"]["PlannerItemResponse"] | null;
+        };
+        PathScheduleSavedOut: {
+            path: components["schemas"]["LearningPathOut"];
+            state: components["schemas"]["PathScheduleStateOut"];
+        };
         CalendarEventResponse: {
             /** Id */
             id: string;
@@ -27580,7 +28033,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "note" | "todo" | "study" | "plan" | "live_cohort" | "live_session" | "consultation";
+            source: "note" | "todo" | "study" | "plan" | "live_cohort" | "live_session" | "consultation" | "goal_deadline";
             /** Title */
             title: string;
             /** Subtitle */
@@ -28174,6 +28627,10 @@ export interface components {
             created_at: string | null;
             /** Updated At */
             updated_at: string | null;
+            /** Schedule Id */
+            schedule_id?: string | null;
+            /** Path Step Id */
+            path_step_id?: string | null;
         };
         /** PlannerItemUpdate */
         PlannerItemUpdate: {
@@ -29403,6 +29860,48 @@ export interface components {
              * @description A draft: the path it would replace
              */
             supersedes_path_id?: string | null;
+            /** @description A suggestion or draft: the weekly slots added to the calendar at accept */
+            pending_schedule?: components["schemas"]["PendingScheduleOut"] | null;
+        };
+        /** PendingSlotOut */
+        PendingSlotOut: {
+            /**
+             * Weekday
+             * @description Monday = 0 … Sunday = 6.
+             */
+            weekday: number;
+            /** Start */
+            start: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** PendingPreviewOut */
+        PendingPreviewOut: {
+            /** Sessions */
+            sessions: number;
+            /** Weekly Minutes */
+            weekly_minutes: number;
+            /** Sessions Per Week */
+            sessions_per_week: number;
+            /** Finish */
+            finish: string | null;
+        };
+        /**
+         * PendingScheduleOut
+         * @description Weekly slots chosen on a suggestion or draft (by the planner agent or the student): the sessions go on
+         *     the calendar when the path starts. ``clear``: it starts without timed sessions.
+         */
+        PendingScheduleOut: {
+            /**
+             * Clear
+             * @default false
+             */
+            clear: boolean;
+            /** Slots */
+            slots?: components["schemas"]["PendingSlotOut"][];
+            /** Session Reminder Minutes */
+            session_reminder_minutes?: number | null;
+            preview?: components["schemas"]["PendingPreviewOut"] | null;
         };
         /** BudgetWarningOut */
         BudgetWarningOut: {
@@ -29600,6 +30099,20 @@ export interface components {
             path: components["schemas"]["LearningPathOut"];
             /** Planner Error */
             planner_error: string | null;
+            /**
+             * Schedule Error
+             * @description Why the weekly slots were not used (whole-day blocks instead)
+             */
+            schedule_error?: string | null;
+        };
+        /** AcceptIn */
+        AcceptIn: {
+            /**
+             * Add To Calendar
+             * @description Put the path's weekly study slots (if it has some) on the calendar
+             * @default true
+             */
+            add_to_calendar: boolean;
         };
         /** PathOfferOut */
         PathOfferOut: {
@@ -29807,6 +30320,12 @@ export interface components {
             session_id: string | null;
             /** Messages */
             messages: components["schemas"]["ConversationMessageOut"][];
+            /**
+             * Summary Version
+             * @description The summary the latest turn was given (0: none)
+             * @default 0
+             */
+            summary_version?: number;
             /** Brief */
             brief?: {
                 [key: string]: unknown;
@@ -29846,6 +30365,12 @@ export interface components {
             insights?: string[];
             /** At */
             at?: string | null;
+            /**
+             * Summarized
+             * @description The messages before this one reached the planner as a summary (show «تم تلخيص المحادثة السابقة» above it)
+             * @default false
+             */
+            summarized?: boolean;
         };
         /** MemoryItemOut */
         MemoryItemOut: {
@@ -31145,6 +31670,270 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudyPlanSavedOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_profile: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentMemoryAddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentMemoryEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_forget_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentMemoryForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_memory_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentMemorySettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -52417,6 +53206,180 @@ export interface operations {
             };
         };
     };
+    planner_goals: {
+        parameters: {
+            query?: {
+                /** @description A day of the week to show (today by default). */
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerGoalsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathScheduleStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_schedule_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_schedule_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathScheduleSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_schedule_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathScheduleSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     planner_calendar: {
         parameters: {
             query: {
@@ -53497,7 +54460,11 @@ export interface operations {
                 b2c_access_token?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

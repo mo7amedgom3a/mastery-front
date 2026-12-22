@@ -30,7 +30,7 @@ async function signIn(page: Page, baseURL: string) {
 
 /** Deletes what this spec created, from inside the page: the proxy only accepts same-origin calls. */
 async function cleanup(page: Page) {
-  if (!page.url().startsWith("http")) await page.goto("/students/planner");
+  if (!page.url().startsWith("http")) await page.goto("/students/learning-path/planner");
   await page.evaluate(async (pattern) => {
     const ours = new RegExp(pattern);
     const from = new Date();
@@ -69,7 +69,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("plan a month: todo, study block, plan range, reminders, profile teaser", async ({ page }) => {
-  await page.goto("/students/planner");
+  await page.goto("/students/learning-path/planner");
   await expect(page.getByRole("heading", { level: 1, name: "خطة التعلّم" })).toBeVisible();
   await expect(page.getByRole("grid")).toBeVisible({ timeout: 20_000 });
 
@@ -142,7 +142,7 @@ test("plan a month: todo, study block, plan range, reminders, profile teaser", a
   if (SHOTS) await teaser.screenshot({ path: `${SHOTS}/profile-teaser.png` });
 
   // `?date=` from a reminder email opens that day.
-  await page.goto("/students/planner?date=2026-12-15");
+  await page.goto("/students/learning-path/planner?date=2026-12-15");
   await expect(page.getByRole("heading", { level: 2, name: /15 ديسمبر/ })).toBeVisible({ timeout: 20_000 });
 
   expect(errors).toEqual([]);

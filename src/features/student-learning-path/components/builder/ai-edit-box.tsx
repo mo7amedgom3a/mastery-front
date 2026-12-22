@@ -1,18 +1,26 @@
 "use client";
 
-import { LoaderCircle, Send, Sparkles } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CalendarClock, LoaderCircle, Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
-import type { LearningPath, LearningPathEditOp } from "@/lib/api/learning-paths";
+import { clearLearningPathSchedule, learningPathKeys, saveLearningPathSchedule, type LearningPath, type LearningPathEditOp } from "@/lib/api/learning-paths";
+import { formatCalendarDate, formatNumber } from "@/lib/format";
 
 import { streamPlannerTurn, type PlannerEvent, type PlannerReply } from "../../model/stream";
 import { PlannerCost, PlannerPointsUsedUp, plannerErrorText, usePlannerPoints } from "../planner-points";
+import { minutesText, slotsSummary } from "../detail/schedule-card";
 import { ChangeList } from "./change-list";
 
 const MAX_MESSAGE = 1500;
-const STARTERS = ["أضف دورة بين الدورة ١ و٢ في المرحلة ١", "استبدل أغلى دورة بدورة أرخص", "أضف استشارة مع خبير في المرحلة ٢"];
+const STARTERS = [
+  "أضف دورة بين الدورة ١ و٢ في المرحلة ١",
+  "استبدل أغلى دورة بدورة أرخص",
+  "أضف استشارة مع خبير في المرحلة ٢",
+  "جدول المسار في تقويمي: الأحد والثلاثاء ٨ مساءً",
+];
 
 type Preview = Extract<PlannerReply, { kind: "edit" }>;
 
@@ -33,6 +41,14 @@ export function AiEditBox({ path, busy, onApply }: { path: LearningPath; busy: b
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const plannerPoints = usePlannerPoints();
+  const queryClient = useQueryClient();
+  // The calendar part of a preview: kept on this suggestion or draft, on the calendar when the path starts.
+  const calendar = useMutation({
+    mutationFn: (reply: Preview) =>
+      reply.schedule ? saveLearningPathSchedule(path.path_id, reply.schedule) : clearLearningPathSchedule(path.path_id),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.all }),
+    onError: () => setMessage({ text: "تعذّر حفظ أوقات التعلّم؛ اخترها من «أوقات التعلّم في التقويم».", error: true }),
+  });
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -139,13 +155,43 @@ export function AiEditBox({ path, busy, onApply }: { path: LearningPath; busy: b
       {preview ? (
         <div className="flex flex-col gap-3 rounded-panel border border-dashed border-accent/60 bg-accent/5 p-3">
           {preview.text ? <p className="m-0 text-sm leading-6">{preview.text}</p> : null}
-          <ChangeList changes={preview.changes} before={preview.before_total} after={preview.after_total} currency={path.currency_code} />
+          {preview.ops.length > 0 ? (
+            <ChangeList changes={preview.changes} before={preview.before_total} after={preview.after_total} currency={path.currency_code} />
+          ) : null}
+          {preview.schedule ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <CalendarClock aria-hidden="true" className="size-4 text-accent" />
+                أوقات التعلّم الجديدة
+              </span>
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {slotsSummary(preview.schedule.slots).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              {preview.schedule_preview ? (
+                <span className="text-xs text-fg-muted">
+                  {formatNumber(preview.schedule_preview.sessions)} جلسة · {minutesText(preview.schedule_preview.weekly_minutes)} أسبوعيًا
+                  {preview.schedule_preview.finish ? ` · ينتهي المسار ${formatCalendarDate(preview.schedule_preview.finish)}` : ""}
+                </span>
+              ) : null}
+              <span className="text-xs text-fg-muted">تُضاف الجلسات إلى تقويمك عند بدء المسار.</span>
+            </div>
+          ) : preview.unschedule ? (
+            <p className="m-0 flex items-center gap-1.5 text-sm">
+              <CalendarClock aria-hidden="true" className="size-4 text-accent" />
+              بدون جلسات مؤقتة في التقويم.
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              disabled={busy || preview.ops.length === 0}
+              disabled={busy || calendar.isPending || (preview.ops.length === 0 && !preview.schedule && !preview.unschedule)}
               onClick={() => {
-                onApply(preview.ops);
+                const ops = preview.ops;
+                // The slots first: the step edit re-prices the path from what it reads, so it must see them.
+                if (preview.schedule || preview.unschedule) calendar.mutate(preview, { onSettled: () => ops.length > 0 && onApply(ops) });
+                else onApply(ops);
                 setPreview(null);
                 setText("");
               }}

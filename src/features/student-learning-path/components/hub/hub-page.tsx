@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, LoaderCircle, Map as MapIcon, MessageSquareText, Plus } from "lucide-react";
+import { CalendarDays, Columns3, LoaderCircle, Map as MapIcon, MessageSquareText, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,7 +22,7 @@ import { PathCard, toCardData, type PathCardData } from "./path-card";
 const GROUPS: readonly HubGroup[] = ["active", "suggested", "archived"];
 
 /**
- * «مساري الذكي»: every path the student has, grouped (نشط الآن · مقترحات · مؤرشفة), the one rule
+ * «مسار التعلّم»: every path the student has, grouped (نشط الآن · مقترحات · مؤرشفة), the one rule
  * about how many can run, compare, and a new path (wizard or chat).
  */
 export function LearningPathHub() {
@@ -149,6 +149,10 @@ export function LearningPathHub() {
           action={
             <div className="flex flex-wrap gap-2">
               <ButtonLink href={routes.studentLearningPathNew}>ابنِ مسارك خطوة بخطوة</ButtonLink>
+              <ButtonLink variant="ghost" href={routes.studentPlanner()}>
+                <CalendarDays aria-hidden="true" className="size-4" />
+                خطة التعلّم
+              </ButtonLink>
               <Button variant="soft" onClick={() => setChatOpen(true)}>
                 <MessageSquareText aria-hidden="true" className="size-4 fill-none" />
                 تحدّث مع المخطِّط
@@ -190,6 +194,11 @@ export function LearningPathHub() {
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* The planner calendar lives under «مسار التعلّم» (one sidebar entry since 2026-12-22). */}
+          <ButtonLink variant="soft" size="sm" href={routes.studentPlanner()}>
+            <CalendarDays aria-hidden="true" className="size-4" />
+            خطة التعلّم
+          </ButtonLink>
           {comparable.length >= 2 ? (
             <ButtonLink variant="soft" size="sm" href={routes.studentLearningPathCompare(comparable.slice(0, 3).map((card) => card.path_id))}>
               <Columns3 aria-hidden="true" className="size-4 fill-none" />

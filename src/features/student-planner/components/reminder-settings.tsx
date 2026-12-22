@@ -49,6 +49,7 @@ export function ReminderSettings() {
       {/* Says what these switches cover; the reminder time itself is set in each item's dialog (BUG-067). */}
       <p className="m-0 text-sm leading-6 text-fg-muted">
         تنطبق على كل التقويم. وقت التذكير يُختار لكل مهمة أو ملاحظة أو وقت تعلّم من نافذتها.
+        المسارات المجدولة ترسل أيضًا تذكيرًا قبل موعد إنهاء كل خطوة وملخصًا أسبوعيًا لهدفك، ويُطفئها هذا المفتاح كذلك.
       </p>
       {settings.isPending ? (
         <p role="status" className="m-0 text-sm text-fg-muted">

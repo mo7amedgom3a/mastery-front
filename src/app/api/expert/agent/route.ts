@@ -15,6 +15,7 @@ const PAGES = new Set(["profile", "page", "blog", "blog_list", "products", "cons
 
 type TurnBody = {
   message: string;
+  conversation_id: string | null;
   history: { role: "user" | "assistant"; content: string }[];
   context: { page: string | null; post_id: string | null; draft_id: string | null; product_id: string | null };
 };
@@ -26,7 +27,9 @@ function uuidOrNull(value: unknown): string | null | undefined {
 
 function parseBody(raw: unknown): TurnBody | null {
   if (!raw || typeof raw !== "object") return null;
-  const { message, history, context } = raw as Record<string, unknown>;
+  const { message, history, context, conversation_id: conversationRaw } = raw as Record<string, unknown>;
+  const conversationId = uuidOrNull(conversationRaw);
+  if (conversationId === undefined) return null;
   if (typeof message !== "string") return null;
   const text = message.trim();
   if (!text || text.length > MAX_MESSAGE_CHARS) return null;
@@ -44,7 +47,7 @@ function parseBody(raw: unknown): TurnBody | null {
   const draftId = uuidOrNull(ctx.draft_id);
   const productId = uuidOrNull(ctx.product_id);
   if (postId === undefined || draftId === undefined || productId === undefined) return null;
-  return { message: text, history: cleanHistory, context: { page, post_id: postId, draft_id: draftId, product_id: productId } };
+  return { message: text, conversation_id: conversationId, history: cleanHistory, context: { page, post_id: postId, draft_id: draftId, product_id: productId } };
 }
 
 /**

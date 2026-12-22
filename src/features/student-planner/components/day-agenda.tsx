@@ -6,12 +6,13 @@ import type { Route } from "next";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { learningPathKeys } from "@/lib/api/learning-paths";
 import { plannerKeys, updatePlannerItem, type PlannerCalendar, type PlannerEvent } from "@/lib/api/planner";
 import { productHref } from "@/lib/catalog/product-href";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate, formatLongDate, formatTimeOfDay } from "@/lib/format";
 
-import { agendaOrder, dateFromKey, eventDays, isRange, SOURCE_META } from "../model/calendar";
+import { agendaOrder, canTick, dateFromKey, eventDays, isRange, SOURCE_META } from "../model/calendar";
 import { AddMenu, type AddChoice } from "./add-menu";
 import { productTypeLabel } from "./product-picker";
 
@@ -47,7 +48,7 @@ function useToggleTodo() {
         data
           ? {
               ...data,
-              events: data.events.map((e) => (e.reference_id === itemId && e.source === "todo" ? { ...e, is_done: done } : e)),
+              events: data.events.map((e) => (e.reference_id === itemId && canTick(e) ? { ...e, is_done: done } : e)),
             }
           : data,
       );
@@ -56,7 +57,11 @@ function useToggleTodo() {
     onError: (_error, _vars, context) => {
       for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: plannerKeys.all }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: plannerKeys.all });
+      // A ticked path session moves the path's weekly goal too.
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.all });
+    },
   });
 }
 
@@ -76,13 +81,13 @@ function EventCard({
   const swatch = meta.swatch;
   const product = event.product;
   const productLink = product ? productHref(product) : null;
-  const done = event.source === "todo" && Boolean(event.is_done);
+  const done = canTick(event) && Boolean(event.is_done);
   const progress = event.source === "plan" ? (event.extra as { todo_total?: number; todo_done?: number }) : null;
 
   return (
     <li className="relative flex gap-3 overflow-hidden rounded-panel border border-line bg-surface p-3 ps-4">
       <span aria-hidden="true" className={cn("absolute inset-y-0 start-0 w-1.5", swatch)} />
-      {event.source === "todo" && event.reference_id ? (
+      {canTick(event) && event.reference_id ? (
         <label className="ma-check mt-0.5 shrink-0 self-start">
           <input
             type="checkbox"

@@ -208,6 +208,82 @@ export function getExpertAgentStatus() {
   return customerRequest<ExpertAgentStatus>("GET", "/api/v1/experts/me/agent/status", withAuthCookies());
 }
 
+const AGENT = "/api/v1/experts/me/agent";
+
+export type ExpertAgentChanged = { target_type: "profile" | "page_document" | "blog_post" | "product_page"; target_id: string | null; change_request_id: string; title: string };
+
+export type ExpertConversationSummary = { conversation_id: string; title: string | null; turns: number; updated_at: string };
+
+export type ExpertConversationTurn = {
+  turn_id: string;
+  message: string;
+  answer: string | null;
+  question: { question: string; options: string[] } | null;
+  suggestions: string[];
+  changed: ExpertAgentChanged[];
+  page: string | null;
+  /** The «تم تلخيص المحادثة السابقة» marker goes above this turn. */
+  summarized: boolean;
+  created_at: string;
+};
+
+export type ExpertConversation = ExpertConversationSummary & { items: ExpertConversationTurn[]; summary_version: number };
+
+export function listExpertConversations() {
+  return customerRequest<ExpertConversationSummary[]>("GET", `${AGENT}/conversations`, withAuthCookies());
+}
+
+export function getExpertConversation(conversationId: string) {
+  return customerRequest<ExpertConversation>("GET", `${AGENT}/conversations/${encodeURIComponent(conversationId)}`, withAuthCookies());
+}
+
+export function deleteExpertConversation(conversationId: string) {
+  return customerRequest<void>("DELETE", `${AGENT}/conversations/${encodeURIComponent(conversationId)}`, withAuthCookies());
+}
+
+export type ExpertMemoryKind = "audience" | "focus" | "preference" | "style";
+
+export type ExpertMemoryItem = {
+  memory_id: string;
+  kind: ExpertMemoryKind;
+  text: string;
+  /** pending_confirm: the assistant's guess, used only once the expert confirms it. */
+  status: "active" | "pending_confirm";
+  source: "expert" | "agent";
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type ExpertMemory = { enabled: boolean; items: ExpertMemoryItem[]; kinds: ExpertMemoryKind[]; limit: number };
+
+export function getExpertMemory() {
+  return customerRequest<ExpertMemory>("GET", `${AGENT}/memory`, withAuthCookies());
+}
+
+export function addExpertMemory(kind: ExpertMemoryKind, text: string) {
+  return customerRequest<ExpertMemoryItem>("POST", `${AGENT}/memory`, { ...withAuthCookies(), body: { kind, text } });
+}
+
+export function editExpertMemory(memoryId: string, text: string) {
+  return customerRequest<ExpertMemoryItem>("PATCH", `${AGENT}/memory/${encodeURIComponent(memoryId)}`, { ...withAuthCookies(), body: { text } });
+}
+
+export function confirmExpertMemory(memoryId: string) {
+  return customerRequest<ExpertMemoryItem>("POST", `${AGENT}/memory/${encodeURIComponent(memoryId)}/confirm`, withAuthCookies());
+}
+
+export function forgetExpertMemory(memoryId: string) {
+  return customerRequest<void>("DELETE", `${AGENT}/memory/${encodeURIComponent(memoryId)}`, withAuthCookies());
+}
+
+export function forgetAllExpertMemory() {
+  return customerRequest<{ removed: number }>("DELETE", `${AGENT}/memory`, withAuthCookies());
+}
+
+export function setExpertMemoryEnabled(enabled: boolean) {
+  return customerRequest<void>("PUT", `${AGENT}/memory/settings`, { ...withAuthCookies(), body: { enabled } });
+}
+
 /** Stores one image (PNG, JPEG or WebP, up to 5 MB) and answers its public URL. Browser only. */
 export async function uploadExpertImage(file: File): Promise<string> {
   const form = new FormData();
@@ -226,6 +302,7 @@ export const expertWorkspaceKeys = {
   posts: () => [...expertWorkspaceKeys.all, "posts"] as const,
   categories: () => [...expertWorkspaceKeys.all, "blog-categories"] as const,
   agentStatus: () => [...expertWorkspaceKeys.all, "agent-status"] as const,
+  agentMemory: () => [...expertWorkspaceKeys.all, "agent-memory"] as const,
   consultationPages: () => [...expertWorkspaceKeys.all, "consultation-pages"] as const,
   consultationReadme: (productId: string) => [...expertWorkspaceKeys.all, "consultation-readme", productId] as const,
   currentPage: () => [...expertWorkspaceKeys.all, "current-page"] as const,
@@ -240,6 +317,7 @@ export const expertWorkspaceQueries = {
   categories: () =>
     queryOptions({ queryKey: expertWorkspaceKeys.categories(), queryFn: listBlogCategoryOptions, staleTime: 10 * 60_000 }),
   agentStatus: () => queryOptions({ queryKey: expertWorkspaceKeys.agentStatus(), queryFn: getExpertAgentStatus }),
+  agentMemory: () => queryOptions({ queryKey: expertWorkspaceKeys.agentMemory(), queryFn: getExpertMemory }),
   consultationPages: () => queryOptions({ queryKey: expertWorkspaceKeys.consultationPages(), queryFn: listConsultationPages }),
   consultationReadme: (productId: string) =>
     queryOptions({

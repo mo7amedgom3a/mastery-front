@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpen, ChevronsLeft, History, ChevronsRight, FileText, LoaderCircle, MessageSquarePlus, Paperclip, RotateCcw, SendHorizontal, Square, Wifi, X } from "lucide-react";
+import { BookOpen, ChevronsLeft, ChevronsRight, FileText, LoaderCircle, MessageSquarePlus, Paperclip, RotateCcw, SendHorizontal, Square, Wifi, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BidiText } from "@/components/content/bidi";
+import { SummarizedMarker } from "@/components/content/summarized-marker";
 import { AppLink } from "@/components/ui/app-link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -445,20 +446,6 @@ function summarizedFrom(messages: StudyMessage[]): string | null {
     if (context?.summarized) return context.first_kept;
   }
   return null;
-}
-
-/** Where the summary of a long conversation ends: the assistant remembers what came before as a summary. */
-function SummarizedMarker() {
-  return (
-    <div role="note" className="flex items-center gap-3 text-xs text-fg-muted">
-      <span aria-hidden="true" className="h-px flex-1 bg-line" />
-      <span className="flex items-center gap-1.5" title="يتذكّر المساعد ملخّص الرسائل السابقة، ويعود إلى تفاصيلها عند الحاجة.">
-        <History aria-hidden="true" className="size-3.5" />
-        تم تلخيص المحادثة السابقة
-      </span>
-      <span aria-hidden="true" className="h-px flex-1 bg-line" />
-    </div>
-  );
 }
 
 /** What the agent is doing now, over the shape of the answer to come. */

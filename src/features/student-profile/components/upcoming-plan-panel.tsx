@@ -58,7 +58,7 @@ export function UpcomingPlanPanel() {
         <p className="m-0 text-sm text-fg-muted">{openTodos ? `${openTodos} مهام مفتوحة هذا الأسبوع` : "لا مهام مفتوحة هذا الأسبوع"}</p>
         <div className="flex flex-wrap gap-2">
           <ButtonLink href={routes.studentLearningPath()} variant="ghost" size="sm">
-            مساري الذكي
+            مسار التعلّم
           </ButtonLink>
           <ButtonLink href={routes.studentPlanner(dayKey(new Date()))} variant="soft" size="sm">
             افتح التقويم

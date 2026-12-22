@@ -15,6 +15,10 @@ export type ChangedDraft = {
 /** The events `/experts/me/agent/turns` sends (no raw tool data). */
 export type CopilotEvent =
   | { type: "run_started" }
+  /** First event: the server conversation this turn belongs to (a new one when none was sent). */
+  | { type: "conversation"; conversation_id: string }
+  /** Older turns were folded into the summary; `first_kept` is the oldest turn still kept word for word. */
+  | { type: "context_compacted"; summary_version: number; first_kept: string | null }
   | { type: "thought"; text: string; step?: number }
   | { type: "tool_call"; id: string; name: string; label: string; step?: number }
   | { type: "tool_result"; id: string; name: string; ok: boolean; message?: string; changed?: ChangedDraft; step?: number }
@@ -25,11 +29,15 @@ export type CopilotEvent =
       question: { question: string; options: string[] } | null;
       changed: ChangedDraft[];
       stop_reason: string;
+      conversation_id: string | null;
+      turn_id: string | null;
+      context?: { summary_version: number; first_kept: string | null };
     }
-  | { type: "error"; code: "daily_limit" | "unavailable" | "failed"; message: string };
+  | { type: "error"; code: "daily_limit" | "unavailable" | "failed" | "not_found"; message: string };
 
 export type CopilotTurn = {
   message: string;
+  conversation_id: string | null;
   history: { role: "user" | "assistant"; content: string }[];
   context: CopilotContext;
 };

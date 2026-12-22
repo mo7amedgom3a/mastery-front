@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, LoaderCircle, Map as MapIcon, Pause, Pencil, Play, Rows3, SlidersHorizontal, Undo2 } from "lucide-react";
+import { ArrowRight, CalendarDays, LoaderCircle, Map as MapIcon, Pause, Pencil, Play, Rows3, SlidersHorizontal, Undo2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -32,6 +32,7 @@ import { DecisionBar } from "../builder/decision-bar";
 import { LibraryPicker, type PickTarget } from "../builder/library-picker";
 import { CustomizeSheet } from "./customize-sheet";
 import { PurchaseSummary } from "./purchase-summary";
+import { PendingScheduleCard, ScheduleCard } from "./schedule-card";
 import { StageRoadmap } from "./stage-roadmap";
 import { StageSection } from "./stage-section";
 import { StepDetailsSheet } from "./step-details-sheet";
@@ -276,7 +277,14 @@ export function PathDetail({ pathId, editing, offerPlans }: { pathId: string; ed
           <ArrowRight aria-hidden="true" className="size-4" />
           {path.status === "draft" ? "المسار النشط" : "كل مساراتي"}
         </Link>
-        {editing ? <span className="font-bold text-accent">وضع التعديل</span> : null}
+        {editing ? (
+          <span className="font-bold text-accent">وضع التعديل</span>
+        ) : (
+          <ButtonLink href={routes.studentPlanner()} variant="ghost" size="sm">
+            <CalendarDays aria-hidden="true" className="size-4" />
+            خطة التعلّم
+          </ButtonLink>
+        )}
       </nav>
 
       {actions.notice ? (
@@ -361,6 +369,10 @@ export function PathDetail({ pathId, editing, offerPlans }: { pathId: string; ed
 
         <aside className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
           {canEdit ? <DecisionBar path={path} actions={actions} /> : null}
+          {!editing && isRunning(path.status) ? <ScheduleCard path={path} /> : null}
+          {path.status === "proposed" || path.status === "draft" ? (
+            <PendingScheduleCard path={path} addToCalendar={actions.addToCalendar} onAddToCalendar={actions.setAddToCalendar} />
+          ) : null}
           <PurchaseSummary path={path} stages={stages} actions={actions} offerPlans={offerPlans} />
           {!editing && path.status !== "completed" && path.status !== "archived" ? (
             <div className="flex flex-wrap gap-2">

@@ -10,7 +10,7 @@ import { customerApi, json, localSql, signInCustomer } from "./support";
  * - the library: every published course, recorded diploma and professional certificate program (package)
  *   is granted by the subscription;
  * - the labs: the subscriber picks up to the plan's allowance, a picked lab opens, the next pick is refused;
- * - «مساري الذكي», «رؤى التعلم» and the certificates page open for the subscriber.
+ * - «مسار التعلّم», «رؤى التعلم» and the certificates page open for the subscriber.
  * The subscription is cancelled at the end.
  */
 

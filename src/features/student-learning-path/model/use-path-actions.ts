@@ -55,9 +55,14 @@ export function usePathActions() {
   };
   const refreshAll = () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.all });
 
+  // «أضف الجلسات إلى تقويمي» on a suggestion that carries weekly slots: every start button on the page reads it.
+  const [addToCalendar, setAddToCalendar] = useState(true);
+
   const accept = useMutation({
-    mutationFn: (pathId: string) => acceptLearningPath(pathId),
-    onSuccess: (result) => {
+    mutationFn: (pathId: string) => acceptLearningPath(pathId, addToCalendar),
+    onSuccess: (result, pathId) => {
+      const slots = queryClient.getQueryData<LearningPath>(learningPathKeys.path(pathId))?.pending_schedule;
+      const timed = Boolean(addToCalendar && slots && !slots.clear && slots.slots?.length);
       store(result.path);
       refreshAll();
       void queryClient.invalidateQueries({ queryKey: plannerKeys.all });
@@ -65,7 +70,11 @@ export function usePathActions() {
         tone: result.planner_error ? "error" : "ok",
         text: result.planner_error
           ? "بدأ مسارك، لكن تعذّرت إضافة خطواته إلى خطة التعلّم. سنحاول مجددًا لاحقًا."
-          : "بدأ مسارك وأضفنا خطواته إلى خطة التعلّم.",
+          : result.schedule_error
+            ? "بدأ مسارك وأضفنا خطواته إلى خطة التعلّم، لكن تعذّر توزيعها على أوقاتك. اختر أوقاتك من «مسارك في التقويم»."
+            : timed
+              ? "بدأ مسارك وأضفنا جلساته إلى تقويمك في الأوقات التي اخترتها، مع التذكيرات."
+              : "بدأ مسارك وأضفنا خطواته إلى خطة التعلّم.",
       });
       router.push(routes.studentLearningPathDetail(result.path.path_id));
     },
@@ -205,7 +214,7 @@ export function usePathActions() {
     pause.isPending ||
     resume.isPending;
 
-  return { notice, setNotice, lastEdit, setLastEdit, accept, archive, cart, planCourses, startEditing, edit, publish, discard, pause, resume, busy };
+  return { notice, setNotice, lastEdit, setLastEdit, addToCalendar, setAddToCalendar, accept, archive, cart, planCourses, startEditing, edit, publish, discard, pause, resume, busy };
 }
 
 export type PathActions = ReturnType<typeof usePathActions>;

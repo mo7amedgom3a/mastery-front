@@ -30,6 +30,15 @@ export type LearningPathBudgetWarning = LearningPathEditResult["warnings"][numbe
 export type LearningPathPublishMode = RequestBody<"learning_paths_publish">["mode"];
 export type LearningPathSuggestion = SuccessResponse<"learning_paths_suggestions">["items"][number];
 export type LearningPathSuggestionKind = "course" | "consultation";
+export type LearningPathScheduleState = SuccessResponse<"learning_paths_schedule">;
+export type LearningPathSchedule = NonNullable<LearningPathScheduleState["schedule"]>;
+export type LearningPathWeekGoal = NonNullable<LearningPathScheduleState["week"]>;
+export type LearningPathScheduleRequest = RequestBody<"learning_paths_schedule_save">;
+export type LearningPathScheduleSlot = LearningPathScheduleRequest["slots"][number];
+/** Slots chosen on a suggestion or draft (by the planner agent or the student), put on the calendar at start. */
+export type LearningPathPendingSchedule = NonNullable<LearningPath["pending_schedule"]>;
+export type LearningPathSchedulePreview = SuccessResponse<"learning_paths_schedule_preview">;
+export type LearningPathScheduleSaved = SuccessResponse<"learning_paths_schedule_save">;
 
 const learningPathPaths = {
   home: "/api/v1/me/learning-paths",
@@ -47,6 +56,8 @@ const learningPathPaths = {
   pause: "/api/v1/me/learning-paths/{path_id}/pause",
   resume: "/api/v1/me/learning-paths/{path_id}/resume",
   suggestions: "/api/v1/me/learning-paths/{path_id}/suggestions",
+  schedule: "/api/v1/me/learning-paths/{path_id}/schedule",
+  schedulePreview: "/api/v1/me/learning-paths/{path_id}/schedule/preview",
 } as const;
 
 export const learningPathKeys = {
@@ -54,6 +65,7 @@ export const learningPathKeys = {
   home: () => [...learningPathKeys.all, "home"] as const,
   path: (pathId: string) => [...learningPathKeys.all, "path", pathId] as const,
   memory: () => [...learningPathKeys.all, "memory"] as const,
+  schedule: (pathId: string) => [...learningPathKeys.all, "schedule", pathId] as const,
   suggestions: (pathId: string, params: SuggestionParams) => [...learningPathKeys.all, "suggestions", pathId, params] as const,
 };
 
@@ -68,8 +80,13 @@ export function getLearningPath(pathId: string, options?: AuthenticatedRequestOp
 }
 
 /** Starts the path: active, offer created (or sent for review), steps added to the planner. */
-export function acceptLearningPath(pathId: string): Promise<LearningPathAccept> {
-  return customerRequest<LearningPathAccept>("POST", learningPathPaths.accept, { ...withAuthCookies(), path: { path_id: pathId } });
+/** Starts the path. `addToCalendar`: put its weekly study slots (if it carries some) on the calendar. */
+export function acceptLearningPath(pathId: string, addToCalendar = true): Promise<LearningPathAccept> {
+  return customerRequest<LearningPathAccept>("POST", learningPathPaths.accept, {
+    ...withAuthCookies(),
+    path: { path_id: pathId },
+    body: { add_to_calendar: addToCalendar },
+  });
 }
 
 export function archiveLearningPath(pathId: string): Promise<LearningPath> {
@@ -167,6 +184,30 @@ export function getLearningPathSuggestions(pathId: string, params: SuggestionPar
   }).then((response) => response.items);
 }
 
+/** The path's weekly study slots (null until scheduled), this week's goal and the next session. */
+export function getLearningPathSchedule(pathId: string, options?: AuthenticatedRequestOptions): Promise<LearningPathScheduleState> {
+  return customerRequest<LearningPathScheduleState>("GET", learningPathPaths.schedule, { ...withAuthCookies(options), path: { path_id: pathId } });
+}
+
+/** What the slots would do (sessions, weekly time, finish date, step dates); nothing is saved. */
+export function previewLearningPathSchedule(pathId: string, body: LearningPathScheduleRequest, signal?: AbortSignal): Promise<LearningPathSchedulePreview> {
+  return customerRequest<LearningPathSchedulePreview>("POST", learningPathPaths.schedulePreview, {
+    ...withAuthCookies({ signal }),
+    path: { path_id: pathId },
+    body,
+  });
+}
+
+/** Lays the path out on the weekly slots: timed sessions on the calendar, reminders, goal and check-ins. */
+export function saveLearningPathSchedule(pathId: string, body: LearningPathScheduleRequest): Promise<LearningPathScheduleSaved> {
+  return customerRequest<LearningPathScheduleSaved>("PUT", learningPathPaths.schedule, { ...withAuthCookies(), path: { path_id: pathId }, body });
+}
+
+/** Back to one whole-day block per step; the slots and their reminders stop. */
+export function clearLearningPathSchedule(pathId: string): Promise<LearningPathScheduleSaved> {
+  return customerRequest<LearningPathScheduleSaved>("DELETE", learningPathPaths.schedule, { ...withAuthCookies(), path: { path_id: pathId } });
+}
+
 export const learningPathQueries = {
   home: (context?: ApiRequestContext) =>
     queryOptions({
@@ -185,6 +226,12 @@ export const learningPathQueries = {
       queryKey: learningPathKeys.suggestions(pathId, params),
       queryFn: ({ signal }) => getLearningPathSuggestions(pathId, params, { signal }),
       staleTime: 60_000,
+    }),
+  schedule: (pathId: string, context?: ApiRequestContext) =>
+    queryOptions({
+      queryKey: learningPathKeys.schedule(pathId),
+      queryFn: ({ signal }) => getLearningPathSchedule(pathId, { signal, context }),
+      staleTime: 30_000,
     }),
   memory: () =>
     queryOptions({

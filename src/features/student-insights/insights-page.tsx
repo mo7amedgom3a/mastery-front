@@ -19,6 +19,7 @@ import { CategoriesPanel } from "./components/categories-panel";
 import { CoursesPanel } from "./components/courses-panel";
 import { InterestsPanel } from "./components/interests-panel";
 import { LabsInsightsSection } from "./components/labs-insights";
+import { MemorySection } from "./components/memory-section";
 import { PanelEmpty } from "./components/panel-states";
 import { PlannerPanel } from "./components/planner-panel";
 import { ProfilePanel } from "./components/profile-panel";
@@ -103,6 +104,9 @@ export function InsightsPage() {
             ابدأ أول كورس أو مختبر، وستظهر هنا دقائق تعلّمك وأيام نشاطك ومهاراتك وتقدّمك. اختيار الفترة يتاح عند وجود بيانات.
           </EmptyState>
           <div className="@4xl:col-span-2">
+            <MemorySection />
+          </div>
+          <div className="@4xl:col-span-2">
             <RecommendationsPanel recommendations={data.recommendations} />
           </div>
         </div>
@@ -113,6 +117,9 @@ export function InsightsPage() {
         >
           <div className="@4xl:col-span-2">
             <SummaryCard range={range} />
+          </div>
+          <div className="@4xl:col-span-2">
+            <MemorySection />
           </div>
           <div className="@4xl:col-span-2">
             <ActivityPanel activity={data.activity} range={range} />

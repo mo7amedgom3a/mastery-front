@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/client";
-import type { LearningPath, LearningPathChange, LearningPathEditOp } from "@/lib/api/learning-paths";
+import type { LearningPath, LearningPathChange, LearningPathEditOp, LearningPathScheduleRequest } from "@/lib/api/learning-paths";
 import { refreshOnce } from "@/lib/auth/client";
 import { createRequestId, getClientFingerprint } from "@/lib/customer-tracking";
 
@@ -17,6 +17,11 @@ export type PlannerReply =
       changes: LearningPathChange[];
       before_total: number;
       after_total: number;
+      /** New weekly study slots for the path's calendar sessions (stored shape, applied with the edit). */
+      schedule?: LearningPathScheduleRequest;
+      schedule_preview?: { sessions: number; weekly_minutes: number; sessions_per_week: number; finish: string | null } | null;
+      /** Take the timed sessions off the calendar. */
+      unschedule?: boolean;
     }
   | { kind: "message" | "unavailable"; text: string; options?: string[] };
 
@@ -44,7 +49,10 @@ export type PlannerBrief = {
 };
 
 /** Every final reply also carries what the planner understood in this turn, and the needs analysis so far. */
-export type PlannerFinalReply = PlannerReply & { insights?: PlannerInsight[]; brief?: PlannerBrief };
+export type PlannerFinalReply = PlannerReply & { insights?: PlannerInsight[]; brief?: PlannerBrief; context?: PlannerMemoryContext };
+
+/** Set once the conversation was long enough to be summarised: from `first_kept` on, the planner reads it word for word. */
+export type PlannerMemoryContext = { summarized: boolean; summary_version: number; first_kept: string };
 
 /** The events `/me/learning-paths/agent/stream` sends to a student (no raw tool data). */
 export type PlannerEvent =

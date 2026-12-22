@@ -1,8 +1,9 @@
 "use client";
 
 import { Check, ClipboardList, Lightbulb, LoaderCircle, RotateCcw, SendHorizontal, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { SummarizedMarker } from "@/components/content/summarized-marker";
 import { Button } from "@/components/ui/button";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
 import { AdvisorMarkdown } from "@/features/advisor/components/advisor-markdown";
@@ -36,7 +37,8 @@ const REQUIRED_SLOTS = 6;
 const STEP_FORMS = { one: "خطوة واحدة", two: "خطوتان", few: "خطوات", many: "خطوة" } as const;
 
 type ChatMessage =
-  | { id: string; role: "student"; text: string }
+  /** `summarized`: the planner reads the messages above this one as a summary (long conversations). */
+  | { id: string; role: "student"; text: string; summarized?: boolean }
   | { id: string; role: "planner"; text: string; options?: string[]; insights?: string[]; tone?: "error" };
 
 type Progress = { key: string; label: string; done: boolean; ok: boolean };
@@ -62,7 +64,7 @@ function pathText(title: string, steps: number | null | undefined): string {
 function restoredMessages(items: readonly LearningPathMessage[]): ChatMessage[] {
   return items.map((item) =>
     item.role === "student"
-      ? { id: newId(), role: "student", text: item.text }
+      ? { id: newId(), role: "student", text: item.text, summarized: item.summarized ?? false }
       : {
           id: newId(),
           role: "planner",
@@ -118,6 +120,8 @@ export function PlannerChat({
   const log = useRef<HTMLDivElement | null>(null);
   // Set once the student acts, so a late restore never overwrites a new conversation.
   const touched = useRef(false);
+  // The summary version the chat shows a marker for: a newer one moves the marker to the latest message.
+  const summaryVersion = useRef(0);
   const plannerPoints = usePlannerPoints();
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -128,6 +132,7 @@ export function PlannerChat({
         if (touched.current || !conversation.session_id || conversation.messages.length === 0) return;
         setSessionId(conversation.session_id);
         setMessages(restoredMessages(conversation.messages));
+        summaryVersion.current = conversation.summary_version ?? 0;
         if (conversation.brief) setBrief(conversation.brief as PlannerBrief);
       })
       .catch(() => {
@@ -155,6 +160,15 @@ export function PlannerChat({
       setProgress((items) => items.map((item) => (item.key === key ? { ...item, done: true, ok: event.ok } : item)));
     } else if (event.type === "final") {
       const { reply } = event;
+      const summary = reply.context;
+      if (summary?.summarized && summary.summary_version > summaryVersion.current) {
+        summaryVersion.current = summary.summary_version;
+        // Folded while the student waited: one marker, above the message just sent.
+        setMessages((items) => {
+          const last = items.findLastIndex((item) => item.role === "student");
+          return items.map((item, index) => (item.role === "student" ? { ...item, summarized: index === last } : item));
+        });
+      }
       const insights = insightTexts(reply.insights);
       if (reply.brief) setBrief(reply.brief);
       if (reply.kind === "ask") {
@@ -275,9 +289,12 @@ export function PlannerChat({
             ))}
           </div>
         ) : null}
-        {messages.map((message) => (
+        {messages.map((message, index) => (
+          <Fragment key={message.id}>
+          {message.role === "student" && message.summarized && index > 0 ? (
+            <SummarizedMarker hint="يتذكّر المخطِّط ملخّص رسائلك السابقة، ويقرأ ما بعد هذا الخط كما هو." />
+          ) : null}
           <div
-            key={message.id}
             className={cn(
               "max-w-[85%] rounded-panel px-3 py-2 text-sm leading-7",
               message.role === "student" ? "self-start bg-ink text-white" : "self-end border border-line",
@@ -287,6 +304,7 @@ export function PlannerChat({
             {message.role === "planner" ? <AdvisorMarkdown source={message.text} dir="rtl" /> : message.text}
             {message.role === "planner" && message.insights && message.insights.length > 0 ? <Understood items={message.insights} /> : null}
           </div>
+          </Fragment>
         ))}
         {busy ? (
           <ul className="m-0 flex list-none flex-col gap-1.5 self-end p-0 text-sm text-fg-muted" aria-label="ما يفعله المخطِّط الآن">

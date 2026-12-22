@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { plannerQueries, type PlannerEvent, type PlannerPlan } from "@/lib/api/planner";
 import { cn } from "@/lib/cn";
 
+import { GoalsStrip } from "./components/goals-strip";
 import type { AddChoice } from "./components/add-menu";
 import { DayAgenda } from "./components/day-agenda";
 import { ItemEditor, type ItemEditorTarget } from "./components/item-editor";
@@ -110,6 +111,7 @@ export function PlannerPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      <GoalsStrip />
       {/* Clear toggle chips: a check and a filled look when on, an outline when off (BUG-062). */}
       <div role="group" aria-label="إظهار في التقويم" className="flex flex-wrap items-center gap-2">
         <span className="me-1 text-sm text-fg-muted">إظهار:</span>
@@ -171,7 +173,7 @@ export function PlannerPage() {
             {/* What each colour means in the calendar (BUG-063). */}
             <p className="m-0 mt-3 text-xs font-bold text-fg">دليل الألوان</p>
             <ul aria-label="دليل الألوان" className="m-0 mt-1.5 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-fg-muted">
-              {(["todo", "study", "note", "plan", "live_session", "consultation"] as const).map((source) => (
+              {(["todo", "study", "note", "plan", "live_session", "consultation", "goal_deadline"] as const).map((source) => (
                 <li key={source} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className={cn("size-2 rounded-full", SOURCE_META[source].swatch)} />
                   {SOURCE_META[source].label}

@@ -59,6 +59,8 @@ export const routes = {
   loginThen: (next: string) => route(`/login?next=${encodeURIComponent(next)}`),
   registerThen: (next: string) => route(`/register?next=${encodeURIComponent(next)}`),
   search: route("/search"),
+  /** A free-text search, e.g. programs for a skill the student targets. */
+  searchFor: (query: string) => route(`/search?q=${encodeURIComponent(query)}`),
   courses: route("/search?type=course"),
   /**
    * A course page: `/courses/{id}`, the page's canonical URL. Old `/courses/{id}-{link_name}` links still
@@ -156,7 +158,6 @@ export const routes = {
   studentProgress: route("/students/progress"),
   studentInsights: route("/students/insights"),
   studentProfile: route("/students/profile"),
-  /** The learning calendar; `date` (YYYY-MM-DD) opens on that day, as reminder emails do. */
   /** The AI learning path (planner chat, phases, offer); `?replan=1` opens the re-plan chat. */
   studentLearningPath: (replan?: boolean) => route(replan ? "/students/learning-path?replan=1" : "/students/learning-path"),
   /** Back on the path after subscribing to the plan it recommends: the page adds the path's courses to the subscription. */
@@ -174,7 +175,9 @@ export const routes = {
   studentMasteryAi: (course?: string) => route(course ? `/students/mastery-ai?course=${encodeURIComponent(course)}` : "/students/mastery-ai"),
   /** The point packs of «ماستري الذكي», and the balance. */
   studentPoints: route("/students/mastery-ai/points"),
-  studentPlanner: (date?: string) => route(date ? `/students/planner?date=${encodeURIComponent(date)}` : "/students/planner"),
+  /** The learning calendar, under «مسار التعلّم»; `date` (YYYY-MM-DD) opens on that day, as reminder emails do. */
+  studentPlanner: (date?: string) =>
+    route(date ? `/students/learning-path/planner?date=${encodeURIComponent(date)}` : "/students/learning-path/planner"),
   studentTransactions: route("/students/transactions"),
   studentInvoices: route("/students/invoices"),
   studentWishlist: route("/students/wishlist"),

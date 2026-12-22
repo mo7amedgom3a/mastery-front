@@ -52,6 +52,8 @@ const RULES: readonly Rule[] = [
   { methods: ["POST"], pattern: /^blog\/(subscribe|unsubscribe)$/, session: false },
   // One-click opt-out from learning-planner reminder emails (token in the link, no session).
   { methods: ["POST"], pattern: /^planner\/unsubscribe$/, session: false },
+  // The e-mail settings page behind every learning / marketing e-mail (signed token in the link, no session).
+  { methods: ["POST"], pattern: /^emails\/preferences(\/read)?$/, session: false },
   // The signed-in customer's cart, checkout and purchases.
   { methods: ["GET"], pattern: /^cart$/, session: true },
   { methods: ["POST"], pattern: /^cart\/items$/, session: true },
@@ -119,6 +121,13 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^experts\/me\/(products|posts|blog-categories|agent\/status|consultation-pages|current-page|coupons)$/, session: true },
   // An expert stops one of their approved coupons at once (asking for one is a `coupon` change request).
   { methods: ["POST"], pattern: /^experts\/me\/coupons\/[0-9a-fA-F-]{36}\/stop$/, session: true },
+  // The writing assistant's saved conversations and what it remembers about the expert.
+  { methods: ["GET"], pattern: /^experts\/me\/agent\/conversations$/, session: true },
+  { methods: ["GET", "DELETE"], pattern: /^experts\/me\/agent\/conversations\/[0-9a-fA-F-]{36}$/, session: true },
+  { methods: ["GET", "POST", "DELETE"], pattern: /^experts\/me\/agent\/memory$/, session: true },
+  { methods: ["PUT"], pattern: /^experts\/me\/agent\/memory\/settings$/, session: true },
+  { methods: ["PATCH", "DELETE"], pattern: /^experts\/me\/agent\/memory\/[0-9a-fA-F-]{36}$/, session: true },
+  { methods: ["POST"], pattern: /^experts\/me\/agent\/memory\/[0-9a-fA-F-]{36}\/confirm$/, session: true },
   { methods: ["GET"], pattern: /^experts\/me\/share\/(stats|image)$/, session: true },
   // Landings through an expert's share link (anyone; the customer token goes along when signed in), and the
   // visits this browser kept, linked once the visitor signs in.

@@ -3,9 +3,13 @@
 import { ChevronLeft, NotebookPen, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
+import type { Route } from "next";
+
 import { BidiText } from "@/components/content/bidi";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { routes } from "@/config/routes";
 import { studyErrorCode, type StudyAnswer, type StudyNote } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
@@ -89,6 +93,12 @@ export function MemoryView({ onClose }: { onClose: () => void }) {
           ) : null}
           <p className="m-0 border-t border-line pt-4 text-[13px] leading-6 text-fg-muted">
             {data.enabled ? "يراعي ماستري الذكي أيضًا «مواضيع تحتاج مراجعة» من نتائج تدريبك، وتجدها في الأدوات. " : null}لا تؤثر الملاحظات في درجاتك أو شهاداتك.
+          </p>
+          <p className="m-0 text-[13px] leading-6 text-fg-muted">
+            يتشارك هذه الملاحظات ماستري الذكي والمستشار ومخطِّط المسار.{" "}
+            <AppLink href={`${routes.studentInsights}#memory` as Route} className="font-semibold text-fg underline underline-offset-4">
+              كل ما فهمناه عنك
+            </AppLink>
           </p>
           {data.notes.length === 0 ? null : asking ? (
             <div className="flex flex-col gap-2 rounded-ctl bg-(--fill-soft) p-3 text-sm">

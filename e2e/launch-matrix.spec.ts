@@ -447,7 +447,7 @@ test.describe.serial("Phase 4 · «ماستري بلس»: pay, then use every be
     test.skip(!sub, "no subscription");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    for (const path of ["/students/learning-path", "/students/insights", "/students/planner", "/students/certificates"]) {
+    for (const path of ["/students/learning-path", "/students/insights", "/students/learning-path/planner", "/students/certificates"]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBeLessThan(400);
       await expect(page.getByRole("main")).toBeVisible();

@@ -23,7 +23,7 @@ export function LearningPathPanel() {
   return (
     <DashboardPanel
       id="learning-path-panel-title"
-      title="مساري الذكي"
+      title="مسار التعلّم"
       action={path ? <DashboardActionLink href={routes.studentLearningPath()}>عرض المسار</DashboardActionLink> : undefined}
     >
       {home.isPending ? (

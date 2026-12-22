@@ -6,7 +6,6 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarClock,
-  CalendarDays,
   ArrowRight,
   ChartPie,
   Compass,
@@ -62,8 +61,8 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
       { href: routes.studentHome, label: "الرئيسية", icon: House, exact: true },
       { href: routes.studentAccess, label: "تعلّمي", icon: GraduationCap, count: "learning", quiet: true },
       { href: routes.studentMasteryAi(), label: "ماستري الذكي", icon: Sparkles },
-      { href: routes.studentLearningPath(), label: "مساري الذكي", icon: Waypoints },
-      { href: routes.studentPlanner(), label: "خطة التعلّم", icon: CalendarDays },
+      // «مسار التعلّم»: the paths and, from a button there, the planner calendar (one entry since 2026-12-22).
+      { href: routes.studentLearningPath(), label: "مسار التعلّم", icon: Waypoints },
       { href: routes.studentExams, label: "اختباراتي", icon: ClipboardCheck },
       { href: routes.labs, label: "المختبرات العملية", icon: FlaskConical },
       { href: routes.studentProgress, label: "تقدّم التعلّم", icon: TrendingUp },
