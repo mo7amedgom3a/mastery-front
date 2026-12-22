@@ -4,10 +4,12 @@ import { useEffect } from "react";
 
 import { CLIENT_BUILD_ID, hardNavigate, isStaleBuildError } from "@/lib/stale-build";
 
-/** Don't ask the server more often than this, however often the tab is refocused. */
+/** While a tab stays in view, ask the server this often. */
 const CHECK_INTERVAL_MS = 2 * 60_000;
+/** Coming back to the tab (phones: switching apps, unlocking) asks again, but not more often than this. */
+const RETURN_CHECK_GAP_MS = 15_000;
 /** A visible tab reloads itself only after the visitor has done nothing for this long. */
-const IDLE_BEFORE_RELOAD_MS = 60_000;
+const IDLE_BEFORE_RELOAD_MS = 15_000;
 
 /** At most one automatic reload per tab in this window, should /api/version and the HTML ever disagree. */
 const AUTO_RELOAD_KEY = "ma:stale-build-auto-reload";
@@ -49,8 +51,10 @@ function safeToReload(): boolean {
  *    the next internal link click is a full page load instead of a client-side navigation, so the
  *    visitor gets the new build without ever seeing an error.
  * 2. A stale tab also reloads by itself when that loses nothing: at once while it is in the background,
- *    or once the visitor has been idle for a minute with no dialog open and no field being edited.
- *    Open tabs then pick up a deploy without anyone pressing Cmd+Shift+R.
+ *    or once the visitor has been idle for 15 s with no dialog open and no field being edited. A tap on a
+ *    button of a stale page reloads it first, so every action runs on the live build. Phones rarely
+ *    reload by hand: a page restored from the back/forward cache (`pageshow` persisted) and every return
+ *    to the tab check at once.
  * 3. As a fallback, a chunk-load failure anywhere in the tab reloads the page once.
  */
 export function StaleBuildGuard() {
@@ -71,8 +75,8 @@ export function StaleBuildGuard() {
       if (Date.now() - lastActivity >= IDLE_BEFORE_RELOAD_MS && safeToReload()) autoReload();
     }
 
-    async function check() {
-      if (stale || checking || Date.now() - lastCheck < CHECK_INTERVAL_MS) return;
+    async function check(minGap = CHECK_INTERVAL_MS) {
+      if (stale || checking || Date.now() - lastCheck < minGap) return;
       checking = true;
       lastCheck = Date.now();
       try {
@@ -91,9 +95,14 @@ export function StaleBuildGuard() {
     }
 
     function onVisible() {
-      if (document.visibilityState === "visible") void check();
+      if (document.visibilityState === "visible") void check(RETURN_CHECK_GAP_MS);
       // Leaving the tab is the quietest moment to swap in the new build.
       else reloadIfQuiet();
+    }
+
+    // Mobile Safari/Chrome restore a page from the back/forward cache without reloading it.
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) void check(0);
     }
 
     function onActivity() {
@@ -110,8 +119,18 @@ export function StaleBuildGuard() {
     function onClick(event: MouseEvent) {
       if (!stale || event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = (event.target as Element | null)?.closest?.("a[href]");
-      if (!(anchor instanceof HTMLAnchorElement)) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest?.("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) {
+        // A button on a stale page: reload first, so the action runs on the live build (tap again after).
+        // Inside an open window, or with something typed on the page, the visitor's work comes first.
+        const button = target?.closest?.("button, [role='button']");
+        if (!button || button.closest("dialog, [aria-modal='true'], [role='dialog']") || !safeToReload()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        hardNavigate();
+        return;
+      }
       if (anchor.target && anchor.target !== "_self") return;
       if (anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href, window.location.href);
@@ -132,6 +151,7 @@ export function StaleBuildGuard() {
     }
 
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onPageShow);
     window.addEventListener("focus", onVisible);
     // Capture phase, so it runs before Next's <Link> handler starts a client-side navigation.
     document.addEventListener("click", onClick, true);
@@ -146,6 +166,7 @@ export function StaleBuildGuard() {
         window.removeEventListener(type, onActivity, { capture: true });
       }
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("error", onError);
