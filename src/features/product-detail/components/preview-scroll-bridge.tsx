@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { isAdminOrigin } from "@/config/admin-origins";
+
 /**
  * The admin Course Studio preview renders the product page inside an iframe and asks it to scroll
  * to the block being edited. That listener is the only client-side behaviour the product page
@@ -11,6 +13,8 @@ import { useEffect } from "react";
 export function PreviewScrollBridge() {
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      // Only the admin that frames this page may drive it (SEC-73).
+      if (event.source !== window.parent || !isAdminOrigin(event.origin)) return;
       if (event.data?.source !== "mastery-studio" || event.data?.type !== "scroll" || !event.data?.blockId) {
         return;
       }

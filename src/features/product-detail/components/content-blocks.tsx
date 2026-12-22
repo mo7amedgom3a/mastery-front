@@ -293,8 +293,12 @@ function TagsBlock({ block }: { block: StudioBlock }) {
   );
 }
 
-/** A Bunny Stream GUID plays inline; any other URL is a direct video file. */
-const BUNNY_GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * A Bunny Stream embed link (`https://iframe|player.mediadelivery.net/embed/<library>/<guid>`) plays in
+ * Bunny's player; any other URL is a direct video file. A bare GUID can't be used: it carries no library
+ * id, and `safeUrl` (like the backend) refuses it, so the old GUID branch never ran.
+ */
+const BUNNY_EMBED = /^https:\/\/(?:iframe|player)\.mediadelivery\.net\/embed\/(\d+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[/?#]|$)/i;
 
 function VideoBlock({ block }: { block: StudioBlock }) {
   const raw = String(block.props?.url ?? block.props?.previewUrl ?? "").trim();
@@ -306,10 +310,11 @@ function VideoBlock({ block }: { block: StudioBlock }) {
   const poster = safeUrl(block.props?.previewUrl);
 
   let player: ReactNode = null;
-  if (source && BUNNY_GUID.test(source)) {
+  const bunny = source?.match(BUNNY_EMBED);
+  if (bunny) {
     player = (
       <iframe
-        src={`https://iframe.mediadelivery.net/embed/${source}?autoplay=false`}
+        src={`https://iframe.mediadelivery.net/embed/${bunny[1]}/${bunny[2]}?autoplay=false`}
         title={caption || "فيديو"}
         loading="lazy"
         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"

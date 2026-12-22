@@ -39,11 +39,12 @@
     { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] },
     { "tag": "v2", "new_sqlite_classes": ["DOShardedTagCache"] },
   ],
-  // Serves the storefront hostname once the emasteryacademy.com zone is active on Cloudflare.
-  // Disabled until the zone is added to this account (deploys fail on an unknown zone); the
-  // Worker is reachable on workers.dev meanwhile.
+  // The storefront hostnames reach this Worker through the emastery.dev zone's `*/*` route
+  // (Cloudflare for SaaS custom hostnames, set in the dashboard; see workers/media/wrangler.jsonc).
   // "routes": [{ "pattern": "<host>.emasteryacademy.com", "custom_domain": true }],
-  "workers_dev": true,
+  // No public workers.dev copy of the site (SEC-73): it skipped the zone's WAF, cache and host
+  // redirects. Turn it back on only for a smoke test.
+  "workers_dev": false,
   // Pages render per request against the backend API (ALB + RDS in AWS us-east-1); running the
   // Worker next to it avoids a cross-ocean round trip on every backend call. Static assets are
   // still served from the nearest edge.
