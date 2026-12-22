@@ -182,7 +182,8 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^certificates\/verify\/[A-Za-z0-9_-]{1,64}$/, session: false },
   // Buy now: the certificate add-ons (CPD, printed copy) a product offers, with their prices.
   { methods: ["GET"], pattern: /^catalog\/certificate-addons$/, session: false },
-  { methods: ["POST"], pattern: /^checkout\/(quote|sessions|free-enrollments)$/, session: true },
+  // `product-quote`: the buy-now / live diploma pay dialog prices a coupon before checkout.
+  { methods: ["POST"], pattern: /^checkout\/(quote|product-quote|sessions|free-enrollments)$/, session: true },
   // Buying more access time for an entitlement (options are read under `me/`).
   { methods: ["POST"], pattern: /^access-extensions\/checkout(\/bulk)?$/, session: true },
   { methods: ["GET"], pattern: /^payments\/intents\/[A-Za-z0-9-]+$/, session: true },
@@ -206,9 +207,15 @@ const RULES: readonly Rule[] = [
   // Who onboards a company after it pays (company plans don't pick courses on the site).
   { methods: ["GET"], pattern: /^subscriptions\/onboarding-contact$/, session: false },
   { methods: ["POST"], pattern: /^subscriptions\/checkout$/, session: true },
+  // The plan page prices a coupon before checkout; without this door the coupon never reaches Stripe.
+  { methods: ["POST"], pattern: /^subscriptions\/quote$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/team-leads$/, session: true },
   { methods: ["GET"], pattern: /^subscriptions\/me(\/[A-Za-z0-9-]+(\/selections)?)?$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/(cancel|resume|selections|selections\/replace)$/, session: true },
+  // Labs a plan opens: the subscriber's picks (Plus picks 9), and which plans unlock a locked lab.
+  { methods: ["GET", "POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/labs$/, session: true },
+  { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/labs\/replace$/, session: true },
+  { methods: ["GET"], pattern: /^subscriptions\/labs\/[A-Za-z0-9_-]+\/plans$/, session: false },
   // AI advisor's suggested questions (public). The answer stream has its own handler: this door buffers.
   { methods: ["GET"], pattern: /^advisor\/(suggestions|capabilities)$/, session: false },
   // Recommendations for the signed-in customer (dashboard, after onboarding).
