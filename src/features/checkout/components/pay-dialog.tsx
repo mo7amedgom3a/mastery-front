@@ -17,7 +17,9 @@ import type { AddonCode } from "@/lib/shop/contract";
 import type { ShopItem } from "@/lib/shop/store";
 
 import { useProductAddons } from "../api/product-addons";
-import type { useStartCheckout } from "../api/use-start-checkout";import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
+import type { useStartCheckout } from "../api/use-start-checkout";
+import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
+import { PayDialogCoupon, useProductCoupon } from "./pay-dialog-coupon";
 
 export type PayDialogProps = {
   item: ShopItem;
@@ -55,7 +57,9 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
   const addonsAmount = selected.reduce((sum, offer) => sum + offer.amount, 0);
   const needsShipping = selected.some((offer) => offer.requiresShipping);
   const address = needsShipping ? shippingAddress(shipping) : null;
-  const price = item.priceAmount !== null ? item.priceAmount + addonsAmount : null;
+  const coupon = useProductCoupon(item, cohort?.productId ?? null);
+  // The coupon discounts the product only; add-ons are never discounted.
+  const price = item.priceAmount !== null ? Math.max(0, item.priceAmount - coupon.discount) + addonsAmount : null;
   const payment = usePaymentChoice(price !== null ? { amount: price, currency: CHECKOUT_CURRENCY } : undefined);
   const tamara = payment.payment.provider === "tamara";
 
@@ -112,7 +116,13 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
               setChosen((current) => (on ? [...new Set([...current, code])] : current.filter((value) => value !== code)));
             }}
           />
-          {selected.length > 0 && price !== null ? (
+          {item.priceAmount !== null && item.priceAmount > 0 ? (
+            <PayDialogCoupon
+              state={coupon}
+              disabled={checkout.busy}
+            />
+          ) : null}
+          {(selected.length > 0 || coupon.appliedCode) && price !== null ? (
             <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
               <p className="m-0 font-bold">الإجمالي</p>
               <Money amount={price} className="shrink-0 text-xl font-bold" />
@@ -155,17 +165,24 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
             onClick={() =>
               void checkout.start(
                 cohort
-                  ? { mode: "diploma", ...cohort, payment: payment.payment }
+                  ? { mode: "diploma", ...cohort, payment: payment.payment, couponCode: coupon.appliedCode }
                   : {
                       mode: "product",
                       item,
                       payment: payment.payment,
                       addons: selected.map((offer) => offer.code),
                       shippingAddress: address,
+                      couponCode: coupon.appliedCode,
                     },
               )
             }
-            disabled={checkout.busy || payment.incomplete || price === null || (needsShipping && !address)}
+            disabled={
+              checkout.busy ||
+              payment.incomplete ||
+              price === null ||
+              (needsShipping && !address) ||
+              (coupon.code !== null && coupon.quote.isFetching)
+            }
             aria-busy={checkout.busy}
             className={cn("ma-btn ma-btn--primary ma-btn--lg ma-btn--block gap-2", checkout.busy && "is-loading")}
           >

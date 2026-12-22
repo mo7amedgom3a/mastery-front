@@ -40,9 +40,11 @@ export type CheckoutTarget =
       addons?: AddonCode[];
       /** Required when `addons` has the printed copy. */
       shippingAddress?: ShippingAddress | null;
+      /** A coupon the product quote confirmed (add-ons are never discounted). */
+      couponCode?: string | null;
     }
   /** A live diploma bought straight from its detail page: known product + cohort, no legacy item. */
-  | { mode: "diploma"; productId: string; cohortId: string; payment?: CheckoutPayment }
+  | { mode: "diploma"; productId: string; cohortId: string; payment?: CheckoutPayment; couponCode?: string | null }
   /** A subscription plan: recurring Stripe billing only; company plans carry their seats. */
   | {
       mode: "subscription";
@@ -178,6 +180,7 @@ async function prepareCart(
       ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(voucherIds.length ? { voucher_ids: voucherIds } : {}),
       ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
+      ...(couponCode ? { coupon_code: couponCode } : {}),
     },
     fingerprint,
   };
@@ -188,6 +191,7 @@ async function prepareProduct(
   payment: CheckoutPayment,
   addons: AddonCode[] = [],
   shippingAddress?: ShippingAddress | null,
+  couponCode?: string | null,
 ): Promise<{ body: CheckoutSessionRequest; fingerprint: string }> {
   const productId = await resolveCatalogProductId(item);
   const codes = [...new Set(addons)].toSorted();
@@ -213,6 +217,7 @@ async function prepareProduct(
       "1",
       codes.join("+"),
       needsShipping && shippingAddress ? JSON.stringify(shippingAddress) : "",
+      couponCode ?? "",
     ].join("|"),
   };
 }
@@ -221,6 +226,7 @@ async function prepareDiploma(
   productId: string,
   cohortId: string,
   payment: CheckoutPayment,
+  couponCode?: string | null,
 ): Promise<{ body: CheckoutSessionRequest; fingerprint: string }> {
   return {
     body: {
@@ -229,8 +235,10 @@ async function prepareDiploma(
       quantity: 1,
       currency_code: CHECKOUT_CURRENCY,
       ...paymentFields(payment),
+      ...(couponCode ? { coupon_code: couponCode } : {}),
     },
-    fingerprint: `diploma|${payment.provider}|${productId}|${cohortId}`,
+    // Another coupon is another order.
+    fingerprint: `diploma|${payment.provider}|${productId}|${cohortId}|${couponCode ?? ""}`,
   };
 }
 
@@ -349,8 +357,8 @@ export function useStartCheckout() {
           target.mode === "cart"
             ? await prepareCart(payment, target.shippingAddress)
             : target.mode === "product"
-              ? await prepareProduct(target.item, payment, target.addons, target.shippingAddress)
-              : await prepareDiploma(target.productId, target.cohortId, payment);
+              ? await prepareProduct(target.item, payment, target.addons, target.shippingAddress, target.couponCode)
+              : await prepareDiploma(target.productId, target.cohortId, payment, target.couponCode);
         fingerprint = prepared.fingerprint;
         session = await openSession((key) => createCheckoutSession(prepared.body, key), fingerprint);
       }
