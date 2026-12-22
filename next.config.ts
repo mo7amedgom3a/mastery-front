@@ -1,5 +1,6 @@
 import FaroSourceMapUploaderPlugin from "@grafana/faro-webpack-plugin";
 import type { NextConfig } from "next";
+import { adminOrigins } from "./src/config/admin-origins";
 import { isIndexable } from "./src/config/env";
 
 // Grafana Faro source-map upload. App/stack ids come from the Faro app (see .env.example); the API
@@ -46,13 +47,30 @@ const securityHeaders = [
   },
 ];
 
-// The enforced CSP covers the high-value browser controls that do not require a per-request
-// nonce (framing, plugins, base URL, form targets). A script-src directive cannot be enforced here
-// without making every ISR marketing page dynamic: Next.js inlines its RSC bootstrap and needs a
-// fresh nonce per response for a strict script policy. Script XSS is instead mitigated at the
-// rendering boundary (React escaping, JSON-LD escaping, sandboxed author frames) and tested.
+// Where scripts may come from (SEC-52). A per-request nonce would make every ISR page dynamic
+// (Next inlines its RSC bootstrap and needs a fresh nonce per response; OpenNext then cannot serve
+// the page from its cache), so this is a host allow-list with 'unsafe-inline' for Next's own inline
+// scripts (RSC payload, theme and announcement-bar scripts). It still stops scripts from any other
+// host. Inline XSS is mitigated at the rendering boundary (React escaping, JSON-LD escaping,
+// sandboxed author frames) and tested (scripts/test-security.ts).
+//   'self'                        Next chunks, PostHog's lazy bundles (/ingest/static), /cdn-cgi
+//   'wasm-unsafe-eval'            Excalidraw's font subsetting (consultation whiteboard)
+//   cdn(-sandbox).tamara.co       Tamara's widget-v2 (cart/checkout, tamara-widget.tsx)
+//   static.cloudflareinsights.com Cloudflare Web Analytics beacon, injected at the edge when enabled
+// Faro, PostHog, LiveKit and the payment flows are bundled npm code or redirects: nothing else loads
+// a script. Dev also needs 'unsafe-eval' (React's dev tooling and Fast Refresh).
+const scriptSrc = [
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "https://cdn.tamara.co https://cdn-sandbox.tamara.co https://static.cloudflareinsights.com",
+  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+].join(" ");
+// Workers fall back to script-src; Excalidraw and LiveKit start theirs from blob: URLs.
+const workerSrc = "worker-src 'self' blob:";
+const scriptCsp = `${scriptSrc}; ${workerSrc}`;
+
+// The enforced CSP: framing, plugins, base URL, form targets and script sources.
 const baselineCsp =
-  "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+  `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; ${scriptCsp}`;
 const baselineFraming = [
   { key: "Content-Security-Policy", value: baselineCsp },
   { key: "X-Frame-Options", value: "DENY" },
@@ -140,20 +158,13 @@ const nextConfig: NextConfig = {
       ? securityHeaders
       : // Staging / previews: also covers non-HTML responses (images, llms.txt) that meta robots can't.
         [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }];
-    const adminOrigin = process.env.NEXT_PUBLIC_ADMIN_ORIGIN?.trim();
-    const previewAncestors = [
-      "'self'",
-      "https://admin.emasteryacademy.com",
-      "https://mastery-admin.pages.dev",
-      ...(adminOrigin ? [adminOrigin] : []),
-      // The local admin dev server may frame previews only outside production (SEC-57).
-      ...(process.env.NEXT_PUBLIC_ENV === "production" ? [] : ["http://localhost:5173", "http://127.0.0.1:5173"]),
-    ];
+    const previewAncestors = ["'self'", ...adminOrigins()];
     const previewCsp = [
       `frame-ancestors ${previewAncestors.join(" ")}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      scriptCsp,
     ].join("; ");
     const previewFraming = [
       ...securityHeaders,
