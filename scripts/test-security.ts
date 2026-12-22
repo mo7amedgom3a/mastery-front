@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { safeNextPath } from "../src/features/auth/model/next-path";
 import { allowedLiveKitUrl } from "../src/features/consultation-recorder/livekit-url";
+import { safeHref } from "../src/lib/safe-href";
 import { proxyIngest } from "../src/lib/observability/ingest-proxy";
 import { serializeJsonLd } from "../src/lib/seo/json-ld";
 
@@ -33,6 +34,30 @@ assert.equal(safeNextPath(["/students/orders/5", "/evil"]), "/students/orders/5"
 assert.equal(safeNextPath("/students"), "/");
 
 console.log("storefront JSON-LD/redirect sanitization: ok");
+
+// SEC-55: one link check for author content.
+for (const value of [
+  "/\\evil.example",
+  "//evil.example",
+  "javascript:alert(1)",
+  " JaVaScRiPt:alert(1)",
+  "/\tjavascript:alert(1)",
+  "data:text/html,<script>alert(1)</script>",
+  "http://example.com",
+  "https:evil.example",
+  "https:///evil.example",
+  "https://user:pass@evil.example",
+  "courses/x",
+  "",
+  undefined,
+]) {
+  assert.equal(safeHref(value), null, `unsafe href: ${JSON.stringify(value)}`);
+}
+for (const value of ["/", "/courses/x?y=1#z", "#top", "https://example.com/a", "mailto:hello@example.com"]) {
+  assert.equal(safeHref(value), value);
+}
+assert.equal(safeHref("  https://example.com  "), "https://example.com");
+console.log("safeHref: ok");
 
 // SEC-51: the recorder joins only an allow-listed LiveKit server.
 assert.equal(allowedLiveKitUrl("wss://mastery.livekit.cloud", ""), "wss://mastery.livekit.cloud");

@@ -4,6 +4,8 @@
  * renders it defensively (unknown blocks are skipped, unsafe URLs dropped) and never as raw HTML.
  */
 
+import { safeHref } from "@/lib/safe-href";
+
 export type StudioText = { type: "text"; text: string; styles?: Record<string, boolean | string> };
 export type StudioLink = { type: "link"; href: string; content: StudioText[] };
 export type StudioInline = StudioText | StudioLink;
@@ -47,11 +49,9 @@ export type StudioSectionVM = { id: string; heading: string | null; blocks: Stud
 
 export type StudioBannerVM = { url: string; alt: string; headline: string };
 
-/** `https:` or a site-relative path; anything else (javascript:, data:, http:) is dropped. */
+/** `https:`, `mailto:` or a site path; anything else (javascript:, data:, http:, `/\host`) is dropped. */
 export function safeUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const url = value.trim();
-  return url.startsWith("https://") || (url.startsWith("/") && !url.startsWith("//")) ? url : null;
+  return safeHref(value);
 }
 
 export function inlineText(content: unknown): string {

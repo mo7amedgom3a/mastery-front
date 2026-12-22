@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { safeHref } from "@/lib/safe-href";
+
 import type { StudioDocument, StudioMeta } from "../shared/api-types";
 
 import type { StudioPartialBlock } from "./schema";
@@ -18,10 +20,9 @@ export const STUDIO_BLOCK_TYPES = [
 
 export type StudioBlock = StudioDocument["blocks"] extends (infer B)[] | undefined ? B : never;
 
-/** `https:` or a site-relative path (no `javascript:`, `data:` or protocol-relative URLs). */
+/** Empty, or a URL `safeHref` keeps: `https:`, `mailto:` or a site path (no `javascript:`, `data:`, `//host` or `/\host`). */
 export function isSafeUrl(value: string): boolean {
-  const url = value.trim();
-  return url === "" || url.startsWith("https://") || url.startsWith("http://") || (url.startsWith("/") && !url.startsWith("//"));
+  return value.trim() === "" || safeHref(value) !== null;
 }
 
 const safeUrl = z.string().max(2000).refine((value) => value.trim() !== "" && isSafeUrl(value), "https URL");

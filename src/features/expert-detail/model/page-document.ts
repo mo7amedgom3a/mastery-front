@@ -5,6 +5,7 @@ import type { StudioBlock } from "@/features/product-detail/model/studio-content
 import type { CatalogCard } from "@/lib/api/browse";
 import { productHref } from "@/lib/catalog/product-href";
 import { cleanText, toPlainText } from "@/lib/format";
+import { safeSitePath } from "@/lib/safe-href";
 import { toPricing, type Pricing } from "@/lib/pricing";
 
 /*
@@ -87,7 +88,7 @@ export function programCardsOf(value: unknown): ProgramCardVM[] {
   try {
     const parsed = JSON.parse(value) as unknown;
     return Array.isArray(parsed)
-      ? (parsed as ProgramCardVM[]).filter((card) => typeof card?.href === "string" && card.href.startsWith("/") && !card.href.startsWith("//"))
+      ? (parsed as ProgramCardVM[]).filter((card) => typeof card?.href === "string" && safeSitePath(card.href) !== null)
       : [];
   } catch {
     return [];
