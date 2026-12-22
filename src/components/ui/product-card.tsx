@@ -47,6 +47,8 @@ export type ProductCardProps = {
    * which keeps grid rows even without cutting a portrait's name.
    */
   media?: "wide" | "natural" | "contain";
+  /** Which part of a cropped (`wide`) artwork stays in view: `top` keeps the faces of a tall trainer portrait. */
+  focus?: "center" | "top";
   /** Drawn in the artwork frame instead of an image (e.g. a bundle's contents). */
   cover?: ReactNode;
   /** Stretch to the grid row height. False lets a natural-height artwork set the card height. */
@@ -79,6 +81,7 @@ export function ProductCard({
   actions,
   ctaLabel,
   media = "wide",
+  focus = "center",
   cover,
   stretch = true,
   sizes = DEFAULT_SIZES,
@@ -128,6 +131,7 @@ export function ProductCard({
               media === "contain"
                 ? "object-contain"
                 : "object-cover group-hover:scale-[1.03]",
+              media !== "contain" && focus === "top" && "object-top",
             )}
           />
         ) : (

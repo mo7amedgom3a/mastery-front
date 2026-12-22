@@ -38,6 +38,8 @@ export function toCard(
       (card.kind === "consultation" && card.image
         ? ("natural" as const)
         : ("wide" as const)),
+    // Live diploma covers are tall trainer portraits: crop from the top so the faces stay in the frame.
+    focus: card.kind === "live_diploma" ? ("top" as const) : ("center" as const),
     color: kindColor[card.kind],
     tag: card.tag,
     summary: card.summary,
