@@ -1,5 +1,9 @@
 "use client";
 
+import { QueryClientContext } from "@tanstack/react-query";
+import { useContext } from "react";
+
+import { QueryProvider } from "@/components/providers/query-provider";
 import { formatMoney } from "@/lib/format";
 import type { SubscriptionQuote } from "@/lib/api/subscriptions";
 
@@ -26,8 +30,23 @@ export function withCoupon(plan: PlanVM, applied: SubscriptionQuote | null): Pla
   };
 }
 
-/** `PlanPrice` that follows the visitor's coupon (announcement bar, `?coupon=` or typed on the plan page). */
+/**
+ * `PlanPrice` that follows the visitor's coupon (announcement bar, `?coupon=` or typed on the plan page).
+ * Static pages (the home page, business pages) mount no React Query client: bring one there, or the
+ * prerender fails with "No QueryClient set".
+ */
 export function CouponPlanPrice({ plan }: { plan: PlanVM }) {
+  const client = useContext(QueryClientContext);
+  return client ? (
+    <CouponPlanPriceInner plan={plan} />
+  ) : (
+    <QueryProvider>
+      <CouponPlanPriceInner plan={plan} />
+    </QueryProvider>
+  );
+}
+
+function CouponPlanPriceInner({ plan }: { plan: PlanVM }) {
   const coupon = usePlanCoupon(plan.id);
   const shown = withCoupon(plan, plan.perSeat ? null : coupon.applied);
   return (
