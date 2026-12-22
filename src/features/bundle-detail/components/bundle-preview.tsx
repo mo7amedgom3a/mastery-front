@@ -13,6 +13,7 @@ import { BundleDetailPage } from "../bundle-detail-page";
 import { bundlePricing } from "../content/pricing";
 import { bundleGroupTitles, compositionOf, withBundleStudioDocument } from "../model/mappers";
 import type { BundleDetailVM, BundleMemberKind, BundleMemberVM } from "../model/types";
+import { previewFetch } from "@/features/preview/preview-fetch";
 
 type AdminMember = { product_id: string; slug: string; title: string | null; product_type: string; status: string };
 type AdminBundle = {
@@ -68,7 +69,7 @@ export function BundlePreview({ base, revision, document, readme }: {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
-    fetch(`/api/preview/bundle?slug=${encodeURIComponent(slug)}&v=${revision}`, { cache: "no-store" })
+    previewFetch(`/api/preview/bundle?slug=${encodeURIComponent(slug)}&v=${revision}`)
       .then((response) => response.ok ? response.json() as Promise<{ bundle: BundleDetailVM | null; qr: QrMatrix }> : null)
       .then((value) => { if (!cancelled) { setPayload(value); setLoadedSlug(slug); } })
       .catch(() => { if (!cancelled) { setPayload(null); setLoadedSlug(slug); } });

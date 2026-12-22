@@ -6,6 +6,7 @@ import { studioSections, type StudioDocument } from "@/features/product-detail/m
 
 import { ConsultationDetailView } from "../consultation-detail-view";
 import type { ConsultationDetailData } from "../model/types";
+import { previewFetch } from "@/features/preview/preview-fetch";
 
 /**
  * The real consultation page for the admin Studio's live preview: the consultation is fetched once per
@@ -30,7 +31,7 @@ export function ConsultationPreview({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/preview/consultation?id=${id}&v=${revision}`, { cache: "no-store" })
+    previewFetch(`/api/preview/consultation?id=${id}&v=${revision}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         return (await response.json()) as { data: ConsultationDetailData };

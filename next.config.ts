@@ -169,6 +169,8 @@ const nextConfig: NextConfig = {
       // Preview is the one intentional framing surface; keep the admin allow-list exact.
       { key: "Content-Security-Policy", value: previewCsp },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      // Each preview is per admin token: never kept by the browser, Cloudflare or OpenNext (SEC-15).
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
     ];
     return [
       { source: "/:path*", headers },
@@ -176,6 +178,7 @@ const nextConfig: NextConfig = {
       // so it is scoped to this non-preview pattern rather than set globally.
       { source: "/:path((?!preview(?:/|$)).*)", headers: baselineFraming },
       { source: "/preview/:path*", headers: previewFraming },
+      { source: "/api/preview/:path*", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
     ];
   },
   images: {

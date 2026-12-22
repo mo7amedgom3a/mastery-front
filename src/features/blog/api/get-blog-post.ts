@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { cachedRead } from "@/lib/api/server-cache";
+import { previewRead } from "@/features/preview/require-preview-token";
 
 import type { BlogPostDetail } from "../model/types";
 import { BLOG_REVALIDATE_SECONDS } from "./get-blog-posts";
@@ -22,19 +23,19 @@ export const getBlogPost = cache(async (slug: string): Promise<BlogPostDetail | 
 });
 
 /**
- * The draft being edited in the Blog Studio, including unpublished posts. Server-side only: the
- * shared secret must never reach the browser. Uncached so a save shows on the next reload.
+ * The draft being edited in the Blog Studio, including unpublished posts. The admin's short-lived
+ * preview token is passed on as `x-preview-token` and checked by the backend (SEC-15). Uncached so
+ * a save shows on the next reload.
  */
-export const getBlogPostPreview = cache(async (slug: string): Promise<BlogPostDetail | null> => {
+export const getBlogPostPreview = cache(async (slug: string, token: string): Promise<BlogPostDetail | null> => {
   try {
     return await apiFetch<BlogPostDetail>("/blog/posts/{slug}/preview", {
       path: { slug },
-      headers: { "x-preview-secret": process.env.REVALIDATE_SECRET ?? "" },
-      cache: "no-store",
-      context: { requestId: null },
+      ...previewRead(token),
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    // A refused or expired token reads as "no such draft".
+    if (error instanceof ApiError && [401, 403, 404].includes(error.status)) return null;
     throw error;
   }
 });

@@ -122,9 +122,9 @@ export async function blogPostMetadata(slug: string): Promise<Metadata> {
   return post ? postMetadata(post) : {};
 }
 
-/** A draft for the Studio preview (open-in-tab): behind the shared secret and never cached. */
-export async function loadBlogPreviewPage(slug: string): Promise<BlogPostVM> {
-  const post = await getBlogPostPreview(slug);
+/** A draft for the Studio preview (open-in-tab): behind the admin's preview token and never cached. */
+export async function loadBlogPreviewPage(slug: string, token: string): Promise<BlogPostVM> {
+  const post = await getBlogPostPreview(slug, token);
   if (!post) notFound();
   return postVM(post);
 }
