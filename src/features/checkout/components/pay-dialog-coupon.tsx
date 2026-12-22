@@ -5,7 +5,10 @@ import { TicketPercent, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Money } from "@/components/shop/money";
+import { routes } from "@/config/routes";
+import { ApiError } from "@/lib/api/client";
 import { quoteProduct } from "@/lib/api/commerce";
+import { useAuthStore } from "@/lib/auth/store";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import type { ShopItem } from "@/lib/shop/store";
 
@@ -26,9 +29,12 @@ export type ProductCouponState = ReturnType<typeof useProductCoupon>;
  * A coupon typed in the buy-now dialog, checked against `/checkout/product-quote`.
  * Only a code the quote applied reaches checkout (`appliedCode`), so a rejected code never blocks payment.
  * `productId` is known for a live diploma; other items resolve theirs from the catalog.
+ * The quote belongs to an account: a guest (or an expired session) is asked to sign in instead of
+ * seeing a failed check.
  */
 export function useProductCoupon(item: ShopItem, productId: string | null, initialCode: string | null = null) {
   const [code, setCode] = useState<string | null>(initialCode);
+  const authStatus = useAuthStore((state) => state.status);
   const quote = useQuery({
     queryKey: ["checkout", "product-quote", item.kind, item.id, productId, code],
     queryFn: async ({ signal }) =>
@@ -36,10 +42,12 @@ export function useProductCoupon(item: ShopItem, productId: string | null, initi
         { product_id: productId ?? (await resolveCatalogProductId(item)), quantity: 1, coupon_code: code },
         { signal },
       ),
-    enabled: Boolean(code),
+    enabled: Boolean(code) && authStatus === "authenticated",
     staleTime: 60_000,
-    retry: 1,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 401) && count < 1,
   });
+  const expired = quote.error instanceof ApiError && quote.error.status === 401;
+  const needsSignIn = Boolean(code) && (authStatus === "unauthenticated" || expired);
   const coupon = code ? quote.data?.coupon ?? null : null;
   const applied = coupon?.status === "applied" ? coupon : null;
   return {
@@ -49,6 +57,7 @@ export function useProductCoupon(item: ShopItem, productId: string | null, initi
     appliedCode: applied ? applied.code : null,
     /** In major units, like `ShopItem.priceAmount`. */
     discount: applied ? applied.discount_amount_minor / 100 : 0,
+    needsSignIn,
     rejected: code && quote.data && !applied ? (STATUS_TEXT[coupon?.status ?? "invalid"] ?? STATUS_TEXT.invalid) : null,
   };
 }
@@ -57,7 +66,7 @@ export function PayDialogCoupon({ state, disabled }: { state: ProductCouponState
   const inputId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const { code, setCode, quote, appliedCode, discount, rejected } = state;
+  const { code, setCode, quote, appliedCode, discount, rejected, needsSignIn } = state;
 
   if (!code) {
     return open ? (
@@ -114,8 +123,19 @@ export function PayDialogCoupon({ state, disabled }: { state: ProductCouponState
             </>
           ) : null}
         </span>
-        {quote.isFetching && !quote.data ? <span className="text-fg-muted">جارٍ التحقق من الكوبون…</span> : null}
-        {quote.isError ? <span className="text-fg-muted">تعذّر التحقق من الكوبون. حاول مرة أخرى.</span> : null}
+        {needsSignIn ? (
+          <span className="text-fg-muted">
+            سجّل الدخول لتطبيق الكوبون.{" "}
+            <a
+              className="ma-link font-semibold"
+              href={routes.loginThen(typeof window === "undefined" ? "/" : window.location.pathname + window.location.search)}
+            >
+              تسجيل الدخول
+            </a>
+          </span>
+        ) : null}
+        {!needsSignIn && quote.isFetching && !quote.data ? <span className="text-fg-muted">جارٍ التحقق من الكوبون…</span> : null}
+        {!needsSignIn && quote.isError ? <span className="text-fg-muted">تعذّر التحقق من الكوبون. حاول مرة أخرى.</span> : null}
         {rejected ? <span className="text-fg-muted">{rejected}</span> : null}
       </div>
       <button
