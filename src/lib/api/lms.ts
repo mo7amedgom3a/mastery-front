@@ -148,6 +148,22 @@ export function getLmsQuizAttempt(attemptId: number, options?: AuthenticatedRequ
   });
 }
 
+/**
+ * The backend answers with its last cached LMS result at once (no 3-4 s wait) and asks the LMS again in
+ * the background. When the answer is older than a minute, fetch again a few seconds later (at most twice)
+ * so the newer result replaces it without a reload.
+ */
+const STALE_ANSWER_MS = 60_000;
+const STALE_REFETCH_MS = 5_000;
+function refetchWhileStale(query: {
+  state: { data?: { cached?: boolean; fetched_at?: string } | undefined; dataUpdateCount: number };
+}): number | false {
+  const data = query.state.data;
+  if (!data?.cached || !data.fetched_at || query.state.dataUpdateCount > 2) return false;
+  const age = Date.now() - Date.parse(data.fetched_at);
+  return Number.isFinite(age) && age > STALE_ANSWER_MS ? STALE_REFETCH_MS : false;
+}
+
 export const lmsQueries = {
   quizAttempts: (params?: LmsQuizAttemptsParams) =>
     queryOptions({
@@ -175,6 +191,7 @@ export const lmsQueries = {
       queryKey: lmsKeys.summary(),
       queryFn: ({ signal }) => getLmsSummary({ signal }),
       staleTime: 60_000,
+      refetchInterval: refetchWhileStale,
       retry: 1,
     }),
   courses: (params?: LmsCoursesParams) =>
@@ -182,6 +199,7 @@ export const lmsQueries = {
       queryKey: lmsKeys.courses(params),
       queryFn: ({ signal }) => listLmsCourses(params, { signal }),
       staleTime: 60_000,
+      refetchInterval: refetchWhileStale,
       retry: 1,
     }),
   quizzes: () =>
@@ -189,6 +207,7 @@ export const lmsQueries = {
       queryKey: lmsKeys.quizzes(),
       queryFn: ({ signal }) => listLmsQuizzes({ signal }),
       staleTime: 60_000,
+      refetchInterval: refetchWhileStale,
       retry: 1,
     }),
 };
