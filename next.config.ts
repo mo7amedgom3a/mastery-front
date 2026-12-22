@@ -83,6 +83,19 @@ const legacySiteRedirects = [
   { source: "/shopping-basket", destination: "/cart", permanent: true },
 ];
 
+/**
+ * The site lives on the apex domain (NEXT_PUBLIC_SITE_URL). www and the old landing host serve the
+ * same app, so they redirect there permanently and Google keeps one copy of every page. /api is left
+ * alone: server callbacks (revalidation, webhooks) may still POST to the old hosts.
+ */
+const CANONICAL_ORIGIN = "https://emasteryacademy.com";
+const hostRedirects = ["www.emasteryacademy.com", "landing.emasteryacademy.com"].map((host) => ({
+  source: "/:path((?!api(?:/|$)).*)",
+  has: [{ type: "host" as const, value: host }],
+  destination: `${CANONICAL_ORIGIN}/:path`,
+  permanent: true,
+}));
+
 // One id per build, inlined into client and server code. Long-open tabs compare theirs with the
 // live one (/api/version) and switch to full page loads after a deploy (src/lib/stale-build.ts).
 // next.config is evaluated more than once per build (build workers too); the env var pins one value.
@@ -113,6 +126,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // First, so an old-host URL lands on the apex in one hop (later rules then run there).
+      ...hostRedirects,
       { source: "/:path((?!ingest(?:/|$)).+)/", destination: "/:path", permanent: true },
       // Trainer profiles moved to the expert page; the trainer id is the expert key.
       { source: "/instructors/:id", destination: "/experts/:id", permanent: true },

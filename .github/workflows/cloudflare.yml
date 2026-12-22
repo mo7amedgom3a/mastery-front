@@ -2,7 +2,7 @@
 #
 #   pull request                    -> typecheck, lint and the OpenNext build.
 #   push to main / workflow_dispatch -> the same, then deploy to the `mastery-front-prod` Worker
-#                                      (landing.emasteryacademy.com) and prune old page-cache builds.
+#                                      (emasteryacademy.com) and prune old page-cache builds.
 #
 # Runtime vars come from wrangler.jsonc and Worker secrets (`wrangler secret`), which a deploy keeps.
 #
@@ -38,7 +38,7 @@ jobs:
       # Build-time values (NEXT_PUBLIC_* are inlined into the client bundle). Public, not secrets;
       # the publishable keys come from repository variables.
       NEXT_PUBLIC_DEPLOY_TARGET: cloudflare
-      NEXT_PUBLIC_SITE_URL: https://landing.emasteryacademy.com
+      NEXT_PUBLIC_SITE_URL: https://emasteryacademy.com
       NEXT_PUBLIC_ENV: production
       NEXT_PUBLIC_MEDIA_BASE_URL: https://static.emasteryacademy.com
       API_BASE_URL: https://api.v3.emasteryacademy.com/api/v1
