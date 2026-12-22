@@ -1,10 +1,11 @@
-import { CalendarDays, Check, Clock, FileText, MessageCircle, MonitorPlay } from "lucide-react";
+import { CalendarDays, Check, Clock, FileText, MonitorPlay } from "lucide-react";
 
 import { buttonClass } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 
 import { cn } from "@/lib/cn";
 
+import { WhatsAppButton } from "../components/whatsapp-button";
 import { detailCopy, spotlightCopy } from "../content/copy";
 import { trainerTheme } from "../model/trainer-theme";
 import type { LiveTrainingDetailVM } from "../model/types";
@@ -70,15 +71,7 @@ export function BookingCard({ training, id }: { training: LiveTrainingDetailVM; 
           </a>
         ) : null}
         {training.whatsappHref ? (
-          <a
-            href={training.whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClass({ variant: "ghost", size: "sm", block: true })}
-          >
-            <MessageCircle aria-hidden="true" className="size-4" />
-            {detailCopy.whatsapp}
-          </a>
+          <WhatsAppButton href={training.whatsappHref} label={detailCopy.whatsapp} number={training.whatsappLabel} block />
         ) : null}
       </div>
 

@@ -1,7 +1,6 @@
-import { MessageCircle } from "lucide-react";
-
 import { buttonClass } from "@/components/ui/button";
 
+import { WhatsAppButton } from "../components/whatsapp-button";
 import { detailCopy } from "../content/copy";
 import type { LiveTrainingDetailVM } from "../model/types";
 
@@ -34,15 +33,7 @@ export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
             )}
           </a>
           {training.whatsappHref ? (
-            <a
-              href={training.whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ma-btn ma-btn--lg border-current text-current hover:border-ink hover:bg-ink hover:text-white"
-            >
-              <MessageCircle aria-hidden="true" className="size-5" />
-              <span dir="ltr">{training.whatsappLabel}</span>
-            </a>
+            <WhatsAppButton href={training.whatsappHref} label="واتساب" number={training.whatsappLabel} size="lg" />
           ) : null}
         </div>
       </div>

@@ -118,4 +118,9 @@ export type SearchViewData = {
   correction: SearchCorrectionVM | null;
   /** Null when the search request failed. */
   results: SearchResultsVM | null;
+  /**
+   * A typed query on another tab: the live diplomas it matches, shown above the results so a
+   * search for «MLTD» finds the live page whatever tab is open. Empty otherwise.
+   */
+  liveMatches: SearchResultsVM["cards"];
 };

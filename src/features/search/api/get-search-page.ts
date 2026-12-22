@@ -101,16 +101,47 @@ async function otherTabTotals(state: SearchState, read: ApiRequestOptions): Prom
   return totals;
 }
 
+/** Live diplomas shown above the results of a typed search, at most this many. */
+const LIVE_MATCHES = 3;
+
+/**
+ * The live diplomas a typed query matches by its words (the query alone: the tab's filters are for
+ * the tab). Only on the first page of a tab other than diplomas, which lists them itself. Never
+ * fails the page.
+ */
+async function liveMatches(state: SearchState, read: ApiRequestOptions, catalog: SearchCatalog) {
+  if (!state.q || state.page !== 1 || state.type === "diploma") return [];
+  try {
+    const response = await searchProducts(
+      {
+        q: state.q,
+        product_type: ["live_diploma"],
+        search_mode: "lexical",
+        correction: state.correction === "off" ? "off" : undefined,
+        personalize: false,
+        limit: LIVE_MATCHES,
+        offset: 0,
+      },
+      read,
+    );
+    return mapResults(response, catalog).cards.filter((card) => card.kind === "live_diploma");
+  } catch (error) {
+    console.error("[api] live diploma matches failed", error);
+    return [];
+  }
+}
+
 /**
  * Results and facet counts for a state, requested in parallel. Each fails on its own: without
  * results the page says so, without counts the chips fall back to the full vocabulary.
  */
 export async function getSearchView(state: SearchState, catalog: SearchCatalog): Promise<SearchViewData> {
   const read = isCacheableState(state) ? resultsRead : uncachedRead;
-  const [results, options] = await Promise.allSettled([
+  const [results, options, live] = await Promise.allSettled([
     runSearch(state, read),
     // Always scoped: the tab (product type) is a filter on every page.
     getSearchOptions(toOptionsApiParams(state), read),
+    liveMatches(state, read, catalog),
   ]);
 
   const run = valueOf(results, "search");
@@ -141,5 +172,6 @@ export async function getSearchView(state: SearchState, catalog: SearchCatalog):
     otherTabs,
     correction: isSearchSpellCorrectionEnabled() ? mapCorrection(response, state) : null,
     results: response ? mapResults(response, catalog) : null,
+    liveMatches: live.status === "fulfilled" ? live.value : [],
   };
 }

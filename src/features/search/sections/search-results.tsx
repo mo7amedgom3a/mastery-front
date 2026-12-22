@@ -1,4 +1,4 @@
-import { SearchX, Sparkles, TriangleAlert } from "lucide-react";
+import { Radio, SearchX, Sparkles, TriangleAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { Pagination } from "@/components/ui/pagination";
@@ -131,6 +131,28 @@ function AutoSmartNotice({ state }: { state: SearchState }) {
         أقرب النتائج بالمعنى.
       </p>
     </div>
+  );
+}
+
+/** Live diplomas the query names, above another tab's results (a search for «MLTD» lands on courses). */
+function LiveMatches({ cards }: { cards: SearchResultsVM["cards"] }) {
+  return (
+    <section aria-labelledby="live-matches-title" className="mb-8 rounded-panel border border-line bg-surface-alt p-4 md:p-5">
+      <h2 id="live-matches-title" className="m-0 mb-4 flex items-center gap-2 text-lg font-bold">
+        <Radio aria-hidden="true" className="size-5 fill-none text-accent" />
+        دبلومات مباشرة مطابقة لبحثك
+      </h2>
+      <ul className={GRID}>
+        {cards.map((card, index) => {
+          const { key, ...props } = toCard(card, { surface: "search", position: index }, { media: "wide" });
+          return (
+            <li key={key} className="min-w-0">
+              <ProductCard {...props} tags={card.tags} sizes={CARD_SIZES} stretch />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -291,6 +313,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
             </div>
 
             {view.correction ? <SearchCorrectionNotice correction={view.correction} /> : null}
+            {view.liveMatches.length > 0 ? <LiveMatches cards={view.liveMatches} /> : null}
             {view.autoSmart ? <AutoSmartNotice state={state} /> : null}
 
             {!results ? (
