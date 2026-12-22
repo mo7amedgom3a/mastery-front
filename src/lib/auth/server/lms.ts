@@ -5,11 +5,26 @@ import type { NextRequest, NextResponse } from "next/server";
 /**
  * The LMS session cookie. The LMS (lms.emasteryacademy.com, course player only) builds its session
  * from the legacy API's `refreshToken` cookie on the parent domain it shares with this site. Name,
- * domain and attributes match what the legacy API itself sets, or the browser keeps two cookies.
+ * domain and path match what the legacy API itself sets, or the browser keeps two cookies.
+ *
+ * SameSite=Lax, not None (SEC-17): every party that needs the cookie is on the same site
+ * (emasteryacademy.com): this storefront, the LMS player (lms.), the legacy API it refreshes against
+ * with credentialed XHR (v1.) and the backend proxy. Same-site requests carry Lax cookies, including
+ * XHR/POST and same-site iframes, so only cross-site requests (another site's POST or iframe) lose
+ * it, which is the point. SameSite does not split cookies: the legacy API's own rotation overwrites
+ * this one in place (it still sets None there; that is the legacy API's to change).
  */
 export const LMS_REFRESH_COOKIE = "refreshToken";
 const LMS_COOKIE_DOMAIN = process.env.LMS_COOKIE_DOMAIN ?? ".emasteryacademy.com";
 const LMS_BASE_URL = (process.env.LMS_BASE_URL ?? "https://lms.emasteryacademy.com").replace(/\/$/, "");
+/** Set and cleared with the same attributes, so a clear always hits the cookie that was set. */
+const LMS_REFRESH_ATTRIBUTES = {
+  domain: LMS_COOKIE_DOMAIN,
+  path: "/",
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+} as const;
 
 /** The host this request was made to, as the visitor saw it. */
 function publicHost(request: NextRequest): string {
@@ -30,11 +45,7 @@ export function browserLmsRefreshToken(request: NextRequest): string | null {
 
 export function setLmsCookie(response: NextResponse, token: string, expiresAt?: string | null): void {
   response.cookies.set(LMS_REFRESH_COOKIE, token, {
-    domain: LMS_COOKIE_DOMAIN,
-    path: "/",
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...LMS_REFRESH_ATTRIBUTES,
     expires: expiresAt ? new Date(expiresAt) : undefined,
   });
 }
@@ -57,14 +68,7 @@ export function setLmsFileCookies(response: NextResponse, cookies: Record<string
 
 /** Removes the shared cookie; only a `Set-Cookie` with the same domain and path does. */
 export function clearLmsCookie(response: NextResponse): void {
-  response.cookies.set(LMS_REFRESH_COOKIE, "", {
-    domain: LMS_COOKIE_DOMAIN,
-    path: "/",
-    maxAge: 0,
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
+  response.cookies.set(LMS_REFRESH_COOKIE, "", { ...LMS_REFRESH_ATTRIBUTES, maxAge: 0 });
 }
 
 /**

@@ -13,6 +13,15 @@
 import { sourceOfVariant } from "../../src/lib/images/variants.ts";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
+
+// SEC-18: stored objects are served with their stored content type, so an uploaded SVG or HTML file
+// would run script on this origin when opened directly. Every response gets a CSP that allows no
+// script (sandboxed, an opaque origin) and nosniff; anything that isn't a raster image, video,
+// audio or PDF is also a download. The CSP only applies when a file is opened as a page: <img>,
+// <video> and fetch() uses elsewhere are unaffected.
+const MEDIA_CSP = "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox";
+/** Types shown inline. Others (SVG, HTML, XML, JSON, unknown) are sent as attachments. */
+const INLINE_TYPE = /^(?:image\/(?:png|jpeg|webp|avif|gif)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/pdf)$/;
 const NOT_FOUND = "public, max-age=60";
 const VARIANT_PENDING = "public, max-age=300";
 
@@ -28,12 +37,41 @@ function objectKey(pathname) {
   return key;
 }
 
-/** @param {Headers} headers */
-function withCommonHeaders(headers) {
+/**
+ * @param {Headers} headers
+ * @param {boolean} [stored] a stored object (the download rule applies), not a 404 or redirect
+ */
+function withCommonHeaders(headers, stored = false) {
   headers.set("access-control-allow-origin", "*");
   headers.set("x-content-type-options", "nosniff");
   headers.set("timing-allow-origin", "*");
+  return withContentSecurity(headers, stored);
+}
+
+/**
+ * The CSP and download rule for a response's content type. Chrome's PDF viewer refuses to render
+ * inside a CSP sandbox, so PDFs (which run no script on this origin) get no CSP.
+ * @param {Headers} headers
+ * @param {boolean} stored
+ */
+function withContentSecurity(headers, stored) {
+  const type = (headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (type === "application/pdf") headers.delete("content-security-policy");
+  else headers.set("content-security-policy", MEDIA_CSP);
+  headers.set("x-content-type-options", "nosniff");
+  if (stored && !INLINE_TYPE.test(type)) headers.set("content-disposition", "attachment");
   return headers;
+}
+
+/**
+ * Re-applies the rules to a response from the edge cache: entries cached before they existed are
+ * kept for a year.
+ * @param {Response} response
+ */
+function secured(response) {
+  const stored = response.status === 200 || response.status === 206;
+  const headers = withContentSecurity(new Headers(response.headers), stored);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /** @param {string} key */
@@ -74,7 +112,7 @@ const worker = {
 
     // cache.match answers Range and conditional requests from the cached full object.
     const cached = await cache.match(new Request(cacheKey, { headers: request.headers }));
-    if (cached) return request.method === "HEAD" ? new Response(null, cached) : cached;
+    if (cached) return request.method === "HEAD" ? new Response(null, secured(cached)) : secured(cached);
 
     const object = await env.MEDIA_BUCKET.get(key, ranged ? { range: request.headers } : undefined);
     if (!object) {
@@ -83,8 +121,9 @@ const worker = {
       return response;
     }
 
-    const headers = withCommonHeaders(new Headers());
+    const headers = new Headers();
     object.writeHttpMetadata(headers);
+    withCommonHeaders(headers, true);
     headers.set("etag", object.httpEtag);
     headers.set("cache-control", IMMUTABLE);
     headers.set("accept-ranges", "bytes");

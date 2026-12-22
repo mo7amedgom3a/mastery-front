@@ -14,6 +14,11 @@ const ZOOMS = [0.75, 0.9, 1, 1.15, 1.3] as const;
 const PAGE_WIDTH = 794;
 const BASE_FONT = 13;
 
+/** The file name comes from lab content: escaped before it is written into the print frame (SEC-73). */
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 /**
  * A PDF-style document viewer: toolbar (file name, page counter, zoom, print/save as PDF) over a
  * grey canvas of A4 pages. Redlinable clauses become clickable when `onClauseSelect` is given.
@@ -83,7 +88,7 @@ export function DocumentViewer({
     const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((node) => node.outerHTML).join("");
     target.open();
     target.write(
-      `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${fileName}</title>${styles}` +
+      `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(fileName)}</title>${styles}` +
         `<style>@page{size:A4;margin:0}html,body{background:#fff!important;margin:0}` +
         `[data-doc-page]{width:210mm!important;max-width:none!important;min-height:297mm;box-shadow:none!important;margin:0!important;break-after:page;font-size:12px!important}` +
         `[data-doc-pages]{gap:0!important;padding:0!important}</style></head><body>${source.outerHTML}</body></html>`,

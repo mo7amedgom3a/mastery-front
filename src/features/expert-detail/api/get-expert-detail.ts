@@ -15,7 +15,8 @@ import {
 } from "@/lib/api/browse";
 import { getInstructorNames } from "@/lib/api/instructor-names";
 import type { LegacyExpertResponse } from "@/lib/api/legacy";
-import { cachedRead, freshRead, valueOf } from "@/lib/api/server-cache";
+import { cachedRead, valueOf } from "@/lib/api/server-cache";
+import { previewOrFreshRead, type PreviewAccess } from "@/features/preview/require-preview-token";
 
 import { mapExpertDetailData, type ExpertDetailSources } from "../model/mappers";
 import type { ExpertDetailData } from "../model/types";
@@ -85,18 +86,21 @@ export function toLegacyShape(detail: CatalogExpertDetail): LegacyExpertResponse
  * The expert with this key (a trainer, a consultant, or both under one profile), everything they offer,
  * and the rails under it; null when there is no such expert. Read from B2C (`/catalog/experts/{key}`).
  * Rails fail independently and are simply left off the page; a failed expert request throws, so ISR
- * keeps serving the last good page. `fresh` skips the cache (the admin Studio preview).
+ * keeps serving the last good page. `preview` (the admin or expert Studio preview) skips the cache.
  */
-export const getExpertDetail = cache(async (key: string, fresh = false): Promise<ExpertDetailData | null> => {
-  const options = fresh
-    ? // The preview may show a hidden expert and the Studio draft: the API trusts the shared revalidate secret.
-      { ...freshRead([expertCacheTag(key)]), headers: { "x-preview-secret": process.env.REVALIDATE_SECRET ?? "" } }
+export const getExpertDetail = cache(async (key: string, preview: PreviewAccess | null = null): Promise<ExpertDetailData | null> => {
+  const previewToken = preview?.token ?? null;
+  const options = preview
+    ? // The admin's token shows a hidden expert and the Studio draft (the backend checks it, SEC-15);
+      // without one (the expert studio) the public page is read fresh. No shared secret is ever sent.
+      previewOrFreshRead(preview, [expertCacheTag(key)])
     : cachedRead(EXPERT_REVALIDATE_SECONDS, [expertCacheTag(key)]);
   let detail: CatalogExpertDetail;
   try {
     detail = await getCatalogExpert(key, options);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
+    // A refused or expired preview token reads as "no such expert".
+    if (error instanceof ApiError && (error.status === 404 || (previewToken !== null && [401, 403].includes(error.status)))) {
       return null;
     }
     throw error;

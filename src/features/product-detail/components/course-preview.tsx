@@ -9,6 +9,7 @@ import type { IntroVideoVM } from "../model/types";
 import { mapB2CProductDetail } from "../model/mappers-b2c";
 import type { StudioDocument } from "../model/studio-content";
 import { ProductDetailView } from "./product-detail-view";
+import { previewFetch } from "@/features/preview/preview-fetch";
 
 /**
  * The real course/diploma page rendered from fresh B2C data for the admin Studio's live preview. The
@@ -41,7 +42,7 @@ export function CoursePreview({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/preview/product?slug=${encodeURIComponent(slug)}&video=${encodeURIComponent(videoId)}&v=${revision}`, { cache: "no-store" })
+    previewFetch(`/api/preview/product?slug=${encodeURIComponent(slug)}&video=${encodeURIComponent(videoId)}&v=${revision}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(`لا تتوفر بيانات المنتج (${response.status})`);
         return (await response.json()) as { dto: CatalogProductResponse; introVideo: IntroVideoVM | null };

@@ -1,43 +1,20 @@
-"use client";
+import type { Metadata } from "next";
 
-import { useState } from "react";
+import { requirePreviewAccess } from "@/features/preview/require-preview-token";
 
-import { SiteHeader } from "@/components/layout/site-header";
-import { BarView } from "@/features/announcements/components/announcement-bar";
-import { AnnouncementsProvider } from "@/features/announcements/components/announcements-context";
-import { useStudioChannel } from "@/features/preview/use-studio-channel";
-import type { AnnouncementBar } from "@/lib/api/announcements";
+import { AnnouncementBarPreviewPage } from "./preview-client";
+
+// Per request and never stored: every preview carries its own short-lived token (SEC-15).
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
- * Admin live preview of an announcement bar (framed by the admin bar editor). The admin posts the bar in the
- * public API shape — saved data with unsaved edits on top — and this renders it above the real header.
+ * The admin's live announcement bar preview. Opened by the admin (short-lived `?token=`)
+ * or framed by the expert studio (signed in); anyone else gets a 404. It renders only what the framing
+ * page posts.
  */
-export default function AnnouncementBarPreviewPage() {
-  const [bar, setBar] = useState<AnnouncementBar | null>(null);
-
-  useStudioChannel((message) => {
-    if (message.type !== "render" || message.kind !== "announcement-bar" || !message.bar) return;
-    setBar(message.bar as AnnouncementBar);
-  });
-
-  return (
-    // An empty provider: the live bars must not show above the previewed one.
-    <AnnouncementsProvider bars={[]}>
-      {bar && bar.items.length > 0 ? (
-        <BarView
-          key={JSON.stringify(bar.style) + bar.layout}
-          bar={bar}
-          preview
-        />
-      ) : (
-        <div className="grid min-h-11 place-items-center bg-surface-alt px-4 text-center text-sm text-fg-muted">
-          {bar ? "أضف عنصراً واحداً على الأقل لعرض الشريط" : "جارٍ تجهيز المعاينة الحية…"}
-        </div>
-      )}
-      <SiteHeader />
-      <div className="ma-container py-10 text-fg-muted" aria-hidden="true">
-        <div className="h-48 rounded-panel bg-surface-alt" />
-      </div>
-    </AnnouncementsProvider>
-  );
+export default async function Page({ searchParams }: PageProps<"/preview/announcement-bar">) {
+  await requirePreviewAccess(searchParams);
+  return <AnnouncementBarPreviewPage />;
 }

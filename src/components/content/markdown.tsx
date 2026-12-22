@@ -3,14 +3,14 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/cn";
+import { safeHref as sharedSafeHref } from "@/lib/safe-href";
 import { youtubeEmbedUrl, youtubeId, youtubePoster } from "@/lib/youtube";
 
 import { ClickToPlayVideo } from "./click-to-play-video";
 
-/** Only https and site-relative URLs are rendered; anything else is dropped. */
+/** Only site paths, https and mailto URLs are rendered; anything else is dropped (`src/lib/safe-href.ts`). */
 export function safeHref(url: string | undefined): string {
-  const value = (url ?? "").trim();
-  return value.startsWith("https://") || (value.startsWith("/") && !value.startsWith("//")) ? value : "";
+  return sharedSafeHref(url) ?? "";
 }
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };

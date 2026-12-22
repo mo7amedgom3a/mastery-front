@@ -8,6 +8,7 @@ import type { QrMatrix } from "@/features/product-detail/model/qr";
 import type { CatalogProductResponse } from "@/lib/api/catalog";
 
 import { mapB2CPackageDetail } from "../model/mappers-b2c";
+import { previewFetch } from "@/features/preview/preview-fetch";
 
 /**
  * The real package page (`PackageDetailPage`) for the admin Studio's live preview. The B2C product is
@@ -30,7 +31,7 @@ export function PackagePreview({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/preview/package?slug=${encodeURIComponent(slug)}&v=${revision}`, { cache: "no-store" })
+    previewFetch(`/api/preview/package?slug=${encodeURIComponent(slug)}&v=${revision}`)
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`لا تتوفر بيانات الحزمة (${response.status})`);
