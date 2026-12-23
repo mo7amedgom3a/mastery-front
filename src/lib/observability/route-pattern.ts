@@ -46,6 +46,7 @@ const API_ROUTES: readonly (readonly [RegExp, string])[] = [
   [/^\/api\/b2c\/.+$/, "/api/b2c/[...path]"],
   [/^\/api\/live-trainings\/[^/]+$/, "/api/live-trainings/[slug]"],
   [/^\/api\/live-trainings$/, "/api/live-trainings"],
+  [/^\/api\/landing\/personal$/, "/api/landing/personal"],
   [/^\/api\/revalidate$/, "/api/revalidate"],
   [/^\/api\/search\/recommendations$/, "/api/search/recommendations"],
   [/^\/api\/shop\/cart\/quote$/, "/api/shop/cart/quote"],

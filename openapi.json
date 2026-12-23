@@ -29342,6 +29342,52 @@
         }
       }
     },
+    "/api/v1/recommendations/landing/rows": {
+      "get": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "Landing Rows",
+        "description": "The order of the landing page's product rows: the visitor's own (account when signed in, else what this browser\ndid), or the default one.",
+        "operationId": "landing_rows_api_v1_recommendations_landing_rows_get",
+        "parameters": [
+          {
+            "name": "personalize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "false: the default order, the same for every visitor.",
+              "default": true,
+              "title": "Personalize"
+            },
+            "description": "false: the default order, the same for every visitor."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandingRowsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recommendations/rebuild": {
       "post": {
         "tags": [
@@ -83000,6 +83046,53 @@
           "context"
         ],
         "title": "RecommendationPageResponse"
+      },
+      "LandingRowResponse": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slugs"
+          },
+          "lead_count": {
+            "type": "integer",
+            "title": "Lead Count",
+            "default": 0
+          },
+          "personal_count": {
+            "type": "integer",
+            "title": "Personal Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "slugs"
+        ],
+        "title": "LandingRowResponse"
+      },
+      "LandingRowsResponse": {
+        "properties": {
+          "rows": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LandingRowResponse"
+            },
+            "type": "object",
+            "title": "Rows"
+          },
+          "personalized": {
+            "type": "boolean",
+            "title": "Personalized",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "LandingRowsResponse"
       },
       "RecordLearningStartedRequest": {
         "properties": {

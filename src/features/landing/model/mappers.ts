@@ -22,6 +22,8 @@ import {
 import { resolvePriceRows, toPricing, type PriceRow } from "@/lib/pricing";
 import { sanitizeFaqs } from "@/lib/seo/faq";
 
+import { MAX_CARDS } from "./limits";
+import { defaultOrder } from "./order";
 import type {
   CategoryVM,
   ConsultationCardVM,
@@ -29,6 +31,8 @@ import type {
   FaqVM,
   FilterVM,
   LandingData,
+  LandingRowName,
+  LandingRowOrder,
   PackageCardVM,
   StatVM,
 } from "./types";
@@ -47,12 +51,7 @@ type CategoryDto = LandingPageResponse["categories"][number];
 type FaqDto = LandingPageResponse["faqs"][number];
 type InsightsDto = LandingPageResponse["insights"];
 
-/**
- * Cards per rail. The landing page is a curated shop window, not the catalog: six cards keep the
- * server HTML + RSC payload small (the rails used to ship 12 each, ~600 KB of inline flight data),
- * while the "view all" link still opens the full filtered listing.
- */
-export const MAX_CARDS = 6;
+export { MAX_CARDS };
 
 export function positiveOrNull(value: number | null | undefined): number | null {
   return value && value > 0 ? value : null;
@@ -130,6 +129,7 @@ export function mapCourse(dto: CourseDto, filterKeys: string[] = [], instructors
   const trainers = instructors?.get(`${dto.is_diploma ? "diploma" : "course"}:${dto.id}`);
   return {
     id: dto.id,
+    slug: `${dto.is_diploma ? "diploma" : "course"}-${dto.id}`,
     title: cleanText(dto.name) ?? "",
     summary: toPlainText(dto.description ?? dto.intro, 140),
     image: dto.image || dto.square_image || null,
@@ -149,6 +149,7 @@ export function mapLiveDiplomaCard(card: CatalogCard): CourseCardVM | null {
   const category = cleanText(card.category);
   return {
     id: 0,
+    slug: card.slug,
     title: cleanText(card.title) ?? "",
     summary: toPlainText(card.short_description, 140),
     image: card.image,
@@ -277,7 +278,9 @@ function mapCourseRails(
     return true;
   };
 
-  featured.slice(0, MAX_CARDS).forEach((dto) => add(dto));
+  // A featured course also shows under its category's chip, not only under «الكل».
+  const keyByName = new Map(categories.map((category) => [category.name, String(category.id)]));
+  featured.forEach((dto) => add(dto, keyByName.get(cleanText(dto.category_name) ?? "")));
   const filled = new Set<number>();
   for (const { categoryId, items } of categoryCourses) {
     const key = String(categoryId);
@@ -313,6 +316,7 @@ function mapConsultationRail(
   items: ConsultationDto[],
   allCategories: CategoryDto[],
   categories: CategoryVM[],
+  order: LandingRowOrder | undefined,
 ): { consultations: ConsultationCardVM[]; filters: FilterVM[] } {
   const parentOf = new Map(allCategories.map((category) => [category.id, category.parent_id]));
   const topLevel = (id: number): number => {
@@ -331,7 +335,8 @@ function mapConsultationRail(
     const name = cleanText(category.name);
     if (name && !idByName.has(name)) idByName.set(name, category.id);
   }
-  const consultations = leadExpertsFirst(items.filter(isPublishableConsultation)).map((dto) => {
+  const slugOf = (dto: ConsultationDto) => dto.slug ?? `consultation-${dto.id}`;
+  const consultations = defaultOrder(items.filter(isPublishableConsultation), slugOf, order, leadExpertsFirst).map((dto) => {
     const named = idByName.get(cleanText(dto.category_name) ?? "");
     const ids = [...(dto.category_ids ?? []), ...(named === undefined ? [] : [named])];
     const keys = [...new Set(ids.map((id) => String(topLevel(id))))];
@@ -383,6 +388,8 @@ export type LandingSources = {
   packageIndex: SearchIndex;
   instructors: InstructorNames;
   liveTrainings: LiveTrainingVM[];
+  /** The default order of the product rows (founders first, then the most popular); empty when the API has none. */
+  orders: Partial<Record<LandingRowName, LandingRowOrder>>;
 };
 
 export function mapLandingData({
@@ -397,6 +404,7 @@ export function mapLandingData({
   packageIndex,
   instructors,
   liveTrainings,
+  orders,
 }: LandingSources): LandingData {
   if (!landing && !activeDiplomas && !allPackages && !allConsultations) {
     return { ...emptyLandingData, bundles: bundles?.bundles ?? [], bundleFilters: bundles?.filters ?? [], liveTrainings };
@@ -416,28 +424,34 @@ export function mapLandingData({
     return mapCourse(dto, diplomaIndex.get(dto.id)?.labels ?? (category ? [category] : []), instructors);
   });
   const live = liveDiplomas.map(mapLiveDiplomaCard).filter((card): card is CourseCardVM => card !== null);
-  const diplomas = [...live, ...recorded];
+  // After the founders': live ones lead, since their batch has a date.
+  const diplomas = defaultOrder([...live, ...recorded], (card) => card.slug, orders.diplomas, (rest) => rest.toSorted((a, b) => Number(Boolean(b.live)) - Number(Boolean(a.live))));
 
   const packageSource = allPackages?.items ?? landing?.packages.items ?? [];
-  const packages = packageSource.filter(isPublishable).map((dto) => mapPackage(dto, packageIndex.get(dto.id)));
+  const packages = defaultOrder(
+    packageSource.filter(isPublishable).map((dto) => mapPackage(dto, packageIndex.get(dto.id))),
+    (pkg) => `package-${pkg.id}`,
+    orders.packages,
+  );
 
   // The full list lets every chip fill its rail; the aggregate's few are the fallback.
   const consultationRail = mapConsultationRail(
     allConsultations?.items ?? landing?.consultations.items ?? [],
     landing?.categories ?? [],
     categories,
+    orders.consultations,
   );
 
   return {
     categories,
-    courses: courseRails.courses,
+    courses: defaultOrder(courseRails.courses, (course) => course.slug, orders.courses),
     courseFilters: courseRails.filters,
     coursesTotal: landing?.courses.total ?? 0,
     diplomas,
     diplomaFilters: labelFilters(diplomas, categoryHrefByName("diploma", categories)),
     packages,
     packageFilters: labelFilters(packages, categoryHrefByName("package", categories)),
-    bundles: bundles?.bundles ?? [],
+    bundles: defaultOrder(bundles?.bundles ?? [], (bundle) => bundle.id, orders.bundles),
     bundleFilters: bundles?.filters ?? [],
     consultations: consultationRail.consultations,
     consultationFilters: consultationRail.filters,

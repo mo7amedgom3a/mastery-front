@@ -16,6 +16,8 @@ export type FilterVM = {
 
 export type CourseCardVM = {
   id: number;
+  /** Catalog slug (`course-12`, a live diploma's own slug): what the recommendation order names. */
+  slug: string;
   title: string;
   summary: string | null;
   image: string | null;
@@ -82,9 +84,28 @@ export type FaqVM = {
   answer: string;
 };
 
+/** The rows of the landing page whose cards are ordered by recommendation. */
+export type LandingRowName = "courses" | "diplomas" | "consultations" | "packages" | "bundles";
+
+/** A row's order: every product of the row by catalog slug, best first. */
+export type LandingRowOrder = {
+  slugs: string[];
+  /** How many of the first slugs are the founders' products (default order). */
+  leadCount: number;
+  /** How many of the first slugs were picked for this visitor; 0 keeps the default order. */
+  personalCount: number;
+};
+
+/** What the browser gets back for its visitor (`/api/landing/personal`). */
+export type PersonalLanding = {
+  rows: Partial<Record<LandingRowName, LandingRowOrder>>;
+  /** The first courses of the personal order: the page itself only carries a few per category. */
+  courses: CourseCardVM[];
+};
+
 export type LandingData = {
   categories: CategoryVM[];
-  /** The featured rail first, then each category's rail; one entry per course. */
+  /** The first six are the "all" rail; then what the category chips show. One entry per course. */
   courses: CourseCardVM[];
   courseFilters: FilterVM[];
   coursesTotal: number;

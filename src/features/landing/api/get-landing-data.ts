@@ -7,6 +7,7 @@ import { mapBundleLanding } from "@/features/bundle-detail/model/mappers";
 import type { BundleLandingVM } from "@/features/bundle-detail/model/types";
 import { getCatalogProducts, type CatalogBundleDetail } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/client";
+import { getCatalogIndex } from "@/features/product-detail/api/get-catalog-index";
 import { getFeaturedLiveTrainings } from "@/features/live-training/api/get-live-trainings";
 import {
   cardToConsultationDto,
@@ -20,15 +21,19 @@ import {
 import { getInstructorNames } from "@/lib/api/instructor-names";
 import type { LandingPageResponse } from "@/lib/api/legacy";
 import { getProductContent } from "@/lib/api/product-content";
+import { getLandingRows } from "@/lib/api/recommendations";
 import { searchProducts } from "@/lib/api/search";
 import { cachedRead as cachedReadOptions, valueOf } from "@/lib/api/server-cache";
 
 import { type CategoryCourses, MAX_CARDS, mapLandingData, toSearchIndex } from "../model/mappers";
+import { toRowOrders } from "../model/order";
 import type { LandingData } from "../model/types";
 
 /** Cache tag for on-demand refresh (see app/api/revalidate). Keep in sync with page `revalidate`. */
 export const LANDING_CACHE_TAG = "landing";
 const LANDING_REVALIDATE_SECONDS = 300;
+/** Courses the default order leads with: the "all" rail, and enough founders' courses for the category chips. */
+const LEADING_COURSES = 12;
 /** API maximum page size for search. Diplomas and packages number in the tens. */
 const SEARCH_PAGE_SIZE = 100;
 
@@ -60,6 +65,7 @@ function normalise(landing: CatalogLanding): Landing {
 function toLandingPage(
   landing: Landing,
   featured: Awaited<ReturnType<typeof getCatalogCards>>,
+  leading: LandingPageResponse["courses"]["items"],
   diplomas: LandingPageResponse["diplomas"]["items"],
   packages: LandingPageResponse["packages"]["items"],
   consultations: LandingPageResponse["consultations"]["items"],
@@ -72,7 +78,7 @@ function toLandingPage(
         ? []
         : [{ id: category.legacy_category_id, name: category.name, parent_id: null, order: index } as LandingPageResponse["categories"][number]],
     ),
-    courses: page(featured.items.map(cardToCourseDto).filter(isDto), landing.stats.courses),
+    courses: page(leading.length >= MAX_CARDS ? leading : featured.items.map(cardToCourseDto).filter(isDto), landing.stats.courses),
     diplomas: page(diplomas),
     packages: page(packages),
     consultations: page(consultations),
@@ -127,7 +133,7 @@ function bundleContent(detail: CatalogBundleDetail) {
  * sections or filters without data simply don't appear.
  */
 export const getLandingData = cache(async (): Promise<LandingData> => {
-  const [landingResult, featuredResult, diplomasResult, packagesResult, consultationsResult, bundles, diplomaSearch, packageSearch, instructors, liveTrainings] =
+  const [landingResult, featuredResult, diplomasResult, packagesResult, consultationsResult, bundles, diplomaSearch, packageSearch, instructors, liveTrainings, rowsResult, catalogResult] =
     await Promise.allSettled([
       getCatalogLanding(cachedRead),
       getCatalogCards({ product_type: ["course"], limit: MAX_CARDS }, cachedRead),
@@ -139,6 +145,8 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
       searchProducts({ product_type: ["package"], limit: SEARCH_PAGE_SIZE }, cachedRead),
       getInstructorNames(cachedRead),
       getFeaturedLiveTrainings(),
+      getLandingRows({ personalize: false }, cachedRead),
+      getCatalogIndex(),
     ]);
 
   const rawLanding = valueOf(landingResult, "landing");
@@ -151,6 +159,13 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
   }
   const landing = rawLanding && normalise(rawLanding);
   const featured = featuredPage ?? { items: [], total: 0 };
+  // The default order's first courses lead; without it (API down or older), the featured ones do.
+  const orders = toRowOrders(valueOf(rowsResult, "landing order"));
+  const catalog = valueOf(catalogResult, "catalog index");
+  const leading = (orders.courses?.slugs ?? [])
+    .map((slug) => catalog?.courses.get(slug.replace("-", ":")))
+    .filter((dto) => dto !== undefined)
+    .slice(0, LEADING_COURSES);
   const diplomaCards = valueOf(diplomasResult, "diplomas") ?? [];
   const diplomas = diplomaCards.map(cardToCourseDto).filter(isDto);
   const packages = (valueOf(packagesResult, "packages") ?? []).map(cardToPackageDto).filter(isDto);
@@ -158,7 +173,7 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
   const page = <T,>(items: T[]) => ({ items, total: items.length, limit: items.length, offset: 0 });
 
   return mapLandingData({
-    landing: landing && toLandingPage(landing, featured, diplomas, packages, consultations),
+    landing: landing && toLandingPage(landing, featured, leading, diplomas, packages, consultations),
     categoryCourses: landing ? getCategoryCourses(landing) : [],
     activeDiplomas: page(diplomas),
     liveDiplomas: diplomaCards.filter((card) => card.product_type === "live_diploma"),
@@ -169,5 +184,6 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
     packageIndex: toSearchIndex("package", valueOf(packageSearch, "package search")),
     instructors: valueOf(instructors, "instructor names") ?? new Map(),
     liveTrainings: valueOf(liveTrainings, "live trainings") ?? [],
+    orders,
   });
 });

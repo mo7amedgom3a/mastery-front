@@ -8,6 +8,7 @@ type ProductRecommendationsOperation = "product_recommendations_api_v1_recommend
 type MyRecommendationsOperation = "my_recommendations_api_v1_recommendations_me_get";
 type RecommendationAdviceOperation = "my_recommendation_advice_api_v1_recommendations_me_advice_get";
 type LandingRecommendationsOperation = "landing_recommendations_api_v1_recommendations_landing_get";
+type LandingRowsOperation = "landing_rows_api_v1_recommendations_landing_rows_get";
 type RebuildRecommendationsOperation = "rebuild_recommendations_api_v1_recommendations_rebuild_post";
 type GetRecommendationRebuildOperation = "get_recommendation_rebuild_api_v1_recommendations_rebuild__job_id__get";
 
@@ -20,6 +21,7 @@ export type RecommendationAdviceResponse = SuccessResponse<RecommendationAdviceO
 export type AdvisedCard = RecommendationAdviceResponse["items"][number];
 export type LandingRecommendationsParams = QueryParams<LandingRecommendationsOperation>;
 export type LandingRecommendationsResponse = SuccessResponse<LandingRecommendationsOperation>;
+export type LandingRowsResponse = SuccessResponse<LandingRowsOperation>;
 export type RecommendationJobResponse = SuccessResponse<RebuildRecommendationsOperation>;
 export type RecommendationCard = MyRecommendationsResponse["items"][number];
 
@@ -32,6 +34,7 @@ const recommendationPaths = {
   me: "/api/v1/recommendations/me",
   advice: "/api/v1/recommendations/me/advice",
   landing: "/api/v1/recommendations/landing",
+  landingRows: "/api/v1/recommendations/landing/rows",
   rebuild: "/api/v1/recommendations/rebuild",
   rebuildJob: "/api/v1/recommendations/rebuild/{job_id}",
 } as const;
@@ -97,6 +100,14 @@ export function getLandingRecommendations(
     ...options,
     query: params,
   });
+}
+
+/** The order of the landing page's product rows. `personalize: false` is the default order, the same for everyone. */
+export function getLandingRows(
+  params: QueryParams<LandingRowsOperation>,
+  options?: ApiRequestOptions,
+): Promise<LandingRowsResponse> {
+  return apiRequest<LandingRowsResponse>("GET", recommendationPaths.landingRows, { ...options, query: params });
 }
 
 export function rebuildRecommendations(options: RebuildOptions): Promise<RecommendationJobResponse> {

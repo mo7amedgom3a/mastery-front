@@ -6212,6 +6212,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendations/landing/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Landing Rows
+         * @description The order of the landing page's product rows: the visitor's own (account when signed in, else what this browser
+         *     did), or the default one.
+         */
+        get: operations["landing_rows_api_v1_recommendations_landing_rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendations/rebuild": {
         parameters: {
             query?: never;
@@ -21956,6 +21977,33 @@ export interface components {
             limit: number;
             /** Context */
             context: string;
+            /**
+             * Personalized
+             * @default false
+             */
+            personalized: boolean;
+        };
+        /** LandingRowResponse */
+        LandingRowResponse: {
+            /** Slugs */
+            slugs: string[];
+            /**
+             * Lead Count
+             * @default 0
+             */
+            lead_count: number;
+            /**
+             * Personal Count
+             * @default 0
+             */
+            personal_count: number;
+        };
+        /** LandingRowsResponse */
+        LandingRowsResponse: {
+            /** Rows */
+            rows: {
+                [key: string]: components["schemas"]["LandingRowResponse"];
+            };
             /**
              * Personalized
              * @default false
@@ -45537,6 +45585,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    landing_rows_api_v1_recommendations_landing_rows_get: {
+        parameters: {
+            query?: {
+                /** @description false: the default order, the same for every visitor. */
+                personalize?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandingRowsResponse"];
                 };
             };
             /** @description Validation Error */

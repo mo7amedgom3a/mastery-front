@@ -4,6 +4,7 @@ import type { ExpertCardVM } from "@/features/experts-directory/model";
 import type { PlanVM } from "@/features/subscriptions/model/plans";
 import { LiveSpotlightCarousel } from "@/features/live-training/sections/live-spotlight-carousel";
 
+import { PersonalLandingProvider } from "./components/personal-landing";
 import { fallbackFaqs } from "./content/faqs";
 import { MAX_CARDS } from "./model/mappers";
 import type { LandingData } from "./model/types";
@@ -53,11 +54,14 @@ export function LandingPage({
         <StatsSection stats={data.stats} />
         <LabsShowcaseSection />
         <ExpertVideosSection />
-        <CoursesSection courses={data.courses} total={data.coursesTotal} filters={data.courseFilters} />
-        <DiplomasSection diplomas={data.diplomas} filters={data.diplomaFilters} />
-        <PackagesSection packages={data.packages} filters={data.packageFilters} />
-        <ConsultationsSection consultations={data.consultations} filters={data.consultationFilters} />
-        <BundlesSection bundles={data.bundles} filters={data.bundleFilters} />
+        {/* One default order for everyone (founders first); each visitor's own order replaces it in the browser. */}
+        <PersonalLandingProvider>
+          <CoursesSection courses={data.courses} total={data.coursesTotal} filters={data.courseFilters} />
+          <DiplomasSection diplomas={data.diplomas} filters={data.diplomaFilters} />
+          <PackagesSection packages={data.packages} filters={data.packageFilters} />
+          <ConsultationsSection consultations={data.consultations} filters={data.consultationFilters} />
+          <BundlesSection bundles={data.bundles} filters={data.bundleFilters} />
+        </PersonalLandingProvider>
         <AboutSection />
         <ExpertsSection instructorCount={instructorCount} directory={experts} />
         <PlansSection plans={plans} />
