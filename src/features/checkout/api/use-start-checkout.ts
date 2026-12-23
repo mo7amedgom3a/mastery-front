@@ -14,11 +14,12 @@ import {
 } from "@/lib/api/commerce";
 import { startPackCheckout } from "@/lib/api/study";
 import { createSubscriptionCheckout, type SubscriptionCheckoutResponse } from "@/lib/api/subscriptions";
-import { trackAuth, trackCheckout } from "@/lib/observability/behavior";
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
+import { trackCheckout } from "@/lib/observability/behavior";
 import { currentReferral } from "@/lib/referral";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import { syncAccountCart } from "@/lib/shop/cart-sync";
-import { useShopStore, type ShopItem } from "@/lib/shop/store";
+import type { ShopItem } from "@/lib/shop/store";
 import type { AddonCode } from "@/lib/shop/contract";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
@@ -284,6 +285,17 @@ function messageFor(error: unknown, provider: CheckoutPayment["provider"], mode:
   return "تعذّر بدء الدفع. تحقّق من اتصالك وحاول مجدداً.";
 }
 
+function askToSignIn(mode: CheckoutTarget["mode"]) {
+  requestSignIn({
+    title: "سجّل الدخول لإتمام الدفع",
+    lead:
+      mode === "cart"
+        ? "نربط مشترياتك بحسابك لتجدها من أي جهاز. سلتك محفوظة كما هي، وستكمل الدفع من هنا بعد الدخول."
+        : "نربط مشترياتك بحسابك لتجدها من أي جهاز. اختياراتك والكوبون محفوظة، وستكمل الدفع من هنا بعد الدخول.",
+    surface: `checkout_${mode}`,
+  });
+}
+
 /**
  * The pay / buy-now button. One checkout at a time: while one is being prepared, further presses
  * return the same promise (and the same idempotency key protects against a second tab or a retry).
@@ -312,14 +324,9 @@ export function useStartCheckout() {
     let leaving = false;
     try {
       if (!(await ensureAuthStatus())) {
-        if (target.mode === "cart") {
-          useShopStore.getState().openAuthGate();
-          trackAuth("auth_gate_opened");
-        } else {
-          leaving = true;
-          // The query too: `?pick=` and `?from_path=` say what a subscription is for.
-          window.location.assign(routes.loginThen(window.location.pathname + window.location.search));
-        }
+        // Signed in over the page: the cart, the pay dialog (its coupon and method) or the plan stay as they were,
+        // and paying is one more press, at the price the account gets (a coupon is checked again for it).
+        askToSignIn(target.mode);
         return;
       }
 
@@ -376,8 +383,7 @@ export function useStartCheckout() {
       window.location.assign(session.checkout_url);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
-        useShopStore.getState().openAuthGate();
-        trackAuth("auth_gate_opened");
+        askToSignIn(target.mode);
       } else {
         setError(messageFor(cause, (target.payment ?? STRIPE).provider, target.mode));
       }

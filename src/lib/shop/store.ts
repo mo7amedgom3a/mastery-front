@@ -51,8 +51,6 @@ type PersistedShop = {
 };
 
 type ShopState = PersistedShop & {
-  /** Drives the "sign in to pay" dialog on the cart page. Not persisted. */
-  authGateOpen: boolean;
   /** Items that could not move to the account cart at sign-in, ready to show. Not persisted. */
   cartNotice: string | null;
   /** Bumped whenever the account cart was changed outside the cart page's queries. Not persisted. */
@@ -78,8 +76,6 @@ type ShopState = PersistedShop & {
   setCartNotice: (notice: string | null) => void;
   bumpAccountCart: () => void;
 
-  openAuthGate: () => void;
-  closeAuthGate: () => void;
 };
 
 const has = (list: { key: string }[], key: string) => list.some((entry) => entry.key === key);
@@ -159,7 +155,6 @@ export const useShopStore = create<ShopState>()(
     (set) => ({
       cart: [],
       wishlist: [],
-      authGateOpen: false,
       cartNotice: null,
       accountCartRevision: 0,
 
@@ -217,8 +212,6 @@ export const useShopStore = create<ShopState>()(
       setCartNotice: (cartNotice) => set({ cartNotice }),
       bumpAccountCart: () => set((state) => ({ accountCartRevision: state.accountCartRevision + 1 })),
 
-      openAuthGate: () => set({ authGateOpen: true }),
-      closeAuthGate: () => set({ authGateOpen: false }),
     }),
     {
       name: "ma-shop",

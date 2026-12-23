@@ -10,7 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { incentivesRequest, useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
-import { AuthGateDialog } from "@/features/checkout/components/auth-gate-dialog";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { RecommendationRail } from "@/features/search/components/recommendation-rail";
@@ -381,7 +380,6 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
         </div>
       </div>
 
-      <AuthGateDialog />
       <CheckoutRedirectOverlay phase={checkout.phase} />
     </>
   );

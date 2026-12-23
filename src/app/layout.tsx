@@ -7,6 +7,7 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { ReferralTracking } from "@/components/referral/referral-tracking";
 import { ShopAuthBridge } from "@/components/shop/shop-auth-bridge";
 import { StaleBuildGuard } from "@/components/system/stale-build-guard";
+import { SignInHost } from "@/features/auth/sign-in-gate/sign-in-host";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { getSiteUrl, isIndexable } from "@/config/env";
 import { baseOpenGraph, baseTwitter, siteConfig } from "@/config/site";
@@ -142,6 +143,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               <CouponLinkTracking />
               <ExpertShareTracking />
               <StaleBuildGuard />
+              <SignInHost />
             </AnnouncementsProvider>
           </ExploreMenuProvider>
         </MotionProvider>

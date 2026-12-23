@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { AppLink } from "@/components/ui/app-link";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -24,19 +24,22 @@ export function HeaderAccount({ placement }: { placement: "bar" | "drawer" }) {
   const user = useAuthStore((state) => (state.status === "authenticated" ? state.user : null));
   const profile = useAccountProfile();
   const bar = placement === "bar";
+  // Back to this page after signing in (and to the same scroll spot, see `SignInHost`).
+  const pathname = usePathname();
+  const loginHref = !pathname || pathname === "/" ? routes.login : routes.loginThen(pathname);
 
   if (!user) {
     return bar ? (
       <div className="flex items-center gap-2 max-sm:hidden">
         <ExpertDashboardLink className="min-h-11" />
-        <ButtonLink href={routes.login} variant="secondary" size="sm" className="min-h-11">
+        <ButtonLink href={loginHref} variant="secondary" size="sm" className="min-h-11">
           تسجيل الدخول
         </ButtonLink>
       </div>
     ) : (
       <div className="flex flex-col gap-3">
         <ExpertDashboardLink block className="min-h-11" />
-        <ButtonLink href={routes.login} variant="primary" block>
+        <ButtonLink href={loginHref} variant="primary" block>
           تسجيل الدخول
         </ButtonLink>
       </div>

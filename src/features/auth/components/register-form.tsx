@@ -6,6 +6,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { registerAccount, requestLoginCode } from "@/lib/auth/client";
+import type { AuthCustomer } from "@/lib/auth/contract";
 import { trackAuth } from "@/lib/observability/behavior";
 
 import { authErrorMessage } from "../model/messages";
@@ -24,7 +25,14 @@ const PASSWORD_HINT = "8 أحرف على الأقل.";
  * Creates the account, then goes straight on to the emailed-code step, so a new customer is signed
  * in without filling the sign-in form as well.
  */
-export function RegisterForm({ next }: { next: string }) {
+export function RegisterForm({
+  next,
+  onSignedIn,
+}: {
+  next: string;
+  /** Signed in where the visitor already is (a dialog): called instead of leaving for `next`. */
+  onSignedIn?: (customer: AuthCustomer) => void;
+}) {
   const baseId = useId();
   const [done, setDone] = useState<Done | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,7 +40,7 @@ export function RegisterForm({ next }: { next: string }) {
   const [formError, setFormError] = useState<string | null>(null);
 
   if (done?.kind === "code") {
-    return <CodeStep loginName={done.loginName} resendAfter={done.resendAfter} next={next} onBack={() => setDone({ kind: "created" })} />;
+    return <CodeStep loginName={done.loginName} resendAfter={done.resendAfter} next={next} onSignedIn={onSignedIn} onBack={() => setDone({ kind: "created" })} />;
   }
   if (done) {
     return (

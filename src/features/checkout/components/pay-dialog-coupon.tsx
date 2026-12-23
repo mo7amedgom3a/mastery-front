@@ -5,7 +5,7 @@ import { TicketPercent, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Money } from "@/components/shop/money";
-import { routes } from "@/config/routes";
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { ApiError } from "@/lib/api/client";
 import { quoteProduct } from "@/lib/api/commerce";
 import { useAuthStore } from "@/lib/auth/store";
@@ -29,25 +29,28 @@ export type ProductCouponState = ReturnType<typeof useProductCoupon>;
  * A coupon typed in the buy-now dialog, checked against `/checkout/product-quote`.
  * Only a code the quote applied reaches checkout (`appliedCode`), so a rejected code never blocks payment.
  * `productId` is known for a live diploma; other items resolve theirs from the catalog.
- * The quote belongs to an account: a guest (or an expired session) is asked to sign in instead of
- * seeing a failed check.
+ * Guests see the coupon priced too (the quote needs no session); paying asks them to sign in, and the quote is
+ * asked again for the account then, since some coupons depend on it (one use each, first purchase, personal).
  */
 export function useProductCoupon(item: ShopItem, productId: string | null, initialCode: string | null = null) {
   const [code, setCode] = useState<string | null>(initialCode);
   const authStatus = useAuthStore((state) => state.status);
+  const signedIn = authStatus === "authenticated";
   const quote = useQuery({
-    queryKey: ["checkout", "product-quote", item.kind, item.id, productId, code],
+    queryKey: ["checkout", "product-quote", item.kind, item.id, productId, code, signedIn],
     queryFn: async ({ signal }) =>
       quoteProduct(
         { product_id: productId ?? (await resolveCatalogProductId(item)), quantity: 1, coupon_code: code },
         { signal },
       ),
-    enabled: Boolean(code) && authStatus === "authenticated",
+    // Once the session is known, so a signed-in customer isn't priced as a guest first.
+    enabled: Boolean(code) && authStatus !== "loading",
     staleTime: 60_000,
     retry: (count, error) => !(error instanceof ApiError && error.status === 401) && count < 1,
   });
   const expired = quote.error instanceof ApiError && quote.error.status === 401;
-  const needsSignIn = Boolean(code) && (authStatus === "unauthenticated" || expired);
+  // An expired session the refresh couldn't renew: sign in again over the dialog.
+  const needsSignIn = Boolean(code) && expired;
   const coupon = code ? quote.data?.coupon ?? null : null;
   const applied = coupon?.status === "applied" ? coupon : null;
   return {
@@ -59,6 +62,8 @@ export function useProductCoupon(item: ShopItem, productId: string | null, initi
     discount: applied ? applied.discount_amount_minor / 100 : 0,
     needsSignIn,
     rejected: code && quote.data && !applied ? (STATUS_TEXT[coupon?.status ?? "invalid"] ?? STATUS_TEXT.invalid) : null,
+    /** A guest's code that didn't apply may be a coupon made for their account. */
+    mayNeedAccount: !signedIn && coupon?.status === "invalid",
   };
 }
 
@@ -66,7 +71,16 @@ export function PayDialogCoupon({ state, disabled }: { state: ProductCouponState
   const inputId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const { code, setCode, quote, appliedCode, discount, rejected, needsSignIn } = state;
+  const { code, setCode, quote, appliedCode, discount, rejected, needsSignIn, mayNeedAccount } = state;
+  const signIn = (
+    <button
+      type="button"
+      className="ma-link font-semibold"
+      onClick={() => requestSignIn({ title: "سجّل الدخول لتطبيق الكوبون", surface: "pay_dialog_coupon" })}
+    >
+      تسجيل الدخول
+    </button>
+  );
 
   if (!code) {
     return open ? (
@@ -123,20 +137,11 @@ export function PayDialogCoupon({ state, disabled }: { state: ProductCouponState
             </>
           ) : null}
         </span>
-        {needsSignIn ? (
-          <span className="text-fg-muted">
-            سجّل الدخول لتطبيق الكوبون.{" "}
-            <a
-              className="ma-link font-semibold"
-              href={routes.loginThen(typeof window === "undefined" ? "/" : window.location.pathname + window.location.search)}
-            >
-              تسجيل الدخول
-            </a>
-          </span>
-        ) : null}
+        {needsSignIn ? <span className="text-fg-muted">انتهت جلستك. {signIn} لتطبيق الكوبون.</span> : null}
         {!needsSignIn && quote.isFetching && !quote.data ? <span className="text-fg-muted">جارٍ التحقق من الكوبون…</span> : null}
         {!needsSignIn && quote.isError ? <span className="text-fg-muted">تعذّر التحقق من الكوبون. حاول مرة أخرى.</span> : null}
         {rejected ? <span className="text-fg-muted">{rejected}</span> : null}
+        {mayNeedAccount ? <span className="text-fg-muted">إن كان الكوبون مخصّصاً لحسابك: {signIn}</span> : null}
       </div>
       <button
         type="button"

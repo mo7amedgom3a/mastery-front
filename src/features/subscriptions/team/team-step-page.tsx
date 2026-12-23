@@ -1,11 +1,11 @@
 "use client";
 
 import { CalendarClock, Lock, Mail, Users } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type InputHTMLAttributes } from "react";
 
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { FlowStep } from "@/components/flow/flow-step";
-import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { describedBy, Field } from "@/features/auth/components/field";
@@ -39,7 +39,6 @@ export function TeamStepPage({ plan, step }: { plan: PlanVM; step: TeamStepId })
   const hydrated = useTeamCheckoutHydrated();
   const auth = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => (state.status === "authenticated" ? state.user : null));
-  const pathname = usePathname();
 
   useEffect(() => {
     void ensureAuthStatus();
@@ -68,9 +67,13 @@ export function TeamStepPage({ plan, step }: { plan: PlanVM; step: TeamStepId })
           يرتبط اشتراك الشركة ومقاعد موظفيها بحسابك، ومنه تضيف فريقك بعد الدفع. سجّل الدخول أو أنشئ حساباً، وسنعيدك إلى هنا
           مباشرة.
         </p>
-        <ButtonLink href={routes.loginThen(pathname)} variant="primary">
+        <button
+          type="button"
+          className="ma-btn ma-btn--primary"
+          onClick={() => requestSignIn({ title: "سجّل الدخول للمتابعة", surface: "team_checkout" })}
+        >
           تسجيل الدخول
-        </ButtonLink>
+        </button>
       </section>
     );
   }

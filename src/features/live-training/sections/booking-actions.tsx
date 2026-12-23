@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { buttonClass } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -137,14 +138,18 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
     else saveToWishlist(item);
   };
 
-  const signIn = () => {
-    window.location.assign(routes.loginThen(window.location.pathname));
-  };
-
   const join = async () => {
     setJoinError(null);
     if (!(await ensureAuthStatus())) {
-      signIn();
+      // Signed in over the page, then on to the waiting list they asked for.
+      requestSignIn({
+        title: "سجّل الدخول للانضمام إلى قائمة الانتظار",
+        surface: "live_waitlist",
+        onSignedIn: () => {
+          setAuthed(true);
+          void join();
+        },
+      });
       return;
     }
     setBusyWaitlist(true);

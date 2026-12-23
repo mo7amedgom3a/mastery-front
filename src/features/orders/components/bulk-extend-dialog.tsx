@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarPlus, Lock, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { Money } from "@/components/shop/money";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
@@ -74,7 +75,8 @@ export function BulkExtendDialog({ onClose, preselected = [] }: { onClose: () =>
     } catch (cause) {
       setBusy(false);
       if (cause instanceof ApiError && cause.status === 401) {
-        window.location.assign(routes.loginThen(window.location.pathname));
+        // Signed in again over this dialog; the choice stays, and paying is one more press.
+        requestSignIn({ title: "سجّل الدخول للمتابعة", surface: "access_extension" });
         return;
       }
       setError(cause instanceof ApiError && cause.status === 409 ? "أحد البرامج المختارة لا يمكن تمديده الآن. حدّث الصفحة وحاول مجدداً." : "تعذّر بدء الدفع. حاول مرة أخرى.");

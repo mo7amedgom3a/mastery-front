@@ -182,8 +182,10 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^certificates\/verify\/[A-Za-z0-9_-]{1,64}$/, session: false },
   // Buy now: the certificate add-ons (CPD, printed copy) a product offers, with their prices.
   { methods: ["GET"], pattern: /^catalog\/certificate-addons$/, session: false },
-  // `product-quote`: the buy-now / live diploma pay dialog prices a coupon before checkout.
-  { methods: ["POST"], pattern: /^checkout\/(quote|product-quote|sessions|free-enrollments)$/, session: true },
+  // `product-quote`: the buy-now / live diploma pay dialog prices a coupon before checkout, for guests too (the
+  // customer token goes along when signed in). Paying still needs a session.
+  { methods: ["POST"], pattern: /^checkout\/product-quote$/, session: false },
+  { methods: ["POST"], pattern: /^checkout\/(quote|sessions|free-enrollments)$/, session: true },
   // Buying more access time for an entitlement (options are read under `me/`).
   { methods: ["POST"], pattern: /^access-extensions\/checkout(\/bulk)?$/, session: true },
   { methods: ["GET"], pattern: /^payments\/intents\/[A-Za-z0-9-]+$/, session: true },

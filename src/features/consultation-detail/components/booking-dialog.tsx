@@ -4,7 +4,7 @@ import { ArrowRight, CalendarX, Globe, Info, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ButtonLink } from "@/components/ui/button";
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { AvailabilityCalendar, startOfMonth } from "@/components/ui/availability-calendar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -136,7 +136,6 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
   const [hours, setHours] = useState(1);
   const [step, setStep] = useState<Step>("pick");
   const [checking, setChecking] = useState(false);
-  const [returnTo, setReturnTo] = useState<string>(booking.href);
   const [accepted, setAccepted] = useState(false);
   // The session is always recorded; this only decides whether the customer can watch it.
   const [recordingAccess, setRecordingAccess] = useState(true);
@@ -243,7 +242,6 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
     } catch {
       // Storage blocked: the visitor picks the slot again after signing in.
     }
-    setReturnTo(`${window.location.pathname}${window.location.search}`);
     setStep("signin");
   };
 
@@ -474,12 +472,19 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
               محفوظ مؤقتاً. سجّل الدخول أو أنشئ حساباً لإتمام الحجز، وسنعيدك إلى هذا الموعد.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href={routes.loginThen(returnTo)} variant="primary">
-                تسجيل الدخول
-              </ButtonLink>
-              <ButtonLink href={routes.registerThen(returnTo)} variant="soft">
-                إنشاء حساب
-              </ButtonLink>
+              {(["login", "register"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() =>
+                    // Over this dialog: the slot stays picked and the booking goes on to its summary.
+                    requestSignIn({ title: "سجّل الدخول لإتمام الحجز", tab, surface: "consultation_booking", onSignedIn: () => setStep("summary") })
+                  }
+                  className={tab === "login" ? "ma-btn ma-btn--primary" : "ma-btn ma-btn--soft"}
+                >
+                  {tab === "login" ? "تسجيل الدخول" : "إنشاء حساب"}
+                </button>
+              ))}
             </div>
             <BackButton onClick={() => setStep("pick")} />
           </div>

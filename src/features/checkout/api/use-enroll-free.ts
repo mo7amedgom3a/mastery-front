@@ -2,15 +2,15 @@
 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
 import { enrollFree, type FreeEnrollmentResponse } from "@/lib/api/commerce";
-import { trackAuth, trackCheckout } from "@/lib/observability/behavior";
+import { requestSignIn } from "@/features/auth/sign-in-gate/store";
+import { trackCheckout } from "@/lib/observability/behavior";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import type { ShopItem } from "@/lib/shop/store";
-import { useShopStore } from "@/lib/shop/store";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 import { refreshOwnedProducts } from "@/lib/shop/use-owned-products";
 
@@ -61,14 +61,17 @@ export function useEnrollFree() {
   const [phase, setPhase] = useState<CheckoutPhase>("idle");
   const [error, setError] = useState<string | null>(null);
 
+  // Continues the enrolment once signed in over the page (set below, after `start` exists).
+  const rerun = useRef<(item: ShopItem) => Promise<void>>(async () => undefined);
+
   const run = useCallback(async (item: ShopItem) => {
     setError(null);
     setPhase("preparing");
     let leaving = false;
     try {
       if (!(await ensureAuthStatus())) {
-        leaving = true;
-        window.location.assign(routes.loginThen(window.location.pathname));
+        // Signed in over the page, then the enrolment goes on by itself: nothing is charged.
+        requestSignIn({ title: "سجّل الدخول للتسجيل في الدورة", surface: "free_enrollment", onSignedIn: () => void rerun.current(item) });
         return;
       }
 
@@ -101,8 +104,7 @@ export function useEnrollFree() {
       router.push(`${routes.checkoutSuccess}?${query}` as Route);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
-        useShopStore.getState().openAuthGate();
-        trackAuth("auth_gate_opened");
+        requestSignIn({ title: "سجّل الدخول للتسجيل في الدورة", surface: "free_enrollment", onSignedIn: () => void rerun.current(item) });
       } else {
         setError(messageFor(cause));
       }
@@ -121,6 +123,10 @@ export function useEnrollFree() {
     },
     [run],
   );
+
+  useEffect(() => {
+    rerun.current = start;
+  }, [start]);
 
   return { start, phase, busy: phase !== "idle", error };
 }
