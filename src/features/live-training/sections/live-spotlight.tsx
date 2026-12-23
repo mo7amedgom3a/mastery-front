@@ -86,7 +86,9 @@ export function SpotlightInner({ training, variant = "landing", actions, titleId
         </Heading>
         {training.titleEn ? (
           <p dir="ltr" lang="en" className={cn(
-              "m-0 mt-2 font-[family-name:var(--font-raleway)] text-sm font-bold tracking-[0.2em] uppercase",
+              "m-0 font-[family-name:var(--font-raleway)] text-sm font-bold tracking-[0.2em] uppercase",
+              // The hero type is set tight, so the dots of a final «ي» hang below its line box: clear them.
+              isCard ? "mt-3" : "mt-7 short:mt-6",
               themed ? accentText : "text-coral [[data-theme=light]_&]:text-fg-muted",
             )}>
             {training.titleEn}

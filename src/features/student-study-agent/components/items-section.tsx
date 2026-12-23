@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { isMaking, type StudyArtifact, type StudyArtifactKind, type StudyDifficulty, type StudyLimits, type StudyPoints } from "@/lib/api/study";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatNumber, formatTimeOfDay } from "@/lib/format";
 
@@ -216,7 +217,8 @@ export function ItemsList({ items, currentId, onOpen, onDeleted }: { items: Retu
       ) : (
         <>
           {kinds.length > 1 ? (
-            <div role="group" aria-label="تصفية حسب النوع" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            <ScrollArrows className="-mx-4">
+            <div role="group" aria-label="تصفية حسب النوع" className="flex gap-2 overflow-x-auto px-4">
               {[{ value: "all", label: "الكل", count: items.items.length }, ...kinds].map((entry) => (
                 <button
                   key={entry.value}
@@ -234,6 +236,7 @@ export function ItemsList({ items, currentId, onOpen, onDeleted }: { items: Retu
                 </button>
               ))}
             </div>
+            </ScrollArrows>
           ) : null}
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {shown.map((item) => (

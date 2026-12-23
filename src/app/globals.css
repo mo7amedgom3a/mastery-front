@@ -117,6 +117,68 @@ body {
     fill: none;
   }
 
+  /* ---------- Sideways-scrolling rows (components/ui/scroll-arrows.tsx): an arrow and a fade on each
+     side that has more to see. The fade is a mask, so it works over any background. ---------- */
+  .scroll-arrows {
+    position: relative;
+    min-width: 0;
+  }
+  .scroll-arrows > :first-child {
+    --more-s: 0px;
+    --more-e: 0px;
+    --more-to: left;
+    scrollbar-width: none;
+  }
+  .scroll-arrows > :first-child::-webkit-scrollbar {
+    display: none;
+  }
+  [dir="ltr"] .scroll-arrows > :first-child {
+    --more-to: right;
+  }
+  .scroll-arrows[data-more-start] > :first-child {
+    --more-s: 2.5rem;
+  }
+  .scroll-arrows[data-more-end] > :first-child {
+    --more-e: 2.5rem;
+  }
+  .scroll-arrows:is([data-more-start], [data-more-end]) > :first-child {
+    mask-image: linear-gradient(
+      to var(--more-to),
+      transparent var(--more-s),
+      #000 calc(var(--more-s) * 1.6),
+      #000 calc(100% - var(--more-e) * 1.6),
+      transparent calc(100% - var(--more-e))
+    );
+  }
+  .scroll-arrows__btn {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .scroll-arrows__btn[hidden] {
+    display: none;
+  }
+  .scroll-arrows__disc {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .scroll-arrows__btn:hover .scroll-arrows__disc {
+    background: var(--surface-alt);
+  }
+
   /* ---------- Loading skeleton: kit colours (opaque, so the shimmer band has no seams), rounded ---------- */
   .react-loading-skeleton {
     --base-color: color-mix(in srgb, var(--text) 12%, var(--surface));
@@ -409,33 +471,9 @@ body {
      The gradient runs from the inline start: right in RTL (the default here), left in LTR. */
   .tab-rail {
     scrollbar-width: none;
-    --fade-s: 0px;
-    --fade-e: 0px;
-    mask-image: linear-gradient(
-      to left,
-      transparent,
-      #000 var(--fade-s),
-      #000 calc(100% - var(--fade-e)),
-      transparent
-    );
   }
   .tab-rail::-webkit-scrollbar {
     display: none;
-  }
-  .tab-rail[data-fade-start] {
-    --fade-s: 2.5rem;
-  }
-  .tab-rail[data-fade-end] {
-    --fade-e: 2.5rem;
-  }
-  [dir="ltr"] .tab-rail {
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 var(--fade-s),
-      #000 calc(100% - var(--fade-e)),
-      transparent
-    );
   }
 
   /* Stage: panels share one grid cell; the inactive ones stay in the HTML but out of sight. */

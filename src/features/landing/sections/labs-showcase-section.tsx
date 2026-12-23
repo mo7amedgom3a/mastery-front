@@ -11,6 +11,7 @@ import { journey } from "@/features/labs/content/nuqta/company";
 import { FREE_LAB_SLUG } from "@/features/labs/model/access";
 import { findLab, labs } from "@/features/labs/model/catalog";
 import { skillLabels, type LabDefinition } from "@/features/labs/model/types";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 
 import { JourneyTimeline } from "../components/journey-timeline";
@@ -175,7 +176,8 @@ export function LabsShowcaseSection() {
                 تابع «نقطة»، شركة تقنية ناشئة في الرياض، من السجل التجاري إلى غرفة التدقيق قبل الاستحواذ. كل مختبر قصة مستقلة، ومعًا تعيش حياة شركة كاملة.
               </p>
             </div>
-            <JourneyTimeline className="m-0 -mx-6 flex list-none gap-3 overflow-x-auto px-6 pb-2 md:-mx-8 md:px-8 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0">
+            <ScrollArrows className="-mx-6 md:-mx-8 lg:mx-0">
+            <JourneyTimeline className="m-0 flex list-none gap-3 overflow-x-auto px-6 pb-2 md:px-8 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0">
               {journeyLabs.map(({ step, lab }, index) =>
                 lab ? (
                   <li key={step.slug} data-tl-step className="relative w-40 shrink-0 lg:w-auto">
@@ -208,6 +210,7 @@ export function LabsShowcaseSection() {
                 ) : null,
               )}
             </JourneyTimeline>
+            </ScrollArrows>
             <AppLink href={routes.lab(journey[0].slug)} className="ma-link inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold">
               ابدأ من الخطوة الأولى
               <ArrowLeft aria-hidden="true" className="ma-icon-dir size-4" />

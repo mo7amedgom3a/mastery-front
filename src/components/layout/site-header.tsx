@@ -26,11 +26,13 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
       <AnnouncementBar />
       <header className="ma-nav">
         <div className="ma-container ma-nav__inner">
-          <AppLink href={routes.home} prefetch aria-label="ماستري أكاديمي — الصفحة الرئيسية" className="flex shrink-0 items-center">
+          {/* The logo gives way on narrow phones, never the 44px icon buttons: a row wider than the screen
+              makes the browser widen the whole page and leaves an empty strip at the inline end. */}
+          <AppLink href={routes.home} prefetch aria-label="ماستري أكاديمي — الصفحة الرئيسية" className="flex min-w-0 items-center sm:shrink-0">
             {brand === "business" ? (
               <Logo priority variant="business" height={15} />
             ) : (
-              <Logo priority className="w-40 max-[359px]:w-32 sm:w-48" />
+              <Logo priority className="w-40 sm:w-48" />
             )}
           </AppLink>
 
@@ -68,8 +70,8 @@ export function SiteHeader({ brand = "default" }: { brand?: "default" | "busines
           </form>
 
           {/* Three groups: the icon tools, the account action, the drawer toggle. The nav's «اشترك» item is the subscribe entry. */}
-          <div className="ma-nav__actions items-center">
-            <div role="group" aria-label="أدوات الموقع" className="flex items-center gap-1">
+          <div className="ma-nav__actions shrink-0 items-center max-[399px]:gap-0">
+            <div role="group" aria-label="أدوات الموقع" className="flex items-center gap-1 max-[399px]:gap-0">
               {/* Every width where the search field is hidden (below 1440px), phones included, so search
                   is always one tap away (BUG-001). */}
               <AppLink

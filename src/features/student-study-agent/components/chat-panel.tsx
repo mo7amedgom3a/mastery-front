@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
 import type { StudyAnswer, StudyArtifact, StudyFile, StudyFiles, StudyLimits, StudyMessage, StudyPoints } from "@/lib/api/study";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 
@@ -355,7 +356,8 @@ function Welcome({ starters, disabled, onPick }: { starters: string[]; disabled:
 function Chips({ items, disabled = false, compact = false, onPick, label }: { items: string[]; disabled?: boolean; compact?: boolean; onPick: (text: string) => void; label: string }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label={label} className={cn("m-0 flex list-none gap-2 p-0", compact ? "-mx-3 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" : "flex-wrap")}>
+    <ScrollArrows className={compact ? "-mx-3 md:mx-0" : undefined}>
+    <ul aria-label={label} className={cn("m-0 flex list-none gap-2 p-0", compact ? "overflow-x-auto px-3 md:flex-wrap md:overflow-visible md:px-0" : "flex-wrap")}>
       {items.map((item) => (
         <li key={item} className={compact ? "max-w-72 shrink-0 md:max-w-full md:shrink" : "max-w-full"}>
           <button
@@ -372,6 +374,7 @@ function Chips({ items, disabled = false, compact = false, onPick, label }: { it
         </li>
       ))}
     </ul>
+    </ScrollArrows>
   );
 }
 

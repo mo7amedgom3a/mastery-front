@@ -4,6 +4,7 @@ import { CalendarDays, Check, Clock, Sparkles, Wrench } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { AgendaWeek, MasterclassContent } from "../content/types";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { useStackScroll } from "../motion/use-stack-scroll";
 
 function WeekPanel({ week, id }: { week: AgendaWeek; id: string }) {
@@ -117,7 +118,7 @@ function WeekPanel({ week, id }: { week: AgendaWeek; id: string }) {
  * week's days as stacked cards that pile up as you scroll (ported `useStackScroll`), then the applied
  * bootcamp after it. A sticky week bar follows the reading: finishing a week's scroll hands over to the
  * next week, its tile lights up and fills with how far through that week you are. A tile jumps to its
- * week. Every day is in the page's HTML.
+ * week. Every day is in the page's HTML. On phones the bar scrolls sideways and keeps the current tile in view.
  */
 export function DayAgenda({ agenda }: { agenda: MasterclassContent["agenda"] }) {
   const [active, setActive] = useState(0);
@@ -181,14 +182,6 @@ export function DayAgenda({ agenda }: { agenda: MasterclassContent["agenda"] }) 
     window.history.replaceState(null, "", `#${id}`);
   };
 
-  // On phones the bar scrolls sideways: keep the current week's tile in view.
-  useEffect(() => {
-    const bar = barRef.current;
-    const link = links.current[active];
-    if (!bar || !link || bar.scrollWidth <= bar.clientWidth) return;
-    bar.scrollTo({ left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2, behavior: "smooth" });
-  }, [active]);
-
   return (
     <section id="curriculum" aria-labelledby="agenda-title" className="scroll-mt-[var(--header-h)] py-20">
       <div className="ma-container">
@@ -198,7 +191,8 @@ export function DayAgenda({ agenda }: { agenda: MasterclassContent["agenda"] }) 
         </h2>
         <p className="t-lead m-0 mt-2 max-w-[48rem]">{agenda.lead}</p>
 
-        <nav ref={barRef} aria-label="أسابيع المخيم" className="mc-weekbar sticky top-[var(--header-h)] z-20 -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 py-3">
+        <ScrollArrows className="mc-weekbar sticky top-[var(--header-h)] z-20 -mx-4 mt-8">
+        <nav ref={barRef} aria-label="أسابيع المخيم" className="flex gap-2 overflow-x-auto px-4 py-3">
           {agenda.weeks.map((week, index) => (
             <a
               key={week.id}
@@ -216,6 +210,7 @@ export function DayAgenda({ agenda }: { agenda: MasterclassContent["agenda"] }) 
             </a>
           ))}
         </nav>
+        </ScrollArrows>
 
         <div ref={weeksRef} className="mt-6 flex flex-col gap-16">
           {agenda.weeks.map((week) => (

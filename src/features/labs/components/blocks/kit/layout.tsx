@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 
 import type { LiveBlock } from "../../../api";
@@ -130,15 +131,11 @@ export function TabsBlock({ block }: { block: LiveBlock }) {
 
   return (
     <div className={cn("rounded-panel border border-line bg-surface text-fg", style === "apps" ? "grid lg:grid-cols-[96px_1fr]" : "")}>
-      <div
-        role="tablist"
-        className={cn(
-          "flex gap-1 overflow-x-auto p-2",
-          style === "apps" ? "border-b border-line lg:flex-col lg:border-e lg:border-b-0" : "border-b border-line",
-        )}
-      >
-        {tabs}
-      </div>
+      <ScrollArrows className={cn("border-b border-line", style === "apps" && "lg:border-e lg:border-b-0")}>
+        <div role="tablist" className={cn("flex gap-1 overflow-x-auto p-2", style === "apps" && "lg:flex-col")}>
+          {tabs}
+        </div>
+      </ScrollArrows>
       {current ? (
         <div role="tabpanel" id={`${id}-${current.id}-panel`} aria-labelledby={`${id}-${current.id}`} className="min-w-0 p-4">
           <PanelBlock block={current} bare />

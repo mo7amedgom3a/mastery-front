@@ -3,6 +3,8 @@
 import { clsx as cn } from "clsx";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
+
 export type SectionNavItem = { id: string; label: string };
 
 type Gsap = typeof import("gsap").gsap;
@@ -102,7 +104,8 @@ export function SectionNav({ items }: { items: readonly SectionNavItem[] }) {
       className="sticky top-[var(--header-h)] z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85"
     >
       <div className="ma-container">
-        <ul className="m-0 -mx-4 flex list-none gap-6 overflow-x-auto p-0 px-4 sm:mx-0 sm:px-0">
+        <ScrollArrows className="-mx-4 sm:mx-0">
+        <ul className="m-0 flex list-none gap-6 overflow-x-auto p-0 px-4 sm:px-0">
           {items.map((item) => {
             const current = active === item.id;
             return (
@@ -122,6 +125,7 @@ export function SectionNav({ items }: { items: readonly SectionNavItem[] }) {
             );
           })}
         </ul>
+        </ScrollArrows>
       </div>
     </nav>
   );

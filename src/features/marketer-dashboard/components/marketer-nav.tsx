@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 
 type NavItem = { href: Route; label: string; icon: LucideIcon; exact?: boolean };
@@ -54,7 +55,8 @@ export function MarketerNav() {
       aria-label="لوحة المسوّق"
       className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:rounded-panel lg:border lg:border-line lg:p-3"
     >
-      <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-0">
+      <ScrollArrows>
+      <div className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-4 lg:overflow-visible">
         {groups.map((group, groupIndex) => {
           const headingId = `marketer-nav-group-${groupIndex}`;
           return (
@@ -90,6 +92,7 @@ export function MarketerNav() {
           );
         })}
       </div>
+      </ScrollArrows>
     </nav>
   );
 }

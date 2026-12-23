@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 
 import { buttonClass } from "@/components/ui/button";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 
 export type FilterChip = {
   key: string;
@@ -43,7 +44,8 @@ export function FilterChips({
 
   return (
     <div role="group" aria-label={label} className={clsx("mt-10 short:mt-6", className)}>
-      <ul className="-mx-4 m-0 flex list-none gap-2 overflow-x-auto p-0 px-4 pt-1 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+      <ScrollArrows className="-mx-4 sm:mx-0">
+      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 px-4 py-1 sm:flex-wrap sm:px-0">
         {chips.map((chip) => {
           const selected = activeKey === chip.key;
           return (
@@ -63,6 +65,7 @@ export function FilterChips({
           );
         })}
       </ul>
+      </ScrollArrows>
     </div>
   );
 }

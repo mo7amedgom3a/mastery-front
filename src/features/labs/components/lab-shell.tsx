@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 
 import { clock } from "../model/scoring";
@@ -60,7 +61,8 @@ export function LabShell({
           </p>
           <h1 className="m-0 text-2xl leading-[1.4] font-bold md:text-3xl">{lab.title}</h1>
         </div>
-        <ol className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-1" aria-label="مراحل المختبر">
+        <ScrollArrows>
+        <ol className="m-0 flex list-none gap-1.5 overflow-x-auto p-0" aria-label="مراحل المختبر">
           {steps.map((label, index) => (
             <li
               key={`${index}-${label}`}
@@ -79,6 +81,7 @@ export function LabShell({
             </li>
           ))}
         </ol>
+        </ScrollArrows>
       </header>
       {hud ? <div className="z-10 md:sticky md:top-[calc(var(--header-h)+8px)]">{hud}</div> : null}
       <div className="flex min-w-0 flex-col gap-6">{children}</div>

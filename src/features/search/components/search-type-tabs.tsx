@@ -1,3 +1,4 @@
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
@@ -6,7 +7,7 @@ import type { TypeTabVM } from "../model/types";
 import { FilterLink } from "./search-nav";
 
 const TAB =
-  "relative -mb-px inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4 sm:text-base";
+  "relative inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4 sm:text-base";
 const ACTIVE = "border-accent text-fg";
 const IDLE = "border-transparent text-fg-muted hover:border-line-strong hover:text-fg";
 
@@ -20,7 +21,8 @@ const COUNT = "grid min-w-6 place-items-center rounded-full px-1.5 text-xs leadi
  */
 export function SearchTypeTabs({ tabs }: { tabs: TypeTabVM[] }) {
   return (
-    <nav aria-label={searchCopy.typeTabsLabel} className="flex overflow-x-auto border-b border-line">
+    <ScrollArrows className="border-b border-line">
+    <nav aria-label={searchCopy.typeTabsLabel} className="-mb-px flex overflow-x-auto">
       {tabs.map((tab) => (
         <FilterLink
           key={tab.type}
@@ -40,5 +42,6 @@ export function SearchTypeTabs({ tabs }: { tabs: TypeTabVM[] }) {
         </FilterLink>
       ))}
     </nav>
+    </ScrollArrows>
   );
 }

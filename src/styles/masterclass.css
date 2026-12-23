@@ -512,8 +512,7 @@
 }
 /* Week bar: follows the reading (MasterclassAgenda); the current week's tile is filled in its colour and
    every tile's foot shows how far through that week the reader is. */
-.mc-weekbar { background: color-mix(in srgb, var(--mc-bg) 88%, transparent); backdrop-filter: blur(10px); scrollbar-width: none; }
-.mc-weekbar::-webkit-scrollbar { display: none; }
+.mc-weekbar { background: color-mix(in srgb, var(--mc-bg) 88%, transparent); backdrop-filter: blur(10px); }
 .mc-tab { color: var(--text); transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease; }
 .mc-tab:hover { border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
 .mc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

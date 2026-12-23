@@ -6,7 +6,6 @@ import { Pause, Play } from "lucide-react";
 import { motion } from "motion/react";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -16,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { loadGsapCore } from "./gsap";
 
 export type AutoplayTab = {
@@ -106,9 +106,7 @@ export function AutoplayTabs({
   const [inView, setInView] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [fade, setFade] = useState({ start: false, end: false });
   const rootRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const previous = useRef(0);
@@ -132,42 +130,6 @@ export function AutoplayTabs({
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
-
-  // Edge fades on the tab bar, only on a side that has more tabs to scroll to.
-  const measureRail = useCallback(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const max = rail.scrollWidth - rail.clientWidth;
-    // RTL scrollLeft runs 0 → -max in current browsers; the distance from the start is what matters.
-    const fromStart = Math.abs(rail.scrollLeft);
-    const next = { start: fromStart > 4, end: fromStart < max - 4 };
-    setFade((current) => (current.start === next.start && current.end === next.end ? current : next));
-  }, []);
-
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    measureRail();
-    const observer = new ResizeObserver(measureRail);
-    observer.observe(rail);
-    return () => observer.disconnect();
-  }, [measureRail]);
-
-  // Keep the active tab in view inside the bar. scrollBy on the bar only: scrollIntoView would also
-  // scroll the page, which an auto-advance must never do.
-  useEffect(() => {
-    const rail = railRef.current;
-    const tab = tabRefs.current[active];
-    if (!rail || !tab || rail.scrollWidth <= rail.clientWidth) return;
-    const railBox = rail.getBoundingClientRect();
-    const tabBox = tab.getBoundingClientRect();
-    if (tabBox.left >= railBox.left + 24 && tabBox.right <= railBox.right - 24) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rail.scrollBy({
-      left: tabBox.left + tabBox.width / 2 - (railBox.left + railBox.width / 2),
-      behavior: reduce ? "auto" : "smooth",
-    });
-  }, [active]);
 
   // GSAP cross-fade: the outgoing panel lifts away while the incoming panel's items stagger in.
   // Skipped on first paint (SSR content is already there) and under reduced motion.
@@ -246,16 +208,13 @@ export function AutoplayTabs({
   return (
     <div ref={rootRef} className={cn("flex flex-col gap-8 md:gap-10", className)}>
       <div className="flex items-center gap-3">
+        <ScrollArrows className="flex-1">
         <div
-          ref={railRef}
           role="tablist"
           aria-label={label}
           aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          onScroll={measureRail}
-          data-fade-start={fade.start ? "" : undefined}
-          data-fade-end={fade.end ? "" : undefined}
-          className="tab-rail flex min-w-0 flex-1 snap-x snap-proximity gap-1 overflow-x-auto rounded-ctl border border-line bg-surface p-1"
+          className="tab-rail flex min-w-0 snap-x snap-proximity gap-1 overflow-x-auto rounded-ctl border border-line bg-surface p-1"
         >
           {tabs.map((tab, index) => {
             const selected = index === active;
@@ -302,6 +261,7 @@ export function AutoplayTabs({
             );
           })}
         </div>
+        </ScrollArrows>
         {pauseable && tabs.length > 1 ? (
           <button
             type="button"
