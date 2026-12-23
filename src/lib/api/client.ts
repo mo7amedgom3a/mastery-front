@@ -151,8 +151,13 @@ function buildHeaders(
 ): Headers {
   const builtHeaders = new Headers(headers);
 
-  const storefrontKey = process.env.NEXT_PHASE === "phase-production-build" ? process.env.STOREFRONT_BUILD_KEY : undefined;
-  if (storefrontKey && isReadMethod(method)) {
+  // This server's own page renders (the build's prerender, and ISR renders on the Worker) prove themselves with the
+  // shared key and skip the backend's rate limits. They come from a few Cloudflare addresses that every visitor
+  // shares, and a refused read would be cached into the page («حدث خطأ ما») until its next refresh. A call made for
+  // a visitor already carries the key with their address (`backendHeaders`) and is limited per visitor instead.
+  // Server-only: the key is never in a browser bundle (not NEXT_PUBLIC_), and `window` rules out the browser.
+  const storefrontKey = typeof window === "undefined" ? process.env.STOREFRONT_BUILD_KEY : undefined;
+  if (storefrontKey && isReadMethod(method) && !builtHeaders.has(STOREFRONT_KEY_HEADER)) {
     builtHeaders.set(STOREFRONT_KEY_HEADER, storefrontKey);
   }
 

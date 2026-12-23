@@ -6,6 +6,8 @@ import type { ApiRequestOptions } from "@/lib/api/client";
 
 /** Same shape the browser generates (see `lib/customer-tracking`). */
 const FINGERPRINT_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+/** An IPv4 or IPv6 address as Cloudflare writes it; anything else is not sent. */
+const IP_PATTERN = /^[0-9A-Fa-f:.]{2,45}$/;
 /** The legacy sign-in calls behind the backend may take up to 30s. */
 const BACKEND_TIMEOUT_MS = 35_000;
 
@@ -25,6 +27,15 @@ export function backendHeaders(request: NextRequest, accessToken?: string | null
   const anonymousLabId = request.headers.get("x-lab-anonymous-id");
   if (anonymousLabId && /^[A-Za-z0-9_-]{16,64}$/.test(anonymousLabId)) headers.set("X-Lab-Anonymous-Id", anonymousLabId);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  // The backend sees this server's Cloudflare address, shared by many visitors, so one busy visitor used to exhaust
+  // everyone's rate limit. With the storefront key it believes the visitor's own address instead (set by Cloudflare,
+  // a visitor can't forge it) and limits each visitor on their own.
+  const key = process.env.STOREFRONT_BUILD_KEY;
+  const clientIp = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip");
+  if (key && clientIp && IP_PATTERN.test(clientIp)) {
+    headers.set("X-Storefront-Key", key);
+    headers.set("X-Storefront-Client-IP", clientIp);
+  }
   return headers;
 }
 

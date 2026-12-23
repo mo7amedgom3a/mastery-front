@@ -1,7 +1,8 @@
 // Production deployment of the storefront on Cloudflare Workers (OpenNext adapter).
 //   Build + deploy:  npm run cf:deploy   (reads .env.production.local for NEXT_PUBLIC_* at build time)
 //   Secrets:         npx wrangler secret bulk secrets.prod.json
-//                    (AUTH_COOKIE_SECRET, REVALIDATE_SECRET, OTEL_EXPORTER_OTLP_HEADERS)
+//                    (AUTH_COOKIE_SECRET, REVALIDATE_SECRET, OTEL_EXPORTER_OTLP_HEADERS;
+//                    STOREFRONT_BUILD_KEY is set by the deploy workflow)
 // See README.md "Deploy (Cloudflare)".
 {
   "$schema": "node_modules/wrangler/config-schema.json",
