@@ -5,6 +5,7 @@ import { LoaderCircle, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 import { Button, buttonClass } from "@/components/ui/button";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { learningPathQueries, type LearningPath, type LearningPathStep } from "@/lib/api/learning-paths";
 import { searchQueries } from "@/lib/api/search";
 import { cn } from "@/lib/cn";
@@ -23,7 +24,7 @@ type Pick = { productId: string; title: string };
 const TYPES = [
   { key: "course", label: "دورات", types: ["course"] },
   { key: "diploma", label: "دبلومات", types: ["diploma", "live_diploma"] },
-  { key: "package", label: "باقات", types: ["package", "bundle"] },
+  PACKAGES_LISTED ? { key: "package", label: "باقات", types: ["package", "bundle"] } : { key: "package", label: "حزم", types: ["bundle"] },
   { key: "consultation", label: "استشارات", types: ["consultation"] },
 ] as const;
 

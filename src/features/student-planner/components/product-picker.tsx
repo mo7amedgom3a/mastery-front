@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { commerceQueries } from "@/lib/api/commerce";
 import { searchKeys, searchProducts } from "@/lib/api/search";
 import { cn } from "@/lib/cn";
@@ -76,6 +77,7 @@ export function ProductPicker({ value, onChange }: { value: PickedProduct | null
   const options: PickedProduct[] =
     term.length >= 2
       ? (found.data?.items ?? [])
+          .filter((item) => PACKAGES_LISTED || item.product_type !== "package")
           .filter((item) => Boolean(item.slug) && (item.result_type === undefined || item.result_type === "product"))
           .map((item) => ({
             product_id: item.id,

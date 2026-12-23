@@ -43,7 +43,7 @@ export type PlanVM = {
   offer: { label: string; percent: number; endsAt: string | null } | null;
   /** Monthly equivalent of a yearly price, e.g. "$20.75 / شهر". */
   perMonth: string | null;
-  /** Glowing card: a yearly plan with a live offer, or one the admin featured. */
+  /** Glowing card: a yearly plan with a live offer, one the admin featured, or an individual full-library plan («ماستري بلس»). */
   spotlight: boolean;
   featured: boolean;
   features: PlanFeatureVM[];
@@ -90,6 +90,13 @@ export const RESOURCE_TYPE_LABELS: Record<string, string> = {
   consultation: "استشارة",
 };
 
+/** Drops a closing "title" from a feature's text: cards print the title right above it. */
+function withoutRepeatedTitle(value: string | null, title: string): string | null {
+  const quoted = `"${title.trim()}"`;
+  const text = value?.trim() ?? "";
+  return (text.endsWith(quoted) ? text.slice(0, -quoted.length).trim() : text) || null;
+}
+
 export function toPlanVM(plan: SubscriptionPlan): PlanVM {
   const amount = toNumber(plan.effective_price);
   const list = toNumber(plan.price);
@@ -119,14 +126,18 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     originalPrice: discount && list > amount ? formatMoney(list) : null,
     offer: discount && percent > 0 ? { label: discount.label?.trim() || "عرض خاص", percent, endsAt: discount.ends_at ?? null } : null,
     perMonth: interval === "year" ? formatMoney(Math.round((amount / 12) * 100) / 100) : null,
-    spotlight: (interval === "year" && percent > 0) || Boolean(plan.is_featured),
+    // «ماستري بلس» is the recommended plan whichever way it is billed, so monthly glows like yearly.
+    spotlight:
+      (interval === "year" && percent > 0) ||
+      Boolean(plan.is_featured) ||
+      (plan.audience_type === "individual" && plan.plan_type === "full_library"),
     featured: Boolean(plan.is_featured),
     features: (plan.features ?? []).map((f) => ({
       key: f.key,
       icon: f.icon ?? null,
       title: f.title,
       description: f.description ?? null,
-      value: f.value ?? null,
+      value: withoutRepeatedTitle(f.value ?? null, f.title),
       highlighted: Boolean(f.highlighted),
     })),
     cardItems: plan.card_features ?? [],
@@ -188,7 +199,7 @@ export function labsLine(labs: Pick<PlanLabsVM, "mode" | "allowance" | "included
   return parts.length ? parts.join(" + ") : null;
 }
 
-/** The catalog feature that says a plan includes «ماستري الذكي»; the points line says the same and more. */
+/** The catalog feature that says a plan includes «ماستري الذكي». */
 export const AI_FEATURE_KEY = "mastery_ai";
 
 /** "1,000 نقطة شهرياً", for each employee on company plans; null when no points are shown. */

@@ -239,7 +239,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
           <ShoppingCart aria-hidden="true" className="size-8 text-accent" />
           <h2 className="m-0 text-2xl leading-10 font-bold">سلتك فارغة</h2>
           <p className="m-0 max-w-[52ch] text-fg-muted">
-            أضف الدورات والدبلومات والباقات التي تريدها، ثم أكمل الدفع من هنا بخطوة واحدة.
+            أضف الدورات والدبلومات التي تريدها، ثم أكمل الدفع من هنا بخطوة واحدة.
           </p>
           <ul className="ma-cluster m-0 list-none p-0">
             <li>

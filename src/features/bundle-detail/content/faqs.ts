@@ -4,9 +4,9 @@ import { sharedFaqs } from "@/features/product-detail/content/faqs";
 /** Direct, extractable answers (GEO): answer first, then detail. Also emitted as FAQPage JSON-LD. */
 export const bundleFaqs: readonly FaqVM[] = [
   {
-    question: "ما الفرق بين حزم ماستري والباقات؟",
+    question: "ما هي حزم ماستري؟",
     answer:
-      "الباقة تجمع عدة دورات مسجّلة، أما حزمة ماستري فمسار متكامل قد يجمع دبلومات ودورات واستشارات فردية مع الخبراء في اشتراك واحد.",
+      "حزمة ماستري مسار متكامل قد يجمع دبلومات ودورات واستشارات فردية مع الخبراء في اشتراك واحد.",
   },
   {
     question: "هل أحصل على كل محتوى الحزمة فور الاشتراك؟",

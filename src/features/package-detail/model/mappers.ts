@@ -1,3 +1,4 @@
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { isPublishable, mapCourse, packagePricing, type CourseDto } from "@/features/landing/model/mappers";
 import {
@@ -244,7 +245,7 @@ export function mapPackageDetailData({
   const toCourseCard = (dto: CourseDto) => courseCard(dto, instructors ?? undefined);
   const relatedCards = dedupe(
     [
-      ...(related?.packages ?? []).filter(isPublishable).map(packageCard),
+      ...(PACKAGES_LISTED ? (related?.packages ?? []).filter(isPublishable).map(packageCard) : []),
       ...(related?.courses ?? []).filter(isPublishable).map(toCourseCard),
       ...(related?.diplomas ?? []).filter(isPublishable).map(toCourseCard),
     ],

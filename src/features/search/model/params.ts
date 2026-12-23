@@ -1,5 +1,6 @@
 import type { Route } from "next";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import type { SearchOptionsParams, SearchParams } from "@/lib/api/search";
 
 /**
@@ -8,8 +9,10 @@ import type { SearchOptionsParams, SearchParams } from "@/lib/api/search";
  * given set of filters always has exactly one URL.
  */
 
-export const PRODUCT_TYPES = ["course", "diploma", "package", "consultation"] as const;
-export type ProductType = (typeof PRODUCT_TYPES)[number];
+const ALL_PRODUCT_TYPES = ["course", "diploma", "package", "consultation"] as const;
+export type ProductType = (typeof ALL_PRODUCT_TYPES)[number];
+/** The types the search page lists. A URL asking for one that isn't here lists the default type. */
+export const PRODUCT_TYPES: readonly ProductType[] = ALL_PRODUCT_TYPES.filter((type) => PACKAGES_LISTED || type !== "package");
 /**
  * Results are always one type, picked by the tabs: a consultation card and a course card have
  * different shapes, so a mixed grid was ragged. A URL without a type lists courses.

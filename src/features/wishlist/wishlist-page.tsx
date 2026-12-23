@@ -116,7 +116,7 @@ export function WishlistPage() {
           <Heart aria-hidden="true" className="size-8 text-accent" />
           <h2 className="m-0 text-2xl leading-10 font-bold">قائمة المفضلة فارغة</h2>
           <p className="m-0 max-w-[52ch] text-fg-muted">
-            اضغط على القلب في أي دورة أو دبلوم أو باقة أو استشارة لتحفظها هنا، وتعود إليها متى شئت.
+            اضغط على القلب في أي دورة أو دبلوم أو استشارة لتحفظها هنا، وتعود إليها متى شئت.
           </p>
           <ul className="ma-cluster m-0 list-none p-0">
             <li>

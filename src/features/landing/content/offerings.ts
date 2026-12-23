@@ -1,6 +1,7 @@
 import type { Route } from "next";
 
 import type { BrandColor } from "@/components/ui/brand-colors";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 
 export type OfferingId =
@@ -28,7 +29,7 @@ export type Offering = {
   // poster: string;
 };
 
-export const offerings: readonly Offering[] = [
+const allOfferings: readonly Offering[] = [
   {
     id: "courses",
     label: "الدورات",
@@ -125,3 +126,5 @@ export const offerings: readonly Offering[] = [
     // poster: "فرق",
   },
 ];
+
+export const offerings: readonly Offering[] = allOfferings.filter((offering) => PACKAGES_LISTED || offering.id !== "packages");

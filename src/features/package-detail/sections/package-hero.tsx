@@ -2,6 +2,7 @@ import { BookOpen, CalendarCheck, ChevronLeft, Clock, Layers, type LucideIcon } 
 import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { TrainerStrip } from "@/features/product-detail/components/trainer-strip";
@@ -39,8 +40,8 @@ export function PackageHero({ product, share }: { product: PackageDetailVM; shar
                 <ChevronLeft className="size-4" />
               </li>
               <li>
-                <AppLink href={routes.packages} className="text-fg-muted no-underline hover:text-fg">
-                  الباقات
+                <AppLink href={PACKAGES_LISTED ? routes.packages : routes.search} className="text-fg-muted no-underline hover:text-fg">
+                  {PACKAGES_LISTED ? "الباقات" : "البرامج"}
                 </AppLink>
               </li>
               <li aria-hidden="true">

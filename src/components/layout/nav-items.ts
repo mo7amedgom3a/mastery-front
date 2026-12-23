@@ -48,7 +48,7 @@ export const navEntries: readonly NavEntry[] = [
     kind: "catalog",
     id: "explore",
     label: "استكشف",
-    paths: ["/search", "/courses", "/diplomas", "/consultations", "/labs", "/blog", "/experts"],
+    paths: ["/search", "/courses", "/diplomas", "/live", "/consultations", "/labs", "/blog", "/experts"],
   },
   { kind: "link", label: "اشترك", href: routes.subscriptions },
   { kind: "link", label: "درب فريقك", href: routes.businessB2b },

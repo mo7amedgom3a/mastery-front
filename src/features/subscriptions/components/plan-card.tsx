@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 
-import { AI_FEATURE_KEY, aiPointsCount, labsLine, libraryLine, planTypeLabel, type PlanVM } from "../model/plans";
+import { AI_FEATURE_KEY, labsLine, libraryLine, planTypeLabel, type PlanVM } from "../model/plans";
 import { CouponPlanPrice } from "./coupon-plan-price";
 import { FeatureIcon } from "./feature-icon";
 import { PlanPrice } from "./plan-price";
@@ -44,10 +44,12 @@ export function PlanCard({
 }) {
   const library = libraryLine(plan);
   const labs = labsLine(plan.labs);
-  const aiPoints = aiPointsCount(plan);
+  // The monthly points are on the plan's page and in the comparison; the card only says it is included.
+  // Usually that is its own catalog feature; a plan with points but without the feature gets the line here.
+  const aiLine = Boolean(plan.aiPoints) && !plan.features.some((f) => f.key === AI_FEATURE_KEY);
   // These lines are drawn from the plan itself, so the catalog features saying the same are skipped.
   const features = plan.features.filter(
-    (f) => !(library && f.key === "full_library") && !(labs && f.icon === "flask-conical") && !(aiPoints && f.key === AI_FEATURE_KEY),
+    (f) => !(library && f.key === "full_library") && !(labs && f.icon === "flask-conical"),
   );
   const highlights = features.filter((f) => f.highlighted);
   const shown = highlights.length > 0 ? highlights : features.slice(0, 5);
@@ -68,7 +70,7 @@ export function PlanCard({
 
       {preview ? <PlanPrice plan={plan} /> : <CouponPlanPrice plan={plan} />}
 
-      {library || labs || aiPoints || shown.length > 0 || plan.cardItems.length > 0 ? (
+      {library || labs || aiLine || shown.length > 0 || plan.cardItems.length > 0 ? (
         <ul className="ma-plan__features" aria-label="ماذا تحصل">
           {library ? (
             <li>
@@ -82,13 +84,10 @@ export function PlanCard({
               <strong className="pt-1 font-bold">{labs}</strong>
             </li>
           ) : null}
-          {aiPoints ? (
+          {aiLine ? (
             <li>
               <FeatureIcon name="sparkles" />
-              <span>
-                <strong className="font-bold">ماستري الذكي</strong>
-                <span className="block text-sm text-fg-muted">{aiPoints}</span>
-              </span>
+              <strong className="pt-1 font-bold">ماستري الذكي</strong>
             </li>
           ) : null}
           {shown.map((feature) => (

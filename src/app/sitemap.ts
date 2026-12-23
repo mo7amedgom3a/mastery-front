@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { terms } from "@/features/legal/content/terms";
@@ -85,7 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [cards, experts, searchOptions, liveSlugs, blogPosts] = await Promise.allSettled([
     // Every published course, diploma, package, consultation and bundle, with its slug and update time.
-    getAllCatalogCards({ product_type: ["course", "diploma", "package", "consultation", "bundle"] }, read),
+    getAllCatalogCards({ product_type: ["course", "diploma", ...(PACKAGES_LISTED ? (["package"] as const) : []), "consultation", "bundle"] }, read),
     // Only experts with something to offer.
     getCatalogExperts({ limit: 500 }, read),
     getSearchOptions({ limit: 500 }, read),

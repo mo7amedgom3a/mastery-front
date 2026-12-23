@@ -166,9 +166,10 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
         <div
           aria-hidden="true"
           // On the landing banner, phones get a short photo so the title and price stay on the first
-          // screen (BUG-001); the training page keeps the taller hero.
+          // screen (BUG-001); the training page keeps the taller hero. Beside the copy, the stage is as
+          // tall as the copy: at a fixed height it sat at the band's foot, with the trainer below the fold.
           className={cn(
-            "relative order-first overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-[min(40rem,calc(100svh-var(--header-h)-3rem))]",
+            "relative order-first overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-auto md:self-stretch",
             isLanding ? "h-[min(13rem,26svh)]" : "h-[min(24rem,42svh)]",
           )}
         >
@@ -185,19 +186,20 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
             </span>
           ) : null}
           {/* Depth: an outlined frame offset behind the solid colour field, both flat. */}
-          <div className="absolute inset-x-[16%] bottom-0 h-[72%] translate-x-4 -translate-y-4 rounded-t-panel border border-line-strong" />
+          {/* Capped by the stage's width, like the cutout, so the head always clears the field's top edge. */}
+          <div className="absolute inset-x-[16%] bottom-0 h-[min(72%,105cqw)] translate-x-4 -translate-y-4 rounded-t-panel border border-line-strong" />
           <div
-            className={cn("absolute inset-x-[16%] bottom-0 h-[72%] rounded-t-panel", !themed && brandBg[training.color])}
+            className={cn("absolute inset-x-[16%] bottom-0 h-[min(72%,105cqw)] rounded-t-panel", !themed && brandBg[training.color])}
             style={themed ? { background: "var(--theme-field)" } : undefined}
           />
-          {/* The cutout is portrait (≈0.6:1) and `object-contain`, so its width follows the frame's
-              height (24/30/40rem), not the column: size the request to that, not to the column. */}
+          {/* The cutout is portrait (≈0.6:1) and `object-contain`: beside the copy it fills the column's
+              width; above it (phones, tablets) its width follows the stage's height (24/30rem). */}
           <Image
             data-hero-cutout
             src={training.heroImage}
             alt=""
             fill
-            sizes="(min-width: 900px) 380px, (min-width: 600px) 290px, 230px"
+            sizes="(min-width: 1200px) 550px, (min-width: 900px) 45vw, (min-width: 600px) 290px, 230px"
             loading={isLanding ? "lazy" : "eager"}
             fetchPriority={isLanding ? "low" : "high"}
             className="object-contain object-bottom"

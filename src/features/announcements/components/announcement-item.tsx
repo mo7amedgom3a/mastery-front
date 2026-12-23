@@ -118,7 +118,7 @@ function CouponChip({ item, barId }: { item: AnnouncementItem; barId: string }) 
                   تم نسخ الكود <span dir="ltr">{code}</span> 🎉
                 </strong>
                 <br />
-                استخدمه عند الدفع على أي دورة أو دبلوم أو باقة، عدا دورات البث المباشر.
+                استخدمه عند الدفع على أي دورة أو دبلوم، عدا دورات البث المباشر.
               </span>
             </div>,
             document.body,

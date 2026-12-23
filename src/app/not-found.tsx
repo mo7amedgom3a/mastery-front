@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const shortcuts: { href: Route; label: string }[] = [
   { href: routes.courses, label: "الدورات" },
   { href: routes.diplomas, label: "الدبلومات" },
-  { href: routes.packages, label: "الباقات" },
+  { href: routes.live, label: "دورات البث المباشر" },
   { href: routes.consultations, label: "الاستشارات" },
   { href: routes.section("faq"), label: "الأسئلة الشائعة" },
 ];

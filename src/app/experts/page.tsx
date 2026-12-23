@@ -7,7 +7,7 @@ import { ExpertsDirectoryPage } from "@/features/experts-directory/experts-direc
 import { directoryHref, parseDirectoryState } from "@/features/experts-directory/model";
 
 const title = "المدربون والخبراء";
-const description = "تعرّف على مدربي وخبراء ماستري: مجالاتهم، دوراتهم ودبلوماتهم وباقاتهم، والاستشارات الفردية التي يقدّمونها.";
+const description = "تعرّف على مدربي وخبراء ماستري: مجالاتهم، دوراتهم ودبلوماتهم، والاستشارات الفردية التي يقدّمونها.";
 
 export async function generateMetadata({ searchParams }: PageProps<"/experts">): Promise<Metadata> {
   const state = parseDirectoryState(await searchParams);

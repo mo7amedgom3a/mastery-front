@@ -15,6 +15,7 @@ import { searchProducts } from "@/lib/api/search";
 import { cachedRead, valueOf } from "@/lib/api/server-cache";
 
 import { mapResults } from "../model/mappers";
+import { PRODUCT_TYPES } from "../model/params";
 import { getSearchCatalog } from "./get-search-page";
 
 export type RecommendationsData = {
@@ -100,7 +101,7 @@ const starterCards = cache(async (): Promise<RailCardVM[]> => {
   const catalog = await getSearchCatalog();
   const pages = await Promise.allSettled(
     catalog.topCategories.map((category) =>
-      searchProducts({ category: [category.code], limit: PER_CATEGORY, personalize: false }, read),
+      searchProducts({ category: [category.code], product_type: [...PRODUCT_TYPES, "live_diploma"], limit: PER_CATEGORY, personalize: false }, read),
     ),
   );
   const rows = pages.map((page, index) => {
