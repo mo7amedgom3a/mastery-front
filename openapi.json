@@ -48670,6 +48670,27 @@
         }
       }
     },
+    "/api/v1/ad-pixels": {
+      "get": {
+        "tags": [
+          "Ad pixels"
+        ],
+        "summary": "Ad pixels the storefront loads",
+        "operationId": "live_ad_pixels_api_v1_ad_pixels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAdPixelList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/announcements": {
       "get": {
         "tags": [
@@ -77288,6 +77309,17 @@
             "type": "array",
             "title": "Transactions",
             "default": []
+          },
+          "amount_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Usd"
           }
         },
         "type": "object",
@@ -105065,6 +105097,54 @@
           "bars"
         ],
         "title": "PublicBarsOut"
+      },
+      "PublicAdPixel": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "google_ads"
+            ],
+            "title": "Platform"
+          },
+          "pixel_id": {
+            "type": "string",
+            "title": "Pixel Id"
+          },
+          "events": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "pixel_id"
+        ],
+        "title": "PublicAdPixel"
+      },
+      "PublicAdPixelList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdPixel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PublicAdPixelList"
       },
       "SubscriptionQuoteRequest": {
         "properties": {

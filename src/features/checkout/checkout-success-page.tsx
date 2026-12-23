@@ -17,6 +17,8 @@ import { commerceKeys, commerceQueries, getPaymentIntent, reconcilePayment } fro
 import { studyKeys, studyQueries, type StudyPointsActivity } from "@/lib/api/study";
 import { subscriptionQueries } from "@/lib/api/subscriptions";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { sendPurchase } from "@/lib/ad-pixels/events";
+import { inDollars } from "@/lib/ad-pixels/money";
 import { trackCheckout } from "@/lib/observability/behavior";
 import { syncAccountCart } from "@/lib/shop/cart-sync";
 import { refreshOwnedProducts } from "@/lib/shop/use-owned-products";
@@ -94,6 +96,19 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   }, [paid]);
 
   const order = useQuery({ ...commerceQueries.order(orderId), enabled: paid });
+  const { data: paidOrder, isError: orderFailed } = order;
+  const charged = paidOrder ?? (orderFailed ? intent.data : undefined);
+  useEffect(() => {
+    // The ad platforms get the sale with its value in US dollars (their ROAS). Should the order not load,
+    // the payment itself says how much was charged.
+    if (!paid || !charged) return;
+    sendPurchase({
+      orderId,
+      money: inDollars(charged.amount_minor, charged.currency_code, paidOrder?.amount_usd),
+      items: (paidOrder?.lines ?? []).map((line) => ({ id: line.slug ?? line.product_id, quantity: line.quantity })),
+    });
+  }, [paid, charged, paidOrder, orderId]);
+
   // A pack of points opens no course. Until the order is here, the return address tells.
   const isPoints = order.data ? (order.data.lines ?? []).some((line) => line.product_type === "ai_points") : next === routes.studentPoints;
   // A subscription order grants access under the subscription, not the order.

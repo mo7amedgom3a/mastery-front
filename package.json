@@ -18,6 +18,7 @@
     "api:test": "tsx scripts/test-api-layer.ts",
     "api:test:mutations": "tsx scripts/test-api-layer.ts --include-mutations",
     "test:cart": "tsx scripts/test-cart-pricing.ts",
+    "test:ad-pixels": "tsx scripts/test-ad-pixels.ts",
     "test:plan-offer": "tsx scripts/test-plan-offer.ts",
     "seo:check": "tsx scripts/seo-check.ts",
     "perf:mobile": "node scripts/lighthouse.mjs --preset=mobile --url=http://localhost:3001",

@@ -1,3 +1,5 @@
+import { sendAdEvent, type AdItem } from "@/lib/ad-pixels/events";
+import { inDollars } from "@/lib/ad-pixels/money";
 import { queueBehaviorEvent } from "@/lib/api/analytics";
 import { captureEvent } from "@/lib/observability/posthog";
 import { matchRoute, productFromUrl, type ProductKind } from "@/lib/observability/route-pattern";
@@ -10,6 +12,9 @@ import type { ShopItem } from "@/lib/shop/store";
  *   heatmaps. Events use the business taxonomy below (`course_viewed`, `checkout_started`, …).
  * - The backend (`queueBehaviorEvent`: batched, via the same-origin `/api/b2c` door) — the analytics and
  *   recommendation history the platform owns. It keeps its own `event_type` names.
+ *
+ * Cart adds, sign-ups and checkouts also go to the ad platforms' pixels (`sendAdEvent`), which is how
+ * campaigns see their results. The purchase is reported by the confirmation page, with its value.
  *
  * Faro deliberately receives none of these: it is the engineering stream (errors, vitals, traces).
  *
@@ -170,6 +175,18 @@ function productAttributes(item: ShopItem, action: "add" | "remove"): Record<str
   };
 }
 
+const adItem = (item: ShopItem): AdItem => ({ id: item.slug ?? `${item.kind}-${item.id}`, quantity: 1 });
+
+/** Catalog prices are in US dollars. */
+function trackAdCartAdd(items: readonly ShopItem[]): void {
+  const total = items.reduce((sum, item) => sum + (item.priceAmount ?? 0), 0);
+  sendAdEvent({
+    name: "add_to_cart",
+    items: items.map(adItem),
+    ...(total > 0 ? { money: { value: Math.round(total * 100) / 100, currency: "USD" } } : {}),
+  });
+}
+
 export function trackWishlist(item: ShopItem, added: boolean): void {
   const action = added ? "add" : "remove";
   send(added ? "wishlist_added" : "wishlist_removed", added ? "wishlist_add" : "wishlist_remove", productAttributes(item, action), {
@@ -181,6 +198,7 @@ export function trackWishlist(item: ShopItem, added: boolean): void {
 
 export function trackCart(item: ShopItem, added: boolean): void {
   const action = added ? "add" : "remove";
+  if (added) trackAdCartAdd([item]);
   send(added ? "cart_added" : "cart_removed", added ? "cart_add" : "cart_remove", productAttributes(item, action), {
     entityType: "product",
     legacyId: item.id,
@@ -191,6 +209,7 @@ export function trackCart(item: ShopItem, added: boolean): void {
 /** The "add everything from the wishlist" action: one event with the count and keys. */
 export function trackCartBulk(items: readonly ShopItem[]): void {
   if (items.length === 0) return;
+  trackAdCartAdd(items);
   const keys = items.map((item) => item.key);
   const route = currentRoute();
   send(
@@ -291,6 +310,7 @@ export type AuthEvent = "login_started" | "registered" | "signed_in" | "signed_o
 export function trackAuth(eventType: AuthEvent, metadata?: Record<string, unknown>): void {
   const route = currentRoute();
   const payload = { route, ...metadata };
+  if (eventType === "registered") sendAdEvent({ name: "sign_up" });
   send(eventType === "registered" ? "signed_up" : eventType, eventType, payload, { entityType: "auth", metadata: { ...payload, route: route ?? null } });
 }
 
@@ -368,6 +388,10 @@ export function trackCheckout(
   metadata?: Record<string, unknown>,
 ): void {
   const route = currentRoute();
+  const { total, currency } = attributes;
+  if (eventType === "order_created" && typeof total === "number" && total > 0 && typeof currency === "string") {
+    sendAdEvent({ name: "checkout", items: [], money: inDollars(Math.round(total * 100), currency) });
+  }
   send(checkoutEvent(eventType, attributes), eventType, { route, ...attributes }, {
     entityType: "order",
     metadata: metadata ?? { ...attributes, route },

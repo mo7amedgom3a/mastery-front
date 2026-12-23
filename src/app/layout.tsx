@@ -6,6 +6,7 @@ import { SiteJsonLd } from "@/components/seo/site-json-ld";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ReferralTracking } from "@/components/referral/referral-tracking";
 import { ShopAuthBridge } from "@/components/shop/shop-auth-bridge";
+import { AdPixels } from "@/components/system/ad-pixels";
 import { StaleBuildGuard } from "@/components/system/stale-build-guard";
 import { SignInHost } from "@/features/auth/sign-in-gate/sign-in-host";
 import { ThemeScript } from "@/components/theme/theme-script";
@@ -18,6 +19,7 @@ import { CouponLinkTracking } from "@/features/announcements/components/coupon-l
 import { ExpertShareTracking } from "@/features/expert-share/expert-share-tracking";
 import { dismissScript } from "@/features/announcements/model/bar";
 import { getExploreMenu } from "@/features/navigation/api/get-menu-data";
+import { getAdPixels } from "@/lib/ad-pixels/get-ad-pixels";
 import { ExploreMenuProvider } from "@/features/navigation/components/menu-context";
 
 import "./globals.css";
@@ -112,7 +114,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   // One cached read for the whole app: the header's explore menu uses it from a client context so
   // SiteHeader stays importable from client components (admin previews).
   // The announcement bar (above the header) reads its bars the same way.
-  const [menu, announcements] = await Promise.all([getExploreMenu(), getAnnouncements()]);
+  const [menu, announcements, adPixels] = await Promise.all([getExploreMenu(), getAnnouncements(), getAdPixels()]);
   return (
     // Dark is the default look; ThemeScript swaps in a saved "light" choice before first paint,
     // hence suppressHydrationWarning on this one attribute.
@@ -142,6 +144,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               <ReferralTracking />
               <CouponLinkTracking />
               <ExpertShareTracking />
+              <AdPixels pixels={adPixels} />
               <StaleBuildGuard />
               <SignInHost />
             </AnnouncementsProvider>
