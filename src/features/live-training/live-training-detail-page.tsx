@@ -2,6 +2,7 @@ import { FileText } from "lucide-react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 import { SectionNav, type SectionNavItem } from "@/features/product-detail/components/section-nav";
 import { StickySidebar } from "@/features/product-detail/components/sticky-sidebar";
@@ -62,6 +63,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
           training={training}
           variant="detail"
           theme={theme}
+          footer={<AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="mt-8" />}
           actions={
             training.brochureUrl ? (
               <a

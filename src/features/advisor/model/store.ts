@@ -4,7 +4,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 
-import { streamAdvisor } from "./stream";
+import { sameProduct, type AdvisorProductFocus, type ProductSuggestion } from "./product-focus";
+import { isGuestLimit, streamAdvisor } from "./stream";
 import { applyTraceEvent } from "./trace";
 import type { AdvisorAnswer, AdvisorSuggestion, AgentMood, ChatMessage } from "./types";
 
@@ -13,6 +14,17 @@ const EXPANDED_KEY = "ma-advisor-expanded";
 const JOY_MS = 1600;
 
 export type AdvisorTab = "advisor" | "support";
+/** Why sign-in is asked for; `guest_limit`: today's free product questions are used. */
+export type AdvisorLoginReason = AdvisorTab | "guest_limit" | "better_answers";
+
+type AskOptions = {
+  suggested?: boolean;
+  analysisAction?: "recommend_now";
+  /** A suggested product question, by its id. */
+  suggestion?: ProductSuggestion;
+  /** Ask about this product instead of the chat's current one (a retry of an older question). */
+  product?: AdvisorProductFocus | null;
+};
 
 type AdvisorState = {
   pendingAction: "recommend_now" | undefined;
@@ -27,13 +39,21 @@ type AdvisorState = {
   mood: AgentMood;
   /** A guest's own question, held until they sign in. */
   pendingQuestion: string | null;
+  /** The product that question was about. */
+  pendingProduct: AdvisorProductFocus | null;
   loginOpen: boolean;
   /** Who opened the sign-in dialog, so it can speak about the right thing. */
-  loginReason: AdvisorTab;
+  loginReason: AdvisorLoginReason;
   /** The guest's email from the support form, pre-filled when they choose to sign in. */
   supportEmail: string;
   /** The suggested questions; a guest may ask these (they are answered from cache). Not persisted. */
   suggestions: AdvisorSuggestion[];
+  /** The product of the page on screen. Not persisted: the page sets it. */
+  pageProduct: AdvisorProductFocus | null;
+  /** The product the chat is about; null for general questions. */
+  focus: AdvisorProductFocus | null;
+  /** The text in the composer. Not persisted. */
+  draft: string;
 
   setOpen: (open: boolean) => void;
   setTab: (tab: AdvisorTab) => void;
@@ -43,11 +63,20 @@ type AdvisorState = {
   /** Opens sign-in from the customer-support tab, carrying the email they just used. */
   openSupportLogin: (email: string) => void;
   /** `suggested`: picked from the suggestions list, so a guest may ask it without signing in. */
-  ask: (question: string, options?: { suggested?: boolean; analysisAction?: "recommend_now" }) => Promise<void>;
+  ask: (question: string, options?: AskOptions) => Promise<void>;
+  setDraft: (draft: string) => void;
+  /** The page's product appeared (or, with null, that product's page was left). */
+  setPageProduct: (product: AdvisorProductFocus | null) => void;
+  /** Makes the chat about `product` (null: general questions). Earlier messages stay on screen; the backend starts a new conversation. */
+  setFocus: (product: AdvisorProductFocus | null) => void;
+  /** Opens the chat on a product: its page's "ask the advisor" block. */
+  openAbout: (product: AdvisorProductFocus, draft?: string) => void;
+  /** Opens the chat from the floating button: an empty chat is about the page's product. */
+  openFromLauncher: () => void;
   /** Asks the held question again, in a new conversation; called once the guest has signed in. */
   resumePending: () => void;
   closeLogin: () => void;
-  openLogin: () => void;
+  openLogin: (reason?: AdvisorLoginReason) => void;
   startNewChat: () => void;
 };
 
@@ -78,7 +107,9 @@ const CATALOG_INTENTS = new Set(["course_search", "product_details", "study_plan
 /** Answers that already say "I don't know" and offer their own choices. */
 const SELF_GUIDED_SOURCES = new Set(["unknown", "no_match"]);
 
-function needsCatalogGuide(answer: AdvisorAnswer): boolean {
+function needsCatalogGuide(answer: AdvisorAnswer, aboutProduct: boolean): boolean {
+  // An answer about the open product recommends others only when asked to: no cards is not "no results".
+  if (aboutProduct) return false;
   if (answer.mode === "reasoning" || answer.clarification_needed || answer.needs_analysis || answer.learning_path) return false;
   if (SELF_GUIDED_SOURCES.has(answer.source)) return false;
   if (!answer.answer.trim() || answer.source === "degraded") return true;
@@ -116,7 +147,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           messages: state.messages.map((message) => (message.id === id && message.role === "assistant" ? { ...message, ...update } : message)),
         }));
 
-      const finish = (id: string, answer: AdvisorAnswer) => {
+      const finish = (id: string, answer: AdvisorAnswer, aboutProduct: boolean) => {
         patch(id, {
           text: answer.answer,
           mode: answer.mode,
@@ -125,7 +156,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           products: answer.products,
           followUps: answer.clarification?.options ?? answer.follow_up_questions,
           clarification: Boolean(answer.clarification),
-          showCatalog: needsCatalogGuide(answer),
+          showCatalog: needsCatalogGuide(answer, aboutProduct),
           source: answer.source,
           learningPath: answer.learning_path ?? undefined,
         });
@@ -136,10 +167,13 @@ export const useAdvisorStore = create<AdvisorState>()(
         }, JOY_MS);
       };
 
-      const send = async (question: string, analysisAction?: "recommend_now") => {
+      const send = async (question: string, options: { analysisAction?: "recommend_now"; suggestion?: ProductSuggestion; product: AdvisorProductFocus | null }) => {
+        const { analysisAction, suggestion } = options;
+        const product = options.product ?? undefined;
         controller?.abort();
         const current = new AbortController();
         controller = current;
+        const questionId = messageId();
         const answerId = messageId();
         set((state) => ({
           busy: true,
@@ -147,15 +181,15 @@ export const useAdvisorStore = create<AdvisorState>()(
           mood: "speaking",
           messages: [
             ...state.messages,
-            { id: messageId(), role: "user", text: question },
-            { id: answerId, role: "assistant", text: "", status: "streaming", question },
+            { id: questionId, role: "user", text: question },
+            { id: answerId, role: "assistant", text: "", status: "streaming", question, product, suggestion },
           ],
         }));
         let finished = false;
         try {
           await streamAdvisor(
             // No mode: the agent picks a direct answer or a needs diagnosis for every turn.
-            { question, conversationId: get().conversationId, locale: "ar", analysisAction },
+            { question, conversationId: get().conversationId, locale: "ar", analysisAction, product, suggestion },
             (event) => {
               const current = get().messages.find((item) => item.id === answerId);
               if (current?.role === "assistant") {
@@ -169,22 +203,34 @@ export const useAdvisorStore = create<AdvisorState>()(
                 patch(answerId, { text: (message?.text ?? "") + event.text });
               } else if (event.type === "final") {
                 finished = true;
-                finish(answerId, event.answer);
+                finish(answerId, event.answer, Boolean(product));
               } else if (event.type === "error") {
                 // A conversation the backend won't continue (closed, another account's): the next question starts fresh.
                 finished = true;
-                patch(answerId, { status: "error", error: "failed", showCatalog: true });
+                patch(answerId, { status: "error", error: "failed", showCatalog: !product });
                 set({ conversationId: null, mood: "idle" });
               }
             },
             current.signal,
           );
           if (!finished) {
-            patch(answerId, { status: "error", error: "failed", showCatalog: true });
+            patch(answerId, { status: "error", error: "failed", showCatalog: !product });
             set({ mood: "idle" });
           }
         } catch (error) {
           if (current.signal.aborted) return;
+          if (isGuestLimit(error)) {
+            // Not answered: the question waits, with its product, for the guest to sign in.
+            set((state) => ({
+              messages: state.messages.filter((message) => message.id !== questionId && message.id !== answerId),
+              pendingQuestion: question,
+              pendingProduct: product ?? null,
+              loginOpen: true,
+              loginReason: "guest_limit",
+              mood: "idle",
+            }));
+            return;
+          }
           patch(answerId, { status: "error", error: error instanceof ApiError && error.status === 429 ? "rate_limited" : "failed" });
           set({ mood: "idle" });
         } finally {
@@ -205,10 +251,14 @@ export const useAdvisorStore = create<AdvisorState>()(
         busy: false,
         mood: "idle",
         pendingQuestion: null,
+        pendingProduct: null,
         loginOpen: false,
         loginReason: "advisor",
         supportEmail: "",
         suggestions: [],
+        pageProduct: null,
+        focus: null,
+        draft: "",
 
         setOpen: (open) => set(open ? { open, expanded: readExpanded() } : { open }),
         setTab: (tab) => set({ tab }),
@@ -219,45 +269,94 @@ export const useAdvisorStore = create<AdvisorState>()(
           set({ expanded });
         },
         setSuggestions: (suggestions) => set({ suggestions }),
+        setDraft: (draft) => set({ draft }),
+        setPageProduct: (pageProduct) => {
+          set({ pageProduct });
+          // The chat was opened before the page's block was ready, or carried here still empty: it is about this product.
+          const { open, focus, messages } = get();
+          if (pageProduct && open && !focus && messages.length === 0) get().setFocus(pageProduct);
+        },
+
+        setFocus: (product) => {
+          if (sameProduct(get().focus, product)) return;
+          // An answer still arriving belongs to the previous subject: stop it, keeping what was written.
+          controller?.abort();
+          controller = null;
+          set((state) => {
+            const kept = state.messages.flatMap((message): ChatMessage[] => {
+              if (message.role !== "assistant" || message.status !== "streaming") return [message];
+              return message.text ? [{ ...message, status: "done" }] : [{ ...message, status: "error", error: "failed" }];
+            });
+            // Two changes in a row leave one line, for the last of them.
+            const history = kept.at(-1)?.role === "focus" ? kept.slice(0, -1) : kept;
+            return {
+              focus: product,
+              conversationId: null,
+              busy: false,
+              mood: "idle",
+              messages: history.length ? [...history, { id: messageId(), role: "focus", text: product?.title ?? "", product }] : [],
+            };
+          });
+        },
+
+        openAbout: (product, draft) => {
+          get().setFocus(product);
+          get().setOpen(true);
+          set({ tab: "advisor", ...(draft === undefined ? {} : { draft }) });
+        },
+
+        openFromLauncher: () => {
+          if (get().messages.length === 0) get().setFocus(get().pageProduct);
+          get().setOpen(true);
+        },
 
         ask: async (raw, options) => {
           const question = raw.trim();
           if (!question || get().busy) return;
-          const suggested = !options?.analysisAction && (options?.suggested || get().suggestions.some((item) => sameQuestion(item.question, question)));
+          const product = options?.product === undefined ? get().focus : options.product;
+          // Product questions are open to guests: the server counts the typed ones and answers `guest_limit` past the allowance.
+          const open = !options?.analysisAction && product !== null;
+          const suggested = open || (!options?.analysisAction && (options?.suggested || get().suggestions.some((item) => sameQuestion(item.question, question))));
           if (!suggested && !(await isSignedIn())) {
-            set({ pendingQuestion: question, pendingAction: options?.analysisAction, loginOpen: true, loginReason: "advisor" });
+            set({ pendingQuestion: question, pendingProduct: product, pendingAction: options?.analysisAction, loginOpen: true, loginReason: "advisor" });
             return;
           }
-          await send(question, options?.analysisAction);
+          await send(question, { analysisAction: options?.analysisAction, suggestion: product ? options?.suggestion : undefined, product });
         },
 
         resumePending: () => {
           const question = get().pendingQuestion;
           const action = get().pendingAction;
-          set({ loginOpen: false, pendingQuestion: null, pendingAction: undefined });
+          const product = get().pendingProduct;
+          set({ loginOpen: false, pendingQuestion: null, pendingProduct: null, pendingAction: undefined });
           if (!question) return;
           // A new session for the signed-in visitor, starting with the question they asked.
+          get().setFocus(product);
           set({ conversationId: null });
-          void send(question, action);
+          void send(question, { analysisAction: action, product });
         },
         closeLogin: () => set({ loginOpen: false }),
-        openLogin: () => set({ loginOpen: true, loginReason: "advisor" }),
+        openLogin: (loginReason = "advisor") => set({ loginOpen: true, loginReason }),
         openSupportLogin: (email) => set({ loginOpen: true, loginReason: "support", supportEmail: email }),
 
         startNewChat: () => {
           controller?.abort();
           controller = null;
-          set({
+          set((state) => ({
             messages: [],
+            // On the product's own page a new chat is still about it.
+            focus: sameProduct(state.focus, state.pageProduct) ? state.focus : null,
+            draft: "",
             conversationId: null,
             busy: false,
             mood: "idle",
             pendingQuestion: null,
+            pendingProduct: null,
             pendingAction: undefined,
             loginOpen: false,
             loginReason: "advisor",
             supportEmail: "",
-          });
+          }));
         },
       };
     },
@@ -266,7 +365,9 @@ export const useAdvisorStore = create<AdvisorState>()(
       version: 1,
       // Per tab and session: the chat follows the visitor around the site, not into tomorrow.
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ open, tab, messages, conversationId, pendingQuestion, pendingAction }) => ({
+      partialize: ({ open, tab, messages, conversationId, pendingQuestion, pendingProduct, pendingAction, focus }) => ({
+        focus,
+        pendingProduct,
         pendingAction,
         open,
         tab,

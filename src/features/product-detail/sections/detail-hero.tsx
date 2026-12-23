@@ -4,6 +4,7 @@ import Image from "next/image";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 
 import { FactTiles } from "../components/fact-tiles";
 import { TrainerAvatar } from "../components/trainer-avatar";
@@ -69,6 +70,7 @@ export function DetailHero({ product }: { product: ProductDetailVM }) {
                 <p className="m-0 mt-6 max-w-[44rem] text-lg leading-8 text-fg-muted text-pretty">{product.summary}</p>
               ) : null}
               <FactTiles product={product} className="mt-10 hidden md:flex" />
+              <AskAdvisorBlock type={product.kind} slug={`${product.kind}-${product.id}`} title={product.title} className="mt-8" />
             </div>
             {product.image ? (
               // The course artwork, as on its catalog card; the left column in RTL. Lazy: hidden below `lg`.

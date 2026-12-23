@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { TrainerAvatar } from "@/features/product-detail/components/trainer-avatar";
 
+import { consultationProductRef } from "../model/availability";
 import { consultationFacts, type ConsultationFactKey } from "../model/facts";
 import type { ConsultationDetailVM } from "../model/types";
 
@@ -100,6 +102,7 @@ export function ConsultationHero({ consultation, share }: { consultation: Consul
                   );
                 })}
               </ul>
+              <AskAdvisorBlock type="consultation" slug={consultationProductRef(consultation.id)} title={consultation.title} className="mt-8" />
             </div>
 
             {consultation.image ? (

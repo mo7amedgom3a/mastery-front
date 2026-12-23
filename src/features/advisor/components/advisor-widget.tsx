@@ -10,16 +10,10 @@ import { advisorCopy } from "../content/copy";
 import { ADVISOR_LAUNCHER_ID, ADVISOR_PANEL_ID } from "../model/ids";
 import { rehydrateAdvisor, useAdvisorStore } from "../model/store";
 import { AdvisorAgent } from "./advisor-agent";
+import { isAdvisorHidden } from "./advisor-visibility";
 
 // The chat itself (markdown, login form) loads the first time it is opened.
 const AdvisorPanel = dynamic(() => import("./advisor-panel").then((module) => module.AdvisorPanel), { ssr: false });
-
-/** Dashboards, sign-in and checkout have their own job; the advisor stays out of their way. */
-const HIDDEN_SECTIONS = ["/students", "/expert", "/marketer", "/login", "/register", "/checkout", "/preview", "/egress"];
-
-function isHidden(pathname: string): boolean {
-  return HIDDEN_SECTIONS.some((section) => pathname === section || pathname.startsWith(`${section}/`));
-}
 
 /**
  * The AI advisor: a floating button on every public page that opens a chat with the agent. It lives
@@ -36,11 +30,13 @@ export function AdvisorWidget() {
     void rehydrateAdvisor();
   }, []);
 
-  if (isHidden(pathname)) return null;
+  if (isAdvisorHidden(pathname)) return null;
 
   const toggle = () => {
-    if (!open) trackAdvisor("ai_advisor_opened");
-    setOpen(!open);
+    if (open) return setOpen(false);
+    const { openFromLauncher, pageProduct } = useAdvisorStore.getState();
+    trackAdvisor("ai_advisor_opened", { surface: "launcher", ...(pageProduct ? { product_type: pageProduct.type, product_slug: pageProduct.slug } : {}) });
+    openFromLauncher();
   };
 
   return (

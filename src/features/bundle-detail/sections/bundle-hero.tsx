@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { TrainerStrip } from "@/features/product-detail/components/trainer-strip";
 import { formatCount } from "@/lib/format";
 
@@ -84,6 +85,7 @@ export function BundleHero({ bundle, share }: { bundle: BundleDetailVM; share?: 
               </li>
             ))}
           </ul>
+          <AskAdvisorBlock type="bundle" slug={bundle.slug} title={bundle.title} className="mt-8" />
         </div>
       </div>
     </section>

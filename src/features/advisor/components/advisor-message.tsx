@@ -5,6 +5,7 @@ import { useState, type ComponentProps } from "react";
 import { BidiText, isolateRuns, textDir } from "@/components/content/bidi";
 
 import { advisorCopy } from "../content/copy";
+import { focusAdvisorInput } from "../model/ids";
 import { useAdvisorStore } from "../model/store";
 import type { AdvisorProduct, ChatMessage } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
@@ -13,11 +14,6 @@ import { AdvisorMarkdown } from "./advisor-markdown";
 import { AdvisorNeedsAnalysis } from "./advisor-needs-analysis";
 import { AdvisorLearningPathCard } from "./advisor-learning-path-card";
 import { AdvisorProductCard } from "./advisor-product-card";
-
-function focusInput(): void {
-  const input = document.getElementById("ma-advisor-input");
-  if (input instanceof HTMLTextAreaElement) input.focus();
-}
 
 const LIST_ITEM = /^\s*([-*•]|\d+[.)])\s/;
 
@@ -103,6 +99,16 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
     );
   }
 
+  if (message.role === "focus") {
+    return (
+      <p className="m-0 flex items-center gap-3 text-xs leading-6 text-fg-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        <span className="max-w-[75%] text-center">
+          <BidiText text={message.product ? advisorCopy.focusChanged(message.text) : advisorCopy.focusCleared} />
+        </span>
+      </p>
+    );
+  }
+
   const streaming = message.status === "streaming";
   const thinking = streaming && !message.text;
   const products = message.products ?? [];
@@ -127,7 +133,7 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
                 {message.error === "rate_limited" ? advisorCopy.rateLimited : advisorCopy.failed}
               </p>
               {message.question ? (
-                <button type="button" disabled={busy} onClick={() => void ask(message.question, { suggested: true })} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
+                <button type="button" disabled={busy} onClick={() => void ask(message.question, { suggested: true, suggestion: message.suggestion, product: message.product ?? null })} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
                   {advisorCopy.retry}
                 </button>
               ) : null}
@@ -169,7 +175,7 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={focusInput}
+                  onClick={focusAdvisorInput}
                   className="ma-btn ma-btn--ghost ma-btn--sm h-auto min-h-11 gap-1.5 py-2 leading-6"
                 >
                   <Pencil className="size-3.5" aria-hidden />

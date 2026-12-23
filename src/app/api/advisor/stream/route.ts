@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { getApiBaseUrl } from "@/config/env";
+import { FOCUS_PRODUCT_TYPES, PRODUCT_SLUG_PATTERN, PRODUCT_SUGGESTIONS, type FocusProductType, type ProductSuggestion } from "@/features/advisor/model/product-focus";
 import { ACCESS_COOKIE } from "@/lib/auth/cookie-names";
 import { backendHeaders } from "@/lib/auth/server/forward";
 import { rejectCrossOrigin } from "@/lib/auth/server/guard";
@@ -12,18 +13,45 @@ const MAX_QUESTION_CHARS = 1000;
 const CONNECT_TIMEOUT_MS = 20_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type StreamBody = { question: string; conversation_id: string | null; locale: "ar" | "en"; analysis_action?: "recommend_now" };
+type ProductRef = { product_type: FocusProductType; slug: string };
+type StreamBody = {
+  question: string;
+  conversation_id: string | null;
+  locale: "ar" | "en";
+  analysis_action?: "recommend_now";
+  product?: ProductRef;
+  suggestion?: ProductSuggestion;
+};
+
+/** The product page the question comes from; `null` when what was sent is not one. */
+function parseProduct(raw: unknown): ProductRef | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { product_type: type, slug } = raw as Record<string, unknown>;
+  if (!FOCUS_PRODUCT_TYPES.includes(type as FocusProductType)) return null;
+  if (typeof slug !== "string" || !PRODUCT_SLUG_PATTERN.test(slug)) return null;
+  return { product_type: type as FocusProductType, slug };
+}
 
 function parseBody(raw: unknown): StreamBody | null {
   if (!raw || typeof raw !== "object") return null;
-  const { question, conversation_id: conversationId, locale, analysis_action: action } = raw as Record<string, unknown>;
+  const { question, conversation_id: conversationId, locale, analysis_action: action, product: rawProduct, suggestion } = raw as Record<string, unknown>;
   if (typeof question !== "string") return null;
   const text = question.trim();
   if (!text || text.length > MAX_QUESTION_CHARS) return null;
   if (conversationId != null && (typeof conversationId !== "string" || !UUID_PATTERN.test(conversationId))) return null;
   if (action !== undefined && action !== "recommend_now") return null;
+  const product = rawProduct == null ? undefined : parseProduct(rawProduct);
+  if (product === null) return null;
+  if (suggestion != null && !PRODUCT_SUGGESTIONS.includes(suggestion as ProductSuggestion)) return null;
   // No mode is forwarded (an old tab's is ignored): the backend agent picks it for every turn.
-  return { analysis_action: action, question: text, conversation_id: conversationId ?? null, locale: locale === "en" ? "en" : "ar" };
+  return {
+    analysis_action: action,
+    question: text,
+    conversation_id: conversationId ?? null,
+    locale: locale === "en" ? "en" : "ar",
+    product,
+    suggestion: product ? ((suggestion as ProductSuggestion | null | undefined) ?? undefined) : undefined,
+  };
 }
 
 /**

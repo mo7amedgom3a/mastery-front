@@ -2,6 +2,7 @@ import { CalendarDays, Clock, FileText, MonitorPlay, Play } from "lucide-react";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { buttonClass } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 
@@ -155,6 +156,7 @@ export function MasterclassHero({ training, content, filmLink = false }: { train
               </a>
             ) : null}
           </div>
+          <AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="mt-8" />
         </div>
 
         {training.heroImage ? (

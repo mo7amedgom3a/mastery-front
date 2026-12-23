@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { TrainerStrip } from "@/features/product-detail/components/trainer-strip";
 
 import { packageFacts, type PackageFactKey } from "../model/facts";
@@ -82,6 +83,7 @@ export function PackageHero({ product, share }: { product: PackageDetailVM; shar
                 );
               })}
             </ul>
+            <AskAdvisorBlock type="package" slug={`package-${product.id}`} title={product.title} className="mt-8" />
           </div>
         </div>
       </section>

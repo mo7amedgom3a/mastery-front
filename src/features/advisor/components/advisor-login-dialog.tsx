@@ -12,7 +12,8 @@ import { useAdvisorStore } from "../model/store";
 
 /**
  * Asked when a guest types their own question: sign-in happens right here, and the question is then
- * answered in a new conversation. The suggested questions need no sign-in.
+ * answered in a new conversation. The suggested questions need no sign-in, and neither do the first few
+ * questions a day about a product, asked from its page.
  */
 export function AdvisorLoginDialog() {
   const open = useAdvisorStore((state) => state.loginOpen);
@@ -23,6 +24,13 @@ export function AdvisorLoginDialog() {
   const resumePending = useAdvisorStore((state) => state.resumePending);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const isSupport = loginReason === "support";
+  const [title, body] = isSupport
+    ? [advisorCopy.supportLoginTitle, advisorCopy.supportLoginBody]
+    : loginReason === "guest_limit"
+      ? [advisorCopy.limitTitle, advisorCopy.limitBody]
+      : loginReason === "better_answers"
+        ? [advisorCopy.betterTitle, advisorCopy.betterBody]
+        : [advisorCopy.loginTitle, advisorCopy.loginBody];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,13 +55,13 @@ export function AdvisorLoginDialog() {
         <div className="flex flex-col gap-5 p-5 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <h2 id="ma-advisor-login-title" className="m-0 text-xl leading-8 font-bold">
-              {isSupport ? advisorCopy.supportLoginTitle : advisorCopy.loginTitle}
+              {title}
             </h2>
             <button type="button" onClick={close} aria-label={advisorCopy.close} className="ma-btn ma-btn--bare ma-btn--icon size-11 shrink-0">
               <X aria-hidden="true" className="size-5 fill-none" />
             </button>
           </div>
-          <p className="m-0 leading-7 text-fg-muted">{isSupport ? advisorCopy.supportLoginBody : advisorCopy.loginBody}</p>
+          <p className="m-0 leading-7 text-fg-muted">{body}</p>
           {pendingQuestion ? (
             <p className="m-0 rounded-photo bg-(--fill-soft) px-3.5 py-2.5 text-sm leading-7">
               «<BidiText text={pendingQuestion} />»

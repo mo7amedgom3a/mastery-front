@@ -2,9 +2,25 @@ import { ApiError } from "@/lib/api/client";
 import { refreshOnce } from "@/lib/auth/client";
 import { createRequestId, getClientFingerprint } from "@/lib/customer-tracking";
 
+import type { AdvisorProductFocus, ProductSuggestion } from "./product-focus";
 import type { AdvisorEvent } from "./types";
 
-export type StreamRequest = { question: string; conversationId: string | null; locale: "ar" | "en"; analysisAction?: "recommend_now" };
+export type StreamRequest = {
+  question: string;
+  conversationId: string | null;
+  locale: "ar" | "en";
+  analysisAction?: "recommend_now";
+  /** The product page's product: the answer then stays on it. */
+  product?: AdvisorProductFocus;
+  suggestion?: ProductSuggestion;
+};
+
+/** A guest used today's typed product questions: signing in lets them ask more. */
+export function isGuestLimit(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 403) return false;
+  const detail = error.details.detail;
+  return Boolean(detail && typeof detail === "object" && (detail as { code?: unknown }).code === "guest_limit");
+}
 
 function post(request: StreamRequest, signal: AbortSignal): Promise<Response> {
   const headers = new Headers({ "Content-Type": "application/json", Accept: "text/event-stream" });
@@ -14,7 +30,14 @@ function post(request: StreamRequest, signal: AbortSignal): Promise<Response> {
   return fetch("/api/advisor/stream", {
     method: "POST",
     headers,
-    body: JSON.stringify({ question: request.question, conversation_id: request.conversationId, locale: request.locale, analysis_action: request.analysisAction }),
+    body: JSON.stringify({
+      question: request.question,
+      conversation_id: request.conversationId,
+      locale: request.locale,
+      analysis_action: request.analysisAction,
+      product: request.product ? { product_type: request.product.type, slug: request.product.slug } : undefined,
+      suggestion: request.suggestion,
+    }),
     signal,
   });
 }
@@ -32,7 +55,8 @@ export async function streamAdvisor(
   let response = await post(request, signal);
   if (response.status === 401 && (await refreshOnce())) response = await post(request, signal);
   if (!response.ok || !response.body) {
-    throw new ApiError(response.status, `advisor stream ${response.status}`, { retryAfter: response.headers.get("Retry-After") });
+    const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new ApiError(response.status, `advisor stream ${response.status}`, { retryAfter: response.headers.get("Retry-After"), detail: body?.detail });
   }
 
   const reader = response.body.getReader();

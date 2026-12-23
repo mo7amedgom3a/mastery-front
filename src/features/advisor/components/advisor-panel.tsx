@@ -2,20 +2,23 @@
 
 import { clsx as cn } from "clsx";
 import { Headset, Maximize2, Minimize2, RotateCcw, Send, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { BidiText, textDir } from "@/components/content/bidi";
 import { apiFetch } from "@/lib/api/client";
+import { useAuthStore } from "@/lib/auth/store";
 
 import { advisorCopy } from "../content/copy";
 import { supportCopy } from "../content/support-copy";
-import { ADVISOR_LAUNCHER_ID, ADVISOR_PANEL_ID } from "../model/ids";
+import { ADVISOR_INPUT_ID, ADVISOR_LAUNCHER_ID, ADVISOR_PANEL_ID, focusAdvisorInput } from "../model/ids";
+import { FIELD_QUESTION_START, sameProduct } from "../model/product-focus";
 import { useAdvisorStore, type AdvisorTab } from "../model/store";
 import type { AdvisorSuggestion } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorLoginDialog } from "./advisor-login-dialog";
 import { AdvisorMessage } from "./advisor-message";
 import { AdvisorSupport } from "./advisor-support";
+import { ProductQuestions } from "./product-questions";
 
 const MAX_QUESTION_CHARS = 1000;
 
@@ -29,10 +32,12 @@ export function AdvisorPanel() {
   const suggestions = useAdvisorStore((state) => state.suggestions);
   const pendingQuestion = useAdvisorStore((state) => state.pendingQuestion);
   const loginOpen = useAdvisorStore((state) => state.loginOpen);
-  const { setOpen, setTab, toggleExpanded, setSuggestions, ask, startNewChat, openLogin } = useAdvisorStore.getState();
-  const [draft, setDraft] = useState("");
+  const focus = useAdvisorStore((state) => state.focus);
+  const pageProduct = useAdvisorStore((state) => state.pageProduct);
+  const guest = useAuthStore((state) => state.status === "unauthenticated");
+  const draft = useAdvisorStore((state) => state.draft);
+  const { setDraft, setFocus, setOpen, setTab, toggleExpanded, setSuggestions, ask, startNewChat, openLogin } = useAdvisorStore.getState();
   const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (suggestions.length) return;
@@ -48,7 +53,7 @@ export function AdvisorPanel() {
   }, [suggestions.length, setSuggestions]);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    focusAdvisorInput();
   }, []);
 
   // Follow the answer as it streams in.
@@ -58,6 +63,13 @@ export function AdvisorPanel() {
     if (list) list.scrollTop = list.scrollHeight;
   }, [messages.length, lastText]);
 
+  // The chat's subject was just chosen: offer its questions.
+  const fresh = messages.length === 0 || messages.at(-1)?.role === "focus";
+  // The visitor moved to another product's page: the chat stays on its subject until they switch it.
+  const otherProduct = pageProduct && !sameProduct(pageProduct, focus) ? pageProduct : null;
+  const question = draft.trim();
+  const unfinished = !question || question === FIELD_QUESTION_START.trim();
+
   const close = () => {
     setOpen(false);
     document.getElementById(ADVISOR_LAUNCHER_ID)?.focus();
@@ -65,8 +77,7 @@ export function AdvisorPanel() {
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    const question = draft.trim();
-    if (!question || busy) return;
+    if (unfinished || busy) return;
     setDraft("");
     void ask(question);
   };
@@ -136,10 +147,47 @@ export function AdvisorPanel() {
       >
       {tab === "advisor" ? (
         <>
+      {focus || otherProduct ? (
+        <div className="flex flex-col gap-1 border-b border-line px-4 py-2 text-sm">
+          {focus ? (
+            <div className="flex items-center gap-2">
+              <p className="m-0 min-w-0 flex-1 truncate leading-6" title={focus.title}>
+                <span className="text-fg-muted">{advisorCopy.focusLabel}</span> <strong className="font-medium">{focus.title}</strong>
+              </p>
+              <button type="button" onClick={() => setFocus(null)} aria-label={advisorCopy.clearFocus} title={advisorCopy.clearFocus} className="ma-btn ma-btn--bare ma-btn--icon size-11 shrink-0">
+                <X aria-hidden="true" className="size-4 fill-none" />
+              </button>
+            </div>
+          ) : null}
+          {focus && guest ? (
+            <button type="button" onClick={() => openLogin("better_answers")} className="ma-link min-h-11 cursor-pointer border-0 bg-transparent p-0 text-start text-sm">
+              {advisorCopy.betterAnswers}
+            </button>
+          ) : null}
+          {otherProduct ? (
+            <button type="button" onClick={() => setFocus(otherProduct)} className="ma-btn ma-btn--soft ma-btn--sm min-h-11 w-full justify-start text-start">
+              <span className="truncate">
+                {advisorCopy.askPageProduct} {otherProduct.title}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div ref={listRef} className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-        <AdvisorMessage message={{ id: "greeting", role: "assistant", text: advisorCopy.greeting, status: "done", question: "" }} expanded={expanded} />
+        <AdvisorMessage message={{ id: "greeting", role: "assistant", text: focus && messages.length === 0 ? advisorCopy.productGreeting(focus.title) : advisorCopy.greeting, status: "done", question: "" }} expanded={expanded} />
 
-        {messages.length === 0 && suggestions.length > 0 ? (
+        {messages.map((message) => (
+          <AdvisorMessage key={message.id} message={message} expanded={expanded} />
+        ))}
+
+        {fresh && focus ? (
+          <div className="flex flex-col gap-2 ps-11">
+            <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.productSuggestionsTitle}</p>
+            <ProductQuestions product={focus} />
+          </div>
+        ) : null}
+
+        {fresh && !focus && suggestions.length > 0 ? (
           <div className="flex flex-col gap-2 ps-11">
             <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.suggestionsTitle}</p>
             <div className="flex flex-wrap gap-2">
@@ -158,16 +206,12 @@ export function AdvisorPanel() {
           </div>
         ) : null}
 
-        {messages.map((message) => (
-          <AdvisorMessage key={message.id} message={message} expanded={expanded} />
-        ))}
-
         {pendingQuestion && !loginOpen ? (
           <div className="flex flex-col gap-2 self-end rounded-panel border border-line p-3 text-sm">
             <p className="m-0 leading-6 text-fg-muted">
               «<BidiText text={pendingQuestion} />»
             </p>
-            <button type="button" onClick={openLogin} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
+            <button type="button" onClick={() => openLogin()} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
               {advisorCopy.loginPending}
             </button>
           </div>
@@ -175,14 +219,13 @@ export function AdvisorPanel() {
       </div>
 
       <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
-        <label htmlFor="ma-advisor-input" className="sr-only">
+        <label htmlFor={ADVISOR_INPUT_ID} className="sr-only">
           {advisorCopy.placeholder}
         </label>
         <textarea
-          id="ma-advisor-input"
-          ref={inputRef}
+          id={ADVISOR_INPUT_ID}
           rows={1}
-          dir={draft.trim() ? textDir(draft) : "rtl"}
+          dir={question ? textDir(draft) : "rtl"}
           value={draft}
           maxLength={MAX_QUESTION_CHARS}
           onChange={(event) => setDraft(event.target.value)}
@@ -190,7 +233,7 @@ export function AdvisorPanel() {
           placeholder={advisorCopy.placeholder}
           className="ma-input max-h-36 min-h-11 flex-1 resize-none py-2 text-sm leading-7 max-sm:text-base [field-sizing:content]"
         />
-        <button type="submit" disabled={busy || !draft.trim()} aria-label={advisorCopy.send} className="ma-btn ma-btn--primary ma-btn--icon size-11 shrink-0">
+        <button type="submit" disabled={busy || unfinished} aria-label={advisorCopy.send} className="ma-btn ma-btn--primary ma-btn--icon size-11 shrink-0">
           <Send aria-hidden="true" className="size-5 fill-none rtl:-scale-x-100" />
         </button>
       </form>

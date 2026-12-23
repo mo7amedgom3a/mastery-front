@@ -24,6 +24,8 @@ type SpotlightProps = {
   variant?: "landing" | "detail" | "card";
   /** Extra actions beside the trailer button (e.g. the brochure on the detail page). */
   actions?: ReactNode;
+  /** Under the actions, across the text column (the detail page's "ask the advisor"). */
+  footer?: ReactNode;
   /** The heading element id; unique per slide when several spotlights share a page. */
   titleId?: string;
   /**
@@ -38,7 +40,7 @@ type SpotlightProps = {
  * The cinematic spotlight's inner content (black band, trainer cutout, poster type). Shared by the
  * single `LiveSpotlight` and the landing `LiveSpotlightCarousel`; client-safe (no server-only APIs).
  */
-export function SpotlightInner({ training, variant = "landing", actions, titleId = "live-spotlight-title", theme = null }: SpotlightProps) {
+export function SpotlightInner({ training, variant = "landing", actions, footer, titleId = "live-spotlight-title", theme = null }: SpotlightProps) {
   if (!training) return null;
   const isLanding = variant === "landing";
   const isCard = variant === "card";
@@ -148,6 +150,7 @@ export function SpotlightInner({ training, variant = "landing", actions, titleId
           ) : null}
           {actions}
         </div>
+        {footer}
 
         {isLanding ? (
           <AppLink href={spotlightCopy.viewAll.href} className="ma-link mt-8 inline-flex min-h-11 short:mt-4 items-center gap-2 text-sm font-medium">
@@ -295,7 +298,7 @@ function CardVisual({ training, theme }: { training: LiveTrainingVM; theme: Live
  * black band, the trainer's cutout standing on one solid brand-colour field, poster-scale type.
  * Forced dark (`data-theme`) in both site themes. Server-rendered; only the trailer button ships JS.
  */
-export function LiveSpotlight({ training, variant = "landing", actions, theme = null }: SpotlightProps) {
+export function LiveSpotlight({ training, variant = "landing", actions, footer, theme = null }: SpotlightProps) {
   if (!training) {
     return null;
   }
@@ -322,7 +325,7 @@ export function LiveSpotlight({ training, variant = "landing", actions, theme = 
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface-alt" />
         </div>
       )}
-      <SpotlightInner training={training} variant={variant} actions={actions} theme={theme} />
+      <SpotlightInner training={training} variant={variant} actions={actions} footer={footer} theme={theme} />
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import type { AdvisorProductFocus, ProductSuggestion } from "./product-focus";
+
 export type AdvisorMode = "fast" | "reasoning";
 export type NeedsAnalysis = {
   status: "discovering" | "complete" | "provisional";
@@ -149,6 +151,8 @@ export type AgentMood = "idle" | "thinking" | "speaking" | "joy" | "sleep";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
+  /** A line in the chat where its subject changed: the product now asked about, or null for general questions. */
+  | { id: string; role: "focus"; text: string; product: AdvisorProductFocus | null }
   | {
       id: string;
       role: "assistant";
@@ -156,6 +160,9 @@ export type ChatMessage =
       status: "streaming" | "done" | "error";
       /** The question this answers, so a failed one can be asked again. */
       question: string;
+      /** The product it was asked about, and the suggestion it came from; a retry repeats both. */
+      product?: AdvisorProductFocus;
+      suggestion?: ProductSuggestion;
       products?: AdvisorProduct[];
       mode?: AdvisorMode;
       needsAnalysis?: NeedsAnalysis;
