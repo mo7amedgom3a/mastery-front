@@ -49,7 +49,7 @@ export function AskAdvisorBlock({ type, slug, title, className }: { type: FocusP
         <AdvisorAgent variant="compact" className="size-10 shrink-0" />
         <div className="min-w-0">
           <p className="m-0 leading-7 font-bold">{heading}</p>
-          <p className="m-0 text-sm leading-6 text-fg-muted">{advisorCopy.askAboutBody}</p>
+          <p className="m-0 text-sm leading-6 text-fg-muted">{type === "subscription" ? advisorCopy.askAboutPlansBody : advisorCopy.askAboutBody}</p>
         </div>
       </div>
       <ProductQuestions

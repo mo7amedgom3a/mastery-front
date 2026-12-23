@@ -159,7 +159,7 @@ export function AdvisorPanel() {
               </button>
             </div>
           ) : null}
-          {focus && guest ? (
+          {focus && focus.type !== "subscription" && guest ? (
             <button type="button" onClick={() => openLogin("better_answers")} className="ma-link min-h-11 cursor-pointer border-0 bg-transparent p-0 text-start text-sm">
               {advisorCopy.betterAnswers}
             </button>
@@ -167,7 +167,7 @@ export function AdvisorPanel() {
           {otherProduct ? (
             <button type="button" onClick={() => setFocus(otherProduct)} className="ma-btn ma-btn--soft ma-btn--sm min-h-11 w-full justify-start text-start">
               <span className="truncate">
-                {advisorCopy.askPageProduct} {otherProduct.title}
+                {otherProduct.type === "subscription" ? advisorCopy.askPlans : advisorCopy.askPageProduct} {otherProduct.title}
               </span>
             </button>
           ) : null}
@@ -182,7 +182,7 @@ export function AdvisorPanel() {
 
         {fresh && focus ? (
           <div className="flex flex-col gap-2 ps-11">
-            <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.productSuggestionsTitle}</p>
+            <p className="m-0 text-sm font-medium text-fg-muted">{focus.type === "subscription" ? advisorCopy.plansSuggestionsTitle : advisorCopy.productSuggestionsTitle}</p>
             <ProductQuestions product={focus} />
           </div>
         ) : null}

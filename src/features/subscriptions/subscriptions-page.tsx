@@ -5,6 +5,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
+import { SUBSCRIPTIONS_SLUG } from "@/features/advisor/model/product-focus";
 import { JsonLd, breadcrumbList, itemList, webPage } from "@/lib/seo/json-ld";
 
 import type { PricingPageData } from "./api/load-plans";
@@ -32,6 +34,7 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
           <p className="m-0 max-w-[60ch] text-lg leading-8 text-fg-muted">
             دورات ودبلومات واستشارات مع الخبراء ومخطط تعلّم ذكي، في باقة تناسبك. اختر الباقة، وابدأ اليوم.
           </p>
+          <AskAdvisorBlock type="subscription" slug={SUBSCRIPTIONS_SLUG} title="اشتراكات ماستري" className="mt-2 text-start" />
         </header>
 
         {/* useSearchParams needs a boundary; the fallback is the same cards without the toggles. */}

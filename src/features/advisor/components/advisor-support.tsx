@@ -46,6 +46,9 @@ function friendlyError(error: unknown): string {
   return supportCopy.error;
 }
 
+/** Sent: the next new ticket starts empty. */
+const clearDraft = () => useAdvisorStore.setState({ supportDraft: null });
+
 /** The customer-support face of the widget: open a ticket, then follow it once signed in. */
 export function AdvisorSupport() {
   const status = useAuthStore((state) => state.status);
@@ -58,7 +61,8 @@ export function AdvisorSupport() {
   const [categoriesError, setCategoriesError] = useState(false);
 
   const [receipt, setReceipt] = useState<GuestTicketReceipt | null>(null);
-  const [composing, setComposing] = useState(false);
+  // A question handed over from the chat starts as a new ticket.
+  const [composing, setComposing] = useState(() => useAdvisorStore.getState().supportDraft !== null);
   const [tickets, setTickets] = useState<SupportTicketSummary[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -159,6 +163,7 @@ export function AdvisorSupport() {
       });
       setReceipt(next);
       setComposing(false);
+      clearDraft();
       setSupportEmail(next.email);
     } catch (error) {
       setFormError(friendlyError(error));
@@ -178,6 +183,7 @@ export function AdvisorSupport() {
       });
       setTickets((current) => [ticket, ...current].slice(0, 5));
       setComposing(false);
+      clearDraft();
       setSelected(ticket.ticket_id);
     } catch (error) {
       setFormError(friendlyError(error));
@@ -425,7 +431,7 @@ function SupportTicketForm({
   error: string | null;
   onSubmit: (values: FormValues) => void | Promise<void>;
 }) {
-  const [values, setValues] = useState<FormValues>(emptyForm);
+  const [values, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...useAdvisorStore.getState().supportDraft }));
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const set = (key: keyof FormValues) => (event: { target: { value: string } }) =>

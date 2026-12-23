@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
+import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 
@@ -59,6 +60,7 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
               {plan.description ?? plan.summary ? (
                 <p className="m-0 max-w-[65ch] text-lg leading-8 text-fg-muted">{plan.description ?? plan.summary}</p>
               ) : null}
+              <AskAdvisorBlock type="subscription" slug={plan.slug} title={plan.title} />
             </header>
 
             {features.length > 0 ? (

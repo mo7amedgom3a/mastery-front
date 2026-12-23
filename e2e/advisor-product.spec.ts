@@ -141,3 +141,54 @@ test("on a phone the block sits in the hero, before the price, and the chat open
   expect(await panel(page).evaluate((node) => node.getBoundingClientRect().width)).toBe(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+const LIVE = process.env.E2E_LIVE_PATH ?? "/live/live-smp";
+
+/** Every answer says the advisor does not know and offers the team. */
+async function unanswered(page: Page, whatsapp: string | null) {
+  await script(page);
+  const answer = {
+    conversation_id: id, message_id: null, answer: "شكرًا لسؤالك. لا تتوفر لديّ هذه المعلومة.", intent: "product_details", source: "llm", cached: false,
+    products: [], follow_up_questions: [], clarification_needed: false, clarification: null, needs_analysis: null, contact: { whatsapp },
+  };
+  await page.route("**/api/advisor/stream", (route) =>
+    route.fulfill({ contentType: "text/event-stream", body: `data: ${JSON.stringify({ type: "final", answer })}\n\n` }),
+  );
+}
+
+test("an unanswered question on a live page opens a filled ticket or WhatsApp", async ({ page }) => {
+  await unanswered(page, "+971506116685");
+  await page.goto(LIVE);
+  await expect(block(page)).toBeVisible();
+  await page.locator("#ma-advisor-launcher").click();
+  await expect(panel(page).getByText("عن:", { exact: true })).toBeVisible();
+  await type(page, "هل يوجد خصم للمجموعات؟");
+
+  const contact = panel(page).getByRole("group", { name: "كيف تحب أن نساعدك؟" });
+  const href = await contact.getByRole("link", { name: /راسل فريق المبيعات/ }).getAttribute("href");
+  expect(href).toContain("https://wa.me/971506116685?text=");
+  expect(decodeURIComponent(href ?? "")).toContain("هل يوجد خصم للمجموعات؟");
+
+  await contact.getByRole("button", { name: "افتح تذكرة لفريق الدعم" }).click();
+  await expect(panel(page).getByRole("tab", { name: "الدعم الفني" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#ma-support-subject")).toHaveValue(/^استفسار عن /);
+  await expect(page.locator("#ma-support-description")).toHaveValue("هل يوجد خصم للمجموعات؟");
+  // Back to the chat and in again by hand: an empty form.
+  await panel(page).getByRole("tab", { name: "المستشار الذكي" }).click();
+  await panel(page).getByRole("tab", { name: "الدعم الفني" }).click();
+  await expect(page.locator("#ma-support-subject")).toHaveValue("");
+});
+
+test("the subscriptions page asks about the plans, and without a number offers the ticket only", async ({ page }) => {
+  const { bodies } = await script(page);
+  await page.goto("/subscriptions");
+  await block(page).getByRole("button", { name: "ما الفرق بين الباقات؟" }).click();
+  await expect(panel(page)).toContainText("إجابة: ما الفرق بين باقات اشتراك ماستري؟ وأيها يناسبني؟");
+  expect(bodies[0]).toMatchObject({ suggestion: "plans", product: { product_type: "subscription", slug: "subscriptions" } });
+  await expect(panel(page).getByRole("group", { name: "كيف تحب أن نساعدك؟" })).toHaveCount(0);
+
+  await unanswered(page, null);
+  await type(page, "هل يمكن الدفع بتحويل بنكي؟");
+  await expect(panel(page).getByRole("button", { name: "افتح تذكرة لفريق الدعم" })).toBeVisible();
+  await expect(panel(page).getByRole("link", { name: /راسل فريق المبيعات/ })).toHaveCount(0);
+});

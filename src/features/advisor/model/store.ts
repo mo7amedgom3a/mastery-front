@@ -17,6 +17,9 @@ export type AdvisorTab = "advisor" | "support";
 /** Why sign-in is asked for; `guest_limit`: today's free product questions are used. */
 export type AdvisorLoginReason = AdvisorTab | "guest_limit" | "better_answers";
 
+/** What the support form starts with when a question is handed over from the chat. */
+export type SupportDraft = { subject: string; description: string };
+
 type AskOptions = {
   suggested?: boolean;
   analysisAction?: "recommend_now";
@@ -46,6 +49,8 @@ type AdvisorState = {
   loginReason: AdvisorLoginReason;
   /** The guest's email from the support form, pre-filled when they choose to sign in. */
   supportEmail: string;
+  /** Not persisted; dropped when the visitor goes back to the chat. */
+  supportDraft: SupportDraft | null;
   /** The suggested questions; a guest may ask these (they are answered from cache). Not persisted. */
   suggestions: AdvisorSuggestion[];
   /** The product of the page on screen. Not persisted: the page sets it. */
@@ -57,6 +62,8 @@ type AdvisorState = {
 
   setOpen: (open: boolean) => void;
   setTab: (tab: AdvisorTab) => void;
+  /** Opens the support tab on a new ticket with these fields filled in. */
+  openTicket: (draft: SupportDraft) => void;
   toggleExpanded: () => void;
   setSuggestions: (suggestions: AdvisorSuggestion[]) => void;
   setSupportEmail: (email: string) => void;
@@ -159,6 +166,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           showCatalog: needsCatalogGuide(answer, aboutProduct),
           source: answer.source,
           learningPath: answer.learning_path ?? undefined,
+          contact: answer.contact ?? undefined,
         });
         set({ conversationId: answer.conversation_id, mood: "joy" });
         clearTimeout(joyTimer);
@@ -255,13 +263,15 @@ export const useAdvisorStore = create<AdvisorState>()(
         loginOpen: false,
         loginReason: "advisor",
         supportEmail: "",
+        supportDraft: null,
         suggestions: [],
         pageProduct: null,
         focus: null,
         draft: "",
 
         setOpen: (open) => set(open ? { open, expanded: readExpanded() } : { open }),
-        setTab: (tab) => set({ tab }),
+        setTab: (tab) => set(tab === "advisor" ? { tab, supportDraft: null } : { tab }),
+        openTicket: (supportDraft) => set({ tab: "support", supportDraft }),
         setSupportEmail: (supportEmail) => set({ supportEmail }),
         toggleExpanded: () => {
           const expanded = !get().expanded;
@@ -356,6 +366,7 @@ export const useAdvisorStore = create<AdvisorState>()(
             loginOpen: false,
             loginReason: "advisor",
             supportEmail: "",
+            supportDraft: null,
           }));
         },
       };

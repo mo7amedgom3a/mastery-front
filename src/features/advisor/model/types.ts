@@ -72,6 +72,9 @@ export type AdvisorLearningPath = {
   message?: string | null;
 };
 
+/** The advisor could not answer: a support ticket is always possible, WhatsApp when the sales number is known. */
+export type AdvisorContact = { whatsapp: string | null };
+
 export type AdvisorAnswer = {
   mode?: AdvisorMode;
   needs_analysis?: NeedsAnalysis | null;
@@ -86,6 +89,7 @@ export type AdvisorAnswer = {
   clarification_needed: boolean;
   clarification?: AdvisorClarification | null;
   learning_path?: AdvisorLearningPath | null;
+  contact?: AdvisorContact | null;
 };
 
 export type AdvisorSuggestion = {
@@ -179,4 +183,6 @@ export type ChatMessage =
       source?: string;
       /** The learning path the planner built from this chat. */
       learningPath?: AdvisorLearningPath;
+      /** Not answered: how to reach the team. */
+      contact?: AdvisorContact;
     };

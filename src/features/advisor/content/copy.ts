@@ -31,6 +31,7 @@ export const advisorCopy = {
   /** The block on a product's own page, and the panel while the chat is about a product. */
   askAbout: (noun: string) => `اسأل المستشار عن ${noun}`,
   askAboutBody: "إجابات من محتوى البرنامج نفسه.",
+  askAboutPlansBody: "إجابات من تفاصيل الباقات نفسها.",
   askField: "هل تفيدني في مجالي؟",
   betterAnswers: "سجّل دخولك لإجابات أدق عن محتوى البرنامج",
   betterTitle: "إجابات أدق بعد تسجيل الدخول",
@@ -42,6 +43,14 @@ export const advisorCopy = {
   askPageProduct: "اسأل عن هذا البرنامج:",
   productGreeting: (title: string) => `أهلًا بك 👋 اسألني عن «${title}».`,
   productSuggestionsTitle: "أسئلة عن هذا البرنامج",
+  plansSuggestionsTitle: "أسئلة عن الاشتراك",
+  askPlans: "اسأل عن:",
+  /** Under an answer the advisor did not have. */
+  contactTitle: "كيف تحب أن نساعدك؟",
+  contactTicket: "افتح تذكرة لفريق الدعم",
+  contactWhatsapp: "راسل فريق المبيعات",
+  ticketSubject: (title: string) => `استفسار عن ${title}`,
+  whatsappText: (question: string, title?: string) => `مرحبًا، لدي سؤال${title ? ` عن «${title}»` : ""}:\n${question}`,
   guideNoResults: "لم أجد نتيجة مطابقة، لكن يمكنك أن تستكشف بنفسك ما نقدمه في ماستري:",
   guideFailed: "وفي هذه الأثناء يمكنك أن تستكشف بنفسك ما نقدمه في ماستري:",
   guideOffer: "ماذا نقدم",
