@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-import type { ProductType } from "@/features/search/model/params";
+import { PRODUCT_TYPES, type ProductType } from "@/features/search/model/params";
 import { routes } from "@/config/routes";
 import type { CatalogMenuResponse } from "@/lib/api/catalog";
 
@@ -17,7 +17,8 @@ import type {
 type MenuGroupDto = NonNullable<CatalogMenuResponse["groups"]>[number];
 type MenuCategoryDto = NonNullable<MenuGroupDto["categories"]>[number];
 
-const GROUP_ORDER: readonly ProductType[] = ["course", "diploma", "package", "consultation"];
+/** The listed product types, in menu order. */
+const GROUP_ORDER = PRODUCT_TYPES;
 
 const GROUP_LABELS: Record<ProductType, string> = {
   course: "الدورات",
@@ -120,22 +121,24 @@ function typeFields(
     .map((category) => ({ label: category.name, href: routes.categoryOf(type, category.slug), count: category.count }));
 }
 
+/** Their listing pages work without the menu data. */
+const ALWAYS_SHOWN: ReadonlySet<ExploreColumnVM["id"]> = new Set(["courses", "diplomas", "live", "consultations"]);
+
 /**
  * The «استكشف» menu, Coursera-style: one titled group per kind of content, each with its own fields
- * or items and a «عرض الكل» link. The product types always show (their listing works without the
- * menu data); the other groups only when they have links.
+ * or items and a «عرض الكل» link. The product types and the live trainings always show;
+ * the other groups only when they have links.
  */
 export function mapExploreColumns(menu: ExploreMenuVM | null): ExploreColumnVM[] {
   const groups = menu?.groups ?? [];
   const columns: ExploreColumnVM[] = [
     { id: "courses", title: "الدورات", href: routes.courses, links: typeFields(groups, "course", 10) },
     { id: "diplomas", title: "الدبلومات", href: routes.diplomas, links: typeFields(groups, "diploma", 10) },
+    { id: "live", title: "دورات البث المباشر", href: routes.live, links: menu?.live ?? [] },
     { id: "consultations", title: "الاستشارات", href: routes.consultations, links: typeFields(groups, "consultation", 6) },
     { id: "labs", title: "المختبرات العملية بالمحاكاة", href: routes.labs, badge: "جديد", links: menu?.labs ?? [] },
     { id: "blog", title: "المدونة", href: routes.blog, links: menu?.blog ?? [] },
     { id: "experts", title: "الخبراء", href: routes.experts, links: menu?.experts ?? [] },
   ];
-  return columns.filter(
-    (column) => column.links.length > 0 || column.id === "courses" || column.id === "diplomas" || column.id === "consultations",
-  );
+  return columns.filter((column) => column.links.length > 0 || ALWAYS_SHOWN.has(column.id));
 }

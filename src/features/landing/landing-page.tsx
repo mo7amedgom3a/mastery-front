@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import type { ExpertCardVM } from "@/features/experts-directory/model";
 import type { PlanVM } from "@/features/subscriptions/model/plans";
 import { LiveSpotlightCarousel } from "@/features/live-training/sections/live-spotlight-carousel";
@@ -58,7 +59,7 @@ export function LandingPage({
         <PersonalLandingProvider>
           <CoursesSection courses={data.courses} total={data.coursesTotal} filters={data.courseFilters} />
           <DiplomasSection diplomas={data.diplomas} filters={data.diplomaFilters} />
-          <PackagesSection packages={data.packages} filters={data.packageFilters} />
+          {PACKAGES_LISTED ? <PackagesSection packages={data.packages} filters={data.packageFilters} /> : null}
           <ConsultationsSection consultations={data.consultations} filters={data.consultationFilters} />
           <BundlesSection bundles={data.bundles} filters={data.bundleFilters} />
         </PersonalLandingProvider>

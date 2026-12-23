@@ -48,6 +48,12 @@ export async function getLiveTrainings(): Promise<LiveTrainingVM[]> {
   return (await getLiveTrainingDtos()).map(toLiveTrainingVM);
 }
 
+/** The trainings that have not ended, soonest first (the header menu). */
+export async function getOpenLiveTrainings(): Promise<LiveTrainingVM[]> {
+  const now = Date.now();
+  return (await getLiveTrainingDtos()).filter((dto) => isOpen(dto, now)).map(toLiveTrainingVM);
+}
+
 /**
  * The landing spotlight carousel: diplomas that have not ended, featured ones first, each group in
  * live order (so the next one to start leads). An ended diploma never leads the landing page; only

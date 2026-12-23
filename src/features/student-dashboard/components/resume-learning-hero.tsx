@@ -121,7 +121,7 @@ function StartLearningHero() {
           ابدأ أول برنامج
         </h2>
         <p className="m-0 max-w-[52ch] text-[15px] leading-7 text-fg-muted">
-          اختر دورة أو دبلوماً أو باقة، وسيظهر تقدّمك هنا.
+          اختر دورة أو دبلوماً، وسيظهر تقدّمك هنا.
         </p>
       </div>
       <ButtonLink href={routes.search} variant="primary" size="lg" className="self-start">

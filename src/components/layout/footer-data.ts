@@ -87,7 +87,6 @@ export const skillDirectoryColumns: readonly FooterDirectoryColumn[] = [
       { label: "دبلومات الإدارة والقيادة", href: "/search?type=diploma&category=legacy-category-20" as Route },
       { label: "الذكاء الاصطناعي في الأعمال", href: "/search?category=legacy-category-21&tag=ai" as Route },
       { label: "استشارات المبيعات وإدارة الحسابات", href: "/search?type=consultation&tag=sales" as Route },
-      { label: "باقات التجارة الإلكترونية الشاملة", href: "/search?type=package&tag=ecommerce" as Route },
     ],
   },
 ];
@@ -102,7 +101,6 @@ export const navigationColumns: readonly FooterNavColumn[] = [
             { label: "ماستري الأعمال", href: routes.businessB2b },
       { label: "اشتراكات الأفراد", href: routes.subscriptions },
       { label: "باقات الشركات", href: routes.subscriptionsFor("company") },
-      { label: "باقات التدريب الجاهزة", href: routes.packages },
       { label: "حزم دبلومات واستشارات", href: routes.section("bundles") },
       { label: "طلب عرض تدريبي لمؤسستك", href: routes.businessRequest() },
     ],

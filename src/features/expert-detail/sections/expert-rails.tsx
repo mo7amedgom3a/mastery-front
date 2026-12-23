@@ -14,8 +14,8 @@ export function RelatedProgramsRail({ cards, fields }: RailProps & { fields: str
       title="برامج من خبراء آخرين"
       lead={
         fields
-          ? `دورات ودبلومات وباقات في ${fields}، يقدّمها خبراء آخرون على ماستري.`
-          : "دورات ودبلومات وباقات في المجالات نفسها، يقدّمها خبراء آخرون على ماستري."
+          ? `دورات ودبلومات في ${fields}، يقدّمها خبراء آخرون على ماستري.`
+          : "دورات ودبلومات في المجالات نفسها، يقدّمها خبراء آخرون على ماستري."
       }
       tone="alt"
       cards={cards.map((card, position) => toCard(card, { surface: "expert-related", position }))}

@@ -10,12 +10,14 @@ import { cachedRead, valueOf } from "@/lib/api/server-cache";
 import { getBlogCategories } from "@/features/blog/api/get-blog-categories";
 import { getExpertCards } from "@/features/experts-directory/api/get-expert-cards";
 import { labs } from "@/features/labs/model/catalog";
+import { getOpenLiveTrainings } from "@/features/live-training/api/get-live-trainings";
 import { getSearchCatalog } from "@/features/search/api/get-search-page";
 
 import { mapExploreMenu } from "../model/mappers";
 import type { ExploreLinkVM, ExploreMenuVM } from "../model/types";
 
-/** Items listed under المختبرات / المدونة / الخبراء; each group also has «عرض الكل». */
+/** Items listed under البث المباشر / المختبرات / المدونة / الخبراء; each group also has «عرض الكل». */
+const LIVE_SHOWN = 4;
 const LABS_SHOWN = 5;
 const BLOG_SHOWN = 6;
 const EXPERTS_SHOWN = 5;
@@ -31,7 +33,7 @@ const read = cachedRead(MENU_REVALIDATE_SECONDS, []);
 export const getExploreMenu = cache(async (): Promise<ExploreMenuVM | null> => {
   // Only the labs list is static; the others are cached reads, and one failing only hides its group.
   const labLinks: ExploreLinkVM[] = labs.slice(0, LABS_SHOWN).map((lab) => ({ label: lab.title, href: routes.lab(lab.slug) }));
-  const [blogResult, expertsResult] = await Promise.allSettled([getBlogCategories(), getExpertCards()]);
+  const [blogResult, expertsResult, liveResult] = await Promise.allSettled([getBlogCategories(), getExpertCards(), getOpenLiveTrainings()]);
   const blog = valueOf(blogResult, "menu blog categories")
     ?.filter((category) => category.post_count > 0)
     .toSorted((a, b) => a.sort_order - b.sort_order)
@@ -44,7 +46,10 @@ export const getExploreMenu = cache(async (): Promise<ExploreMenuVM | null> => {
   const experts = valueOf(expertsResult, "menu experts")
     ?.slice(0, EXPERTS_SHOWN)
     .map((expert) => ({ label: expert.name, href: expert.href }));
-  const extras = { labs: labLinks, ...(blog ? { blog } : {}), ...(experts ? { experts } : {}) };
+  const live = valueOf(liveResult, "menu live trainings")
+    ?.slice(0, LIVE_SHOWN)
+    .map((training) => ({ label: training.title, href: training.href }));
+  const extras = { labs: labLinks, ...(live ? { live } : {}), ...(blog ? { blog } : {}), ...(experts ? { experts } : {}) };
 
   try {
     // The header shows no products; 1 is the lowest value the API accepts. The search options are

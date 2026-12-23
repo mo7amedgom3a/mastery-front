@@ -1,3 +1,4 @@
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { formatCount } from "@/lib/format";
 
 import type { ExpertCountsVM } from "./types";
@@ -20,7 +21,7 @@ export function expertFacts(counts: ExpertCountsVM): ExpertFact[] {
   if (counts.consultations > 0) {
     facts.push({ key: "consultations", label: formatCount(counts.consultations, CONSULTATION_FORMS) });
   }
-  if (counts.packages > 0) facts.push({ key: "packages", label: formatCount(counts.packages, PACKAGE_FORMS) });
+  if (PACKAGES_LISTED && counts.packages > 0) facts.push({ key: "packages", label: formatCount(counts.packages, PACKAGE_FORMS) });
   if (counts.bundles > 0) facts.push({ key: "bundles", label: formatCount(counts.bundles, BUNDLE_FORMS) });
   if (counts.live > 0) facts.push({ key: "live", label: formatCount(counts.live, LIVE_FORMS) });
   return facts;

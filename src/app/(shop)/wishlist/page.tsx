@@ -6,7 +6,7 @@ import { WishlistPage, WishlistSkeleton } from "@/features/wishlist/wishlist-pag
 
 export const metadata: Metadata = {
   title: "المفضلة",
-  description: "الدورات والدبلومات والباقات والاستشارات التي حفظتها في ماستري أكاديمي.",
+  description: "الدورات والدبلومات والاستشارات التي حفظتها في ماستري أكاديمي.",
   // Personal to each visitor: nothing here for a search index.
   robots: { index: false, follow: false },
 };

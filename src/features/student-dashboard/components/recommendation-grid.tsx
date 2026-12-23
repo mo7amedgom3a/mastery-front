@@ -9,6 +9,7 @@ import type { Route } from "next";
 import { brandColorAt } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { ProductCard, type ProductCardMeta } from "@/components/ui/product-card";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { recommendationQueries, type AdvisedCard } from "@/lib/api/recommendations";
 import type { ResolvedItem } from "@/lib/shop/contract";
@@ -58,7 +59,7 @@ function RecommendedCard({ item, index, artwork }: RecommendedCardProps) {
  */
 export function RecommendationGrid({ limit = 6, compactLoader = false, wait = false }: { limit?: number; compactLoader?: boolean; wait?: boolean }) {
   const recommendations = useQuery(recommendationQueries.advice({ limit, wait }));
-  const items = recommendations.data?.items ?? [];
+  const items = (recommendations.data?.items ?? []).filter((item) => PACKAGES_LISTED || item.product_type !== "package");
   const artwork = useCatalogArtwork(items.map((item) => item.slug));
 
   if (recommendations.isPending) return <RecommendationLoader compact={compactLoader} />;

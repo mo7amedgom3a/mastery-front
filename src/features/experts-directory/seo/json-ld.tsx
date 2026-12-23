@@ -16,7 +16,7 @@ export function ExpertsListJsonLd({ experts }: { experts: readonly ExpertCardVM[
         url,
         name: title,
         description:
-          "تعرّف على مدربي وخبراء ماستري: مجالاتهم، دوراتهم ودبلوماتهم وباقاتهم، والاستشارات الفردية التي يقدّمونها.",
+          "تعرّف على مدربي وخبراء ماستري: مجالاتهم، دوراتهم ودبلوماتهم، والاستشارات الفردية التي يقدّمونها.",
       }),
       "@id": `${url}#collection`,
       "@type": "CollectionPage",

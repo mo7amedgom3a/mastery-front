@@ -1,3 +1,4 @@
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { consultationCard } from "@/features/consultation-detail/model/mappers";
 import { isPublishable, isPublishableConsultation } from "@/features/landing/model/mappers";
@@ -301,7 +302,7 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
     const instructors: InstructorNames = new Map([[`${kind}:${item.course.id}`, trainers]]);
     card = courseCard({ ...item.course, is_diploma: kind === "diploma" }, instructors);
   } else if (item.package && isPublishable(item.package)) {
-    card = packageCard(item.package);
+    card = PACKAGES_LISTED ? packageCard(item.package) : null;
   } else if (item.consultation && isPublishableConsultation(item.consultation)) {
     card = consultationCard(item.consultation);
   } else {

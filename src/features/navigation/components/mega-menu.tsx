@@ -112,11 +112,11 @@ function ExploreGroup({ column }: { column: ExploreColumnVM }) {
   );
 }
 
-/** Coursera-style explore panel: courses, diplomas, then consultations + labs, then blog + experts. */
+/** Coursera-style explore panel: courses, then diplomas + live, then consultations + labs, then blog + experts. */
 function ExplorePanel() {
   const columns = mapExploreColumns(useExploreMenu());
   const byId = (...ids: ExploreColumnVM["id"][]) => columns.filter((column) => ids.includes(column.id));
-  const stacks = [byId("courses"), byId("diplomas"), byId("consultations", "labs"), byId("blog", "experts")].filter(
+  const stacks = [byId("courses"), byId("diplomas", "live"), byId("consultations", "labs"), byId("blog", "experts")].filter(
     (stack) => stack.length > 0,
   );
 

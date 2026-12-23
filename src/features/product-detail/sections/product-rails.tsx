@@ -60,7 +60,7 @@ export function RelatedRail({ cards }: RailProps) {
       id="related"
       label="ذات صلة"
       title="برامج ذات صلة"
-      lead="دورات ودبلومات وباقات قريبة من هذا الموضوع، لتكمل بها مسارك."
+      lead="دورات ودبلومات قريبة من هذا الموضوع، لتكمل بها مسارك."
       cards={cards.map((card, position) => toCard(card, { surface: "related", position }))}
     />
   );

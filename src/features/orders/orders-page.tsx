@@ -58,7 +58,7 @@ export function OrdersPage() {
       <div className="flex flex-col items-start gap-4 rounded-panel border border-line p-6 md:p-10">
         <ReceiptText aria-hidden="true" className="size-8 fill-none text-accent" />
         <h2 className="m-0 text-2xl font-bold">لا طلبات بعد</h2>
-        <p className="m-0 text-fg-muted">عندما تشتري دورة أو دبلوماً أو باقة، ستجد الطلب وفاتورته هنا.</p>
+        <p className="m-0 text-fg-muted">عندما تشتري دورة أو دبلوماً، ستجد الطلب وفاتورته هنا.</p>
         <ButtonLink href={routes.search} variant="primary">
           تصفّح البرامج
         </ButtonLink>

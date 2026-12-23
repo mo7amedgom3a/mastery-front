@@ -1,5 +1,6 @@
 import type { Route } from "next";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { consultationCard, type ConsultationIndex } from "@/features/consultation-detail/model/mappers";
 import { isPublishable, isPublishableConsultation, type CourseDto } from "@/features/landing/model/mappers";
@@ -123,7 +124,7 @@ export function mapExpertDetailData({
   const consultations = detail.consultations.filter(isPublishableConsultation).map(consultationCard);
   const courses = detail.courses.filter(isPublishable).map(toCourseCard);
   const diplomas = detail.diplomas.filter(isPublishable).map(toCourseCard);
-  const packages = detail.packages.filter(isPublishable).map(packageCard);
+  const packages = PACKAGES_LISTED ? detail.packages.filter(isPublishable).map(packageCard) : [];
   const bundles = (b2c.bundles ?? []).map((card) => linkCard(card, "bundle"));
   const liveDiplomas = (b2c.live_diplomas ?? []).map((card) => linkCard(card, "live"));
   const own = [...consultations, ...courses, ...diplomas, ...packages];
@@ -134,7 +135,7 @@ export function mapExpertDetailData({
     interleave([
       (related.courses ?? []).filter(isPublishable).map(toCourseCard),
       (related.diplomas ?? []).filter(isPublishable).map(toCourseCard),
-      (related.packages ?? []).filter(isPublishable).map(packageCard),
+      PACKAGES_LISTED ? (related.packages ?? []).filter(isPublishable).map(packageCard) : [],
     ]),
     seen,
   );
@@ -161,7 +162,7 @@ export function mapExpertDetailData({
   const isConsultant = Boolean(profile.is_consultant);
   const programs = programCardIndex([
     ...(b2c.courses ?? []), ...(b2c.diplomas ?? []), ...(b2c.live_diplomas ?? []),
-    ...(b2c.packages ?? []), ...(b2c.bundles ?? []), ...(b2c.consultations ?? []),
+    ...(PACKAGES_LISTED ? (b2c.packages ?? []) : []), ...(b2c.bundles ?? []), ...(b2c.consultations ?? []),
   ]);
   const document = Array.isArray(profile.document) ? (profile.document as unknown as StudioBlock[]) : null;
   const readme = profile.readme?.trim() ?? "";

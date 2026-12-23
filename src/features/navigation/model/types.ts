@@ -27,6 +27,8 @@ export type ExploreMenuVM = {
    * entry links to its search page, so it shows this count; missing when the options could not be read.
    */
   categoryCounts?: Readonly<Record<string, number>>;
+  /** Live trainings that have not ended, soonest first; missing when they could not be read. */
+  live?: ExploreLinkVM[];
   /** Blog categories with posts; missing when the blog could not be read. */
   blog?: ExploreLinkVM[];
   /** Featured experts first; missing when the directory could not be read. */
@@ -44,7 +46,7 @@ export type ExploreLinkVM = {
 
 /** One titled group of the «استكشف» menu: its links, then «عرض الكل» (`href`). */
 export type ExploreColumnVM = {
-  id: "courses" | "diplomas" | "consultations" | "labs" | "blog" | "experts";
+  id: "courses" | "diplomas" | "live" | "consultations" | "labs" | "blog" | "experts";
   title: string;
   href: Route;
   badge?: string;

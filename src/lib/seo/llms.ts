@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
@@ -85,7 +86,7 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
   const updated = new Date().toISOString().slice(0, 10);
 
   const [cardsResult, expertsResult, liveResult, plansResult, postsResult] = await Promise.allSettled([
-    getAllCatalogCards({ product_type: ["course", "diploma", "package", "consultation", "bundle"] }, read),
+    getAllCatalogCards({ product_type: ["course", "diploma", ...(PACKAGES_LISTED ? (["package"] as const) : []), "consultation", "bundle"] }, read),
     getCatalogExperts({ limit: 500 }, read),
     getLiveTrainings(),
     loadPricingPage(),
@@ -122,7 +123,7 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     ["خطط الاشتراك (وصول غير محدود)", routes.subscriptions],
     ["الدورات", routes.courses],
     ["الدبلومات", routes.diplomas],
-    ["الباقات", routes.packages],
+    ...(PACKAGES_LISTED ? [["الباقات", routes.packages] as const] : []),
     ["الاستشارات", routes.consultations],
     ["دورات البث المباشر", routes.live],
     ["الخبراء والمدربون", routes.experts],
@@ -154,11 +155,11 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     `- المؤسسون: ${siteConfig.founders.join("، ")}`,
     "- لغة التعليم: العربية",
     "- المجالات: التسويق، الإدارة، القيادة، ريادة الأعمال، التجارة الإلكترونية، الذكاء الاصطناعي",
-    "- نماذج التعلّم: دورات مسجّلة، دبلومات، باقات، دورات بث مباشر، استشارات فردية، واشتراكات بوصول غير محدود",
+    "- نماذج التعلّم: دورات مسجّلة، دبلومات، دورات بث مباشر، استشارات فردية، واشتراكات بوصول غير محدود",
     "- الاعتماد: برامج معتمدة من ماستري أكاديمي – ماليزيا، مع إمكانية الحصول على ساعات تدريب معتمدة دولياً من CPD في المملكة المتحدة",
     "- الأسعار: بالدولار الأمريكي (USD)، والدفع بالبطاقة أو بالتقسيط عبر تمارا",
     ...(cards.length > 0
-      ? [`- حجم المكتبة: ${courses.length} دورة، ${ofType("diploma").length} دبلوماً، ${ofType("package").length} باقة، ${ofType("consultation").length} استشارة، و${featuredExperts.length} خبيراً`]
+      ? [`- حجم المكتبة: ${courses.length} دورة، ${ofType("diploma").length} دبلوماً، ${ofType("consultation").length} استشارة، و${featuredExperts.length} خبيراً`]
       : []),
     `- الموقع الرسمي: ${siteUrl}/`,
     `- تطبيق iOS: ${siteConfig.apps.appStore}`,

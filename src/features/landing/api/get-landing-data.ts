@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { getCatalogBundle } from "@/features/bundle-detail/api/get-bundle-detail";
 import { mapBundleLanding } from "@/features/bundle-detail/model/mappers";
 import type { BundleLandingVM } from "@/features/bundle-detail/model/types";
@@ -138,11 +139,11 @@ export const getLandingData = cache(async (): Promise<LandingData> => {
       getCatalogLanding(cachedRead),
       getCatalogCards({ product_type: ["course"], limit: MAX_CARDS }, cachedRead),
       getAllCatalogCards({ product_type: ["diploma"] }, cachedRead),
-      getAllCatalogCards({ product_type: ["package"] }, cachedRead),
+      PACKAGES_LISTED ? getAllCatalogCards({ product_type: ["package"] }, cachedRead) : [],
       getAllCatalogCards({ product_type: ["consultation"] }, cachedRead),
       getBundles(),
       searchProducts({ product_type: ["diploma"], limit: SEARCH_PAGE_SIZE }, cachedRead),
-      searchProducts({ product_type: ["package"], limit: SEARCH_PAGE_SIZE }, cachedRead),
+      PACKAGES_LISTED ? searchProducts({ product_type: ["package"], limit: SEARCH_PAGE_SIZE }, cachedRead) : null,
       getInstructorNames(cachedRead),
       getFeaturedLiveTrainings(),
       getLandingRows({ personalize: false }, cachedRead),

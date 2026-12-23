@@ -153,7 +153,8 @@ const nextConfig: NextConfig = {
       },
       { source: "/courses", destination: "/search?type=course", permanent: true },
       { source: "/diplomas", destination: "/search?type=diploma", permanent: true },
-      { source: "/packages", destination: "/search?type=package", permanent: true },
+      // Packages are not listed (src/config/catalog.ts); temporary, so they can come back.
+      { source: "/packages", destination: "/search?type=course", permanent: false },
       { source: "/consultations", destination: "/search?type=consultation", permanent: true },
       // The old site (www.emasteryacademy.com, Angular): its URLs, mapped to the pages that replace
       // them, so links and Google's index carry over when that host points here. Product ids are the

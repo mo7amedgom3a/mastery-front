@@ -1,3 +1,4 @@
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import {
   isPublishable,
@@ -165,7 +166,7 @@ export function mapConsultationDetailData({
   const toCourseCard = (dto: CourseDto) => courseCard(dto, instructors ?? undefined);
   const courses = [...(expert?.courses ?? []), ...(related?.courses ?? [])].filter(isPublishable).map(toCourseCard);
   const diplomas = [...(expert?.diplomas ?? []), ...(related?.diplomas ?? [])].filter(isPublishable).map(toCourseCard);
-  const packages = [...(expert?.packages ?? []), ...(related?.packages ?? [])].filter(isPublishable).map(packageCard);
+  const packages = PACKAGES_LISTED ? [...(expert?.packages ?? []), ...(related?.packages ?? [])].filter(isPublishable).map(packageCard) : [];
   const recommendedPrograms = recommended
     .map((item) => recommendationCard(item, catalog, instructors ?? undefined))
     .filter((card): card is RailCardVM => card !== null);

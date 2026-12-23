@@ -1,4 +1,5 @@
 import { getSiteUrl } from "@/config/env";
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
 import type { FaqVM } from "@/features/landing/model/types";
@@ -49,7 +50,7 @@ export function PackageJsonLd({ product, faqs }: { product: PackageDetailVM; faq
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${siteUrl}/` },
-        { "@type": "ListItem", position: 2, name: "الباقات", item: `${siteUrl}${routes.packages}` },
+        { "@type": "ListItem", position: 2, name: PACKAGES_LISTED ? "الباقات" : "البرامج", item: `${siteUrl}${PACKAGES_LISTED ? routes.packages : routes.search}` },
         { "@type": "ListItem", position: 3, name: product.title, item: url },
       ],
     },

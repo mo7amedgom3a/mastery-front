@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { apiRequest, type ApiRequestOptions } from "@/lib/api/client";
 import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 import { getClientFingerprint } from "@/lib/customer-tracking";
@@ -134,7 +135,18 @@ export function advancedSearch(
  * and carries the visitor fingerprint so the endpoint's rate limit counts the visitor, not
  * the server. A 4-second timeout keeps a stalled backend from leaving the dropdown loading.
  */
-export function getSearchAutocomplete(
+/** Suggested searches are product names, so a package's name is dropped along with the package itself. */
+function withoutPackages(response: AutocompleteResponse): AutocompleteResponse {
+  const all = response.results ?? [];
+  const names = new Set(all.filter((result) => result.type === "package").map((result) => result.title.trim()));
+  return {
+    ...response,
+    suggestions: (response.suggestions ?? []).filter(({ text }) => !/^(?:ال)?باق(?:ة|ات)(?:\s|$)/.test(text.trim()) && !names.has(text.trim())),
+    results: all.filter((result) => result.type !== "package"),
+  };
+}
+
+export async function getSearchAutocomplete(
   params: AutocompleteParams,
   options?: ApiRequestOptions,
 ): Promise<AutocompleteResponse> {
@@ -145,13 +157,14 @@ export function getSearchAutocomplete(
       ? AbortSignal.any([options.signal, timeout])
       : (options?.signal ?? timeout);
 
-  return apiRequest<AutocompleteResponse>("GET", searchPaths.autocomplete, {
+  const response = await apiRequest<AutocompleteResponse>("GET", searchPaths.autocomplete, {
     ...options,
     signal,
     query: params,
     sameOrigin: browser,
     context: browser ? { clientFingerprint: getClientFingerprint() } : undefined,
   });
+  return PACKAGES_LISTED ? response : withoutPackages(response);
 }
 
 export function getSearchOptions(

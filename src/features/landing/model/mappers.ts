@@ -1,5 +1,6 @@
 import type { Route } from "next";
 
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import type { BundleLandingVM } from "@/features/bundle-detail/model/types";
 import type { LiveTrainingVM } from "@/features/live-training/model/types";
@@ -221,7 +222,7 @@ function mapStats(insights: InsightsDto | null | undefined): StatVM[] {
     { key: "courses", value: insights.active_courses, label: "دورة تدريبية" },
     { key: "instructors", value: insights.active_instructors, label: "خبير ومدرّب" },
     { key: "diplomas", value: insights.active_diplomas, label: "دبلوم احترافي" },
-    { key: "packages", value: insights.active_packages, label: "باقة تعليمية" },
+    ...(PACKAGES_LISTED ? [{ key: "packages", value: insights.active_packages, label: "باقة تعليمية" }] : []),
     { key: "certificates", value: insights.certificates_issued, label: "شهادة صادرة" },
     { key: "graduates", value: insights.students_with_completed_courses, label: "متعلّم أتمّ دوراته" },
   ];

@@ -1,3 +1,4 @@
+import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import {
   coursePricing,
@@ -291,6 +292,7 @@ export function recommendationCard(
   if (course) {
     return isPublishable(course) ? courseCard(course, instructors) : null;
   }
+  if (!PACKAGES_LISTED) return null;
   const pkg = catalog.packages.get(key);
   return pkg && isPublishable(pkg) ? packageCard(pkg) : null;
 }
@@ -366,7 +368,7 @@ export function mapProductDetailData({
   const toCourseCard = (dto: CourseDto) => courseCard(dto, instructors ?? undefined);
   const courses = (related?.courses ?? []).filter(isPublishable).map(toCourseCard);
   const diplomas = (related?.diplomas ?? []).filter(isPublishable).map(toCourseCard);
-  const packages = (related?.packages ?? []).filter(isPublishable).map(packageCard);
+  const packages = PACKAGES_LISTED ? (related?.packages ?? []).filter(isPublishable).map(packageCard) : [];
   const relatedCards = dedupe(
     product.kind === "diploma" ? [...diplomas, ...courses, ...packages] : [...courses, ...diplomas, ...packages],
     seen,
