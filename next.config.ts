@@ -2,6 +2,7 @@ import FaroSourceMapUploaderPlugin from "@grafana/faro-webpack-plugin";
 import type { NextConfig } from "next";
 import { adminOrigins } from "./src/config/admin-origins";
 import { isIndexable } from "./src/config/env";
+import { AD_PIXEL_SCRIPT_HOSTS } from "./src/lib/ad-pixels/config";
 
 // Grafana Faro source-map upload. App/stack ids come from the Faro app (see .env.example); the API
 // key is a build-time secret, so uploads are skipped (not failed) when it is absent.
@@ -57,11 +58,13 @@ const securityHeaders = [
 //   'wasm-unsafe-eval'            Excalidraw's font subsetting (consultation whiteboard)
 //   cdn(-sandbox).tamara.co       Tamara's widget-v2 (cart/checkout, tamara-widget.tsx)
 //   static.cloudflareinsights.com Cloudflare Web Analytics beacon, injected at the edge when enabled
+//   AD_PIXEL_SCRIPT_HOSTS         the ad platforms' pixels (src/lib/ad-pixels)
 // Faro, PostHog, LiveKit and the payment flows are bundled npm code or redirects: nothing else loads
 // a script. Dev also needs 'unsafe-eval' (React's dev tooling and Fast Refresh).
 const scriptSrc = [
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "https://cdn.tamara.co https://cdn-sandbox.tamara.co https://static.cloudflareinsights.com",
+  ...AD_PIXEL_SCRIPT_HOSTS,
   ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
 ].join(" ");
 // Workers fall back to script-src; Excalidraw and LiveKit start theirs from blob: URLs.

@@ -10701,6 +10701,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ad-pixels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ad pixels the storefront loads */
+        get: operations["live_ad_pixels_api_v1_ad_pixels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/announcements": {
         parameters: {
             query?: never;
@@ -20020,6 +20037,8 @@ export interface components {
              * @default 0
              */
             tax_minor: number;
+            /** Amount Usd */
+            amount_usd?: number | null;
             /**
              * Lines
              * @default []
@@ -29644,6 +29663,25 @@ export interface components {
             slug?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /** PublicAdPixel */
+        PublicAdPixel: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "meta" | "snapchat" | "tiktok" | "x" | "google_ads";
+            /** Pixel Id */
+            pixel_id: string;
+            /** Events */
+            events?: {
+                [key: string]: string;
+            };
+        };
+        /** PublicAdPixelList */
+        PublicAdPixelList: {
+            /** Items */
+            items: components["schemas"]["PublicAdPixel"][];
         };
         /** PublicBarsOut */
         PublicBarsOut: {
@@ -54026,6 +54064,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_ad_pixels_api_v1_ad_pixels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAdPixelList"];
                 };
             };
         };
