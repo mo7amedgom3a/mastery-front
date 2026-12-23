@@ -62,6 +62,8 @@ export function ProductDetailView({
     { id: "faq", label: "الأسئلة الشائعة" },
   ].filter((item): item is SectionNavItem => item !== null);
 
+  const introPoster = product.introVideo?.poster ?? product.image;
+
   const shopSource = {
     id: product.id,
     title: product.title,
@@ -93,13 +95,15 @@ export function ProductDetailView({
                 title={product.introVideo.title}
                 duration={product.introVideo.duration}
                 poster={
-                  <Image
-                    src={product.introVideo.poster}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1200px) 760px, (min-width: 1024px) 60vw, 100vw"
-                    className="object-cover"
-                  />
+                  introPoster ? (
+                    <Image
+                      src={introPoster}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1200px) 760px, (min-width: 1024px) 60vw, 100vw"
+                      className="object-cover"
+                    />
+                  ) : null
                 }
               />
             ) : null}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { safeNextPath } from "../src/features/auth/model/next-path";
 import { allowedLiveKitUrl } from "../src/features/consultation-recorder/livekit-url";
+import { hostedVideoUrl } from "../src/lib/hosted-video";
 import { safeHref } from "../src/lib/safe-href";
 import { proxyIngest } from "../src/lib/observability/ingest-proxy";
 import { serializeJsonLd } from "../src/lib/seo/json-ld";
@@ -34,6 +35,24 @@ assert.equal(safeNextPath(["/students/orders/5", "/evil"]), "/students/orders/5"
 assert.equal(safeNextPath("/students"), "/");
 
 console.log("storefront JSON-LD/redirect sanitization: ok");
+
+// Uploaded product videos: only files under our media host's catalog folder play in our own player.
+const media = "https://static.emasteryacademy.com/catalog/assets/b2c-1/intro.mp4";
+assert.equal(hostedVideoUrl(` ${media}?v=1#t=5 `), media);
+for (const value of [
+  null,
+  "",
+  "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "https://evil.example/catalog/assets/b2c-1/intro.mp4",
+  "https://static.emasteryacademy.com.evil.example/catalog/assets/intro.mp4",
+  "http://static.emasteryacademy.com/catalog/assets/b2c-1/intro.mp4",
+  "https://static.emasteryacademy.com/catalog/assets/b2c-1/page.html",
+  "https://static.emasteryacademy.com/blog/intro.mp4",
+  "https://www.youtube.com/watch?v=EpNJoMbFju4",
+]) {
+  assert.equal(hostedVideoUrl(value), null, `not one of our videos: ${value}`);
+}
+console.log("uploaded videos play from our media host only: ok");
 
 // SEC-55: one link check for author content.
 for (const value of [

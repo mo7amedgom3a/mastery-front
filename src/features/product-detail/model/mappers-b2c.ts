@@ -4,6 +4,7 @@ import type { ProductContentResponse } from "@/lib/api/product-content";
 import { expertKeyOfRef, routes } from "@/config/routes";
 import { cleanText, formatClock, formatDurationFromSeconds, toPlainText, toTextBlocks } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
+import { hostedVideoUrl } from "@/lib/hosted-video";
 import { youtubeId } from "@/lib/youtube";
 import { PRODUCT_TYPES, emptySearchState, searchHref, type ProductType } from "@/features/search/model/params";
 import { studioSections, type StudioDocument } from "./studio-content";
@@ -26,8 +27,8 @@ const VIDEO_GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 /**
  * The course/diploma intro video: the Studio page's `meta.intro_video_id` when set, else the product's own
- * (`intro_video_id`, copied from the legacy promo video). A YouTube link or a Bunny GUID qualifies; the server
- * still checks a Bunny one exists in the library (`verifyIntroVideo`) before the page shows a player.
+ * (`intro_video_id`, copied from the legacy promo video). A YouTube link, a video uploaded to our media bucket or
+ * a Bunny GUID qualifies; the server still checks the last two exist (`verifyIntroVideo`) before the page shows a player.
  */
 export function introVideoSource(
   dto: CatalogProductResponse,
@@ -36,11 +37,12 @@ export function introVideoSource(
   const doc = studioDocument(content);
   const videoId = doc?.meta?.intro_video_id?.trim() || dto.intro_video_id?.trim();
   const youtube = youtubeId(videoId);
-  if (!videoId || (!youtube && !VIDEO_GUID.test(videoId))) return null;
+  const upload = youtube ? null : hostedVideoUrl(videoId);
+  if (!videoId || (!youtube && !upload && !VIDEO_GUID.test(videoId))) return null;
   const name = cleanText(doc?.meta?.title) || cleanText(dto.product.title);
   return {
-    videoId: youtube ?? videoId,
-    provider: youtube ? "youtube" : "bunny",
+    videoId: youtube ?? upload ?? videoId,
+    provider: youtube ? "youtube" : upload ? "upload" : "bunny",
     title: `الفيديو التعريفي: ${name ?? ""}`,
     duration: null,
   };

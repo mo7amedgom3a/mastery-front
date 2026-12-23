@@ -1,6 +1,7 @@
 import { routes } from "@/config/routes";
 import { formatCount, toPlainText } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
+import { hostedVideoUrl } from "@/lib/hosted-video";
 import { youtubeEmbedUrl, youtubeId } from "@/lib/youtube";
 
 import { detailCopy } from "../content/copy";
@@ -30,6 +31,7 @@ type Marketing = {
   certificate?: string | null;
   price_sar?: number | null;
   intro_video_youtube_id?: string | null;
+  intro_video_url?: string | null;
   highlights?: string[];
   style?: BrandColor;
   featured?: boolean;
@@ -196,6 +198,7 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     certificate: marketing.certificate ?? null,
     price: { usd: Number(diploma.price_usd), sar: marketing.price_sar ?? null },
     intro_video_youtube_id: youtubeId(marketing.intro_video_youtube_id) ?? marketing.intro_video_youtube_id ?? null,
+    intro_video_url: hostedVideoUrl(marketing.intro_video_url),
     brochure_url: diploma.brochure_url ?? null,
     highlights: marketing.highlights ?? [],
     style: marketing.style ?? "coral",
@@ -242,9 +245,9 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     timezone: dto.timezone,
     startsAt: dto.starts_at,
     endsAt: dto.ends_at,
-    trailerEmbedUrl: dto.intro_video_youtube_id
-      ? youtubeEmbedUrl(encodeURIComponent(dto.intro_video_youtube_id))
-      : null,
+    trailerEmbedUrl:
+      dto.intro_video_url ??
+      (dto.intro_video_youtube_id ? youtubeEmbedUrl(encodeURIComponent(dto.intro_video_youtube_id)) : null),
     brochureUrl: dto.brochure_url,
     highlights: dto.highlights,
     color: dto.style,

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getBunnyConfig } from "@/config/env";
+import { hostedVideoUrl } from "@/lib/hosted-video";
 import { youtubeEmbedUrl, youtubePoster } from "@/lib/youtube";
 
 import type { IntroVideoSource, IntroVideoVM } from "../model/types";
@@ -22,6 +23,11 @@ export async function verifyIntroVideo(source: IntroVideoSource | null, fresh = 
       duration: source.duration,
     };
   }
+  if (source?.provider === "upload") {
+    // Staff uploaded it to our media bucket; the page shows the product's cover as its poster.
+    if (!(await isReachable(source.videoId, fresh))) return null;
+    return { embedUrl: source.videoId, poster: null, title: source.title, duration: source.duration };
+  }
   const bunny = getBunnyConfig();
   if (!source || !bunny) {
     return null;
@@ -42,6 +48,8 @@ export async function verifyIntroVideo(source: IntroVideoSource | null, fresh = 
 async function isReachable(url: string, fresh: boolean): Promise<boolean> {
   try {
     const response = await fetch(url, {
+      // An uploaded video can be hundreds of MB: only its headers are needed.
+      ...(hostedVideoUrl(url) ? { method: "HEAD" } : {}),
       ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
       signal: AbortSignal.timeout(3000),
     });

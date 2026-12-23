@@ -55,6 +55,8 @@ export type LiveTrainingDto = {
   };
   /** YouTube video id of the trailer. */
   intro_video_youtube_id: string | null;
+  /** The trailer as a video staff uploaded to our media bucket; it wins over the YouTube one. */
+  intro_video_url: string | null;
   brochure_url: string | null;
   highlights: string[];
   /** Storefront brand field behind the trainer cutout and cards. */

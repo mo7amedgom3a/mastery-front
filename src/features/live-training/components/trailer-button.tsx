@@ -4,8 +4,10 @@ import { clsx as cn } from "clsx";
 import { Play, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { VideoPlayer } from "@/components/content/video-player";
+
 type TrailerButtonProps = {
-  /** YouTube embed URL (with autoplay: the click already asked for playback). */
+  /** YouTube embed URL (with autoplay: the click already asked for playback), or a video file on our media host. */
   embedUrl: string;
   /** Video title, for the iframe and the dialog heading. */
   title: string;
@@ -65,16 +67,7 @@ export function TrailerButton({ embedUrl, title, label, dialogLabel, className }
           </button>
         </div>
         <div className="relative aspect-video bg-ink">
-          {open ? (
-            <iframe
-              src={embedUrl}
-              title={title}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="absolute inset-0 block size-full border-0"
-            />
-          ) : null}
+          {open ? <VideoPlayer url={embedUrl} title={title} /> : null}
         </div>
       </dialog>
     </>

@@ -3,8 +3,10 @@
 import { Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { VideoPlayer } from "./video-player";
+
 type ClickToPlayVideoProps = {
-  /** Player iframe URL (Bunny or YouTube), with autoplay. */
+  /** Player iframe URL (Bunny or YouTube, with autoplay), or a video file on our media host. */
   embedUrl: string;
   title: string;
   duration: string | null;
@@ -31,16 +33,7 @@ export function ClickToPlayVideo({ embedUrl, title, duration, label = "شاهد 
   return (
     <div className="relative isolate aspect-video overflow-hidden rounded-photo bg-ink">
       {started ? (
-        <iframe
-          src={embedUrl}
-          title={title}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          // YouTube refuses to play without a referrer.
-          referrerPolicy="strict-origin-when-cross-origin"
-          onError={() => setFailed(true)}
-          className="absolute inset-0 block size-full border-0"
-        />
+        <VideoPlayer url={embedUrl} title={title} onError={() => setFailed(true)} />
       ) : (
         <>
           {poster}
