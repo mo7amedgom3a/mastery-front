@@ -18,7 +18,7 @@ export function GoalsStrip() {
   const list = goals.data?.goals ?? [];
   if (list.length === 0) return null;
   return (
-    <section aria-label="أهداف هذا الأسبوع" className="grid gap-3 md:grid-cols-2">
+    <section aria-label="أهداف هذا الأسبوع" className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {list.map((goal) => (
         <article key={goal.schedule.schedule_id} className="relative flex flex-col gap-3 overflow-hidden rounded-panel border border-line bg-surface p-4 ps-5">
           <span aria-hidden="true" className="absolute inset-y-0 start-0 w-1.5 bg-lilac" style={goal.color ? { background: goal.color } : undefined} />

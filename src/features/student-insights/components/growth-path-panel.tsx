@@ -59,7 +59,7 @@ export function GrowthPathPanel({ insight }: { insight: LabInsights }) {
       title="خطتك القادمة من نقاط ضعفك"
       subtitle="ابدأ بمختبر يعالج أضعف محور، ثم برنامج يقوّيه، ثم جلسة مع مختص."
     >
-      <div className="grid gap-3 @xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
         <section className="flex flex-col gap-3 rounded-photo border border-pink/40 bg-pink/10 p-4">
           <header className="flex flex-wrap items-start justify-between gap-2">
             <h3 className="m-0 inline-flex items-center gap-2 text-sm font-bold">

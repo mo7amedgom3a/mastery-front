@@ -57,7 +57,7 @@ export function BehaviorMapPanel({ insight }: { insight: LabInsights }) {
       {rows.length < 3 || !points.length ? (
         <PanelEmpty>أكمل مختبرين على الأقل لتتضح الخريطة. المحور الواحد لا يشكّل صورة.</PanelEmpty>
       ) : (
-        <div className="grid gap-6 @3xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
             <h3 className="m-0 text-sm font-bold">مستواك مقابل الجاهزية ({READY_BENCHMARK}٪)</h3>
             <ChartContainer config={radarConfig} className="mx-auto aspect-square w-full max-w-sm">

@@ -76,7 +76,7 @@ export function LabsSummaryPanel({ insight }: { insight: LabInsights }) {
       />
 
       {summary.weakest && summary.strongest ? (
-        <div className="grid gap-3 @xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
           <SkillTile stat={summary.weakest} tone="weak" />
           <SkillTile stat={summary.strongest} tone="strong" />
         </div>

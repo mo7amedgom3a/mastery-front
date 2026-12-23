@@ -124,7 +124,7 @@ export function LearningProgressPage() {
         )}
       </DashboardPanel>
 
-      <div className="grid gap-6 @4xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-2">
         <DashboardPanel id="quick-numbers-title" title="ملخّص سريع" subtitle="من منصة التعلّم">
           {summary.isPending ? (
             <Skeleton className="h-24" />

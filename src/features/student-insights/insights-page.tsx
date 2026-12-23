@@ -36,7 +36,7 @@ function parseRange(value: string | null): InsightsRange {
 
 function InsightsSkeleton() {
   return (
-    <div role="status" className="grid gap-6 @4xl:grid-cols-2">
+    <div role="status" className="grid grid-cols-1 gap-6 @4xl:grid-cols-2">
       <span className="sr-only">جارٍ تجهيز رؤاك…</span>
       <Skeleton className="h-40 rounded-panel @4xl:col-span-2" />
       <Skeleton className="h-96 rounded-panel @4xl:col-span-2" />
@@ -90,7 +90,7 @@ export function InsightsPage() {
           تعذّر تحميل رؤاك الآن. تحقّق من اتصالك ثم حاول مجدداً.
         </PanelEmpty>
       ) : isNew ? (
-        <div className="grid gap-6 @4xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-2">
           <EmptyState
             icon={ChartNoAxesColumn}
             title="رؤاك تظهر بعد أن تبدأ التعلّم"

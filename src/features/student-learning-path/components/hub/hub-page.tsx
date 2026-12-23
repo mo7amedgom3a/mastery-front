@@ -214,7 +214,7 @@ export function LearningPathHub() {
 
       <p className="m-0 text-sm text-fg-muted">مسار نشط واحد في كل مرة؛ ويمكنك حفظ حتى {formatNumber(maxSaved)} مسارات مقترحة ومسودات للمقارنة بينها.</p>
 
-      <div role="tabpanel" aria-label={HUB_GROUP_LABELS[shown]} className="grid gap-4 md:grid-cols-2">
+      <div role="tabpanel" aria-label={HUB_GROUP_LABELS[shown]} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {byGroup(shown).map((card) => (
           <PathCard key={card.path_id} path={card} highlight={card.path_id === current?.path_id} />
         ))}

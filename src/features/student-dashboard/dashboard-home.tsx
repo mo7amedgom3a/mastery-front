@@ -198,7 +198,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
 
       {onboardingCompleted ? null : <CompleteProfileCard />}
 
-      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
+      <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
         {learningPending ? (
           <Skeleton className="h-80 rounded-panel" />
         ) : (
@@ -236,18 +236,18 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
         </div>
 
         {/* Below the fold: skipped by layout and paint until scrolled near (cheaper on slow machines). */}
-        <div className="grid gap-6 [contain-intrinsic-size:auto_420px] [content-visibility:auto] @2xl:grid-cols-2 @4xl:col-span-2">
+        <div className="grid grid-cols-1 gap-6 [contain-intrinsic-block-size:auto_420px] [content-visibility:auto] @2xl:grid-cols-2 @4xl:col-span-2">
           <ExamsPanel />
           <LearningProgressPanel />
         </div>
 
-        <div className="[contain-intrinsic-size:auto_480px] [content-visibility:auto] @4xl:col-span-2">
+        <div className="[contain-intrinsic-block-size:auto_480px] [content-visibility:auto] @4xl:col-span-2">
           <LabsDashboardSection />
         </div>
 
         <section
           aria-labelledby="what-next-title"
-          className="flex flex-col gap-4 [contain-intrinsic-size:auto_420px] [content-visibility:auto] @4xl:col-span-2"
+          className="flex flex-col gap-4 [contain-intrinsic-block-size:auto_420px] [content-visibility:auto] @4xl:col-span-2"
         >
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="flex flex-col gap-1">

@@ -275,7 +275,7 @@ export function WizardPage() {
               {paths.length > 1 ? "قارن واختر مسارك" : "مسارك جاهز"}
             </h2>
             <p className="m-0 text-sm text-fg-muted">افتح المسار لتراجعه وتخصّصه، ثم ابدأه مجانًا. حفظناه ضمن مقترحاتك.</p>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {paths.map((path, index) => (
                 <PathCard key={path.path_id} path={toCardData(path)} highlight={index === 0} />
               ))}

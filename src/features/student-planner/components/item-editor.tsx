@@ -200,7 +200,7 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
           <textarea id={ids.body} className="ma-input min-h-24" value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="ma-field">
             <label htmlFor={ids.day} className="ma-label">
               اليوم
@@ -223,7 +223,7 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
         </div>
 
         {!allDay ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="ma-field">
               <label htmlFor={ids.start} className="ma-label">
                 من
@@ -251,7 +251,7 @@ export function ItemEditor({ target, plans, onClose }: { target: ItemEditorTarge
           <ProductPicker value={product} onChange={setProduct} />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="ma-field">
             <label htmlFor={ids.plan} className="ma-label">
               ضمن خطة

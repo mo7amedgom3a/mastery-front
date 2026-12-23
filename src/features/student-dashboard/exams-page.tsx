@@ -114,7 +114,7 @@ export function ExamsPage() {
       </div>
 
       {quizzes.isPending ? (
-        <div role="status" className="grid gap-5 @xl:grid-cols-2">
+        <div role="status" className="grid grid-cols-1 gap-5 @xl:grid-cols-2">
           <span className="sr-only">جارٍ تحميل اختباراتك…</span>
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />

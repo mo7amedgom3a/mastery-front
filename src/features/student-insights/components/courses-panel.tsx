@@ -47,7 +47,7 @@ export function CoursesPanel({ learning }: { learning: InsightsLearning }) {
           لا برامج بعد. اختر أول برنامج لتبدأ قياس تقدّمك.
         </PanelEmpty>
       ) : (
-        <div className="grid gap-5 @2xl:grid-cols-[minmax(0,13rem)_1fr]">
+        <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-[minmax(0,13rem)_1fr]">
           <div className="flex flex-col items-center gap-3">
             <div className="relative w-full max-w-52">
               <ChartContainer config={config} className="aspect-square w-full">

@@ -64,7 +64,7 @@ export function SummaryCard({ range }: { range: InsightsRange }) {
         </Button>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {SECTIONS.map((section) =>
           data[section.key].length ? (
             <div key={section.key} className="flex flex-col gap-2 rounded-photo border border-line bg-surface p-4">

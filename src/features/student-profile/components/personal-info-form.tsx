@@ -53,7 +53,7 @@ export function PersonalInfoForm({ profile }: { profile: CustomerProfileResponse
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field id={nameId} label="الاسم الكامل" hint="يظهر في حسابك وعلى شهاداتك.">
           <input
             id={nameId}

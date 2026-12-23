@@ -293,7 +293,7 @@ export function PathDetail({ pathId, editing, offerPlans }: { pathId: string; ed
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">
           <Header path={path} editing={editing} actions={actions} />
           {!editing ? <WhyPanel path={path} /> : null}
