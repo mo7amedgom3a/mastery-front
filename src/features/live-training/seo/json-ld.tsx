@@ -41,11 +41,11 @@ export function LiveTrainingJsonLd({ training }: { training: LiveTrainingDetailV
         category: "Paid",
         availability: training.scheduled ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
       },
-      // Dates only when a cohort is scheduled; otherwise the old cohort's dates would be in the past.
+      // Dates only when a cohort is open or opens on a date; otherwise the old cohort's dates would be in the past.
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
-        ...(training.scheduled ? { startDate: training.startsAt, endDate: training.endsAt } : {}),
+        ...(training.scheduled || training.opensAt ? { startDate: training.startsAt, endDate: training.endsAt } : {}),
         instructor,
       },
     },

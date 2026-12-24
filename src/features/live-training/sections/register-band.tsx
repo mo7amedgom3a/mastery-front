@@ -18,7 +18,12 @@ export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
           </h2>
           <p className="m-0 text-lg">
             {training.cohort ? `${training.cohort} · ` : null}
-            {training.dateRange} · {training.scheduled ? detailCopy.register.lead : detailCopy.register.leadTba}
+            {training.dateRange} ·{" "}
+            {training.scheduled
+              ? detailCopy.register.lead
+              : training.opensAt
+                ? detailCopy.register.leadOpens(training.opensAt)
+                : detailCopy.register.leadTba}
           </p>
           {training.whatsappHref ? <p className="m-0 text-[15px]">{detailCopy.register.whatsappLead}</p> : null}
         </div>

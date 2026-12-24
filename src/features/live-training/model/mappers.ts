@@ -8,6 +8,7 @@ import { detailCopy } from "../content/copy";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import type { LiveDiploma } from "@/lib/api/live-diplomas";
 
+import { formatMoment, nextOpening } from "./enrollment-window";
 import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDetailsDto, LiveTrainingDto, LiveTrainingVM } from "./types";
 
 // Arabic copy with Latin digits, like `lib/format`.
@@ -147,9 +148,8 @@ function scheduledCohort(diploma: LiveDiploma) {
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
 }
 
-/** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now; none when no cohort is scheduled. */
-function cohortLabel(diploma: LiveDiploma): string | null {
-  const cohort = scheduledCohort(diploma);
+/** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now, or the next to open; none otherwise. */
+function cohortLabel(cohort: ReturnType<typeof scheduledCohort>): string | null {
   return cohort && cohort.cohort_number > 0 ? `الدفعة ${cohort.cohort_number}` : null;
 }
 
@@ -164,7 +164,9 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
   };
   const timezone = diploma.timezone_name;
   // An open cohort's own dates win over the product's (possibly stale) start.
-  const cohort = scheduledCohort(diploma);
+  const open = scheduledCohort(diploma);
+  const upcoming = open ? undefined : nextOpening(diploma.cohorts ?? [], Date.now());
+  const cohort = open ?? upcoming;
   const startsAt = cohort?.starts_at ?? diploma.starts_at ?? "";
   const endsAt = cohort?.ends_at ?? lastEndsAt(diploma);
   const schedule = (diploma.schedule ?? []) as ScheduleSlot[];
@@ -178,7 +180,7 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     title_en: marketing.title_en ?? null,
     subtitle: marketing.subtitle ?? toPlainText(diploma.short_description, 240),
     summary: marketing.summary ?? null,
-    cohort_label: cohortLabel(diploma),
+    cohort_label: cohortLabel(cohort),
     cover_image: marketing.cover_image ?? diploma.image_url ?? null,
     hero_image: marketing.hero_image ?? trainer.image ?? null,
     trainer: {
@@ -186,7 +188,8 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
       title: trainer.title ?? null,
       image: trainer.image ?? null,
     },
-    scheduled: cohort !== undefined,
+    scheduled: open !== undefined,
+    opens_at: upcoming?.enrollment_opens_at ?? null,
     starts_at: startsAt,
     ends_at: endsAt,
     sessions_count: diploma.session_count ?? schedule.length,
@@ -233,8 +236,9 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     heroImage: dto.hero_image ?? dto.trainer.image,
     trainerName: dto.trainer.name,
     trainerTitle: dto.trainer.title,
-    dateRange: dto.scheduled ? formatDateRange(dto.starts_at, dto.ends_at, dto.timezone) : detailCopy.dateTba,
+    dateRange: dto.scheduled || dto.opens_at ? formatDateRange(dto.starts_at, dto.ends_at, dto.timezone) : detailCopy.dateTba,
     scheduled: dto.scheduled,
+    opensAt: dto.opens_at ? formatMoment(dto.opens_at, dto.timezone, dto.timezone_label) : null,
     sessions: dto.sessions_count > 0 ? formatCount(dto.sessions_count, DAY_FORMS) : "",
     sessionTime: formatSessionTime(dto),
     location: dto.location,

@@ -16381,7 +16381,15 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
-            /** Enrollment Closes At */
+            /**
+             * Enrollment Opens At
+             * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
+             */
+            enrollment_opens_at?: string | null;
+            /**
+             * Enrollment Closes At
+             * @description Registration closes by itself at this time; null = no deadline.
+             */
             enrollment_closes_at?: string | null;
             /**
              * Timezone Name
@@ -16408,6 +16416,12 @@ export interface components {
             seats_available: number | null;
             /** Can Enroll */
             can_enroll: boolean;
+            /**
+             * Notify Waitlist On Open
+             * @description The scheduled opening e-mails the waitlist.
+             * @default true
+             */
+            notify_waitlist_on_open?: boolean;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
         };

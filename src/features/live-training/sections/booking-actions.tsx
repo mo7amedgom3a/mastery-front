@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarDays, CircleCheck, LoaderCircle } from "lucide-react";
+import { CalendarClock, CalendarDays, CircleCheck, Clock, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -16,6 +16,7 @@ import { useShopStore } from "@/lib/shop/store";
 import { cn } from "@/lib/cn";
 
 import { detailCopy } from "../content/copy";
+import { formatMoment, nextOpening } from "../model/enrollment-window";
 
 const LOCALE = "ar-u-nu-latn";
 
@@ -44,7 +45,8 @@ type Props = {
 
 /**
  * Live-diploma booking. A cohort with a set date is open → pick it and pay. No dated cohort yet →
- * register (free, the waitlist) for the next cohort; opening one emails everyone registered.
+ * register (free, the waitlist) for the next cohort; opening one emails everyone registered. A cohort
+ * whose registration opens on a date shows that date, and turns bookable on its own when it comes.
  * Self-contained — ships its own React Query client.
  */
 export default function BookingActions(props: Props) {
@@ -102,7 +104,16 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
     };
   }, []);
 
-  const diploma = useQuery(liveDiplomaQueries.detail(catalogSlug));
+  const diploma = useQuery({
+    ...liveDiplomaQueries.detail(catalogSlug),
+    // Someone waiting on the page for the opening sees it open without a reload.
+    refetchInterval: (query) => {
+      const next = nextOpening(query.state.data?.cohorts ?? [], Date.now());
+      if (!next?.enrollment_opens_at) return false;
+      const wait = Date.parse(next.enrollment_opens_at) - Date.now();
+      return Math.min(Math.max(wait, 20_000), 60 * 60_000);
+    },
+  });
   const waitlist = useQuery({ ...liveDiplomaQueries.myWaitlist(catalogSlug), enabled: authed === true });
 
   // Only the cohorts that can be paid for now, soonest first; ended / closed ones are history.
@@ -110,6 +121,8 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
     .filter((cohort) => cohort.can_enroll)
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const scheduled = cohorts.length > 0;
+  const upcoming = scheduled ? undefined : nextOpening(diploma.data?.cohorts ?? [], diploma.dataUpdatedAt);
+  const opensAt = upcoming?.enrollment_opens_at ? formatMoment(upcoming.enrollment_opens_at, upcoming.timezone_name) : null;
   const waiting = waitlist.data?.status === "waiting";
 
   const [paying, setPaying] = useState<Cohort | null>(null);
@@ -209,6 +222,12 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
                     <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
                     {formatCohortRange(cohort)}
                   </p>
+                  {cohort.enrollment_closes_at ? (
+                    <p className="m-0 flex items-center gap-1.5 text-xs font-medium">
+                      <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                      {detailCopy.cohort.closesAt(formatMoment(cohort.enrollment_closes_at, cohort.timezone_name))}
+                    </p>
+                  ) : null}
                   <CohortSeats cohort={cohort} />
                   <div className="flex flex-wrap gap-2"><button
                     type="button"
@@ -236,9 +255,15 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
         <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-alt p-3">
           <p className="m-0 flex items-start gap-2 text-[15px] font-medium">
             <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-            {detailCopy.cohort.tbaTitle}
+            {opensAt ? detailCopy.cohort.opensTitle(opensAt) : detailCopy.cohort.tbaTitle}
           </p>
-          <p className="m-0 text-sm leading-6 text-fg-muted">{detailCopy.cohort.tbaLead}</p>
+          {upcoming ? (
+            <p className="m-0 flex items-center gap-1.5 text-sm">
+              <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+              {`${upcoming.title ?? `الدفعة ${upcoming.cohort_number}`} · ${formatCohortRange(upcoming)}`}
+            </p>
+          ) : null}
+          <p className="m-0 text-sm leading-6 text-fg-muted">{opensAt ? detailCopy.cohort.opensLead : detailCopy.cohort.tbaLead}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={join} disabled={busyWaitlist || authed === null}
               className={buttonClass({ variant: "primary", block: true })}>
@@ -256,7 +281,7 @@ function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
             <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
             {detailCopy.cohort.registered}
           </p>
-          <p className="m-0 mt-1 text-fg-muted">{detailCopy.cohort.registeredLead}</p>
+          <p className="m-0 mt-1 text-fg-muted">{opensAt ? detailCopy.cohort.registeredOpensLead(opensAt) : detailCopy.cohort.registeredLead}</p>
           <button type="button" onClick={leave} disabled={busyWaitlist} className="ma-btn ma-btn--soft ma-btn--sm mt-3">
             {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
           </button>
