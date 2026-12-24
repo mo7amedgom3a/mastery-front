@@ -28276,6 +28276,11 @@ export interface components {
             entitlement_id?: string | null;
             /** Last Activity At */
             last_activity_at?: string | null;
+            /**
+             * Access Source
+             * @description `company`: open through the learner's company.
+             */
+            access_source?: "company" | null;
         };
         /** LmsCoursePageResponse */
         LmsCoursePageResponse: {

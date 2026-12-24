@@ -26,6 +26,8 @@ export type LearningProgram = {
   productType: string | null;
   /** The student page listing every resource inside a bundle/package; null for single courses. */
   detailsHref: Route | null;
+  /** Open through the student's company, not a purchase of theirs. */
+  fromCompany?: boolean;
 };
 
 export type QuizStats = {
@@ -70,6 +72,7 @@ export function lmsProgram(course: LmsCourse): LearningProgram {
     lmsCourseId: course.lms_course_id,
     productType: null,
     detailsHref: null,
+    fromCompany: course.access_source === "company",
   };
 }
 

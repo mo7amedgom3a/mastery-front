@@ -28,6 +28,8 @@ export type LmsEnrollment = {
   /** The B2C purchase for the same course, when there is one. */
   entitlement_id: string | null;
   product_slug: string | null;
+  /** `company`: open through the student's company. Missing from older backends. */
+  access_source?: "company" | null;
 };
 export type LmsEnrollmentList = {
   items: LmsEnrollment[];

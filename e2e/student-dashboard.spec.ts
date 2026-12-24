@@ -570,7 +570,7 @@ async function mockAccess(page: Page, byStatus: Record<string, unknown[]>, enrol
 const ENDED_ACCESS = { ...COURSE_ACCESS, status: "expired", starts_at: "2024-11-28T00:00:00", expires_at: "2025-11-28T00:00:00", product_title: "فكرة مشروعك" };
 const NO_ENROLLMENTS = { items: [], total: 0, ended_items: [] };
 
-test("ended programs are labelled on the dashboard and lead to the ended tab", async ({ page, context, baseURL }) => {
+test("ended programs are not shown on the dashboard, only a link to the ended tab", async ({ page, context, baseURL }) => {
   await mockLms(page);
   await page.route("**/api/b2c/me/lms/courses**", (route) => route.fulfill({ json: ENDED_COURSES }));
   await page.route("**/api/b2c/me/products**", (route) => route.fulfill({ json: NO_ACCESS }));
@@ -578,17 +578,51 @@ test("ended programs are labelled on the dashboard and lead to the ended tab", a
   await skipOnboarding(context, baseURL!);
 
   await page.goto("/students");
-  const ended = page.getByRole("region", { name: "انتهى الوصول", exact: true });
-  await expect(ended.getByRole("listitem")).toHaveCount(2);
-  await expect(ended.getByText(/انتهى الوصول في/)).toHaveCount(2);
-  await expect(page.getByText("انتهت مدة وصولك", { exact: true })).toBeVisible();
-  await expect(page.getByText("تابع من حيث توقفت")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "عرض برامجي المنتهية" })).toHaveAttribute("href", "/students/access?status=expired");
+  await expect(page.getByRole("heading", { name: "لا يوجد برنامج فعّال حالياً" })).toBeVisible();
+  await expect(page.getByText("التأمين الطبي")).toHaveCount(0);
+  await expect(page.getByText("فكرة مشروعك")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /كمّل/ })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("dashboard-ended.png"), fullPage: true });
 
-  await ended.getByRole("link", { name: "عرض", exact: true }).first().click();
+  await page.getByRole("link", { name: "برامجي المنتهية" }).click();
   await expect(page).toHaveURL(/\/students\/access\?status=expired$/);
   await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toBeVisible();
+});
+
+test("an ended program is left out next to one that is open", async ({ page, context, baseURL }) => {
+  await mockLms(page);
+  await page.route("**/api/b2c/me/lms/courses**", (route) =>
+    route.fulfill({ json: { ...COURSES, items: [...COURSES.items, ENDED_COURSES.items[1]] } }),
+  );
+  await skipOnboarding(context, baseURL!);
+
+  await page.goto("/students");
+  await page.locator("#resume-learning-title").waitFor();
+  await expect(page.getByRole("button", { name: /كمّل/ }).first()).toBeVisible();
+  await expect(page.getByText("التأمين الطبي")).toHaveCount(0);
+});
+
+test("courses from the student's company are tagged and listed in «تعلّمي»", async ({ page, context, baseURL }) => {
+  await mockLms(page);
+  const course = { ...COURSES.items[0], lms_course_id: 180, title: "قوانين القيادة", access_source: "company" };
+  await page.route("**/api/b2c/me/lms/courses**", (route) => route.fulfill({ json: { ...COURSES, items: [course] } }));
+  await page.route("**/api/b2c/me/products**", (route) => route.fulfill({ json: NO_ACCESS }));
+  await mockAccess(page, {}, {
+    ...NO_ENROLLMENTS,
+    total: 1,
+    items: [{ ...LMS_ENROLLMENTS.items[0], lms_course_id: 180, title: "قوانين القيادة", expires_at: null, access_source: "company" }],
+  });
+  await skipOnboarding(context, baseURL!);
+
+  await page.goto("/students");
+  await expect(page.getByRole("heading", { name: "قوانين القيادة" }).first()).toBeVisible();
+  await expect(page.getByText(/من شركتك/).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("dashboard-company.png"), fullPage: true });
+
+  await page.goto("/students/access");
+  const card = page.locator("article").filter({ hasText: "قوانين القيادة" });
+  await expect(card.getByText("من شركتك")).toBeVisible();
+  await expect(card.getByText("وصول مدى الحياة")).toHaveCount(0);
 });
 
 test("«تعلّمي» opens on the ended tab when nothing is active", async ({ page, context, baseURL }) => {

@@ -10,7 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardActionLink } from "@/features/student-dashboard/components/dashboard-action-link";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/format";
 
 import type { LearningProgram } from "../model/learning";
 import { startsWithLatin } from "../model/products";
@@ -29,10 +28,8 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 };
 
 type LearningListPanelProps = {
-  /** Programs the student can open now. */
+  /** Only programs the student can open now. */
   programs: readonly LearningProgram[];
-  /** Programs whose access is over: listed apart, never as «قيد التعلّم». */
-  ended?: readonly LearningProgram[];
   source?: "lms" | "snapshot";
   pending?: boolean;
   error?: boolean;
@@ -40,11 +37,10 @@ type LearningListPanelProps = {
 };
 
 /** The demo's compact «قيد التعلّم» rows, fed by live LMS courses. */
-export function LearningListPanel({ programs, ended = [], source = "lms", pending, error, onRetry }: LearningListPanelProps) {
+export function LearningListPanel({ programs, source = "lms", pending, error, onRetry }: LearningListPanelProps) {
   const [expanded, setExpanded] = useState(false);
   const hidden = Math.max(0, programs.length - VISIBLE_ROWS);
   const shown = expanded ? programs : programs.slice(0, VISIBLE_ROWS);
-  const endedSection = !pending && !error && ended.length > 0 ? <EndedPrograms programs={ended} /> : null;
   return (
     <DashboardPanel
       id="learning-list-title"
@@ -72,9 +68,7 @@ export function LearningListPanel({ programs, ended = [], source = "lms", pendin
         </div>
       ) : programs.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
-          <p className="m-0 text-fg-muted">
-            {ended.length > 0 ? "لا يوجد برنامج فعّال حالياً. برامجك التي انتهى وصولها أدناه." : "لا يوجد برنامج قيد التعلّم حالياً."}
-          </p>
+          <p className="m-0 text-fg-muted">لا يوجد برنامج قيد التعلّم حالياً.</p>
           <ButtonLink href={routes.search} variant="soft" size="sm">
             تصفّح البرامج
           </ButtonLink>
@@ -94,35 +88,12 @@ export function LearningListPanel({ programs, ended = [], source = "lms", pendin
           ) : null}
         </div>
       )}
-      {endedSection}
     </DashboardPanel>
-  );
-}
-
-function EndedPrograms({ programs }: { programs: readonly LearningProgram[] }) {
-  const hidden = programs.length - VISIBLE_ROWS;
-  return (
-    <section aria-labelledby="ended-programs-title" className="@container mt-6 border-t border-line pt-5">
-      <h3 id="ended-programs-title" className="m-0 mb-4 text-base font-bold">
-        انتهى الوصول
-      </h3>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {programs.slice(0, VISIBLE_ROWS).map((program, index) => (
-          <ProgramRow key={program.id} program={program} index={index} />
-        ))}
-      </ul>
-      {hidden > 0 ? (
-        <ButtonLink href={routes.studentEndedAccess} variant="ghost" size="sm" className="mt-3">
-          كل البرامج المنتهية ({programs.length})
-        </ButtonLink>
-      ) : null}
-    </section>
   );
 }
 
 function ProgramRow({ program, index }: { program: LearningProgram; index: number }) {
   const latin = startsWithLatin(program.title);
-  const expired = program.status === "expired";
   const Icon = TYPE_ICONS[program.typeLabel] ?? BookOpen;
 
   return (
@@ -161,11 +132,9 @@ function ProgramRow({ program, index }: { program: LearningProgram; index: numbe
             </>
           ) : null}
         </p>
-        {expired ? (
+        {program.fromCompany ? (
           <p className="m-0 mt-1">
-            <span className="ma-tag ma-tag--soft">
-              {program.expiresAt ? `انتهى الوصول في ${formatDate(program.expiresAt)}` : "انتهى الوصول"}
-            </span>
+            <span className="ma-tag ma-tag--soft">من شركتك</span>
           </p>
         ) : null}
       </div>
@@ -177,7 +146,7 @@ function ProgramRow({ program, index }: { program: LearningProgram; index: numbe
           <ButtonLink href={program.detailsHref} variant="soft" size="sm">
             عرض التفاصيل
           </ButtonLink>
-        ) : (program.entitlementId || program.lmsCourseId) && !expired ? (
+        ) : (program.entitlementId || program.lmsCourseId) ? (
           <ContinueLearningButton
             entitlementId={program.entitlementId}
             lmsCourseId={program.lmsCourseId}
@@ -188,7 +157,7 @@ function ProgramRow({ program, index }: { program: LearningProgram; index: numbe
             label={program.progress > 0 ? "كمّل" : "ابدأ"}
           />
         ) : (
-          <ButtonLink href={expired ? routes.studentEndedAccess : routes.studentAccess} variant="soft" size="sm">
+          <ButtonLink href={routes.studentAccess} variant="soft" size="sm">
             عرض
           </ButtonLink>
         )}

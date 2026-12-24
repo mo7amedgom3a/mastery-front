@@ -147,7 +147,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
     (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""),
   );
   const { current, ended } = splitEnded(programs);
-  const average = averageProgress(programs);
+  const average = averageProgress(current);
 
   // The saved /me/products snapshot (real progress from the learner sync) shows as soon as it arrives;
   // the live LMS list replaces it when it comes, and stays the fallback when that call fails. Only a
@@ -157,7 +157,8 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
     ? !snapshotReady
     : (owned.isPending && lmsItems.length === 0) || (lmsCourses.isError && owned.isPending);
   const learningError = lmsCourses.isError && owned.isError;
-  const resume = learningPending ? null : (current[0] ?? ended[0] ?? null);
+  // Only what the student can open: ended programs live in «تعلّمي» ← «المنتهي», so nobody takes them for theirs.
+  const resume = learningPending ? null : (current[0] ?? null);
 
   const validCertificates = certificates.data
     ? certificates.data.items.filter((certificate) => certificate.status !== "revoked")
@@ -172,8 +173,8 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
 
   const firstName = user?.full_name?.trim();
   const displayName = firstName && !firstName.includes("@") ? firstName.split(/\s+/)[0] : null;
-  const hasLearning = programs.length > 0;
-  const ownsNothing = owned.isSuccess && !lmsCourses.isPending && allProducts.length === 0 && !hasLearning;
+  const hasLearning = current.length > 0;
+  const ownsNothing = owned.isSuccess && !lmsCourses.isPending && allProducts.length === 0 && !hasLearning && ended.length === 0;
   const subtitle = learningPending
     ? "تابع من حيث توقفت، أو اكتشف شيئاً جديداً."
     : current.length > 0
@@ -203,7 +204,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
         {learningPending ? (
           <Skeleton className="h-80 rounded-panel" />
         ) : (
-          <ResumeLearningHero program={resume} />
+          <ResumeLearningHero program={resume} hasEnded={ended.length > 0} />
         )}
 
         <LearningStatsPanel
@@ -217,7 +218,6 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
         <div className="flex min-w-0 flex-col gap-6">
           <LearningListPanel
             programs={current}
-            ended={ended}
             source={programsResult.source}
             pending={learningPending}
             error={learningError}

@@ -9,7 +9,7 @@ import { routes } from "@/config/routes";
 import { isLmsReauthError, LMS_REAUTH_COPY, lmsQueries } from "@/lib/api/lms";
 import { formatNumber } from "@/lib/format";
 
-import { averageProgress, lmsProgram, quizStats } from "../model/learning";
+import { averageProgress, lmsProgram, quizStats, splitEnded } from "../model/learning";
 import { DashboardPanel } from "./dashboard-panel";
 import { ProgressTrack } from "./progress-track";
 
@@ -18,7 +18,7 @@ export function LearningProgressPanel() {
   const summary = useQuery(lmsQueries.summary());
   const courses = useQuery(lmsQueries.courses({ page: 1, page_size: 50 }));
   const quizzes = useQuery(lmsQueries.quizzes());
-  const programs = (courses.data?.items ?? []).map(lmsProgram);
+  const programs = splitEnded((courses.data?.items ?? []).map(lmsProgram)).current;
   const average = averageProgress(programs);
   const stats = quizStats(quizzes.data?.items ?? []);
   const reauth =

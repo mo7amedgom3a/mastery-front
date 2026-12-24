@@ -100624,6 +100624,19 @@
             ],
             "title": "Product Slug"
           },
+          "access_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "company"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Source",
+            "description": "`company`: open through the learner's company."
+          },
           "entitlement_id": {
             "anyOf": [
               {

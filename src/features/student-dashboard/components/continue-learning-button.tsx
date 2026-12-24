@@ -9,7 +9,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys } from "@/lib/api/commerce";
-import { launchLms } from "@/lib/api/lms";
+import { launchLms, lmsKeys } from "@/lib/api/lms";
 import { cn } from "@/lib/cn";
 
 type ContinueLearningButtonProps = {
@@ -84,6 +84,7 @@ export function ContinueLearningButton({
       // The access changed since the list loaded (suspended, revoked or expired): show its real state.
       if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) {
         void queryClient.invalidateQueries({ queryKey: commerceKeys.all });
+        void queryClient.invalidateQueries({ queryKey: lmsKeys.all });
       }
     }
   }

@@ -10,22 +10,24 @@ import { ContinueLearningButton } from "./continue-learning-button";
 import { SegmentedProgress } from "./segmented-progress";
 
 type ResumeLearningHeroProps = {
+  /** A program the student can open now. */
   program: LearningProgram | null;
+  /** They have programs whose access is over: the empty card then links to them. */
+  hasEnded?: boolean;
 };
 
 /** «تابع من حيث توقفت», fed by live LMS progress or the owned snapshot.
- * With nothing left to open it shows the last ended program and leads to the ended ones.
+ * With nothing to open it invites to a first program, or to the ended ones when there are any.
  * A neutral card; coral only marks the label, the progress and the main button (BUG-052). */
-export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
-  if (!program) return <StartLearningHero />;
+export function ResumeLearningHero({ program, hasEnded = false }: ResumeLearningHeroProps) {
+  if (!program) return <StartLearningHero hasEnded={hasEnded} />;
 
   const percent = program.progress;
   const latin = startsWithLatin(program.title);
-  const expired = program.status === "expired";
   // Bundles and packages open their contents, not the LMS.
   // A course from the LMS with no B2C purchase opens by its LMS id (the backend checks the enrollment).
   const launchable =
-    Boolean(program.entitlementId || program.lmsCourseId) && !expired && !program.detailsHref;
+    Boolean(program.entitlementId || program.lmsCourseId) && !program.detailsHref;
 
   return (
     <section
@@ -35,9 +37,9 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="size-2 rounded-full bg-coral" />
-          {expired ? "انتهت مدة وصولك" : "تابع من حيث توقفت"}
+          تابع من حيث توقفت
         </span>
-        <span className="text-fg-muted">{expired ? (program.expiresAt ? `انتهى في ${formatDate(program.expiresAt)}` : null) : program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
+        <span className="text-fg-muted">{program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
       </div>
 
       <div className="flex flex-1 flex-col gap-6 md:flex-row md:items-stretch md:gap-8">
@@ -59,7 +61,7 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
                 </>
               ) : null}
               {program.status === "completed" ? " · مكتمل" : null}
-              {program.status === "expired" ? " · انتهى الوصول" : null}
+              {program.fromCompany ? " · من شركتك" : null}
             </p>
           </div>
 
@@ -86,12 +88,8 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
                 label={program.status === "completed" ? "راجع المحتوى" : "كمّل التعلّم"}
               />
             ) : null}
-            <ButtonLink
-              href={expired ? routes.studentEndedAccess : routes.studentAccess}
-              variant={expired ? "primary" : "soft"}
-              size="lg"
-            >
-              {expired ? "عرض برامجي المنتهية" : "كل برامجي"}
+            <ButtonLink href={routes.studentAccess} variant="soft" size="lg">
+              كل برامجي
             </ButtonLink>
           </div>
         </div>
@@ -112,7 +110,7 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
   );
 }
 
-function StartLearningHero() {
+function StartLearningHero({ hasEnded }: { hasEnded: boolean }) {
   return (
     <section
       aria-labelledby="start-learning-title"
@@ -120,15 +118,22 @@ function StartLearningHero() {
     >
       <div className="flex flex-col gap-2">
         <h2 id="start-learning-title" className="m-0 text-3xl leading-[1.2] font-bold md:text-4xl">
-          ابدأ أول برنامج
+          {hasEnded ? "لا يوجد برنامج فعّال حالياً" : "ابدأ أول برنامج"}
         </h2>
         <p className="m-0 max-w-[52ch] text-[15px] leading-7 text-fg-muted">
-          اختر دورة أو دبلوماً، وسيظهر تقدّمك هنا.
+          {hasEnded ? "انتهت مدة وصولك إلى برامجك السابقة. جدّد أحدها أو ابدأ برنامجاً جديداً." : "اختر دورة أو دبلوماً، وسيظهر تقدّمك هنا."}
         </p>
       </div>
-      <ButtonLink href={routes.search} variant="primary" size="lg" className="self-start">
-        تصفّح البرامج
-      </ButtonLink>
+      <div className="flex flex-wrap gap-2.5">
+        <ButtonLink href={routes.search} variant="primary" size="lg">
+          تصفّح البرامج
+        </ButtonLink>
+        {hasEnded ? (
+          <ButtonLink href={routes.studentEndedAccess} variant="soft" size="lg">
+            برامجي المنتهية
+          </ButtonLink>
+        ) : null}
+      </div>
     </section>
   );
 }

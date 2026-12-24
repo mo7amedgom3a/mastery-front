@@ -42,7 +42,7 @@ export function LmsEnrollmentCard({ enrollment, index = 0, progress = null, ende
       <div className="ma-card__body">
         <div className="flex flex-wrap gap-2">
           <StatusTag status={entitlementStatus(ended ? "expired" : "active")} />
-          <span className="ma-tag ma-tag--soft">من منصة التعلّم</span>
+          <span className="ma-tag ma-tag--soft">{enrollment.access_source === "company" ? "من شركتك" : "من منصة التعلّم"}</span>
         </div>
         <h3 className="ma-card__title line-clamp-2">{title}</h3>
         {enrollment.trainer ? (
@@ -67,7 +67,7 @@ export function LmsEnrollmentCard({ enrollment, index = 0, progress = null, ende
             )}
             <dt className="text-fg-muted">{ended ? "انتهى الوصول" : "ينتهي الوصول"}</dt>
             <dd className="m-0 font-bold">
-              {enrollment.expires_at ? formatDate(enrollment.expires_at) : "وصول مدى الحياة"}
+              {enrollment.expires_at ? formatDate(enrollment.expires_at) : enrollment.access_source === "company" ? "مع انتهاء عقد شركتك" : "وصول مدى الحياة"}
             </dd>
           </div>
         </dl>
