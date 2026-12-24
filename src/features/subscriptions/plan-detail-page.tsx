@@ -8,7 +8,10 @@ import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 
+import type { SubscriptionFaqVM } from "./api/load-plans";
 import { FeatureIcon } from "./components/feature-icon";
+import { PlanCoverage } from "./components/plan-coverage";
+import { SubscriptionFaqSection } from "./components/subscription-faq";
 import { PlanPrice } from "./components/plan-card";
 import { CouponPlanPrice } from "./components/coupon-plan-price";
 import { SubscribePanel } from "./components/subscribe-panel";
@@ -27,7 +30,7 @@ function groupResources(plan: PlanVM) {
 }
 
 /** `/subscriptions/[slug]`: everything a plan includes, and the subscribe action. `preview`: the admin live preview. */
-export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; preview?: boolean }) {
+export function PlanDetailPage({ plan, preview = false, faqs = [] }: { plan: PlanVM; preview?: boolean; faqs?: SubscriptionFaqVM[] }) {
   const groups = groupResources(plan);
   const library = libraryLine(plan);
   const labs = labsLine(plan.labs);
@@ -63,10 +66,19 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
               <AskAdvisorBlock type="subscription" slug={plan.slug} title={plan.title} />
             </header>
 
+            {plan.coverage.length > 0 ? (
+              <section aria-labelledby="coverage-title" className="flex flex-col gap-5 rounded-panel border border-line-strong p-6">
+                <h2 id="coverage-title" className="m-0 text-2xl font-bold">
+                  ماذا يفتح لك هذا الاشتراك؟
+                </h2>
+                <PlanCoverage plan={plan} />
+              </section>
+            ) : null}
+
             {features.length > 0 ? (
               <section aria-labelledby="features-title" className="flex flex-col gap-5">
                 <h2 id="features-title" className="m-0 text-2xl font-bold">
-                  ماذا يشمل اشتراكك
+                  مزايا اشتراكك
                 </h2>
                 <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
                   {features.map((feature) => (
@@ -245,6 +257,8 @@ export function PlanDetailPage({ plan, preview = false }: { plan: PlanVM; previe
             ) : null}
           </aside>
         </div>
+
+        {preview ? null : <SubscriptionFaqSection faqs={faqs} />}
       </main>
       <SiteFooter />
     </>

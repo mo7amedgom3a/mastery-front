@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { listSubscriptionFeatures, getSubscriptionPlan, listSubscriptionPlans } from "@/lib/api/subscriptions";
+import { listSubscriptionFaqs, listSubscriptionFeatures, getSubscriptionPlan, listSubscriptionPlans } from "@/lib/api/subscriptions";
 import { ApiError } from "@/lib/api/client";
 import { cachedRead } from "@/lib/api/server-cache";
 
@@ -13,7 +13,19 @@ import { toCatalogFeatureVM, toPlanVM, type CatalogFeatureVM, type PlanVM } from
 export const SUBSCRIPTIONS_REVALIDATE_SECONDS = 120;
 const read = cachedRead(SUBSCRIPTIONS_REVALIDATE_SECONDS, ["subscriptions"]);
 
+export type SubscriptionFaqVM = { question: string; answer: string };
+
 export type PricingPageData = { plans: PlanVM[]; catalog: CatalogFeatureVM[] };
+
+/** The questions customers ask about the subscriptions. Empty when the API is down: the section is not shown. */
+export const loadSubscriptionFaqs = cache(async (): Promise<SubscriptionFaqVM[]> => {
+  try {
+    return (await listSubscriptionFaqs(read)).map((faq) => ({ question: faq.question, answer: faq.answer }));
+  } catch (error) {
+    console.error("[api] subscription faqs request failed", error);
+    return [];
+  }
+});
 
 /** Published plans and the feature catalog. Empty when the API is down, so the page still renders. */
 export const loadPricingPage = cache(async (): Promise<PricingPageData> => {

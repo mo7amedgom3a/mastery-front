@@ -22,6 +22,9 @@ export type PlanLabVM = { labId: string; slug: string | null; title: string };
 /** Interactive labs in a plan: `all` of them, or `custom` (`included` for everyone + pick `allowance` from `selectable`). */
 export type PlanLabsVM = { mode: "none" | "all" | "custom"; allowance: number; included: PlanLabVM[]; selectable: PlanLabVM[] };
 
+/** One line of what a plan opens (`included`, or `limited` to a number) or does not open (`not_included`). */
+export type PlanCoverageVM = { key: string; status: "included" | "limited" | "not_included"; label: string; note: string };
+
 export type PlanResourceVM = { productId: string; title: string; type: string; selectable: boolean };
 
 export type PlanVM = {
@@ -63,6 +66,8 @@ export type PlanVM = {
   aiPoints: number | null;
   /** The plan's column in the compare-plans table, as the admin set it. */
   comparison: PlanComparisonVM;
+  /** What the plan opens and what it does not, most asked-about first. Empty when the API does not send it yet. */
+  coverage: PlanCoverageVM[];
 };
 
 /** `label` replaces the title as the column heading; `order` places the column (lower first); `hidden` drops it. */
@@ -155,6 +160,7 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
       order: plan.comparison?.sort_order ?? null,
       label: plan.comparison?.label?.trim() || null,
     },
+    coverage: (plan.coverage ?? []).map((item) => ({ key: item.key, status: item.status, label: item.label, note: item.note })),
   };
 }
 

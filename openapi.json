@@ -31803,6 +31803,54 @@
         }
       }
     },
+    "/api/v1/subscriptions/faqs": {
+      "get": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Questions and answers about the subscriptions",
+        "description": "What customers ask before subscribing (what a plan opens, diplomas, price, renewal, cancelling), edited by the admins. Prices and counts inside the answers are filled from the published plans.",
+        "operationId": "list_public_subscription_faqs_api_v1_subscriptions_faqs_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ar",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubscriptionFaqOut"
+                  },
+                  "title": "Response List Public Subscription Faqs Api V1 Subscriptions Faqs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/subscriptions/features": {
       "get": {
         "tags": [
@@ -88246,6 +88294,14 @@
           "comparison": {
             "$ref": "#/components/schemas/PlanComparisonOut",
             "description": "How the plan appears in the compare-plans table."
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCoverageOut"
+            },
+            "type": "array",
+            "title": "Coverage",
+            "description": "What the plan opens and what it does not (courses, diplomas, live programs, consultations), localized."
           }
         },
         "type": "object",
@@ -110018,6 +110074,59 @@
         },
         "type": "object",
         "title": "AcceptIn"
+      },
+      "PlanCoverageOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "included",
+              "limited",
+              "not_included"
+            ],
+            "title": "Status"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "status",
+          "label",
+          "note"
+        ],
+        "title": "PlanCoverageOut",
+        "description": "One line of what a plan opens or does not open, in plain words."
+      },
+      "SubscriptionFaqOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "SubscriptionFaqOut",
+        "description": "One question about the subscriptions with its answer, in the requested language."
       }
     },
     "securitySchemes": {

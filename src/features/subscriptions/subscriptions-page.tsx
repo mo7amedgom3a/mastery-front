@@ -7,13 +7,15 @@ import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { SUBSCRIPTIONS_SLUG } from "@/features/advisor/model/product-focus";
-import { JsonLd, breadcrumbList, itemList, webPage } from "@/lib/seo/json-ld";
+import { JsonLd, breadcrumbList, faqPage, itemList, webPage } from "@/lib/seo/json-ld";
 
-import type { PricingPageData } from "./api/load-plans";
+import type { PricingPageData, SubscriptionFaqVM } from "./api/load-plans";
 import { PlanCard } from "./components/plan-card";
 import { PlanComparisonSection } from "./components/plan-comparison";
+import { PlanCoverageSection } from "./components/plan-coverage";
 import { PricingExplorer } from "./components/pricing-explorer";
 import { SingleCourseCard } from "./components/single-course-card";
+import { SubscriptionFaqSection } from "./components/subscription-faq";
 
 const PROMISES = [
   { icon: RefreshCcw, text: "ألغِ متى شئت، ويبقى وصولك حتى نهاية الفترة المدفوعة" },
@@ -22,7 +24,7 @@ const PROMISES = [
 ];
 
 /** `/subscriptions`: the individual (B2C) plans. Company plans are on the B2B landing. */
-export function SubscriptionsPage({ data }: { data: PricingPageData }) {
+export function SubscriptionsPage({ data, faqs = [] }: { data: PricingPageData; faqs?: SubscriptionFaqVM[] }) {
   const plans = data.plans.filter((plan) => plan.audience === "individual");
   return (
     <>
@@ -53,6 +55,8 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
           <PricingExplorer plans={plans} />
         </Suspense>
 
+        <PlanCoverageSection plans={plans} />
+
         <PlanComparisonSection plans={plans} catalog={data.catalog} />
 
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
@@ -63,15 +67,17 @@ export function SubscriptionsPage({ data }: { data: PricingPageData }) {
             </li>
           ))}
         </ul>
+
+        <SubscriptionFaqSection faqs={faqs} />
       </main>
       <SiteFooter />
-      <SubscriptionsJsonLd plans={plans} />
+      <SubscriptionsJsonLd plans={plans} faqs={faqs} />
     </>
   );
 }
 
 /** `/subscriptions`: WebPage + the published plans as an ItemList of Products + breadcrumb. */
-function SubscriptionsJsonLd({ plans }: { plans: PricingPageData["plans"] }) {
+function SubscriptionsJsonLd({ plans, faqs }: { plans: PricingPageData["plans"]; faqs: SubscriptionFaqVM[] }) {
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}${routes.subscriptions}`;
   return (
@@ -90,6 +96,7 @@ function SubscriptionsJsonLd({ plans }: { plans: PricingPageData["plans"] }) {
           { name: "الرئيسية", item: `${siteUrl}/` },
           { name: "اشتراكات ماستري", item: url },
         ]),
+        ...(faqs.length > 0 ? [faqPage(faqs)] : []),
       ]}
     />
   );

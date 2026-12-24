@@ -9,6 +9,7 @@ import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/li
 type PlansOperation = "list_public_subscription_plans_api_v1_subscriptions_plans_get";
 type PlanOperation = "get_public_subscription_plan_api_v1_subscriptions_plans__slug_or_id__get";
 type FeaturesOperation = "list_public_subscription_features_api_v1_subscriptions_features_get";
+type FaqsOperation = "list_public_subscription_faqs_api_v1_subscriptions_faqs_get";
 type CheckoutOperation = "create_subscription_checkout_session_api_v1_subscriptions_checkout_post";
 type MySubscriptionsOperation = "list_my_subscriptions_api_v1_subscriptions_me_get";
 type MySubscriptionOperation = "get_my_subscription_detail_api_v1_subscriptions_me__subscription_id__get";
@@ -31,6 +32,8 @@ export type SubscriptionPlansParams = QueryParams<PlansOperation>;
 export type SubscriptionPlanFeature = NonNullable<SubscriptionPlan["features"]>[number];
 export type SubscriptionPlanProduct = NonNullable<SubscriptionPlan["included_products"]>[number];
 export type SubscriptionFeature = SuccessResponse<FeaturesOperation>[number];
+export type SubscriptionFaq = SuccessResponse<FaqsOperation>[number];
+export type SubscriptionPlanCoverage = NonNullable<SubscriptionPlan["coverage"]>[number];
 export type SubscriptionCheckoutRequest = RequestBody<CheckoutOperation>;
 export type SubscriptionCheckoutResponse = SuccessResponse<CheckoutOperation>;
 export type MySubscription = SuccessResponse<MySubscriptionsOperation>[number];
@@ -58,6 +61,7 @@ const subscriptionPaths = {
   plans: "/api/v1/subscriptions/plans",
   plan: "/api/v1/subscriptions/plans/{slug_or_id}",
   features: "/api/v1/subscriptions/features",
+  faqs: "/api/v1/subscriptions/faqs",
   checkout: "/api/v1/subscriptions/checkout",
   quote: "/api/v1/subscriptions/quote",
   teamLeads: "/api/v1/subscriptions/team-leads",
@@ -93,6 +97,11 @@ export function getSubscriptionPlan(slugOrId: string, options?: ApiRequestOption
 
 export function listSubscriptionFeatures(options?: ApiRequestOptions): Promise<SubscriptionFeature[]> {
   return apiRequest("GET", subscriptionPaths.features, { ...options, query: { lang: "ar" } });
+}
+
+/** What customers ask about the subscriptions, with the live prices already inside the answers. */
+export function listSubscriptionFaqs(options?: ApiRequestOptions): Promise<SubscriptionFaq[]> {
+  return apiRequest("GET", subscriptionPaths.faqs, { ...options, query: { lang: "ar" } });
 }
 
 /** Read from the browser (success page, "اشتراكي"), so it goes through the app's same-origin API proxy there. */

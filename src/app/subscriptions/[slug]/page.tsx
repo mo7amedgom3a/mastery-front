@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { routes } from "@/config/routes";
 import { baseOpenGraph } from "@/config/site";
-import { loadPlan } from "@/features/subscriptions/api/load-plans";
+import { loadPlan, loadSubscriptionFaqs } from "@/features/subscriptions/api/load-plans";
 import { PlanDetailPage } from "@/features/subscriptions/plan-detail-page";
 
 // Incremental static regeneration: each slug is rendered on its first visit (no build-time
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/subscriptions/[sl
 
 export default async function SubscriptionPlanRoute({ params }: PageProps<"/subscriptions/[slug]">) {
   const { slug } = await params;
-  const plan = await loadPlan(slug);
+  const [plan, faqs] = await Promise.all([loadPlan(slug), loadSubscriptionFaqs()]);
   if (!plan) notFound();
-  return <PlanDetailPage plan={plan} />;
+  return <PlanDetailPage plan={plan} faqs={faqs} />;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { routes } from "@/config/routes";
 import { baseOpenGraph } from "@/config/site";
-import { loadPricingPage } from "@/features/subscriptions/api/load-plans";
+import { loadPricingPage, loadSubscriptionFaqs } from "@/features/subscriptions/api/load-plans";
 import { SubscriptionsPage } from "@/features/subscriptions/subscriptions-page";
 
 // Incremental static regeneration: prerendered at build, then served from the cache,
@@ -21,5 +21,6 @@ export const metadata: Metadata = {
 };
 
 export default async function SubscriptionsRoute() {
-  return <SubscriptionsPage data={await loadPricingPage()} />;
+  const [data, faqs] = await Promise.all([loadPricingPage(), loadSubscriptionFaqs()]);
+  return <SubscriptionsPage data={data} faqs={faqs} />;
 }

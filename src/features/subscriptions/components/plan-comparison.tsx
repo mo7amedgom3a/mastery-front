@@ -4,7 +4,16 @@ import type { ReactNode } from "react";
 import { AppLink } from "@/components/ui/app-link";
 import { formatNumber } from "@/lib/format";
 
-import { AI_FEATURE_KEY, aiPointsCount, labsLine, PLAN_TYPE_LABELS, type Audience, type CatalogFeatureVM, type PlanVM } from "../model/plans";
+import {
+  AI_FEATURE_KEY,
+  aiPointsCount,
+  labsLine,
+  PLAN_TYPE_LABELS,
+  type Audience,
+  type CatalogFeatureVM,
+  type PlanCoverageVM,
+  type PlanVM,
+} from "../model/plans";
 
 import { FeatureIcon } from "./feature-icon";
 import { vatLine } from "./plan-card";
@@ -22,6 +31,48 @@ function programs(plan: PlanVM): ReactNode {
     return `${formatNumber(plan.selectionAllowance)} برامج من اختيارك${perLearner}`;
   }
   return plan.resources.length > 0 ? `${formatNumber(plan.resources.length)} برامج محددة` : missing;
+}
+
+/**
+ * Coverage lines without a row of their own: the courses row already says how many courses a plan opens, and the
+ * catalog's certificate feature already says a certificate comes with every completed course.
+ */
+const COVERAGE_KEYS_WITHOUT_ROW = new Set(["recorded_courses", "completion_certificate"]);
+/** Catalog features that say the same as a coverage row; they are skipped when the coverage rows are shown. */
+const COVERAGE_FEATURE_KEYS = new Set(["full_library", "recorded_diplomas", "professional_certificates"]);
+
+function coverageCell(item: PlanCoverageVM | undefined): ReactNode {
+  if (!item) return missing;
+  if (item.status === "included") {
+    return (
+      <span className="flex flex-col items-center gap-1">
+        <Check aria-label="مشمولة" className="size-5 fill-none text-accent" />
+        <span className="text-xs text-fg-muted">كلها مشمولة</span>
+      </span>
+    );
+  }
+  if (item.status === "limited") return <span className="text-sm font-bold">{item.note}</span>;
+  return (
+    <span className="flex flex-col items-center gap-1">
+      <Minus aria-label="غير مشمولة" className="size-5 fill-none text-fg-muted" />
+      <span className="text-xs text-fg-muted">{item.note}</span>
+    </span>
+  );
+}
+
+/** One row per coverage line the plans share (diplomas, professional certificates, live programmes, consultations…). */
+function coverageRows(plans: PlanVM[]): Row[] {
+  const lines = new Map<string, string>();
+  for (const plan of plans) {
+    for (const item of plan.coverage) {
+      if (!COVERAGE_KEYS_WITHOUT_ROW.has(item.key) && !lines.has(item.key)) lines.set(item.key, item.label);
+    }
+  }
+  return [...lines.entries()].map(([key, label]) => ({
+    key: `coverage-${key}`,
+    label: <span className="font-bold">{label}</span>,
+    cell: (plan) => coverageCell(plan.coverage.find((item) => item.key === key)),
+  }));
 }
 
 function baseRows(audience: Audience): Row[] {
@@ -42,7 +93,7 @@ function baseRows(audience: Audience): Row[] {
     },
     { key: "interval", label: "الفوترة", cell: (plan) => (plan.interval === "year" ? "سنوية" : "شهرية") },
     { key: "type", label: "نوع الباقة", cell: (plan) => PLAN_TYPE_LABELS[plan.planType] },
-    { key: "programs", label: "البرامج", cell: programs },
+    { key: "programs", label: "الدورات المسجلة", cell: programs },
     { key: "labs", label: "المختبرات التفاعلية", cell: (plan) => labsLine(plan.labs) ?? missing },
     { key: "ai-points", label: "نقاط ماستري الذكي", cell: (plan) => aiPointsCount(plan) ?? missing },
   ];
@@ -129,10 +180,22 @@ export function PlanComparisonTable({
   const headings = columnHeadings(sorted);
   const anyLabs = sorted.some((plan) => labsLine(plan.labs));
   const anyPoints = sorted.some((plan) => plan.aiPoints);
+  const base = baseRows(audience).filter((row) => (row.key !== "labs" || anyLabs) && (row.key !== "ai-points" || anyPoints));
+  // What each plan opens goes right under the courses row, where a visitor looks for "are diplomas included?".
+  const coverage = coverageRows(sorted);
+  const programsAt = base.findIndex((row) => row.key === "programs") + 1;
   const rows = [
-    ...baseRows(audience).filter((row) => (row.key !== "labs" || anyLabs) && (row.key !== "ai-points" || anyPoints)),
-    // The points row already says who has it.
-    ...featureRows(sorted, anyPoints ? catalog.filter((feature) => feature.key !== AI_FEATURE_KEY) : catalog),
+    ...base.slice(0, programsAt),
+    ...coverage,
+    ...base.slice(programsAt),
+    ...featureRows(
+      sorted,
+      catalog.filter(
+        (feature) =>
+          // The points row already says who has it; the coverage rows already say what is open.
+          !(anyPoints && feature.key === AI_FEATURE_KEY) && !(coverage.length > 0 && COVERAGE_FEATURE_KEYS.has(feature.key)),
+      ),
+    ),
   ];
 
   return (
@@ -198,7 +261,7 @@ export function PlanComparisonSection({ plans, catalog }: { plans: PlanVM[]; cat
         <h2 id="compare-title" className="m-0 text-2xl font-bold md:text-3xl">
           قارن بين الباقات
         </h2>
-        <p className="m-0 text-fg-muted">كل الباقات جنباً إلى جنب: السعر والفوترة والبرامج والمزايا.</p>
+        <p className="m-0 text-fg-muted">كل الباقات جنباً إلى جنب: السعر والفوترة، وما تفتحه كل باقة وما لا تفتحه، ومعنى كل ميزة.</p>
       </header>
       <PlanComparisonTable plans={plans} catalog={catalog} audience="individual" title="باقات الأفراد" id="compare-individual" />
       <PlanComparisonTable plans={plans} catalog={catalog} audience="company" title="باقات الشركات" id="compare-company" />

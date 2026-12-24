@@ -6593,6 +6593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/faqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions and answers about the subscriptions
+         * @description What customers ask before subscribing (what a plan opens, diplomas, price, renewal, cancelling), edited by the admins. Prices and counts inside the answers are filled from the published plans.
+         */
+        get: operations["list_public_subscription_faqs_api_v1_subscriptions_faqs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/features": {
         parameters: {
             query?: never;
@@ -23404,6 +23424,33 @@ export interface components {
             is_active: boolean;
         };
         /**
+         * PlanCoverageOut
+         * @description One line of what a plan opens or does not open, in plain words.
+         */
+        PlanCoverageOut: {
+            /** Key */
+            key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "included" | "limited" | "not_included";
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * SubscriptionFaqOut
+         * @description One question about the subscriptions with its answer, in the requested language.
+         */
+        SubscriptionFaqOut: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /**
          * SubscriptionFeatureOut
          * @description A catalog feature, localized for the storefront.
          */
@@ -23806,6 +23853,11 @@ export interface components {
              * @description Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use.
              */
             ai_points_monthly?: number | null;
+            /**
+             * Coverage
+             * @description What the plan opens and what it does not (courses, diplomas, live programs, consultations), localized.
+             */
+            coverage?: components["schemas"]["PlanCoverageOut"][];
             /** @description Practice labs this plan unlocks. */
             labs?: components["schemas"]["PlanLabsOut"];
             /** @description How the plan appears in the compare-plans table. */
@@ -46579,6 +46631,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionPlanPublicResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_public_subscription_faqs_api_v1_subscriptions_faqs_get: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionFaqOut"][];
                 };
             };
             /** @description Validation Error */
