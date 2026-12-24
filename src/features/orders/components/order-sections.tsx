@@ -297,6 +297,7 @@ export function AccessCard({
   // A product that left the catalog has no name anywhere: its type and number still tell them apart.
   const title = knownTitle ?? apiTitle ?? (link ? `${link.kind} رقم ${link.id}` : (typeLabel ?? "منتج"));
   const active = entitlement.status === "active";
+  const settingUp = Boolean(entitlement.fulfillment_status) && !DONE_FULFILLMENT.has(entitlement.fulfillment_status ?? "");
   const remaining = daysLeft(entitlement.expires_at, now);
   const used = active ? elapsedPercent(entitlement.starts_at, entitlement.expires_at, now) : null;
   const suspended = entitlement.status === "suspended";
@@ -337,9 +338,10 @@ export function AccessCard({
       </div>
       <div className="ma-card__body">
         <div className="flex flex-wrap gap-2">
-          <StatusTag status={entitlementStatus(entitlement.status)} />
+          {/* One state while the LMS is still opening the course: «فعّال» beside «قيد التفعيل» contradict each other. */}
+          {active && settingUp ? null : <StatusTag status={entitlementStatus(entitlement.status)} />}
           {/* A finished set-up says nothing the active/expired tag doesn't; only in-progress or failed set-ups show. */}
-          {entitlement.fulfillment_status && !DONE_FULFILLMENT.has(entitlement.fulfillment_status) ? <StatusTag status={fulfillmentStatus(entitlement.fulfillment_status)} /> : null}
+          {settingUp ? <StatusTag status={fulfillmentStatus(entitlement.fulfillment_status)} /> : null}
         </div>
         <h3 className="ma-card__title line-clamp-2">{title}</h3>
         {instructor ? (
