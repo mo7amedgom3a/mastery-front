@@ -88,6 +88,10 @@
   pointer-events: none;
   user-select: none;
 }
+/* Large screens: the trainers grow past their column, towards the outlined name, to balance the copy. */
+@media (min-width: 1280px) {
+  .mc-hero__people { inline-size: 128%; }
+}
 .mc-hero__cutout {
   -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%);
   mask-image: linear-gradient(to top, transparent 0%, #000 22%);

@@ -6,7 +6,7 @@ import { loadGsap, MQ, requestRefresh } from "./gsap";
 
 /**
  * Page-wide scroll cinema for the masterclass layout; renders nothing. The hero's cutout sinks and its
- * outlined name drifts and the copy recedes and blurs as the hero leaves (scrub); `[data-mc-reveal]` blocks rise in once; the children
+ * outlined name drifts as the hero leaves and the copy fades at the very end (scrub); `[data-mc-reveal]` blocks rise in once; the children
  * of `[data-mc-stagger]` rise one after another. Start states are applied only while the effect runs,
  * so everything is visible without JavaScript and under reduced motion.
  */
@@ -27,10 +27,10 @@ export function MasterclassMotion() {
             const leave = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
             gsap.to(hero.querySelector("[data-mc-cutout]"), { yPercent: 12, scale: 1.05, ease: "none", scrollTrigger: leave });
             gsap.to(hero.querySelector("[data-mc-outline]"), { yPercent: -30, ease: "none", scrollTrigger: leave });
-            // The Sales Academy hand-off to the film: the copy recedes and blurs (no blur on phones: a scrubbed
-            // filter re-rasterizes every frame there).
-            const blur = window.matchMedia("(min-width: 768px)").matches ? { filter: "blur(7px)" } : {};
-            gsap.to(hero.querySelector("[data-mc-copy]"), { yPercent: -8, autoAlpha: 0.15, scale: 0.96, ...blur, ease: "none", scrollTrigger: leave });
+            // The copy holds the date, the price and the booking button: it stays sharp while it is being read and
+            // only fades once its foot has passed the middle of the screen. No blur.
+            const copy = hero.querySelector("[data-mc-copy]");
+            gsap.to(copy, { autoAlpha: 0.15, ease: "none", scrollTrigger: { trigger: copy, start: "bottom 45%", end: "bottom top", scrub: true } });
           }
 
           const reveal = (targets: HTMLElement[], stagger: number) => {

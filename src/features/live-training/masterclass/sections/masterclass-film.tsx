@@ -70,7 +70,7 @@ function FilmFrame({ videoId, title }: { videoId: string; title: string }) {
 }
 
 /**
- * The intro film under the hero, in the Sales Academy hero's motion: while the hero recedes and blurs
+ * The intro film under the hero, in the Sales Academy hero's motion: while the hero leaves
  * (`MasterclassMotion`), the film window rises out of the page and expands inside its spinning brand
  * border, then the film's headline and the two speakers join it. The stage pins for a scroll's worth
  * (scrubbed, so scrolling back reverses it). Reduced motion and no JS: the film simply sits in the flow.

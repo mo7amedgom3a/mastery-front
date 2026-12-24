@@ -156,18 +156,17 @@ export function MasterclassHero({ training, content, filmLink = false }: { train
               </a>
             ) : null}
           </div>
-          <AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="mt-8" />
         </div>
 
         {training.heroImage ? (
-          <div data-mc-cutout className="relative -mx-4 self-end md:mx-0">
+          <div data-mc-cutout className="mc-hero__people relative -mx-4 self-end md:mx-0 md:self-center">
             <Image
               src={training.heroImage}
               alt={training.trainerName}
               width={1100}
               height={1100}
               priority
-              sizes="(min-width: 900px) 46vw, 100vw"
+              sizes="(min-width: 1280px) 720px, (min-width: 768px) 50vw, 100vw"
               className="mc-hero__cutout mx-auto block h-auto max-h-[78svh] w-full object-contain object-bottom"
             />
           </div>
@@ -194,6 +193,13 @@ export function MasterclassHero({ training, content, filmLink = false }: { train
           </div>
         </div>
       ) : null}
+
+      {/* Under the opening, not in the copy column: there it made the copy far taller than the cutout and pushed the trainers off the first screen. */}
+      <div className="relative z-10">
+        <div className="ma-container pt-8 pb-10">
+          <AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="max-w-none lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6" />
+        </div>
+      </div>
     </section>
   );
 }
