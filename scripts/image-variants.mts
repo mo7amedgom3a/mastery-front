@@ -21,7 +21,7 @@
  *                                    bucket (falls back to R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY)
  *   CLOUDFLARE_ACCOUNT_ID            account that owns the bucket
  *   MEDIA_BUCKET                     default mastery-public-bucket
- *   SITE_URL                         site to crawl, default https://landing.emasteryacademy.com
+ *   SITE_URL                         site to crawl, default https://emasteryacademy.com
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -48,7 +48,7 @@ const option = (name: string) => {
 const dryRun = flag("--dry-run");
 const outDir = option("--out");
 const limit = Number(option("--limit") ?? 0) || Infinity;
-const siteUrl = (process.env.SITE_URL ?? "https://landing.emasteryacademy.com").replace(/\/+$/, "");
+const siteUrl = (process.env.SITE_URL ?? "https://emasteryacademy.com").replace(/\/+$/, "");
 const bucket = process.env.MEDIA_BUCKET ?? "mastery-public-bucket";
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const accessKeyId = process.env.R2_MEDIA_ACCESS_KEY_ID ?? process.env.R2_ACCESS_KEY_ID;

@@ -66748,6 +66748,19 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "enrollment_opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Opens At",
+            "description": "Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays."
+          },
           "enrollment_closes_at": {
             "anyOf": [
               {
@@ -66758,7 +66771,8 @@
                 "type": "null"
               }
             ],
-            "title": "Enrollment Closes At"
+            "title": "Enrollment Closes At",
+            "description": "Registration closes by itself at this time; null = no deadline."
           },
           "timezone_name": {
             "type": "string",
@@ -66773,9 +66787,17 @@
             "title": "Weeks Count"
           },
           "seat_capacity": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Seat Capacity"
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Capacity",
+            "description": "Seat limit; null = no seat limit (sells while open)."
           },
           "cohort_id": {
             "type": "string",
@@ -66792,12 +66814,38 @@
             "title": "Seats Taken"
           },
           "seats_available": {
-            "type": "integer",
-            "title": "Seats Available"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Available",
+            "description": "Seats left; null when the cohort has no seat limit."
           },
           "can_enroll": {
             "type": "boolean",
             "title": "Can Enroll"
+          },
+          "notify_waitlist_on_open": {
+            "type": "boolean",
+            "title": "Notify Waitlist On Open",
+            "description": "The scheduled opening e-mails the waitlist.",
+            "default": true
+          },
+          "lms_reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Reference Id",
+            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it."
           },
           "sessions": {
             "items": {

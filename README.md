@@ -80,8 +80,12 @@ page: `NEXT_PUBLIC_DEPLOY_TARGET=cloudflare`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBL
 Runtime vars stay in `wrangler.jsonc`; secrets stay on the Worker.
 
 **Page-cache cleanup.** OpenNext writes each build's pages to R2 under `incremental-cache/<BUILD_ID>/`
-and never removes old builds (~80 MB per deploy). `cf:deploy` ends with `scripts/cf-cache-prune.mjs`,
-which keeps the current build plus the previous one (for `wrangler rollback`) and deletes the rest.
+and never removes old builds. `scripts/cf-cache-prune.mjs` keeps the live build (read from the site's
+`/BUILD_ID`), the previous one (for `wrangler rollback`) and anything written in the last hour, and
+deletes the rest. `.github/workflows/cache-prune.yml` runs it after each deploy and daily, apart from the
+deploy so it never holds one up; `cf:deploy` ends with it too. A build holding more than a few thousand
+objects means a cached read has a cache key that changes on every call (see `isCachedRead` in
+`src/lib/api/client.ts`).
 It needs `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` in the shell
 environment (export them; never put them in a `.env*` file, which OpenNext bundles into the Worker).
 Without them it prints a warning and skips. Run it alone with `npm run cf:cache-prune -- --dry-run`.

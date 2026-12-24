@@ -35,6 +35,8 @@ export type LiveTrainingDto = {
    * (the waitlist) and are emailed when the next cohort opens.
    */
   scheduled: boolean;
+  /** No cohort is open, but the next one's registration opens then (ISO 8601); its dates are `starts_at`/`ends_at`. */
+  opens_at: string | null;
   /** ISO 8601 with offset: first session start. */
   starts_at: string;
   /** ISO 8601 with offset: last session end. */
@@ -117,6 +119,8 @@ export type LiveTrainingVM = {
   dateRange: string;
   /** An open cohort with a set date exists (pay), else learners register for the next one. */
   scheduled: boolean;
+  /** When the next cohort's registration opens, ready to read; null when one is open or none is scheduled. */
+  opensAt: string | null;
   /** "5 أيام تدريبية". */
   sessions: string;
   /** "7:30 م – 10:00 م (بتوقيت مكة)". */

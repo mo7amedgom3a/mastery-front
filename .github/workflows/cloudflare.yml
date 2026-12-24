@@ -2,7 +2,7 @@
 #
 #   pull request                    -> typecheck, lint and the OpenNext build.
 #   push to main / workflow_dispatch -> the same, then deploy to the `mastery-front-prod` Worker
-#                                      (emasteryacademy.com) and prune old page-cache builds.
+#                                      (emasteryacademy.com). Old page-cache builds are pruned by cache-prune.yml.
 #
 # Runtime vars come from wrangler.jsonc and Worker secrets (`wrangler secret`), which a deploy keeps.
 #
@@ -33,7 +33,7 @@ jobs:
   build:
     name: ${{ github.event_name == 'pull_request' && 'Build' || 'Build and deploy' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     env:
       # Build-time values (NEXT_PUBLIC_* are inlined into the client bundle). Public, not secrets;
       # the publishable keys come from repository variables.
@@ -68,6 +68,19 @@ jobs:
 
       - run: npm ci
 
+      # Pages link pre-resized covers on static.emasteryacademy.com (src/lib/images/loader.ts), so every
+      # cover the live pages use is resized into R2 before the site goes out. It crawls the live site
+      # for 1-3 minutes and needs nothing from this build, so it runs beside the steps below;
+      # "Wait for the image variants" collects its result before the deploy.
+      - name: Start image variants
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          nohup bash -c 'npm run images:variants; echo $? > "$RUNNER_TEMP/variants.exit"' > "$RUNNER_TEMP/variants.log" 2>&1 &
+
       # PageProps / LayoutProps and the typed routes are generated into .next/types, which a fresh
       # checkout doesn't have; `next build` makes them too, but the typecheck runs first.
       - name: Generate route types
@@ -75,6 +88,9 @@ jobs:
 
       - name: Typecheck and lint
         run: npm run check
+
+      - name: Page-cache tests
+        run: npm run test:page-cache
 
       - name: Restore Next.js build cache
         uses: actions/cache@v4
@@ -86,11 +102,8 @@ jobs:
       - name: OpenNext build
         run: npm run cf:build
 
-      # Pages link pre-resized covers on static.emasteryacademy.com (src/lib/images/loader.ts), so
-      # before the site goes out: the media Worker (redirects a variant not made yet to its
-      # original), then every cover the live pages use resized into R2. The variants step stops the
-      # deploy on failure, so pages never point at variants that don't exist; the Worker step only
-      # warns (its route is on the emastery.dev zone, which the token may not be allowed to edit).
+      # The media Worker redirects a variant not made yet to its original. It only warns: its route is on
+      # the emastery.dev zone, which the token may not be allowed to edit.
       - name: Deploy media Worker
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -99,13 +112,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy -c workers/media/wrangler.jsonc
 
-      - name: Generate image variants
+      # A failure stops the deploy, so pages never point at variants that don't exist.
+      - name: Wait for the image variants
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
-          R2_MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
-        run: npm run images:variants
+        timeout-minutes: 10
+        run: |
+          trap 'cat "$RUNNER_TEMP/variants.log"' EXIT
+          until [ -s "$RUNNER_TEMP/variants.exit" ]; do sleep 1; done
+          exit "$(cat "$RUNNER_TEMP/variants.exit")"
 
       # Page renders on the Worker send the key too (src/lib/api/client.ts), so the backend never rate-limits them:
       # a refused read was cached into the page as «حدث خطأ ما». Proxied visitor calls send it with the visitor's
@@ -126,12 +140,3 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: npx opennextjs-cloudflare deploy
-
-      # OpenNext writes each build's pages under incremental-cache/<BUILD_ID>/ and never removes them.
-      - name: Prune old page-cache builds
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node scripts/cf-cache-prune.mjs

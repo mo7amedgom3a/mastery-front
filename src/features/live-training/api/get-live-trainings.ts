@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { ApiError } from "@/lib/api/client";
 import { getLiveDiploma, listLiveDiplomas } from "@/lib/api/live-diplomas";
-import { CATALOG_CACHE_TAG } from "@/lib/api/server-cache";
+import { cachedRead } from "@/lib/api/server-cache";
 
 import { byLiveOrder, fromLiveDiploma, isOpen, toListItem, toLiveTrainingDetailVM, toLiveTrainingVM } from "../model/mappers";
 import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDto, LiveTrainingVM } from "../model/types";
@@ -12,8 +12,7 @@ import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDto, Live
 /** Matches the `/live` pages' `revalidate`; refreshed on demand via the `live-trainings` tag, and with the
  * whole site via `catalog` (every admin write that changes the storefront expires it). */
 const REVALIDATE_SECONDS = 300;
-const TAGS = [CATALOG_CACHE_TAG, "live-trainings"];
-const read = { next: { revalidate: REVALIDATE_SECONDS, tags: TAGS } } as const;
+const read = cachedRead(REVALIDATE_SECONDS, ["live-trainings"]);
 
 /** Every published live diploma as a storefront DTO (list fields + `details`). */
 const getLiveTrainingDetailDtos = cache(async (): Promise<LiveTrainingDetailDto[]> => {
