@@ -188,6 +188,8 @@ export const routes = {
   studentNotifications: route("/students/notifications"),
   studentOrder: (orderId: string) => route(`/students/orders/${encodeURIComponent(orderId)}`),
   studentAccess: route("/students/access"),
+  /** «تعلّمي» on its «المنتهي» tab. */
+  studentEndedAccess: route("/students/access?status=expired"),
   /** Certificates the student earned, and one certificate (view, download, share, printed-copy tracking). */
   studentCertificates: route("/students/certificates"),
   studentCertificate: (certificateId: string) => route(`/students/certificates/${encodeURIComponent(certificateId)}`),

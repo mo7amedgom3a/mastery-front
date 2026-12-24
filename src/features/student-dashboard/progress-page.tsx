@@ -244,7 +244,7 @@ function ProgramRow({ program }: { program: LearningProgram }) {
             label={program.progress > 0 ? "كمّل التعلّم" : "ابدأ التعلّم"}
           />
         ) : (
-          <ButtonLink href={routes.studentAccess} variant="soft" size="sm">
+          <ButtonLink href={program.status === "expired" ? routes.studentEndedAccess : routes.studentAccess} variant="soft" size="sm">
             عرض في تعلّمي
           </ButtonLink>
         )}

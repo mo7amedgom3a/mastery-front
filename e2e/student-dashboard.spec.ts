@@ -548,3 +548,86 @@ test("an LMS course with no purchase continues from the dashboard", async ({ pag
   await page.waitForURL(/lms\.emasteryacademy\.com\/__launch/);
   expect(sent).toEqual({ lmsCourseId: 169 });
 });
+
+const ENDED_COURSES = {
+  ...COURSES,
+  items: [
+    { ...COURSES.items[0], lms_course_id: 47, title: "فكرة مشروعك", progress_percent: 57, status: "expired", is_expired: true, expires_at: "2025-11-28T00:00:00" },
+    { ...COURSES.items[0], lms_course_id: 203, title: "التأمين الطبي", progress_percent: 100, status: "expired", is_expired: true, expires_at: "2025-11-18T00:00:00" },
+  ],
+};
+const NO_ACCESS = { items: [], total: 0, limit: 100, offset: 0 };
+
+/** /me/entitlements by `status`; whatever isn't given is empty. */
+async function mockAccess(page: Page, byStatus: Record<string, unknown[]>, enrollments: unknown): Promise<void> {
+  await page.route("**/api/b2c/me/entitlements**", (route) => {
+    const items = byStatus[new URL(route.request().url()).searchParams.get("status") ?? ""] ?? [];
+    return route.fulfill({ json: { ...NO_ACCESS, items, total: items.length } });
+  });
+  await page.route("**/api/b2c/me/lms/enrollments", (route) => route.fulfill({ json: enrollments }));
+}
+
+const ENDED_ACCESS = { ...COURSE_ACCESS, status: "expired", starts_at: "2024-11-28T00:00:00", expires_at: "2025-11-28T00:00:00", product_title: "فكرة مشروعك" };
+const NO_ENROLLMENTS = { items: [], total: 0, ended_items: [] };
+
+test("ended programs are labelled on the dashboard and lead to the ended tab", async ({ page, context, baseURL }) => {
+  await mockLms(page);
+  await page.route("**/api/b2c/me/lms/courses**", (route) => route.fulfill({ json: ENDED_COURSES }));
+  await page.route("**/api/b2c/me/products**", (route) => route.fulfill({ json: NO_ACCESS }));
+  await mockAccess(page, { expired: [ENDED_ACCESS] }, NO_ENROLLMENTS);
+  await skipOnboarding(context, baseURL!);
+
+  await page.goto("/students");
+  const ended = page.getByRole("region", { name: "انتهى الوصول", exact: true });
+  await expect(ended.getByRole("listitem")).toHaveCount(2);
+  await expect(ended.getByText(/انتهى الوصول في/)).toHaveCount(2);
+  await expect(page.getByText("انتهت مدة وصولك", { exact: true })).toBeVisible();
+  await expect(page.getByText("تابع من حيث توقفت")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "عرض برامجي المنتهية" })).toHaveAttribute("href", "/students/access?status=expired");
+  await page.screenshot({ path: test.info().outputPath("dashboard-ended.png"), fullPage: true });
+
+  await ended.getByRole("link", { name: "عرض", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/students\/access\?status=expired$/);
+  await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toBeVisible();
+});
+
+test("«تعلّمي» opens on the ended tab when nothing is active", async ({ page, context, baseURL }) => {
+  await page.route("**/api/b2c/me/lms/courses**", (route) => route.fulfill({ json: ENDED_COURSES }));
+  await mockAccess(page, { expired: [ENDED_ACCESS] }, {
+    ...NO_ENROLLMENTS,
+    ended_items: [
+      { ...LMS_ENROLLMENTS.items[0], expires_at: "2025-10-01T00:00:00", product_slug: "course-258" },
+      { ...LMS_ENROLLMENTS.items[0], lms_course_id: 259, title: "برنامج قديم", expires_at: "2025-09-01T00:00:00" },
+    ],
+  });
+  await signInCustomer(context, baseURL!);
+
+  await page.goto("/students/access");
+  await expect(page.getByRole("button", { name: "المنتهي", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("انتهت مدة وصولك إلى برامجك")).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toBeVisible();
+  // Enrolled by the LMS with no purchase: renewed from its product page while on sale, never launched.
+  const lmsOnly = page.locator("article").filter({ hasText: "أنماط الشخصية MBTI" });
+  await expect(lmsOnly.getByRole("link", { name: "جدّد وصولك" })).toHaveAttribute("href", /258/);
+  await expect(lmsOnly.getByRole("button", { name: /كمّل التعلّم/ })).toHaveCount(0);
+  await expect(page.locator("article").filter({ hasText: "برنامج قديم" }).getByText("غير متاح للشراء")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("access-ended.png"), fullPage: true });
+
+  // Their own choice wins, and the empty tab says where the programs are.
+  await page.getByRole("button", { name: "الفعّال", exact: true }).click();
+  await expect(page.getByText("لا يوجد لديك وصول فعّال حالياً.")).toBeVisible();
+  await page.getByRole("button", { name: "عرض برامجي المنتهية" }).click();
+  await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toBeVisible();
+});
+
+test("«تعلّمي» stays on the active tab when something is active", async ({ page, context, baseURL }) => {
+  await page.route("**/api/b2c/me/lms/courses**", (route) => route.fulfill({ json: { ...COURSES, items: [] } }));
+  // An older backend sends no `ended_items`.
+  await mockAccess(page, { active: [], expired: [ENDED_ACCESS] }, LMS_ENROLLMENTS);
+  await signInCustomer(context, baseURL!);
+
+  await page.goto("/students/access");
+  await expect(page.locator("article").filter({ hasText: "أنماط الشخصية MBTI" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الفعّال", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toHaveCount(0);
+});

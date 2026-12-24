@@ -29,7 +29,7 @@ import { LearningStatsPanel } from "./components/learning-stats-panel";
 import { NextConsultationPanel } from "./components/next-consultation-panel";
 import { NotificationsPanel } from "./components/notifications-panel";
 import { ResumeLearningHero } from "./components/resume-learning-hero";
-import { averageProgress, learningPrograms } from "./model/learning";
+import { averageProgress, learningPrograms, splitEnded } from "./model/learning";
 import { useCatalogArtwork } from "./model/use-artwork";
 
 // Charts (recharts), the labs catalog and the animated loader (motion) are the heaviest parts of the
@@ -146,6 +146,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const programs = programsResult.items.toSorted((a, b) =>
     (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""),
   );
+  const { current, ended } = splitEnded(programs);
   const average = averageProgress(programs);
 
   // The saved /me/products snapshot (real progress from the learner sync) shows as soon as it arrives;
@@ -156,9 +157,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
     ? !snapshotReady
     : (owned.isPending && lmsItems.length === 0) || (lmsCourses.isError && owned.isPending);
   const learningError = lmsCourses.isError && owned.isError;
-  const resume = learningPending ? null : (programs[0] ?? null);
-
-  const activePrograms = programs.filter((program) => program.status !== "expired").length;
+  const resume = learningPending ? null : (current[0] ?? ended[0] ?? null);
 
   const validCertificates = certificates.data
     ? certificates.data.items.filter((certificate) => certificate.status !== "revoked")
@@ -177,9 +176,11 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const ownsNothing = owned.isSuccess && !lmsCourses.isPending && allProducts.length === 0 && !hasLearning;
   const subtitle = learningPending
     ? "تابع من حيث توقفت، أو اكتشف شيئاً جديداً."
-    : hasLearning
-      ? `لديك ${formatCount(programs.length, LEARNING_FORMS)} قيد التعلّم، وكل جديد بانتظارك.`
-      : "ابدأ أول برنامج، وستجد تقدّمك هنا.";
+    : current.length > 0
+      ? `لديك ${formatCount(current.length, LEARNING_FORMS)} قيد التعلّم، وكل جديد بانتظارك.`
+      : ended.length > 0
+        ? "انتهت مدة وصولك إلى برامجك السابقة، وتقدّمك فيها محفوظ."
+        : "ابدأ أول برنامج، وستجد تقدّمك هنا.";
 
   return (
     <div className="@container flex flex-col gap-6">
@@ -206,7 +207,7 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
         )}
 
         <LearningStatsPanel
-          activePrograms={activePrograms}
+          activePrograms={current.length}
           averageProgress={learningPending ? null : average}
           certificateCount={certificateCount}
           cpdHours={cpdHours}
@@ -215,7 +216,8 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
 
         <div className="flex min-w-0 flex-col gap-6">
           <LearningListPanel
-            programs={programs}
+            programs={current}
+            ended={ended}
             source={programsResult.source}
             pending={learningPending}
             error={learningError}

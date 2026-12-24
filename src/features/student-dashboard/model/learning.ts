@@ -16,6 +16,8 @@ export type LearningProgram = {
   image: string | null;
   progress: number;
   status: LearningStatus;
+  /** When access ends or ended; null for lifetime access or when unknown. */
+  expiresAt: string | null;
   lastActivity: string | null;
   entitlementId: string | null;
   productSlug: string | null;
@@ -61,6 +63,7 @@ export function lmsProgram(course: LmsCourse): LearningProgram {
     image: safeLmsImage(course.image_url),
     progress: course.progress_percent,
     status: course.status,
+    expiresAt: course.expires_at ?? null,
     lastActivity: course.last_activity_at ?? null,
     entitlementId: course.entitlement_id ?? null,
     productSlug: course.product_slug ?? null,
@@ -84,6 +87,7 @@ export function ownedProgram(
     image: safeImage(image) ?? null,
     progress: product.progress_pct ?? 0,
     status: product.progress_pct === 100 ? "completed" : product.progress_pct != null && product.progress_pct > 0 ? "in_progress" : "not_started",
+    expiresAt: null,
     lastActivity: product.last_activity_at ?? null,
     entitlementId: product.entitlement_id ?? null,
     productSlug: product.slug,
@@ -122,6 +126,16 @@ export function learningPrograms(
         const item = artwork.get(product.slug);
         return ownedProgram(product, ownedProductTitle(product, item?.title), item?.instructor, item?.image ?? null);
       }),
+  };
+}
+
+/** Programs the student can open now, and those whose access is over (latest end first). */
+export function splitEnded(programs: readonly LearningProgram[]): { current: LearningProgram[]; ended: LearningProgram[] } {
+  return {
+    current: programs.filter((program) => program.status !== "expired"),
+    ended: programs
+      .filter((program) => program.status === "expired")
+      .toSorted((a, b) => (b.expiresAt ?? "").localeCompare(a.expiresAt ?? "")),
   };
 }
 

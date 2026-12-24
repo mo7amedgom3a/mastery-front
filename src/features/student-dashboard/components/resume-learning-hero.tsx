@@ -14,16 +14,18 @@ type ResumeLearningHeroProps = {
 };
 
 /** «تابع من حيث توقفت», fed by live LMS progress or the owned snapshot.
+ * With nothing left to open it shows the last ended program and leads to the ended ones.
  * A neutral card; coral only marks the label, the progress and the main button (BUG-052). */
 export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
   if (!program) return <StartLearningHero />;
 
   const percent = program.progress;
   const latin = startsWithLatin(program.title);
+  const expired = program.status === "expired";
   // Bundles and packages open their contents, not the LMS.
   // A course from the LMS with no B2C purchase opens by its LMS id (the backend checks the enrollment).
   const launchable =
-    Boolean(program.entitlementId || program.lmsCourseId) && program.status !== "expired" && !program.detailsHref;
+    Boolean(program.entitlementId || program.lmsCourseId) && !expired && !program.detailsHref;
 
   return (
     <section
@@ -33,9 +35,9 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="size-2 rounded-full bg-coral" />
-          تابع من حيث توقفت
+          {expired ? "انتهت مدة وصولك" : "تابع من حيث توقفت"}
         </span>
-        <span className="text-fg-muted">{program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
+        <span className="text-fg-muted">{expired ? (program.expiresAt ? `انتهى في ${formatDate(program.expiresAt)}` : null) : program.lastActivity ? `آخر نشاط ${formatDate(program.lastActivity)}` : "جاهز للبدء"}</span>
       </div>
 
       <div className="flex flex-1 flex-col gap-6 md:flex-row md:items-stretch md:gap-8">
@@ -85,11 +87,11 @@ export function ResumeLearningHero({ program }: ResumeLearningHeroProps) {
               />
             ) : null}
             <ButtonLink
-              href={routes.studentAccess}
-              variant="soft"
+              href={expired ? routes.studentEndedAccess : routes.studentAccess}
+              variant={expired ? "primary" : "soft"}
               size="lg"
             >
-              كل برامجي
+              {expired ? "عرض برامجي المنتهية" : "كل برامجي"}
             </ButtonLink>
           </div>
         </div>

@@ -29,7 +29,12 @@ export type LmsEnrollment = {
   entitlement_id: string | null;
   product_slug: string | null;
 };
-export type LmsEnrollmentList = { items: LmsEnrollment[]; total: number };
+export type LmsEnrollmentList = {
+  items: LmsEnrollment[];
+  total: number;
+  /** Access is over and there is no B2C purchase; `product_slug` only while on sale. Missing from older backends. */
+  ended_items?: LmsEnrollment[];
+};
 
 /** One finished LMS quiz attempt, as the learner sync copied it. */
 export type LmsQuizAttempt = {

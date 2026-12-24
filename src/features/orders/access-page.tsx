@@ -67,7 +67,6 @@ function livePercent(value: unknown): number | null {
   return Number.isFinite(number) ? Math.min(100, Math.max(0, Math.round(number))) : null;
 }
 export function AccessPage() {
-  const [filter, setFilter] = useState<Filter>("active");
   const [bulkOpen, setBulkOpen] = useState(false);
   // Client-side narrowing of the loaded page: a program (bundle/package), a category, or a name.
   const [query, setQuery] = useState("");
@@ -76,14 +75,41 @@ export function AccessPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const type = searchParams.get("type") || null;
-  const setType = (next: string | null) => {
+  const setParam = (name: "type" | "status", next: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (next) params.set("type", next);
-    else params.delete("type");
+    if (next) params.set(name, next);
+    else params.delete(name);
     const nextQuery = params.toString();
     // `history.replaceState` updates the query string without a server round trip.
     window.history.replaceState(null, "", nextQuery ? `${pathname}?${nextQuery}` : pathname);
   };
+  const setType = (next: string | null) => setParam("type", next);
+
+  // Courses the LMS enrolled the student in with no purchase here (learners from before this site), active
+  // or ended. They have no program or category, so only name and type narrow them.
+  const lmsEnrollments = useQuery(lmsQueries.enrollments());
+  const activeLms = lmsEnrollments.data?.items ?? [];
+  const endedLms = lmsEnrollments.data?.ended_items ?? [];
+
+  // With nothing active the page opens on «المنتهي», so a student whose access ran out sees their programs
+  // and not an empty page. The tab they choose (`?status=`) always wins.
+  const activePages = useQueries({
+    queries: FILTERS[0].statuses.map((status) => commerceQueries.entitlements({ status, limit: PAGE_SIZE, offset: 0 })),
+  });
+  const noActiveAccess = activePages.every((page) => page.isSuccess && page.data.total === 0);
+  const nothingActive = noActiveAccess && !lmsEnrollments.isPending && activeLms.length === 0;
+  const endedPage = useQuery({
+    ...commerceQueries.entitlements({ status: "expired", limit: PAGE_SIZE, offset: 0 }),
+    enabled: noActiveAccess,
+  });
+  const hasEnded = (endedPage.data?.total ?? 0) > 0 || endedLms.length > 0;
+  const chosen = FILTERS.find((option) => option.status === searchParams.get("status"))?.status ?? null;
+  // An unanswered LMS may still hold active courses: then the empty tab only offers the ended ones.
+  const openedOnEnded = chosen === null && nothingActive && hasEnded && !lmsEnrollments.isError;
+  const choosing =
+    chosen === null &&
+    (activePages.some((page) => page.isPending) || (noActiveAccess && (lmsEnrollments.isPending || endedPage.isPending)));
+  const filter: Filter = chosen ?? (openedOnEnded ? "expired" : "active");
 
   const statuses = FILTERS.find((option) => option.status === filter)?.statuses ?? ["active"];
   const firstPages = useQueries({
@@ -193,9 +219,6 @@ export function AccessPage() {
       );
   });
 
-  // Courses the LMS enrolled the student in with no purchase here (learners from before this site).
-  // They are active by definition and have no program or category, so only name and type narrow them.
-  const lmsEnrollments = useQuery(lmsQueries.enrollments());
   // Products whose certificate the learner can issue now: their cards lead to the claim.
   const certificates = useQuery(certificateQueries.mine());
   const certificateReady = useMemo(
@@ -204,9 +227,10 @@ export function AccessPage() {
   );
   const lmsTypeOf = (item: LmsEnrollment) => (item.is_diploma ? "diploma" : "course");
   const entitledIds = new Set(items.map((item) => item.entitlement_id));
+  const lmsListed = filter === "active" ? activeLms : endedLms;
   const lmsScoped =
-    filter === "active" && !programId && !categoryId
-      ? (lmsEnrollments.data?.items ?? []).filter(
+    !programId && !categoryId
+      ? lmsListed.filter(
           (item) =>
             !(item.entitlement_id && entitledIds.has(item.entitlement_id)) &&
             (!needle || normalizeQuery(item.title ?? "").includes(needle)),
@@ -251,7 +275,7 @@ export function AccessPage() {
                 key={option.status}
                 type="button"
                 aria-pressed={filter === option.status}
-                onClick={() => setFilter(option.status)}
+                onClick={() => setParam("status", option.status)}
                 className={cn("ma-btn ma-btn--sm min-h-11", filter === option.status ? "ma-btn--secondary" : "ma-btn--soft")}
               >
                 {option.label}
@@ -316,12 +340,23 @@ export function AccessPage() {
         </div>
         {narrowed ? (
           <p className="m-0 text-sm text-fg-muted" role="status">
-            عرض {visible.length + visibleLms.length} من {items.length + (lmsEnrollments.data?.items.length ?? 0)}
+            عرض {visible.length + visibleLms.length} من {items.length + lmsListed.length}
           </p>
         ) : null}
       </div>
 
-      {access.isPending ? (
+      {openedOnEnded ? (
+        <div className="ma-alert ma-alert--warning" role="status">
+          <div>
+            <p className="ma-alert__title">انتهت مدة وصولك إلى برامجك</p>
+            <p className="ma-alert__text">
+              تقدّمك فيها محفوظ. مدّد وصولك أو جدّده من بطاقة البرنامج لتكمل من حيث توقفت.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {access.isPending || choosing || (items.length === 0 && lmsEnrollments.isPending) ? (
         <div role="status" className={GRID}>
           <span className="sr-only">جارٍ التحميل…</span>
           <Skeleton className="h-96" />
@@ -358,6 +393,10 @@ export function AccessPage() {
             >
               إزالة التصفية
             </button>
+          ) : filter === "active" && hasEnded ? (
+            <button type="button" onClick={() => setParam("status", "expired")} className="ma-btn ma-btn--primary min-h-11">
+              عرض برامجي المنتهية
+            </button>
           ) : filter === "active" ? (
             <ButtonLink href={routes.search} variant="primary">
               تصفّح البرامج
@@ -372,7 +411,7 @@ export function AccessPage() {
         >
           {visibleLms.map((enrollment, index) => (
             <li key={`lms:${enrollment.lms_course_id}`} className="min-w-0">
-              <LmsEnrollmentCard enrollment={enrollment} index={index} progress={lmsProgressByCourse.get(enrollment.lms_course_id) ?? null} />
+              <LmsEnrollmentCard enrollment={enrollment} index={index} ended={filter === "expired"} progress={lmsProgressByCourse.get(enrollment.lms_course_id) ?? null} />
             </li>
           ))}
           {visible.map((entitlement, index) => {
