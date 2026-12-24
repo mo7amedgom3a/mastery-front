@@ -9,6 +9,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { CharCounter } from "@/components/ui/char-counter";
 import { routes } from "@/config/routes";
+import { useAuthStore } from "@/lib/auth/store";
 import {
   createSupportTicket,
   supportKeys,
@@ -20,18 +21,23 @@ import {
 const DESCRIPTION_MIN = 10;
 const DESCRIPTION_MAX = 2000;
 
-export function SupportCreatePage() {
+/** An order the customer didn't pay (`cancelled`: its payment page expired). The backend makes its ticket urgent. */
+const UNPAID = new Set(["pending_payment", "cancelled"]);
+
+/** `orderId`: opened from the "complete your subscription" e-mail, for help with paying that order. */
+export function SupportCreatePage({ orderId = null }: { orderId?: string | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const categoriesQuery = useQuery(supportQueries.categories());
   const relatedOptionsQuery = useQuery(supportQueries.relatedOptions());
 
-  const [categoryId, setCategoryId] = useState("");
-  const [subject, setSubject] = useState("");
+  const email = useAuthStore((state) => state.user?.email ?? null);
+  // Null until the customer chooses: the payment-help values stand meanwhile.
+  const [pickedCategory, setCategoryId] = useState<string | null>(null);
+  const [subject, setSubject] = useState(orderId ? "أحتاج مساعدة في إكمال الاشتراك" : "");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<"LOW" | "MEDIUM" | "HIGH" | "URGENT">("MEDIUM");
-  const [relatedEntity, setRelatedEntity] = useState<string>(""); // format: "type:id"
+  const [pickedRelated, setRelatedEntity] = useState<string | null>(null); // format: "type:id"
   const [attachments, setAttachments] = useState<SupportAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -45,8 +51,17 @@ export function SupportCreatePage() {
   });
 
   const categories = categoriesQuery.data ?? [];
+  const helpCategory = orderId ? categories.find((c) => c.code === "SUBSCRIPTIONS") : undefined;
+  const categoryId = pickedCategory ?? helpCategory?.category_id ?? "";
   const selectedCategory = categories.find((c) => c.category_id === categoryId);
   const relatedOptions = relatedOptionsQuery.data ?? [];
+  const helpOrder = orderId
+    ? relatedOptions.find((o) => o.entity_type === "ORDER" && o.entity_id.toLowerCase() === orderId.toLowerCase() && UNPAID.has(o.status ?? ""))
+    : undefined;
+  const helpKey = helpOrder ? `${helpOrder.entity_type}:${helpOrder.entity_id}` : "";
+  const relatedEntity = pickedRelated ?? helpKey;
+  const urgent = helpKey !== "" && relatedEntity === helpKey;
+  const priority = urgent ? "URGENT" : (selectedCategory?.default_priority ?? "MEDIUM");
 
   const groupedRelatedOptions = useMemo(() => {
     const groups: Record<string, typeof relatedOptions> = {};
@@ -144,6 +159,16 @@ export function SupportCreatePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6 md:p-8">
+        {email ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="ticket-email" className="text-sm font-bold">
+              بريدك الإلكتروني
+            </label>
+            <input id="ticket-email" type="email" dir="ltr" readOnly value={email} className="ma-input h-11 w-full text-sm" />
+            <p className="m-0 text-xs text-fg-muted">سنرد عليك على هذا البريد.</p>
+          </div>
+        ) : null}
+
         {/* Category selection */}
         <div className="flex flex-col gap-2">
           <label htmlFor="ticket-category" className="text-sm font-bold">
@@ -153,14 +178,7 @@ export function SupportCreatePage() {
             id="ticket-category"
             required
             value={categoryId}
-            onChange={(e) => {
-              const val = e.target.value;
-              setCategoryId(val);
-              const found = categories.find((c) => c.category_id === val);
-              if (found) {
-                setPriority(found.default_priority);
-              }
-            }}
+            onChange={(e) => setCategoryId(e.target.value)}
             className="ma-input h-11 w-full text-sm"
           >
             <option value="">اختر التصنيف الأنسب لمشكلتك…</option>
@@ -213,7 +231,7 @@ export function SupportCreatePage() {
                 {priority === "URGENT" ? "حرجة للغاية (URGENT)" : priority === "HIGH" ? "عالية (HIGH)" : priority === "LOW" ? "منخفضة (LOW)" : "متوسطة (MEDIUM)"}
               </span>
               <span className="text-[11px] text-fg-muted">
-                {selectedCategory ? `وفق سياسة: ${selectedCategory.name_ar}` : "اختر تصنيفاً لتحديد الأولوية"}
+                {urgent ? "لأنها تخص طلباً لم يكتمل دفعه" : selectedCategory ? `وفق سياسة: ${selectedCategory.name_ar}` : "اختر تصنيفاً لتحديد الأولوية"}
               </span>
             </div>
           </div>

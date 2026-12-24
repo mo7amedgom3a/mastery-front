@@ -485,6 +485,8 @@ body {
 
   /* ---------- Mobile navigation (native popover, no JS) ---------- */
   .mobile-nav {
+    /* Closed: also where popover is unknown (iOS below 17). There it would lie over the page, invisible, and take every tap. */
+    display: none;
     position: fixed;
     inset: 0;
     width: 100%;
@@ -508,6 +510,12 @@ body {
     flex-direction: column;
     opacity: 1;
   }
+  .mobile-nav.is-popover-open {
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+  }
   @starting-style {
     .mobile-nav:popover-open {
       opacity: 0;
@@ -517,6 +525,8 @@ body {
   /* ---------- Search filters drawer (native popover, no JS) ----------
      Full screen on phones; from 600px a side sheet at the inline end, over a dimmed page. */
   .filter-drawer {
+    /* Closed: also where popover is unknown (iOS below 17). There it would lie over the page, invisible, and take every tap. */
+    display: none;
     position: fixed;
     inset-block: 0;
     inset-inline: auto 0;
@@ -538,6 +548,12 @@ body {
       overlay var(--dur) allow-discrete;
   }
   .filter-drawer:popover-open {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+  }
+  .filter-drawer.is-popover-open {
+    z-index: 100;
     display: flex;
     flex-direction: column;
     opacity: 1;

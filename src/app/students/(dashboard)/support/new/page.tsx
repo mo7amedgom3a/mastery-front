@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   description: "تقديم طلب دعم فني أو مالي لفريق خدمة المستفيدين.",
 };
 
-export default function Page() {
-  return <SupportCreatePage />;
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ order?: string | string[] }> }) {
+  const { order } = await searchParams;
+  return <SupportCreatePage orderId={typeof order === "string" && UUID_RE.test(order) ? order : null} />;
 }
