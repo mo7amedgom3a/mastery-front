@@ -22,8 +22,8 @@ export type ApiRequestContext = {
   clientFingerprint?: string;
   rebuildToken?: string;
   /**
-   * Omit to auto-generate one per request. Pass `null` to send no `X-Request-ID` at all —
-   * required for cached server reads, since Next includes headers in the fetch cache key.
+   * Omit to auto-generate one per request; cached reads (`next.revalidate`, `force-cache`) never get
+   * one, see `isCachedRead`. Pass `null` to send no `X-Request-ID` at all.
    */
   requestId?: string | null;
 };
@@ -74,7 +74,7 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const { body, headers: requestHeaders, path: pathParams, query, context, sameOrigin, ...requestOptions } = options;
-  const headers = buildHeaders(requestHeaders, context, method);
+  const headers = buildHeaders(requestHeaders, isCachedRead(requestOptions) ? { ...context, requestId: context?.requestId ?? null } : context, method);
   const url = sameOrigin ? buildAppUrl(path, pathParams, query) : buildApiUrl(path, pathParams, query);
 
   if (body !== undefined && !isFormData(body) && !headers.has("Content-Type")) {
@@ -114,6 +114,15 @@ export async function apiRequest<T>(
 
 export function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   return apiRequest<T>("GET", path, options);
+}
+
+/**
+ * Whether Next stores this read in its data cache. Request headers are part of that cache's key, so a
+ * random X-Request-ID makes every call miss and store another copy: the live-trainings read did, and
+ * filled the R2 page cache with 700,000 objects (190 GB) over two builds.
+ */
+function isCachedRead({ cache, next }: Pick<ApiRequestOptions, "cache" | "next">): boolean {
+  return cache === "force-cache" || next?.revalidate === false || (next?.revalidate ?? 0) > 0;
 }
 
 /** Runtime requests keep the caller's signal; only `next build` bounds how long a read may stall. */

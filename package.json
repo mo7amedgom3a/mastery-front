@@ -17,6 +17,7 @@
     "api:types": "openapi-typescript openapi.json -o src/types/openapi.ts",
     "api:test": "tsx scripts/test-api-layer.ts",
     "api:test:mutations": "tsx scripts/test-api-layer.ts --include-mutations",
+    "test:page-cache": "tsx scripts/test-page-cache.ts",
     "test:cart": "tsx scripts/test-cart-pricing.ts",
     "test:tracking": "tsx scripts/test-tracking.ts",
     "test:ad-pixels": "tsx scripts/test-ad-pixels.ts",

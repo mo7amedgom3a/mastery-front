@@ -1,0 +1,51 @@
+# Deletes the page-cache copies of old builds from R2 (scripts/cf-cache-prune.mjs): OpenNext writes
+# each build's pages under incremental-cache/<BUILD_ID>/ and never removes them.
+#
+# On its own, not a step of the deploy: the site is already live by then, and a slow cleanup (up to
+# 40 minutes) kept the deploy running and the next one waiting. The script reads the live build from
+# the site, so it is safe beside a running deploy. The daily run removes builds that were too fresh
+# to delete right after a deploy.
+#
+# Secrets/variables: see cloudflare.yml (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID).
+name: Prune page cache
+
+on:
+  workflow_run:
+    workflows: ["Cloudflare build and deploy"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only report what would be deleted
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    # Not after a pull request's run (a fork can name its branch main): it deploys nothing.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Prune old page-cache builds
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/cf-cache-prune.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
