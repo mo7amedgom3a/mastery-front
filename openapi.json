@@ -88323,6 +88323,14 @@
             "title": "Library Count",
             "description": "Full-library plans only: how many published courses and diplomas it grants today."
           },
+          "sold_separately": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sold Separately",
+            "description": "Slugs of published products no subscription includes."
+          },
           "ai_points_monthly": {
             "anyOf": [
               {

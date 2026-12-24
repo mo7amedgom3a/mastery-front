@@ -22,6 +22,8 @@ export type OfferPlan = {
   libraryCount: number | null;
   /** Choose-X: how many courses the subscriber picks. */
   allowance: number | null;
+  /** Slugs of products no subscription includes. */
+  soldSeparately: string[];
 };
 
 export type LibraryOption = {
@@ -55,6 +57,9 @@ export type PlanOffer = {
 const LIBRARY_KINDS: ReadonlySet<string> = new Set(["course", "diploma", "package"]);
 const CHOOSE_X_KINDS: ReadonlySet<string> = new Set(["course"]);
 
+const isSoldSeparately = (slug: string | null, plans: readonly OfferPlan[]) =>
+  slug !== null && plans.some((plan) => plan.soldSeparately.includes(slug));
+
 const cents = (value: number) => Math.round(value * 100) / 100;
 
 /** Individual plans that open the library or let the subscriber pick courses: the cheapest per type and interval. */
@@ -75,6 +80,7 @@ export function toOfferPlans(plans: readonly PlanVM[]): OfferPlan[] {
       amount: plan.amount,
       libraryCount: plan.libraryCount,
       allowance: plan.selectionAllowance,
+      soldSeparately: plan.soldSeparately ?? [],
     });
   }
   return [...best.values()];
@@ -108,7 +114,7 @@ function skillPlan(plans: readonly OfferPlan[]): { plan: OfferPlan; allowance: n
 /** One product. Shown when a month of the library costs no more than the product. */
 export function offerForProduct(product: { kind: string; id: number; amount: number | null }, plans: readonly OfferPlan[]): PlanOffer | null {
   const { kind, amount } = product;
-  if (!amount || amount <= 0 || !LIBRARY_KINDS.has(kind)) return null;
+  if (!amount || amount <= 0 || !LIBRARY_KINDS.has(kind) || isSoldSeparately(`${kind}-${product.id}`, plans)) return null;
   const month = libraryOption(plans, "month", amount, null);
   const year = libraryOption(plans, "year", amount, null);
   const lead = month ?? year;
@@ -140,7 +146,8 @@ export type OfferCartLine = { kind: string; id: number; title: string; unitAmoun
 /** The cart: only what the plan covers is compared, after coupons and without certificate add-ons. */
 export function offerForCart(lines: readonly OfferCartLine[], plans: readonly OfferPlan[]): PlanOffer | null {
   const paid = (line: OfferCartLine) => Math.max(0, line.unitAmount - line.discountAmount);
-  const covered = lines.filter((line) => LIBRARY_KINDS.has(line.kind));
+  const inPlan = (line: OfferCartLine) => LIBRARY_KINDS.has(line.kind) && !isSoldSeparately(`${line.kind}-${line.id}`, plans);
+  const covered = lines.filter(inPlan);
   const compared = cents(covered.reduce((sum, line) => sum + paid(line), 0));
   if (compared <= 0) return null;
   const month = libraryOption(plans, "month", compared, null);
@@ -159,7 +166,7 @@ export function offerForCart(lines: readonly OfferCartLine[], plans: readonly Of
           plans,
         )
       : null,
-    excluded: lines.filter((line) => !LIBRARY_KINDS.has(line.kind)).map((line) => line.title),
+    excluded: lines.filter((line) => !inPlan(line)).map((line) => line.title),
     months: null,
   };
 }
@@ -188,7 +195,9 @@ export function pathMonths(steps: readonly Pick<OfferPathStep, "start" | "end">[
  * charged every month of it; only plans that still cost less than buying are offered.
  */
 export function offerForPath(steps: readonly OfferPathStep[], discountPercent: number, plans: readonly OfferPlan[]): PlanOffer | null {
-  const covered = steps.filter((step) => step.productType !== null && LIBRARY_KINDS.has(step.productType) && (step.amount ?? 0) > 0);
+  const covered = steps.filter(
+    (step) => step.productType !== null && LIBRARY_KINDS.has(step.productType) && (step.amount ?? 0) > 0 && !isSoldSeparately(step.slug, plans),
+  );
   const paid = (step: OfferPathStep) => cents((step.amount ?? 0) * (1 - discountPercent / 100));
   const compared = cents(covered.reduce((sum, step) => sum + paid(step), 0));
   const months = pathMonths(covered);

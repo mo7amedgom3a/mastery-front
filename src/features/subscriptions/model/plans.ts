@@ -62,6 +62,8 @@ export type PlanVM = {
   /** VAT added at checkout on seats × price (0 = none). */
   taxPercent: number;
   labs: PlanLabsVM;
+  /** Slugs of products no subscription includes: recordings of live programs, sold on their own. */
+  soldSeparately: string[];
   /** Points for «ماستري الذكي» each month, each employee on company plans. Null: none, or points are not in use. */
   aiPoints: number | null;
   /** The plan's column in the compare-plans table, as the admin set it. */
@@ -150,6 +152,7 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     selectionAllowance: plan.selection_allowance ?? null,
     maxSeats: plan.max_seats ?? 1,
     libraryCount: plan.library_count ?? null,
+    soldSeparately: plan.sold_separately ?? [],
     perSeat: Boolean(plan.per_seat),
     minSeats: plan.min_seats ?? 1,
     taxPercent: toNumber(plan.tax_percent),

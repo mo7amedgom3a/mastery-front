@@ -81,6 +81,17 @@ assert.equal(long?.skill, null);
 assert.equal(offerForPath([step(1, 500, null, null)], 0, plans), null);
 assert.equal(offerForPath([step(1, 900, "2027-01-01", "2027-02-01", "live_diploma")], 0, plans), null);
 
+// Sold separately: a recording of a live program is in no plan.
+const apart = plans.map((plan) => ({ ...plan, soldSeparately: ["diploma-401", "course-389"] }));
+assert.equal(offerForProduct({ kind: "diploma", id: 401, amount: 490 }, apart), null);
+assert.ok(offerForProduct({ kind: "diploma", id: 402, amount: 490 }, apart));
+const apartCart = offerForCart([line("diploma", 401, 490), line("course", 1, 129)], apart);
+assert.deepEqual([apartCart?.compared, apartCart?.excluded], [129, ["diploma 401"]]);
+assert.equal(offerForCart([line("course", 389, 490)], apart), null);
+const twoMonths = ["2027-01-01", "2027-02-20"] as const;
+assert.equal(offerForPath([step(389, 900, ...twoMonths)], 0, apart), null);
+assert.equal(offerForPath([step(389, 900, ...twoMonths), step(2, 300, ...twoMonths)], 0, apart)?.compared, 300);
+
 // `?pick=` takes catalog slugs only.
 assert.deepEqual(parsePicks("course-50,course-51,course-50"), ["course-50", "course-51"]);
 assert.deepEqual(parsePicks("//evil.com,<b>,,Course 1"), []);

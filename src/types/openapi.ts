@@ -23863,6 +23863,11 @@ export interface components {
              */
             library_count?: number | null;
             /**
+             * Sold Separately
+             * @description Slugs of published products no subscription includes.
+             */
+            sold_separately?: string[];
+            /**
              * Ai Points Monthly
              * @description Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use.
              */
