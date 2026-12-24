@@ -5,6 +5,8 @@ import { CalendarPlus, Lock, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
+import { usePaymentRedirect } from "@/features/checkout/api/use-payment-redirect";
+import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { Money } from "@/components/shop/money";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
@@ -31,6 +33,7 @@ export function BulkExtendDialog({ onClose, preselected = [] }: { onClose: () =>
   const eligible = useMemo(() => (list.data ?? []).filter((row) => row.eligible && row.amount_minor), [list.data]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(preselected));
   const [busy, setBusy] = useState(false);
+  const redirect = usePaymentRedirect(() => setBusy(false));
   const [error, setError] = useState<string | null>(null);
   // One key per dialog and selection: a double click or a retry opens the same checkout session.
   const [keySeed] = useState(() => crypto.randomUUID());
@@ -71,7 +74,7 @@ export function BulkExtendDialog({ onClose, preselected = [] }: { onClose: () =>
         },
         `${keySeed}-${ids.length}-${ids.join("").slice(0, 32)}`,
       );
-      window.location.assign(session.checkout_url);
+      redirect.leave(session.checkout_url);
     } catch (cause) {
       setBusy(false);
       if (cause instanceof ApiError && cause.status === 401) {
@@ -195,6 +198,7 @@ export function BulkExtendDialog({ onClose, preselected = [] }: { onClose: () =>
           </>
         ) : null}
       </div>
+      <CheckoutRedirectOverlay phase={redirect.checkoutUrl ? "redirecting" : "idle"} checkoutUrl={redirect.checkoutUrl} onCancel={redirect.cancel} />
     </dialog>
   );
 }

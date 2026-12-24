@@ -204,7 +204,7 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
         </div>
       </div>
       {/* Inside the dialog: a modal dialog sits above everything else on the page. */}
-      <CheckoutRedirectOverlay phase={checkout.phase} />
+      <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />
     </dialog>
   );
 }

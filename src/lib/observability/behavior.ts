@@ -38,6 +38,7 @@ export type ProductEvent =
   | "coupon_rejected"
   | "payment_method_selected"
   | "checkout_started"
+  | "checkout_redirect_stalled"
   | "payment_completed"
   | "payment_failed"
   | "order_viewed"
@@ -380,7 +381,7 @@ export function trackAutocompleteSelection(selection: AutocompleteSelection): vo
   });
 }
 
-export type CheckoutEvent = "order_created" | "payment_settled" | "order_viewed";
+export type CheckoutEvent = "order_created" | "redirect_stalled" | "payment_settled" | "order_viewed";
 
 export function trackCheckout(
   eventType: CheckoutEvent,
@@ -400,6 +401,7 @@ export function trackCheckout(
 
 function checkoutEvent(eventType: CheckoutEvent, attributes: Record<string, unknown>): ProductEvent {
   if (eventType === "order_created") return "checkout_started";
+  if (eventType === "redirect_stalled") return "checkout_redirect_stalled";
   if (eventType === "payment_settled") return attributes.status === "paid" ? "payment_completed" : "payment_failed";
   return "order_viewed";
 }

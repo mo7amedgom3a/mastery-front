@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
@@ -25,6 +25,7 @@ import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
 import { checkoutKey, rotateCheckoutKey, savePendingCheckout } from "../model/checkout-session";
 import { incentivesRequest, useCheckoutIncentives } from "../model/incentives-store";
+import { usePaymentRedirect } from "./use-payment-redirect";
 
 /** Who takes the payment. Tamara needs the customer's UAE mobile (9 digits, starting with 5). */
 /** For Tamara, `phone` is the full international number (`+966…`, `+971…`). */
@@ -181,7 +182,6 @@ async function prepareCart(
       ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(voucherIds.length ? { voucher_ids: voucherIds } : {}),
       ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
-      ...(couponCode ? { coupon_code: couponCode } : {}),
     },
     fingerprint,
   };
@@ -206,6 +206,7 @@ async function prepareProduct(
       quantity: 1,
       currency_code: CHECKOUT_CURRENCY,
       ...paymentFields(payment),
+      ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(codes.length ? { addons: codes } : {}),
       ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
     },
@@ -300,25 +301,26 @@ function askToSignIn(mode: CheckoutTarget["mode"]) {
  * The pay / buy-now button. One checkout at a time: while one is being prepared, further presses
  * return the same promise (and the same idempotency key protects against a second tab or a retry).
  * Guests are asked to sign in first. On success the browser leaves for the provider, so the button
- * stays busy until the page unloads; coming back with the browser's back button resets it.
+ * stays busy until the page unloads; coming back with the browser's back button, or `cancel` when the
+ * payment page doesn't open, resets it (paying again resumes the same order).
  */
 export function useStartCheckout() {
   const inFlight = useRef<Promise<void> | null>(null);
   const [phase, setPhase] = useState<CheckoutPhase>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Back from the payment page: the page is restored from the back/forward cache with the button still busy.
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
+  /** The attempt the page is waiting for: an answer to a cancelled one must not redirect. */
+  const attempt = useRef(0);
+  const { checkoutUrl, leave, cancel } = usePaymentRedirect(
+    useCallback(() => {
+      attempt.current += 1;
       inFlight.current = null;
       setPhase("idle");
-    };
-    window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
-  }, []);
+    }, []),
+  );
 
   const run = useCallback(async (target: CheckoutTarget) => {
+    const current = (attempt.current += 1);
     setError(null);
     setPhase("preparing");
     let leaving = false;
@@ -326,7 +328,7 @@ export function useStartCheckout() {
       if (!(await ensureAuthStatus())) {
         // Signed in over the page: the cart, the pay dialog (its coupon and method) or the plan stay as they were,
         // and paying is one more press, at the price the account gets (a coupon is checked again for it).
-        askToSignIn(target.mode);
+        if (attempt.current === current) askToSignIn(target.mode);
         return;
       }
 
@@ -369,6 +371,7 @@ export function useStartCheckout() {
         fingerprint = prepared.fingerprint;
         session = await openSession((key) => createCheckoutSession(prepared.body, key), fingerprint);
       }
+      if (attempt.current !== current) return;
       savePendingCheckout({ orderId: session.order_id, paymentIntentId: session.payment_intent_id, fingerprint });
       trackCheckout("order_created", {
         order_id: session.order_id,
@@ -380,20 +383,21 @@ export function useStartCheckout() {
       });
       leaving = true;
       setPhase("redirecting");
-      window.location.assign(session.checkout_url);
+      leave(session.checkout_url);
     } catch (cause) {
+      if (attempt.current !== current) return;
       if (cause instanceof ApiError && cause.status === 401) {
         askToSignIn(target.mode);
       } else {
         setError(messageFor(cause, (target.payment ?? STRIPE).provider, target.mode));
       }
     } finally {
-      if (!leaving) {
+      if (!leaving && attempt.current === current) {
         inFlight.current = null;
         setPhase("idle");
       }
     }
-  }, []);
+  }, [leave]);
 
   const start = useCallback(
     (target: CheckoutTarget): Promise<void> => {
@@ -403,5 +407,5 @@ export function useStartCheckout() {
     [run],
   );
 
-  return { start, phase, busy: phase !== "idle", error, clearError: useCallback(() => setError(null), []) };
+  return { start, cancel, checkoutUrl, phase, busy: phase !== "idle", error, clearError: useCallback(() => setError(null), []) };
 }

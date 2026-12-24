@@ -374,7 +374,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
           </p>
         </aside>
       </div>
-      <CheckoutRedirectOverlay phase={checkout.phase} preparingText="جارٍ تجهيز اشتراك فريقك…" />
+      <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراك فريقك…" />
     </FlowStep>
   );
 }

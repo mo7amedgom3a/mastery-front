@@ -380,7 +380,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
         </div>
       </div>
 
-      <CheckoutRedirectOverlay phase={checkout.phase} />
+      <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />
     </>
   );
 }

@@ -5,6 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
+import { usePaymentRedirect } from "@/features/checkout/api/use-payment-redirect";
+import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { AvailabilityCalendar, startOfMonth } from "@/components/ui/availability-calendar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -140,6 +142,7 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
   // The session is always recorded; this only decides whether the customer can watch it.
   const [recordingAccess, setRecordingAccess] = useState(true);
   const [paying, setPaying] = useState(false);
+  const redirect = usePaymentRedirect(() => setPaying(false));
   const [payError, setPayError] = useState<string | null>(null);
   // One key per selection, so a retry (double click, flaky network) reuses the same booking.
   const keys = useRef(new Map<string, string>());
@@ -280,7 +283,7 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
         window.location.assign(routes.studentConsultation(result.booking_id));
         return;
       }
-      window.location.assign(result.checkout.checkout_url);
+      redirect.leave(result.checkout.checkout_url);
     } catch (error) {
       setPaying(false);
       setPayError(bookingErrorMessage(error));
@@ -610,6 +613,7 @@ export default function BookingDialog({ booking, initialStart, onClose }: Bookin
           </div>
         ) : null}
       </div>
+      <CheckoutRedirectOverlay phase={redirect.checkoutUrl ? "redirecting" : "idle"} checkoutUrl={redirect.checkoutUrl} onCancel={redirect.cancel} />
     </dialog>
   );
 }

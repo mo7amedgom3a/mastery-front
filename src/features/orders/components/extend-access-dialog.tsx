@@ -5,6 +5,8 @@ import { CalendarPlus, Lock, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
+import { usePaymentRedirect } from "@/features/checkout/api/use-payment-redirect";
+import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { Money } from "@/components/shop/money";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
@@ -32,6 +34,7 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
   const eligible = (options.data ?? []).filter((option) => option.eligible);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const redirect = usePaymentRedirect(() => setBusy(false));
   const [error, setError] = useState<string | null>(null);
   // One key per dialog: a double click or a retry opens the same checkout session.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -60,7 +63,7 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
         },
         idempotencyKey,
       );
-      window.location.assign(session.checkout_url);
+      redirect.leave(session.checkout_url);
     } catch (cause) {
       setBusy(false);
       if (cause instanceof ApiError && cause.status === 401) {
@@ -160,6 +163,7 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
           </>
         )}
       </div>
+      <CheckoutRedirectOverlay phase={redirect.checkoutUrl ? "redirecting" : "idle"} checkoutUrl={redirect.checkoutUrl} onCancel={redirect.cancel} />
     </dialog>
   );
 }

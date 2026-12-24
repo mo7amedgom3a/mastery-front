@@ -80,7 +80,7 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
         <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 fill-none" />
         دفع آمن عبر Stripe. يتجدد الاشتراك تلقائياً {plan.interval === "year" ? "كل سنة" : "كل شهر"} ويمكنك إلغاؤه متى شئت.
       </p>
-      <CheckoutRedirectOverlay phase={checkout.phase} preparingText="جارٍ تجهيز اشتراكك…" />
+      <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراكك…" />
     </div>
   );
 }

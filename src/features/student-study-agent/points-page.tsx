@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
+import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { studyQueries, type StudyPacks, type StudyPoints } from "@/lib/api/study";
 import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, fromMinor } from "@/lib/format";
@@ -142,6 +143,7 @@ function Packs({ offer }: { offer: StudyPacks }) {
           بالدفع توافق على <AppLink href={routes.pointsTerms} className="ma-link">شروط النقاط</AppLink>.
         </p>
       </div>
+      <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />
     </form>
   );
 }
