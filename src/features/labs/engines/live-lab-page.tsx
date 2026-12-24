@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { claimAnonymousLabs } from "../api/anonymous";
 import type { LiveLabRuntime, LiveScenarioSummary } from "../api/contract";
 import { labErrorMessage } from "../api/errors";
-import { liveLabQueries } from "../api/services/labs";
+import { labKeys, liveLabQueries } from "../api/services/labs";
 import { LabPanel } from "../components/bits";
 import { LabLockedPanel } from "../components/lab-locked-panel";
 import { isLabLocked } from "../model/access";
@@ -88,6 +88,12 @@ export function LiveLabPage({ slug }: { slug: string }) {
   const needsPick = Boolean(runtime && !runtime.scenario && runtime.scenarios.length);
   const choose = runtime?.definition.scenario_selection === "choose" && (runtime?.scenarios.length ?? 0) > 1;
   const locked = isLabLocked(runtime?.access);
+  // Signed in on this page (or the session was restored late): a guest's "locked" may not hold any more.
+  const queryClient = useQueryClient();
+  const guestLock = locked && runtime?.access?.reason === "sign_in_required";
+  useEffect(() => {
+    if (signedIn && guestLock) void queryClient.invalidateQueries({ queryKey: labKeys.detail(slug) });
+  }, [signedIn, guestLock, queryClient, slug]);
   const autoKey = useMemo(() => (runtime && needsPick && !choose && !locked ? pickScenario(runtime) : null), [runtime, needsPick, choose, locked]);
   const picked = useQuery({ ...liveLabQueries.detail(slug, autoKey, previewToken), enabled: Boolean(autoKey) });
 

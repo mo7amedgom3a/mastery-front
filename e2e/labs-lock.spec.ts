@@ -119,3 +119,73 @@ test("pricing highlights the plans that open the lab", async ({ page, request })
   await expect(page.getByRole("status").filter({ hasText: "هذه الخطط تفتح معمل «أول مجلس إدارة»" })).toBeVisible();
   await expect(page.locator(`[aria-labelledby="plan-${target!.plan_id}"]`).getByText("تفتح المعمل")).toBeVisible();
 });
+
+const customer = { customer_id: "c-1", email: "plus@example.com", full_name: "مشترك بلس", preferred_locale: "ar", timezone: "Asia/Riyadh", status: "active" };
+const plus = (id: string) => ({
+  subscription_id: id,
+  plan_id: "p-plus",
+  plan_type: "full_library",
+  plan_title: "ماستري بلس",
+  audience_type: "individual",
+  billing_interval: "month",
+  status: "active",
+  seat_limit: 1,
+  cancel_at_period_end: false,
+  current_period_start: "2026-12-01T00:00:00Z",
+  current_period_end: "2027-12-01T00:00:00Z",
+  plan_snapshot: {},
+});
+
+/** A signed-in Plus subscriber. `picked`: the lab is one of their picks; otherwise 9 picks are still open. */
+async function mockSubscriber(page: Page, picked: boolean) {
+  await mockLabs(page);
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { customer } }));
+  const access = picked ? { state: "unlocked", reason: "subscription", unlock_plans: [] } : lockedAccess();
+  await page.route("**/api/b2c/labs", (route) =>
+    route.fulfill({ json: { total: 1, items: [{ ...card(LOCKED, "أول مجلس إدارة"), lab_id: "l2", version: 1, status: "published", scorer: "client", attempt_count: 0, best_score: null, is_free: false, access }] } }),
+  );
+  await page.route("**/api/b2c/subscriptions/me", (route) => route.fulfill({ json: [plus("s-1")] }));
+  await page.route("**/api/b2c/subscriptions/me/s-1/labs", (route) =>
+    route.fulfill({
+      json: {
+        subscription_id: "s-1", mode: "custom", allowance: 9, used: picked ? 9 : 0, remaining: picked ? 0 : 9, can_pick: true, included: [], selections: [],
+        available: picked ? [] : [{ lab_id: "l2", slug: LOCKED, title: "أول مجلس إدارة", minutes: 15, category_name: "الحوكمة" }],
+      },
+    }),
+  );
+}
+
+test("a lab the subscriber picked is open on the hub", async ({ page }) => {
+  await mockSubscriber(page, true);
+  await page.goto("/labs");
+  const open = page.locator("article", { has: page.getByRole("heading", { name: "أول مجلس إدارة" }) });
+  await expect(open.getByText("مفتوح باشتراكك")).toBeVisible();
+  await expect(open.getByRole("link")).toHaveText("ابدأ");
+});
+
+test("a subscriber with picks left is sent to pick the lab, not to subscribe", async ({ page }) => {
+  await mockSubscriber(page, false);
+  await page.goto("/labs");
+  await expect(page.getByText("متبقٍ لك 9 من 9 اختيارات")).toBeVisible();
+  const toPick = page.locator("article", { has: page.getByRole("heading", { name: "أول مجلس إدارة" }) });
+  await expect(toPick.getByText("متاح للاختيار")).toBeVisible();
+  await expect(toPick.getByRole("link")).toHaveAttribute("href", "/students/subscription");
+  await page.goto(`/labs/${LOCKED}`);
+  await expect(page.getByRole("link", { name: "اختر المعمل من اشتراكك" })).toHaveAttribute("href", "/students/subscription");
+  await expect(page.getByRole("link", { name: "اشترك لفتح المعمل" })).toHaveCount(0);
+});
+
+test("an expired access token is not answered as a guest", async ({ request, baseURL }) => {
+  const labs = `${baseURL}/api/b2c/labs`;
+  expect((await request.get(labs, { headers: { cookie: "b2c_session=1" } })).status()).toBe(401);
+  expect((await request.get(labs)).status()).toBe(200);
+});
+
+test("the hub renews an expired session and asks again", async ({ page }) => {
+  await mockSubscriber(page, true);
+  let calls = 0;
+  await page.route("**/api/b2c/labs", (route) => (++calls === 1 ? route.fulfill({ status: 401, json: { detail: "expired" } }) : route.fallback()));
+  await page.goto("/labs");
+  await expect(page.getByText("مفتوح باشتراكك")).toBeVisible();
+  expect(calls).toBeGreaterThan(1);
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Clock, Lock, Sparkles, Trophy } from "lucide-react";
+import { Award, Clock, Lock, LockOpen, Sparkles, Trophy } from "lucide-react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 
 import { brandBg, fieldColor } from "@/components/ui/brand-colors";
@@ -130,16 +130,21 @@ export function LabCard({
   attempts,
   headingLevel = "h3",
   access,
+  pickable = false,
 }: {
   lab: LabDefinition;
   attempts: readonly Attempt[];
   headingLevel?: "h3" | "h4";
   access?: LiveLabAccess | null;
+  /** Locked, but the visitor's subscription has a pick left that opens it. */
+  pickable?: boolean;
 }) {
   const best = bestScore(attempts, lab.slug);
   const Heading = headingLevel;
   const locked = access?.access?.state === "locked";
   const free = Boolean(access?.isFree);
+  const inPlan = access?.access?.state === "unlocked" && access.access.reason === "subscription";
+  const toPick = locked && pickable;
   return (
     <article className={cn("relative flex h-full flex-col overflow-hidden rounded-panel border bg-surface", locked ? "border-dashed border-line-strong" : "border-line")}>
       {/* Colour = field: every card of one field shares it (BUG-031). */}
@@ -150,7 +155,11 @@ export function LabCard({
             <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">مجاني</span>
           ) : locked ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">
-              <Lock className="size-3.5" aria-hidden /> ضمن الاشتراك
+              <Lock className="size-3.5" aria-hidden /> {toPick ? "متاح للاختيار" : "ضمن الاشتراك"}
+            </span>
+          ) : inPlan ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">
+              <LockOpen className="size-3.5" aria-hidden /> مفتوح باشتراكك
             </span>
           ) : null}
         </span>
@@ -171,7 +180,7 @@ export function LabCard({
           <span className="text-[13px] text-fg-muted">
             {locked ? (
               <span className="inline-flex items-center gap-1">
-                <Lock className="size-3.5" aria-hidden /> يُفتح باشتراك
+                <Lock className="size-3.5" aria-hidden /> {toPick ? "اختره من اشتراكك" : "يُفتح باشتراك"}
               </span>
             ) : best == null ? (
               "لم تجرّبه بعد"
@@ -181,8 +190,13 @@ export function LabCard({
               </>
             )}
           </span>
-          <ButtonLink href={routes.lab(lab.slug)} size="sm" variant={locked ? "soft" : undefined} aria-label={locked ? `${lab.title}: افتح المعمل` : undefined}>
-            {locked ? "افتح المعمل" : best == null ? "ابدأ" : "أعد المحاولة"}
+          <ButtonLink
+            href={toPick ? routes.studentSubscription : routes.lab(lab.slug)}
+            size="sm"
+            variant={locked ? "soft" : undefined}
+            aria-label={locked ? `${lab.title}: ${toPick ? "اختر المختبر" : "افتح المعمل"}` : undefined}
+          >
+            {toPick ? "اختر المختبر" : locked ? "افتح المعمل" : best == null ? "ابدأ" : "أعد المحاولة"}
           </ButtonLink>
         </div>
       </div>

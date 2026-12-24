@@ -6,6 +6,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { useLabPicks } from "@/features/subscriptions/model/use-lab-picks";
 import { cn } from "@/lib/cn";
 
 import type { LabAccess, LiveLabRuntime } from "../api/contract";
@@ -23,6 +24,9 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
   // Company plans are sold on the B2B landing; the paywall offers what an individual can buy here.
   const plans = access.unlock_plans.filter((plan) => plan.audience_type !== "company");
   const subscribeHref = routes.subscriptionsForLab(card.slug);
+  const picks = useLabPicks();
+  // A subscriber with a pick left opens the lab from their subscription; there is nothing to buy.
+  const toPick = picks.pickable.has(card.slug);
   const isFreeLab = card.slug === FREE_LAB_SLUG;
 
   return (
@@ -79,13 +83,13 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-alt px-3 py-1 text-[13px] font-bold">
                 <Lock className="size-4" aria-hidden /> المعمل مقفل
               </span>
-              <h2 className="m-0 text-xl leading-8 font-bold">افتح المعمل باشتراك</h2>
+              <h2 className="m-0 text-xl leading-8 font-bold">{toPick ? "افتح المعمل من اشتراكك" : "افتح المعمل باشتراك"}</h2>
               <p className="m-0 text-sm leading-6 text-fg-muted">
-                {signIn ? "سجّل دخولك لنعرف إن كان اشتراكك يفتح هذا المعمل، أو اشترك في خطة تفتحه." : "هذا المعمل ضمن خطط الاشتراك. اشترك في خطة تفتحه لتبدأ المحاكاة."}
+                {toPick ? `هذا المعمل متاح في اشتراكك، ومتبقٍ لك ${picks.remaining} من ${picks.allowance} اختيارات. اختره لتبدأ المحاكاة.` : signIn ? "سجّل دخولك لنعرف إن كان اشتراكك يفتح هذا المعمل، أو اشترك في خطة تفتحه." : "هذا المعمل ضمن خطط الاشتراك. اشترك في خطة تفتحه لتبدأ المحاكاة."}
               </p>
             </div>
 
-            {plans.length ? (
+            {!toPick && plans.length ? (
               <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="الخطط التي تفتح المعمل">
                 {plans.map((plan) => (
                   <li key={plan.plan_id}>
@@ -104,8 +108,8 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
             ) : null}
 
             <div className="flex flex-col gap-2">
-              <ButtonLink href={subscribeHref} variant="primary" size="lg" block>
-                اشترك لفتح المعمل
+              <ButtonLink href={toPick ? routes.studentSubscription : subscribeHref} variant="primary" size="lg" block>
+                {toPick ? "اختر المعمل من اشتراكك" : "اشترك لفتح المعمل"}
               </ButtonLink>
               {signIn ? (
                 <ButtonLink href={routes.loginThen(routes.lab(card.slug))} variant="soft" block className="gap-2">

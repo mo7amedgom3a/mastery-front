@@ -7,7 +7,8 @@
  *
  * The mock module is imported dynamically so a live build does not ship it in the main chunk.
  */
-import { apiRequest } from "@/lib/api/client";
+import { ApiError, apiRequest } from "@/lib/api/client";
+import { refreshOnce } from "@/lib/auth/client";
 
 import { ANONYMOUS_HEADER, getAnonymousLabId } from "./anonymous";
 
@@ -40,15 +41,24 @@ async function createTransport(): Promise<LabTransport> {
   if (getLabsApiMode() === "live") {
     return {
       mode: "live",
-      request: <T,>(method: LabHttpMethod, path: string, options: LabTransportOptions = {}) => {
+      request: async <T,>(method: LabHttpMethod, path: string, options: LabTransportOptions = {}) => {
         const anonymousId = getAnonymousLabId();
-        return apiRequest<T>(method, `/api/v1${path}`, {
+        const send = () => apiRequest<T>(method, `/api/v1${path}`, {
           sameOrigin: true,
           query: options.query,
           body: options.body,
           signal: options.signal,
           headers: anonymousId ? { [ANONYMOUS_HEADER]: anonymousId } : undefined,
         });
+        try {
+          return await send();
+        } catch (error) {
+          if (!(error instanceof ApiError && error.status === 401)) throw error;
+          // The access token expired: renew it and ask again. If the session is over, its cookies are gone
+          // by now and the second call is a plain guest call.
+          await refreshOnce();
+          return send();
+        }
       },
     };
   }

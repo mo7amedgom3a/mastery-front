@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getApiBaseUrl } from "@/config/env";
-import { ACCESS_COOKIE, EXPERT_ACCESS_COOKIE } from "@/lib/auth/cookie-names";
+import { ACCESS_COOKIE, EXPERT_ACCESS_COOKIE, SESSION_COOKIE } from "@/lib/auth/cookie-names";
 import { backendHeaders } from "@/lib/auth/server/forward";
 import { rejectCrossOrigin } from "@/lib/auth/server/guard";
 import { authError } from "@/lib/auth/server/respond";
@@ -10,7 +10,12 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 const BACKEND_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 64 * 1024;
 
-type Rule = { methods: readonly string[]; pattern: RegExp; session: boolean; timeoutMs?: number };
+/**
+ * `personal`: guests are welcome, but a customer gets a different answer. When the access token has expired
+ * and the session can still be renewed, the call answers 401 (the page renews and asks again) instead of
+ * quietly going on as a guest: that showed subscribers their own labs locked.
+ */
+type Rule = { methods: readonly string[]; pattern: RegExp; session: boolean; personal?: boolean; timeoutMs?: number };
 
 /**
  * `me/*` calls made from the browser (src/lib/api/*, features/*): methods, then the path with `{id}`
@@ -132,7 +137,7 @@ const ME_ROUTES: ReadonlyArray<readonly [string, string]> = [
 const RULES: readonly Rule[] = [
   // Practice labs allow guests (anonymous id header), so `/me/labs/*` is not session-gated here;
   // the API itself still refuses claim/reset without a signed-in customer.
-  { methods: ["GET", "POST", "DELETE"], pattern: /^me\/labs(\/[A-Za-z0-9_-]+)*$/, session: false },
+  { methods: ["GET", "POST", "DELETE"], pattern: /^me\/labs(\/[A-Za-z0-9_-]+)*$/, session: false, personal: true },
   // The signed-in customer's own data: only the `me/*` calls the pages make, each with its methods (SEC-71).
   ...ME_ROUTES.map(([methods, template]) => ({
     methods: methods.split(" "),
@@ -143,9 +148,9 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^catalog\/products\/[A-Za-z0-9_-]+$/, session: false },
   // Practice labs: the public catalogue, one runtime definition and its recommendations; a guest
   // may start a session (anonymous progress), while `/me/labs/*` is covered by the session rule.
-  { methods: ["GET"], pattern: /^labs$/, session: false },
-  { methods: ["GET"], pattern: /^labs\/[A-Za-z0-9_-]+(\/recommendations)?$/, session: false },
-  { methods: ["POST"], pattern: /^labs\/[A-Za-z0-9_-]+\/sessions$/, session: false },
+  { methods: ["GET"], pattern: /^labs$/, session: false, personal: true },
+  { methods: ["GET"], pattern: /^labs\/[A-Za-z0-9_-]+(\/recommendations)?$/, session: false, personal: true },
+  { methods: ["POST"], pattern: /^labs\/[A-Za-z0-9_-]+\/sessions$/, session: false, personal: true },
   // Onboarding choices (skills, topics, product types), read by the client onboarding steps.
   { methods: ["GET"], pattern: /^catalog\/onboarding-options$/, session: false },
   // Company and trainer requests: country list, phone codes, and cities.
@@ -312,7 +317,7 @@ async function forward(request: NextRequest, context: Context): Promise<NextResp
   const accessToken =
     (expertRoute ? request.cookies.get(EXPERT_ACCESS_COOKIE)?.value : undefined) ??
     request.cookies.get(ACCESS_COOKIE)?.value;
-  if (rule.session && !accessToken) {
+  if (!accessToken && (rule.session || (rule.personal && request.cookies.has(SESSION_COOKIE)))) {
     return authError(401, "unauthenticated", "سجّل الدخول للمتابعة.");
   }
 
