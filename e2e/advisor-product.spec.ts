@@ -45,6 +45,19 @@ async function type(page: Page, text: string) {
   await input(page).press("Enter");
 }
 
+// In `next dev` the error badge sits over the floating launcher and takes its clicks; production has no badge.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    const style = document.createElement("style");
+    style.textContent = "nextjs-portal{display:none!important}";
+    new MutationObserver((_, seen) => {
+      if (!document.head) return;
+      document.head.append(style);
+      seen.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  }),
+);
+
 test("a guest asks a suggested question from the page, with its product", async ({ page }) => {
   const { bodies } = await script(page);
   await page.goto(COURSE);
@@ -61,6 +74,23 @@ test("a guest asks a suggested question from the page, with its product", async 
   expect(bodies).toHaveLength(1);
   // An answer without cards is not "no results".
   await expect(panel(page).getByText("لم أجد نتيجة مطابقة")).toHaveCount(0);
+});
+
+test("an answer that names the mobile app shows the footer's store links", async ({ page }) => {
+  await script(page);
+  await page.goto(COURSE);
+  await block(page).getByRole("button", { name: "ما المهارات التي سأكتسبها؟" }).click();
+  await expect(panel(page)).toContainText("إجابة:");
+  await expect(panel(page).getByRole("list", { name: "تطبيق ماستري أكاديمي" })).toHaveCount(0);
+
+  await type(page, "هل التطبيق على Google Play و App Store؟");
+  const links = panel(page).getByRole("list", { name: "تطبيق ماستري أكاديمي" }).getByRole("link");
+  await expect(links).toHaveCount(2);
+  for (const [index, host] of ["play.google.com", "apps.apple.com"].entries()) {
+    const href = await links.nth(index).getAttribute("href");
+    expect(href).toContain(host);
+    await expect(page.locator(`footer a[href="${href}"]`)).toHaveCount(1);
+  }
 });
 
 test("the field question is started for the visitor and sent once completed", async ({ page }) => {

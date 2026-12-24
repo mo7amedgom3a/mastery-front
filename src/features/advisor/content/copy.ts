@@ -46,6 +46,8 @@ export const advisorCopy = {
   plansSuggestionsTitle: "أسئلة عن الاشتراك",
   askPlans: "اسأل عن:",
   /** Under an answer the advisor did not have. */
+  appTitle: "تطبيق ماستري أكاديمي",
+  appLink: (store: string) => `تطبيق ماستري أكاديمي على ${store} (يفتح في نافذة جديدة)`,
   contactTitle: "كيف تحب أن نساعدك؟",
   contactTicket: "افتح تذكرة لفريق الدعم",
   contactWhatsapp: "راسل فريق المبيعات",

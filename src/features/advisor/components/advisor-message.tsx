@@ -9,6 +9,7 @@ import { focusAdvisorInput } from "../model/ids";
 import { useAdvisorStore } from "../model/store";
 import type { AdvisorProduct, ChatMessage } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
+import { AdvisorAppLinks, mentionsApp } from "./advisor-app-links";
 import { AdvisorContact } from "./advisor-contact";
 import { AdvisorCatalogGuide } from "./advisor-catalog-guide";
 import { AdvisorMarkdown } from "./advisor-markdown";
@@ -146,6 +147,8 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
             </>
           )}
         </div>
+
+        {message.status === "done" && mentionsApp(message.text) ? <AdvisorAppLinks /> : null}
 
         {message.needsAnalysis ? <AdvisorNeedsAnalysis analysis={message.needsAnalysis} products={products} /> : null}
 
