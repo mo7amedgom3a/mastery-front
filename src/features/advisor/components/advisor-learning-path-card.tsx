@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/format";
 import { trackAdvisor } from "@/lib/observability/behavior";
 
 import { advisorCopy } from "../content/copy";
-import { closeAdvisorOnSmallScreen } from "../model/store";
+import { closeAdvisorOnSmallScreen, useAdvisorStore } from "../model/store";
 import type { AdvisorLearningPath } from "../model/types";
 
 /**
@@ -57,7 +57,7 @@ export function AdvisorLearningPathCard({ path }: { path: AdvisorLearningPath })
       <AppLink
         href={href}
         onClick={() => {
-          trackAdvisor("ai_recommendation_clicked", { kind: "learning_path", status: path.status, path_id: path.path_id ?? null });
+          trackAdvisor("ai_recommendation_clicked", { kind: "learning_path", status: path.status, path_id: path.path_id ?? null, conversation_id: useAdvisorStore.getState().conversationId });
           closeAdvisorOnSmallScreen();
         }}
         className="ma-btn ma-btn--primary ma-btn--sm w-fit no-underline"

@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api/client";
 import type { LearningPath, LearningPathChange, LearningPathEditOp, LearningPathScheduleRequest } from "@/lib/api/learning-paths";
 import { refreshOnce } from "@/lib/auth/client";
 import { createRequestId, getClientFingerprint } from "@/lib/customer-tracking";
+import { trackAi } from "@/lib/observability/behavior";
 
 export type PlannerMode = "build" | "replan" | "edit";
 
@@ -96,11 +97,40 @@ function post(request: PlannerRequest, signal: AbortSignal): Promise<Response> {
   });
 }
 
+/** One planner turn, from the chat, the wizard or the edit box; counted in PostHog without its text. */
+export async function streamPlannerTurn(
+  request: PlannerRequest,
+  onEvent: (event: PlannerEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const context = { conversation_id: request.sessionId, surface: request.mode };
+  const startedAt = Date.now();
+  let outcome = "failed";
+  trackAi("ai_message_sent", "learning_path", context);
+  try {
+    await runTurn(
+      request,
+      (event) => {
+        if (event.type === "final") outcome = event.reply.kind;
+        else if (event.type === "error") {
+          outcome = event.code;
+          if (event.code === "points_used_up") trackAi("ai_points_used_up", "learning_path", context);
+        }
+        onEvent(event);
+      },
+      signal,
+    );
+  } finally {
+    const status = signal.aborted && outcome === "failed" ? "cancelled" : outcome;
+    trackAi("ai_reply_received", "learning_path", { ...context, status, duration_ms: Date.now() - startedAt });
+  }
+}
+
 /**
- * One planner turn: hands each server-sent event to `onEvent` as it arrives and resolves when the
+ * Hands each server-sent event to `onEvent` as it arrives and resolves when the
  * stream ends. An expired session is renewed once and the turn sent again.
  */
-export async function streamPlannerTurn(
+async function runTurn(
   request: PlannerRequest,
   onEvent: (event: PlannerEvent) => void,
   signal: AbortSignal,

@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/study";
 import { followTurn } from "@/lib/api/turn-stream";
 import { createRequestId } from "@/lib/customer-tracking";
+import { trackAi } from "@/lib/observability/behavior";
 
 import { MAX_MESSAGE } from "./copy";
 import type { StudyScope } from "./scope";
@@ -73,6 +74,8 @@ export function useStudyChat({
   const [stopping, setStopping] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const sending = useRef(false);
+  /** The message sent from this tab, so its reply is counted once however many tabs follow it. */
+  const sent = useRef<{ runId: string; at: number } | null>(null);
 
   const messages = conversationId ? (detail.data?.messages ?? []) : [];
   const runningId = messages.find(isRunning)?.run_id ?? null;
@@ -95,6 +98,11 @@ export function useStudyChat({
       );
     const update = (change: (turn: LiveTurn) => LiveTurn) =>
       setLive((turn) => change(turn?.runId === runningId ? turn : { runId: runningId, steps: [], text: "", lost: false }));
+    const trackReply = (status: string) => {
+      if (sent.current?.runId !== runningId) return;
+      trackAi("ai_reply_received", "study", { conversation_id: conversationId, status, duration_ms: Date.now() - sent.current.at });
+      sent.current = null;
+    };
     const onEvent = (event: StudyTurnEvent) => {
       if (event.type === "accepted") update((turn) => ({ ...turn, steps: [], text: "", lost: false }));
       else if (event.type === "progress") {
@@ -103,6 +111,7 @@ export function useStudyChat({
       else if (event.type === "text") update((turn) => ({ ...turn, text: turn.text + event.delta }));
       else if (event.type === "final") {
         const { kind, text, citations, suggestions, follow_ups, artifacts = [], plan = null, memory = null } = event;
+        trackReply(kind);
         settle({ status: "done", answer: { kind, text, citations, suggestions, follow_ups, artifacts, plan, memory } });
         if (artifacts.length > 0) {
           void queryClient.invalidateQueries({ queryKey: studyKeys.artifacts() });
@@ -112,6 +121,7 @@ export function useStudyChat({
         // The agent may have marked a lesson as studied.
         void queryClient.invalidateQueries({ queryKey: [...studyKeys.all, "outline"] });
       } else {
+        trackReply(event.code === "stopped" ? "cancelled" : "failed");
         settle({ status: event.code === "stopped" ? "cancelled" : "failed", error_code: event.code });
         // A failed answer gives its message back.
         void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
@@ -164,6 +174,8 @@ export function useStudyChat({
         return startStudyTurn(body);
       });
       setLimits(started.limits);
+      sent.current = { runId: started.run_id, at: Date.now() };
+      trackAi("ai_message_sent", "study", { conversation_id: started.conversation_id });
       const now = new Date().toISOString();
       const added: StudyMessage = { run_id: started.run_id, status: "running", question: message, answer: null, error_code: null, created_at: now };
       queryClient.setQueryData<StudyConversationDetail>(studyKeys.conversation(started.conversation_id), (current) => ({
@@ -185,7 +197,10 @@ export function useStudyChat({
     } catch (cause) {
       setLimits(limitsFromError(cause));
       setError(sendErrorText(cause));
-      if (studyErrorCode(cause) === "points_used_up") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
+      if (studyErrorCode(cause) === "points_used_up") {
+        trackAi("ai_points_used_up", "study", { conversation_id: target });
+        void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
+      }
       if (conversationId && studyErrorCode(cause) === "conversation_busy") {
         void queryClient.invalidateQueries({ queryKey: studyKeys.conversation(conversationId) });
       }

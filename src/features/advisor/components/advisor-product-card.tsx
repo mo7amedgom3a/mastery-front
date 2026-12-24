@@ -5,7 +5,7 @@ import { formatMinutes, formatPrice } from "@/lib/format";
 import { trackAdvisor, trackProductClickFromHref } from "@/lib/observability/behavior";
 
 import { advisorCopy, productTypeLabel } from "../content/copy";
-import { closeAdvisorOnSmallScreen } from "../model/store";
+import { closeAdvisorOnSmallScreen, useAdvisorStore } from "../model/store";
 import type { AdvisorMode, AdvisorProduct } from "../model/types";
 
 /**
@@ -25,7 +25,7 @@ export function AdvisorProductCard({ product, position, mode = "fast" }: { produ
     <AppLink
       href={href}
       onClick={() => {
-        trackAdvisor("ai_recommendation_clicked", { slug: product.slug, product_type: product.product_type, position, mode });
+        trackAdvisor("ai_recommendation_clicked", { slug: product.slug, product_type: product.product_type, position, mode, conversation_id: useAdvisorStore.getState().conversationId });
         trackProductClickFromHref(href, product.title, { surface: "ai_advisor", position });
         closeAdvisorOnSmallScreen();
       }}

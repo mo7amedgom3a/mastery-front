@@ -27,6 +27,7 @@ import {
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
+import { trackAi } from "@/lib/observability/behavior";
 
 import { ChatPanel } from "./components/chat-panel";
 import { ItemPanel } from "./components/item-panel";
@@ -119,6 +120,7 @@ function startersFor(course: StudyCourse | null): string[] {
 const isCourse = (course: StudyCourse, asked: string | null) => asked !== null && (course.course_id === asked || course.slug === asked);
 
 function Workspace({ home }: { home: StudyHome }) {
+  useEffect(() => trackAi("ai_opened", "study", { surface: "page" }), []);
   const params = useSearchParams();
   const queryClient = useQueryClient();
   const conversationId = params.get("chat");

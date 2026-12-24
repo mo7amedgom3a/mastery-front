@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
+import { trackAi } from "@/lib/observability/behavior";
 
 import { sameProduct, type AdvisorProductFocus, type ProductSuggestion } from "./product-focus";
 import { isGuestLimit, streamAdvisor } from "./stream";
@@ -194,6 +195,10 @@ export const useAdvisorStore = create<AdvisorState>()(
           ],
         }));
         let finished = false;
+        const startedAt = Date.now();
+        const about = product ? { product_type: product.type, product_slug: product.slug } : {};
+        const trackReply = (status: string, conversationId = get().conversationId) =>
+          trackAi("ai_reply_received", "advisor", { ...about, conversation_id: conversationId, status, duration_ms: Date.now() - startedAt });
         try {
           await streamAdvisor(
             // No mode: the agent picks a direct answer or a needs diagnosis for every turn.
@@ -206,15 +211,18 @@ export const useAdvisorStore = create<AdvisorState>()(
               }
               if (event.type === "run_started") {
                 set({ conversationId: event.conversation_id });
+                trackAi("ai_message_sent", "advisor", { ...about, conversation_id: event.conversation_id });
               } else if (event.type === "token") {
                 const message = get().messages.find((item) => item.id === answerId);
                 patch(answerId, { text: (message?.text ?? "") + event.text });
               } else if (event.type === "final") {
                 finished = true;
                 finish(answerId, event.answer, Boolean(product));
+                trackReply("done", event.answer.conversation_id);
               } else if (event.type === "error") {
                 // A conversation the backend won't continue (closed, another account's): the next question starts fresh.
                 finished = true;
+                trackReply("failed");
                 patch(answerId, { status: "error", error: "failed", showCatalog: !product });
                 set({ conversationId: null, mood: "idle" });
               }
@@ -222,6 +230,7 @@ export const useAdvisorStore = create<AdvisorState>()(
             current.signal,
           );
           if (!finished) {
+            trackReply("failed");
             patch(answerId, { status: "error", error: "failed", showCatalog: !product });
             set({ mood: "idle" });
           }
@@ -239,6 +248,7 @@ export const useAdvisorStore = create<AdvisorState>()(
             }));
             return;
           }
+          trackReply("failed");
           patch(answerId, { status: "error", error: error instanceof ApiError && error.status === 429 ? "rate_limited" : "failed" });
           set({ mood: "idle" });
         } finally {
