@@ -1,9 +1,12 @@
 import type { PostHog } from "posthog-js";
 
+import { cleanException } from "./clean-exception";
+
 /**
  * PostHog (product analytics: events, funnels, session replay, heatmaps) lives behind this module.
- * It is the non-technical counterpart to Faro: Faro keeps errors, web vitals and traces for
- * engineers; PostHog gets the business events the product team asks questions about.
+ * It is the non-technical counterpart to Faro: Faro keeps web vitals, traces and errors for
+ * engineers; PostHog gets the business events the product team asks questions about, and the errors
+ * a customer met, so staff see them beside that visit's recording.
  *
  * The SDK is loaded lazily (dynamic import once the browser is idle), so it never sits in the
  * hydration bundle and cannot delay LCP or interactivity. Calls made before it loads are queued and
@@ -70,8 +73,10 @@ export function initPostHog(): void {
           capture_pageview: "history_change",
           autocapture: true,
           enable_heatmaps: true,
-          // Errors and web vitals belong to Faro; don't duplicate them here.
-          capture_exceptions: false,
+          // Faro has the errors too: here they belong to a customer's session (admin, customer profile).
+          capture_exceptions: true,
+          before_send: cleanException,
+          // Web vitals belong to Faro.
           capture_performance: false,
           person_profiles: "identified_only",
           persistence: "localStorage+cookie",

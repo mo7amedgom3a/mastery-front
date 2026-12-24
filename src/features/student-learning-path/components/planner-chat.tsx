@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import { getLearningPathConversation, type LearningPath, type LearningPathMessage } from "@/lib/api/learning-paths";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber } from "@/lib/format";
+import { trackAi } from "@/lib/observability/behavior";
 
 import { streamPlannerTurn, type PlannerBrief, type PlannerEvent, type PlannerInsight, type PlannerMode } from "../model/stream";
 import { PlannerCost, PlannerPointsUsedUp, plannerErrorText, usePlannerPoints } from "./planner-points";
@@ -125,6 +126,7 @@ export function PlannerChat({
   const plannerPoints = usePlannerPoints();
 
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => trackAi("ai_opened", "learning_path", { surface: mode }), [mode]);
   useEffect(() => {
     const controller = new AbortController();
     getLearningPathConversation(undefined, { signal: controller.signal })

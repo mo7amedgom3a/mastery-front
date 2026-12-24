@@ -23,6 +23,7 @@ import {
   type StudyHome,
 } from "@/lib/api/study";
 import { createRequestId } from "@/lib/customer-tracking";
+import { trackAi } from "@/lib/observability/behavior";
 
 import { artifactErrorText, isWritten } from "./copy";
 import type { StudyScope } from "./scope";
@@ -94,12 +95,16 @@ export function useStudyItems() {
     }));
 
   const started = ({ artifact, limits }: StudyArtifactStarted) => {
+    trackAi("ai_item_created", "study", { item_type: artifact.kind });
     setItems((current) => [artifact, ...current.filter((item) => item.artifact_id !== artifact.artifact_id)]);
     queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
   };
   const refused = (error: unknown) => {
     const limits = limitsFromError(error);
-    if (studyErrorCode(error) === "points_used_up") void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
+    if (studyErrorCode(error) === "points_used_up") {
+      trackAi("ai_points_used_up", "study");
+      void queryClient.invalidateQueries({ queryKey: studyKeys.points() });
+    }
     if (limits) queryClient.setQueryData<StudyHome>(studyKeys.home(), (home) => (home ? { ...home, limits } : home));
   };
 

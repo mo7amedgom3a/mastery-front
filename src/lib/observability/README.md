@@ -120,7 +120,9 @@ Configuration (see `initPostHog`):
 
 - `$pageview` / `$pageleave` on every App Router navigation (`capture_pageview: "history_change"`).
 - Autocapture and heatmaps on; session replay on for everyone, with **all inputs and text masked**.
-- `capture_exceptions` and `capture_performance` off — errors and web vitals stay in Faro.
+- `capture_exceptions` on, so an error belongs to a customer's session (Faro has it too, with traces);
+  `clean-exception.ts` cuts query strings, emails and tokens first. `capture_performance` off: web
+  vitals stay in Faro.
 - `person_profiles: "identified_only"`; signed-in visitors are identified by `customer_id`.
 - Every event carries `faro_session_id` (super property) to jump from PostHog to the Faro session.
 
@@ -159,13 +161,17 @@ PostHog is unconfigured or the backend is unreachable.
 | `coupon_applied` / `coupon_rejected` | — | the quote's verdict on a coupon code (once per code) | `code`, `status`, `discount_amount`, `currency` |
 | `payment_method_selected` | — | payment method picker on the cart | `payment_method` (`card`, `mada`, `apple_pay`, `tabby`, `tamara`), `total`, `currency` |
 | `checkout_started` | `order_created` | order created at "pay" | `order_number`, `status`, `total`, `currency`, `lines`, `payment_method` |
-| `payment_completed` / `payment_failed` | `payment_settled` | payment outcome | `order_number`, `status`, `total`, `currency`, `payment_method` |
+| `payment_completed` / `payment_failed` / `payment_cancelled` | `payment_settled` | payment outcome | `order_number`, `status`, `total`, `currency`, `payment_method` |
 | `order_viewed` | `order_viewed` | order result page | `order_number`, `status`, `outcome` |
+| `ai_advisor_opened`, `ai_recommendation_clicked` | same | the advisor widget | `surface`, `slug`, `position`, `conversation_id` |
+| `ai_opened` | — | «ماستري الذكي» and the path planner open | `agent`, `surface` |
+| `ai_message_sent` / `ai_reply_received` | — | every AI chat turn; never the text | `agent`, `conversation_id`, `product_type`, `product_slug`, `status`, `duration_ms` |
+| `ai_item_created` | — | a quiz, map, guide… was started | `agent`, `item_type` |
+| `ai_points_used_up` | — | refused for lack of points | `agent`, `conversation_id` |
 | `login_started`, `signed_up`, `signed_in`, `signed_out`, `auth_gate_opened` | same (`registered` for `signed_up`) | explicit auth actions | `route` |
 
 Reserved in `ProductEvent` for features that don't exist yet: `subscription_started`,
-`subscription_cancelled`, `lesson_started`, `lesson_completed`, `ai_advisor_opened`,
-`ai_recommendation_clicked`. New features should use these names.
+`subscription_cancelled`, `lesson_started`, `lesson_completed`. New features should use these names.
 
 Click context: `ProductCard` parses kind + id from the detail href, so **every** card surface is
 covered with no per-call-site work. Surfaces that know their context also pass

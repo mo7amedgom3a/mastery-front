@@ -23,7 +23,7 @@ import type { ShopItem } from "@/lib/shop/store";
  */
 
 /**
- * PostHog event names. `subscription_*`, `lesson_*` and `ai_*` have no flow in the app yet; they
+ * PostHog event names. `lesson_*` and some `subscription_*` have no flow in the app yet; they
  * are named here so the features that add them use the agreed taxonomy.
  */
 export type ProductEvent =
@@ -41,6 +41,7 @@ export type ProductEvent =
   | "checkout_redirect_stalled"
   | "payment_completed"
   | "payment_failed"
+  | "payment_cancelled"
   | "order_viewed"
   | "login_started"
   | "signed_up"
@@ -57,6 +58,7 @@ export type ProductEvent =
   | "advisor_contact_clicked"
   | "ai_advisor_opened"
   | "ai_recommendation_clicked"
+  | AiEvent
   | "autocomplete_selected"
   | "autocomplete_impression"
   | "search_correction_selected";
@@ -399,10 +401,18 @@ export function trackCheckout(
   });
 }
 
-function checkoutEvent(eventType: CheckoutEvent, attributes: Record<string, unknown>): ProductEvent {
+/** The API says `succeeded` for a paid order. */
+const PAID = new Set<unknown>(["succeeded", "paid"]);
+
+export function checkoutEvent(eventType: CheckoutEvent, attributes: Record<string, unknown>): ProductEvent {
   if (eventType === "order_created") return "checkout_started";
   if (eventType === "redirect_stalled") return "checkout_redirect_stalled";
-  if (eventType === "payment_settled") return attributes.status === "paid" ? "payment_completed" : "payment_failed";
+  if (eventType === "payment_settled") {
+    if (PAID.has(attributes.status)) return "payment_completed";
+    // An old order opened again after its refund: neither a sale nor a failed payment.
+    if (String(attributes.status).endsWith("refunded")) return "order_viewed";
+    return attributes.status === "cancelled" ? "payment_cancelled" : "payment_failed";
+  }
   return "order_viewed";
 }
 
@@ -459,4 +469,27 @@ export function trackAdvisor(eventType: AdvisorEvent, metadata?: Record<string, 
   const route = currentRoute();
   const payload = { route, ...metadata };
   send(eventType, eventType, payload, { entityType: "advisor", metadata: { ...payload, route: route ?? null } });
+}
+
+export type AiAgent = "advisor" | "study" | "learning_path";
+export type AiEvent = "ai_opened" | "ai_message_sent" | "ai_reply_received" | "ai_item_created" | "ai_points_used_up";
+
+export type AiEventContext = {
+  /** Links the chat in the admin to this visit's recording. */
+  conversation_id?: string | null;
+  surface?: string;
+  product_type?: string;
+  product_slug?: string;
+  /** How the reply ended, or what kind of item was made. */
+  status?: string;
+  item_type?: string;
+  duration_ms?: number;
+};
+
+/**
+ * A step in a chat with one of the AI agents (PostHog only: the backend stores the chats, tokens and
+ * cost itself). The type lists every property on purpose: what the customer or the agent wrote is never sent.
+ */
+export function trackAi(event: AiEvent, agent: AiAgent, context: AiEventContext = {}): void {
+  captureEvent(event, { route: currentRoute(), agent, ...context });
 }
