@@ -2,7 +2,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PACKAGES_LISTED } from "@/config/catalog";
 import type { ExpertCardVM } from "@/features/experts-directory/model";
-import type { PlanVM } from "@/features/subscriptions/model/plans";
+import { plusPlan, type PlanVM } from "@/features/subscriptions/model/plans";
 import { LiveSpotlightCarousel } from "@/features/live-training/sections/live-spotlight-carousel";
 
 import { PersonalLandingProvider } from "./components/personal-landing";
@@ -49,7 +49,7 @@ export function LandingPage({
         {/* QA UI/UX review: «كل طرق التعلّم» comes straight after the hero as the page's main
             section (BUG-011). The expert-name ticker is hidden: experts already appear in the hero
             and the experts section (BUG-009). Re-enable by restoring <ExpertsTicker /> here. */}
-        <HeroSection />
+        <HeroSection plusHref={plusPlan(plans)?.href} />
         <OfferingsSection />
         <LiveSpotlightCarousel trainings={data.liveTrainings} />
         <StatsSection stats={data.stats} />

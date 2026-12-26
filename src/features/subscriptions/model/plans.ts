@@ -218,6 +218,12 @@ export function aiPointsCount(plan: Pick<PlanVM, "aiPoints" | "audience">): stri
   return `${points} شهرياً${plan.audience === "company" ? " لكل موظف" : ""}`;
 }
 
+/** «ماستري بلس»: the individual full-library plan, yearly (best value) before monthly. */
+export function plusPlan(plans: readonly PlanVM[]): PlanVM | null {
+  const plus = plans.filter((plan) => plan.audience === "individual" && plan.planType === "full_library");
+  return plus.find((plan) => plan.interval === "year") ?? plus[0] ?? null;
+}
+
 export type CatalogFeatureVM = { key: string; icon: string | null; title: string; description: string | null };
 
 export function toCatalogFeatureVM(feature: SubscriptionFeature): CatalogFeatureVM {

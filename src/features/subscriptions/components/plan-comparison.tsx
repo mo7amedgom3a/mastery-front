@@ -39,7 +39,7 @@ function programs(plan: PlanVM): ReactNode {
  */
 const COVERAGE_KEYS_WITHOUT_ROW = new Set(["recorded_courses", "completion_certificate"]);
 /** Catalog features that say the same as a coverage row; they are skipped when the coverage rows are shown. */
-const COVERAGE_FEATURE_KEYS = new Set(["full_library", "recorded_diplomas", "professional_certificates"]);
+const COVERAGE_FEATURE_KEYS = new Set(["full_library", "recorded_diplomas", "professional_certificates", "all_diplomas_certificates"]);
 
 function coverageCell(item: PlanCoverageVM | undefined): ReactNode {
   if (!item) return missing;

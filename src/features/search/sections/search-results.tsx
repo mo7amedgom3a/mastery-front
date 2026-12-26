@@ -257,17 +257,14 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
   }
 
   const empty = results !== null && results.cards.length === 0;
-  // Recommendations open the unfiltered listing, and stand in for results when a search has none.
-  const startRail = isRoot && state.page === 1;
-  const fallbackRail = empty && !startRail;
+  // Recommendations follow the unfiltered listing (its courses come first), and stand in for results when a search has none.
+  const showRail = (isRoot && state.page === 1) || empty;
   // Counts describe the catalog, not a keyword search, so they are hidden while one is active.
   const showCounts = view.countsKnown && !state.q;
   const visibleFilters = view.activeFilters;
 
   return (
     <div className="min-w-0 space-y-8">
-      {startRail ? <RecommendationRail className="border-b border-line pb-10" /> : null}
-
       <div className="min-w-0">
         <SearchTypeTabs tabs={view.tabs} />
         <section aria-label="الفلاتر" className="mt-5 space-y-4">
@@ -321,7 +318,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
             ) : !empty ? (
               <ResultGrid state={state} results={results} heading={heading} />
             ) : isRoot ? (
-              // Nothing was searched for, so nothing was "not found": the rail above is the page.
+              // Nothing was searched for, so nothing was "not found": the rail below is the page.
               <p className="m-0 text-fg-muted">لا توجد برامج معروضة هنا الآن.</p>
             ) : (
               <EmptyState state={state} otherTabs={view.otherTabs} />
@@ -330,7 +327,7 @@ export async function SearchResults({ state, catalog, heading, isRoot }: SearchR
         </PendingRegion>
       </div>
 
-      {fallbackRail ? <RecommendationRail className="border-t border-line pt-10" /> : null}
+      {showRail ? <RecommendationRail className="border-t border-line pt-10" /> : null}
     </div>
   );
 }

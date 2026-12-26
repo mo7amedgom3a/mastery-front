@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import type { CSSProperties } from "react";
 
 import { VerticalMarqueeGrid } from "@/components/motion/vertical-marquee-grid";
@@ -34,7 +35,7 @@ const columns = buildColumns(heroPortraits, COLUMN_COUNT);
  * implementation downloaded 54 eager 500–800 KB PNGs from the legacy host, which is what made
  * mobile LCP 5.5 s.
  */
-export function HeroSection() {
+export function HeroSection({ plusHref = heroCopy.secondary.href }: { plusHref?: Route }) {
   return (
     <section aria-labelledby="hero-title" data-landing-surface="alt" className="relative isolate overflow-hidden bg-surface-alt">
       {/* Wide screens only: the full-height collage beside the copy. It starts at the page gutter like
@@ -78,9 +79,12 @@ export function HeroSection() {
               <ButtonLink href={heroCopy.primary.href} variant="primary" size="lg">
                 {heroCopy.primary.label}
               </ButtonLink>
-              <ButtonLink href={heroCopy.secondary.href} variant="soft" size="lg">
-                {heroCopy.secondary.label}
-              </ButtonLink>
+              {/* The pricing cards' animated glow, on a button (styles/subscriptions.css). */}
+              <span className="ma-plan-glow ma-plan-glow--btn">
+                <ButtonLink href={plusHref} variant="secondary" size="lg" className="flex-1">
+                  {heroCopy.secondary.label}
+                </ButtonLink>
+              </span>
             </div>
           </ContinueLearningCta>
         </div>

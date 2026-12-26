@@ -42,8 +42,12 @@ export function PlanCard({
   /** `/subscriptions?lab=…`: this plan opens the lab the visitor came from. */
   highlighted?: boolean;
 }) {
-  const library = libraryLine(plan);
-  const labs = labsLine(plan.labs);
+  // Individual plans show the admin's own library and labs features (title + detail); the lines worked out
+  // from the plan only stand in when it has no such feature.
+  const adminWords = (match: (feature: PlanVM["features"][number]) => boolean) =>
+    plan.audience === "individual" && plan.features.some(match);
+  const library = adminWords((f) => f.key === "full_library") ? null : libraryLine(plan);
+  const labs = adminWords((f) => f.icon === "flask-conical") ? null : labsLine(plan.labs);
   // The monthly points are on the plan's page and in the comparison; the card only says it is included.
   // Usually that is its own catalog feature; a plan with points but without the feature gets the line here.
   const aiLine = Boolean(plan.aiPoints) && !plan.features.some((f) => f.key === AI_FEATURE_KEY);

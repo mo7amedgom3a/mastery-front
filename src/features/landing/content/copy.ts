@@ -6,7 +6,8 @@ export const heroCopy = {
   title: "نبني قادة العصر الرقمي",
   lead: "تعلّم التسويق والإدارة والقيادة وريادة الأعمال بالعربية، من خبراء يمارسون ما يدرّسونه — دورات مسجّلة، دبلومات مباشرة، استشارات فردية، وتجارب محاكاة مخصّصة لك.",
   primary: { label: "استكشف الدورات", href: routes.courses },
-  secondary: { label: "درّب فريقك", href: routes.businessB2b },
+  /** Opens the «ماستري بلس» plan page; this is where it goes while the plans API is down. */
+  secondary: { label: "اشتراك ماستري بلس", href: routes.subscriptions },
 } as const;
 
 export const aboutCopy = {
