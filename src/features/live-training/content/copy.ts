@@ -92,6 +92,8 @@ export const detailCopy = {
     /** The next cohort's registration opens on a date. */
     opensTitle: (when: string) => `يفتح التسجيل ${when}`,
     opensLead: "سجّل الآن بدون دفع، وسنراسلك فور فتح التسجيل لتحجز مقعدك وتتم الدفع.",
+    /** Registration is still open after the cohort's last live session. */
+    sessionsEnded: "انتهت الجلسات المباشرة لهذه الدفعة، والتسجيل فيها ما زال مفتوحًا.",
     closesAt: (when: string) => `يغلق التسجيل ${when}`,
     register: "سجّل في الدفعة القادمة",
     registered: "تم تسجيلك في الدفعة القادمة",

@@ -1,8 +1,8 @@
 "use client";
 
 import { clsx as cn } from "clsx";
-import { Headset, Maximize2, Minimize2, RotateCcw, Send, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { CircleHelp, Headset, Maximize2, Minimize2, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { BidiText, textDir } from "@/components/content/bidi";
 import { apiFetch } from "@/lib/api/client";
@@ -13,11 +13,12 @@ import { supportCopy } from "../content/support-copy";
 import { ADVISOR_INPUT_ID, ADVISOR_LAUNCHER_ID, ADVISOR_PANEL_ID, focusAdvisorInput } from "../model/ids";
 import { FIELD_QUESTION_START, sameProduct } from "../model/product-focus";
 import { useAdvisorStore, type AdvisorTab } from "../model/store";
-import type { AdvisorSuggestion } from "../model/types";
+import type { AdvisorQuestionGroup, AdvisorSuggestion } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorLoginDialog } from "./advisor-login-dialog";
 import { AdvisorMessage } from "./advisor-message";
 import { AdvisorSupport } from "./advisor-support";
+import { CommonQuestions } from "./common-questions";
 import { ProductQuestions } from "./product-questions";
 
 const MAX_QUESTION_CHARS = 1000;
@@ -30,6 +31,8 @@ export function AdvisorPanel() {
   const busy = useAdvisorStore((state) => state.busy);
   const mood = useAdvisorStore((state) => state.mood);
   const suggestions = useAdvisorStore((state) => state.suggestions);
+  const questionGroups = useAdvisorStore((state) => state.questionGroups);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
   const pendingQuestion = useAdvisorStore((state) => state.pendingQuestion);
   const loginOpen = useAdvisorStore((state) => state.loginOpen);
   const focus = useAdvisorStore((state) => state.focus);
@@ -42,12 +45,12 @@ export function AdvisorPanel() {
   useEffect(() => {
     if (suggestions.length) return;
     const controller = new AbortController();
-    apiFetch<{ items: AdvisorSuggestion[] }>("/api/v1/advisor/suggestions", {
+    apiFetch<{ items: AdvisorSuggestion[]; groups?: AdvisorQuestionGroup[] }>("/api/v1/advisor/suggestions", {
       sameOrigin: true,
       query: { locale: "ar" },
       signal: controller.signal,
     })
-      .then((data) => setSuggestions(data.items ?? []))
+      .then((data) => setSuggestions(data.items ?? [], data.groups ?? []))
       .catch(() => undefined);
     return () => controller.abort();
   }, [suggestions.length, setSuggestions]);
@@ -187,7 +190,14 @@ export function AdvisorPanel() {
           </div>
         ) : null}
 
-        {fresh && !focus && suggestions.length > 0 ? (
+        {fresh && !focus && questionGroups.length > 0 ? (
+          <div className="flex flex-col gap-2 ps-11">
+            <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.suggestionsTitle}</p>
+            <CommonQuestions groups={questionGroups} idPrefix="ma-advisor-faq" />
+          </div>
+        ) : null}
+
+        {fresh && !focus && questionGroups.length === 0 && suggestions.length > 0 ? (
           <div className="flex flex-col gap-2 ps-11">
             <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.suggestionsTitle}</p>
             <div className="flex flex-wrap gap-2">
@@ -218,7 +228,28 @@ export function AdvisorPanel() {
         ) : null}
       </div>
 
-      <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
+      {/* The common questions stay one tap away once the chat is under way or about a product. */}
+      {questionGroups.length > 0 && !(fresh && !focus) ? (
+        <div className="flex flex-col gap-2 border-t border-line px-3 pt-2">
+          {questionsOpen ? (
+            <div id="ma-advisor-faq-again" className="max-h-56 overflow-y-auto overscroll-contain">
+              <CommonQuestions groups={questionGroups} idPrefix="ma-advisor-faq-more" onAsk={() => setQuestionsOpen(false)} />
+            </div>
+          ) : null}
+          <button
+            type="button"
+            aria-expanded={questionsOpen}
+            aria-controls={questionsOpen ? "ma-advisor-faq-again" : undefined}
+            onClick={() => setQuestionsOpen((open) => !open)}
+            className="ma-btn ma-btn--bare ma-btn--sm min-h-11 self-start gap-1.5 text-sm text-fg-muted"
+          >
+            <CircleHelp aria-hidden="true" className="size-4 fill-none" />
+            {questionsOpen ? advisorCopy.hideSuggestions : advisorCopy.suggestionsTitle}
+          </button>
+        </div>
+      ) : null}
+
+      <form onSubmit={submit} className={cn("flex items-end gap-2 p-3", questionGroups.length > 0 && !(fresh && !focus) ? "pt-1" : "border-t border-line")}>
         <label htmlFor={ADVISOR_INPUT_ID} className="sr-only">
           {advisorCopy.placeholder}
         </label>

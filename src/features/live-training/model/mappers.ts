@@ -95,20 +95,22 @@ function formatSessionTime(dto: LiveTrainingDto): string {
   return `${window} (${dto.timezone_label})`.trim();
 }
 
-/** Upcoming or still running at `now`: the last session hasn't ended. */
+/** Upcoming, still running at `now`, or still taking registrations after its last session (staff decide when to close it). */
 export function isOpen(dto: LiveTrainingDto, now: number): boolean {
   const end = Date.parse(dto.ends_at);
-  return Number.isFinite(end) && end > now;
+  return dto.scheduled || (Number.isFinite(end) && end > now);
 }
 
 /**
  * Storefront order, the same rule as the backend's `live_order`: upcoming first (soonest start
- * first), then running (soonest end first), then ended (most recent first).
+ * first), then running (soonest end first), then ended (most recent first). One whose sessions ended but that still
+ * takes registrations comes last of the running.
  */
 export function byLiveOrder(now: number): (a: LiveTrainingDto, b: LiveTrainingDto) => number {
   const key = (dto: LiveTrainingDto): [number, number] => {
     const start = Date.parse(dto.starts_at);
     const end = Date.parse(dto.ends_at);
+    if (Number.isFinite(end) && end <= now && dto.scheduled) return [1, Number.MAX_SAFE_INTEGER];
     if (Number.isFinite(end) && end <= now) return [2, -(Number.isFinite(start) ? start : end)];
     if (Number.isFinite(start) && start <= now) return [1, Number.isFinite(end) ? end : Number.MAX_SAFE_INTEGER];
     return [0, Number.isFinite(start) ? start : Number.MAX_SAFE_INTEGER];

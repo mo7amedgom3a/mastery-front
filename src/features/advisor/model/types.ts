@@ -99,6 +99,9 @@ export type AdvisorSuggestion = {
   cached: boolean;
 };
 
+/** One topic of «الأسئلة الشائعة». */
+export type AdvisorQuestionGroup = { id: string; label: string; questions: string[] };
+
 /** The visitor-safe part of a `step` event (`public_step` in the backend's `services.py`). */
 export type StepPublic = {
   /** `route`: the flow the agent chose for this turn. */

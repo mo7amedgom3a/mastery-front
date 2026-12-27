@@ -8,7 +8,7 @@ import { trackAi } from "@/lib/observability/behavior";
 import { sameProduct, type AdvisorProductFocus, type ProductSuggestion } from "./product-focus";
 import { isGuestLimit, streamAdvisor } from "./stream";
 import { applyTraceEvent } from "./trace";
-import type { AdvisorAnswer, AdvisorSuggestion, AgentMood, ChatMessage } from "./types";
+import type { AdvisorAnswer, AdvisorQuestionGroup, AdvisorSuggestion, AgentMood, ChatMessage } from "./types";
 
 const EXPANDED_KEY = "ma-advisor-expanded";
 /** How long the face smiles after an answer lands. */
@@ -54,6 +54,8 @@ type AdvisorState = {
   supportDraft: SupportDraft | null;
   /** The suggested questions; a guest may ask these (they are answered from cache). Not persisted. */
   suggestions: AdvisorSuggestion[];
+  /** «الأسئلة الشائعة» by topic; empty with a backend that does not send them yet. */
+  questionGroups: AdvisorQuestionGroup[];
   /** The product of the page on screen. Not persisted: the page sets it. */
   pageProduct: AdvisorProductFocus | null;
   /** The product the chat is about; null for general questions. */
@@ -66,7 +68,7 @@ type AdvisorState = {
   /** Opens the support tab on a new ticket with these fields filled in. */
   openTicket: (draft: SupportDraft) => void;
   toggleExpanded: () => void;
-  setSuggestions: (suggestions: AdvisorSuggestion[]) => void;
+  setSuggestions: (suggestions: AdvisorSuggestion[], groups?: AdvisorQuestionGroup[]) => void;
   setSupportEmail: (email: string) => void;
   /** Opens sign-in from the customer-support tab, carrying the email they just used. */
   openSupportLogin: (email: string) => void;
@@ -132,6 +134,9 @@ export function closeAdvisorOnSmallScreen(): void {
 }
 
 const sameQuestion = (a: string, b: string) => a.trim().replace(/\s+/g, " ") === b.trim().replace(/\s+/g, " ");
+/** One of the listed questions, also when it comes as a follow-up under an answer: open to guests. */
+const isCommonQuestion = ({ suggestions, questionGroups }: Pick<AdvisorState, "suggestions" | "questionGroups">, question: string) =>
+  [...suggestions.map((item) => item.question), ...questionGroups.flatMap((group) => group.questions)].some((item) => sameQuestion(item, question));
 
 /** Signed in, for the gate. A check still in flight is waited for, so a signed-in visitor is never asked to sign in. */
 async function isSignedIn(): Promise<boolean> {
@@ -275,6 +280,7 @@ export const useAdvisorStore = create<AdvisorState>()(
         supportEmail: "",
         supportDraft: null,
         suggestions: [],
+        questionGroups: [],
         pageProduct: null,
         focus: null,
         draft: "",
@@ -288,7 +294,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           writeExpanded(expanded);
           set({ expanded });
         },
-        setSuggestions: (suggestions) => set({ suggestions }),
+        setSuggestions: (suggestions, questionGroups = []) => set({ suggestions, questionGroups }),
         setDraft: (draft) => set({ draft }),
         setPageProduct: (pageProduct) => {
           set({ pageProduct });
@@ -336,7 +342,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           const product = options?.product === undefined ? get().focus : options.product;
           // Product questions are open to guests: the server counts the typed ones and answers `guest_limit` past the allowance.
           const open = !options?.analysisAction && product !== null;
-          const suggested = open || (!options?.analysisAction && (options?.suggested || get().suggestions.some((item) => sameQuestion(item.question, question))));
+          const suggested = open || (!options?.analysisAction && (options?.suggested || isCommonQuestion(get(), question)));
           if (!suggested && !(await isSignedIn())) {
             set({ pendingQuestion: question, pendingProduct: product, pendingAction: options?.analysisAction, loginOpen: true, loginReason: "advisor" });
             return;

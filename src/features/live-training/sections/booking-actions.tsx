@@ -225,6 +225,9 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
                     <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
                     {formatCohortRange(cohort)}
                   </p>
+                  {Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
+                    <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
+                  ) : null}
                   {cohort.enrollment_closes_at ? (
                     <p className="m-0 flex items-center gap-1.5 text-xs font-medium">
                       <Clock aria-hidden="true" className="size-3.5 shrink-0" />

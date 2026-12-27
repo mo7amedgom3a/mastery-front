@@ -4,7 +4,7 @@
 export const FOCUS_PRODUCT_TYPES = ["course", "diploma", "live_diploma", "package", "bundle", "consultation", "subscription"] as const;
 export type FocusProductType = (typeof FOCUS_PRODUCT_TYPES)[number];
 
-export const PRODUCT_SUGGESTIONS = ["skills", "outcomes", "audience", "similar", "schedule", "expert", "includes", "plans", "cancel"] as const;
+export const PRODUCT_SUGGESTIONS = ["skills", "outcomes", "audience", "similar", "schedule", "expert", "includes", "plans", "cancel", "certificate", "payment", "syllabus"] as const;
 export type ProductSuggestion = (typeof PRODUCT_SUGGESTIONS)[number];
 
 export const PRODUCT_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,259}$/;
@@ -28,9 +28,9 @@ const NOUN: Record<FocusProductType, string> = {
 
 /** What a page offers to ask: the questions its kind of product can answer best. */
 const SUGGESTIONS: Record<FocusProductType, readonly ProductSuggestion[]> = {
-  course: ["skills", "outcomes", "audience", "similar"],
-  diploma: ["skills", "outcomes", "audience", "similar"],
-  live_diploma: ["schedule", "skills", "audience", "similar"],
+  course: ["skills", "outcomes", "audience", "certificate", "payment", "similar"],
+  diploma: ["syllabus", "skills", "audience", "certificate", "payment", "similar"],
+  live_diploma: ["schedule", "syllabus", "skills", "audience", "certificate", "payment", "similar"],
   package: ["skills", "outcomes", "audience", "similar"],
   bundle: ["skills", "outcomes", "audience", "similar"],
   consultation: ["outcomes", "audience", "expert", "similar"],
@@ -48,6 +48,9 @@ const LABEL: Record<ProductSuggestion, string> = {
   includes: "ماذا يشمل الاشتراك؟",
   plans: "ما الفرق بين الباقات؟",
   cancel: "هل يمكنني الإلغاء متى شئت؟",
+  certificate: "ما الشهادة التي سأحصل عليها؟",
+  payment: "كم السعر وما طرق الدفع؟",
+  syllabus: "ما المحاور وماذا سأدرس؟",
 };
 
 /** The same words the server asks for a suggestion id, so the chat shows what was really asked. */
@@ -61,6 +64,9 @@ const QUESTION: Record<ProductSuggestion, (noun: string) => string> = {
   includes: (noun) => `ماذا يشمل ${noun}؟`,
   plans: (noun) => `ما الفرق بين باقات ${noun}؟ وأيها يناسبني؟`,
   cancel: (noun) => `هل يمكنني إلغاء ${noun} متى شئت؟`,
+  certificate: (noun) => `ما الشهادة التي سأحصل عليها من ${noun}؟ وهل هي معتمدة؟`,
+  payment: (noun) => `كم سعر ${noun}؟ وما طرق الدفع والتقسيط؟`,
+  syllabus: (noun) => `ما محاور ${noun} وماذا سأدرس فيها؟`,
 };
 
 export const productNoun = (type: FocusProductType) => NOUN[type];
