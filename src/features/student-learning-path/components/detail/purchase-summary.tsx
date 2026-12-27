@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
-import { PlanOfferCard, programCount } from "@/features/subscriptions/components/plan-offer-card";
+import { PlanOfferCard, programCount, useDiscountedPlans } from "@/features/subscriptions/components/plan-offer-card";
 import { offerForPath, type OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import type { LearningPath } from "@/lib/api/learning-paths";
 import { cn } from "@/lib/cn";
@@ -67,6 +67,7 @@ function PlanBox({ path, actions }: { path: LearningPath; actions: PathActions }
 
 /** «ماستري بلس» instead of buying: shown when a library plan costs less than the rest of the path. */
 function MasteryPlusCard({ path, plans }: { path: LearningPath; plans: readonly OfferPlan[] }) {
+  const discounted = useDiscountedPlans(plans);
   const open = path.status !== "completed" && path.status !== "archived" && !path.subscription_plan && path.currency_code.toUpperCase() === siteConfig.currency;
   const offer = open
     ? offerForPath(
@@ -80,7 +81,7 @@ function MasteryPlusCard({ path, plans }: { path: LearningPath; plans: readonly 
             end: step.target_end ?? null,
           })),
         ownDiscountPercent(path),
-        plans,
+        discounted,
       )
     : null;
   const subscriber = useSubscriberState(offer !== null);

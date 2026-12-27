@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { SHOP_KEY_PATTERN, type AddonCode, type Quote, type QuoteRequest } from "@/lib/shop/contract";
 
 import { getAddonOffers } from "@/lib/api/certificates";
+import { getAutoCoupons } from "@/features/promotions/api/get-auto-coupons";
 import { CATALOG_CACHE_TAG } from "@/lib/api/server-cache";
 import { catalogSlug } from "@/lib/shop/product-links";
 import { parseShopKey } from "@/lib/shop/contract";
@@ -31,7 +32,7 @@ export const quoteSchema = z.object({
  */
 export async function getQuote(request: QuoteRequest): Promise<Quote> {
   const keys = request.lines.map((line) => line.key);
-  const [{ items }, offers] = await Promise.all([resolveItems(keys), addonOffers(keys)]);
+  const [{ items }, offers, autoCoupons] = await Promise.all([resolveItems(keys), addonOffers(keys), getAutoCoupons()]);
   const selected = new Map(items.map((item) => [item.key, item]));
   for (const line of request.lines) {
     const item = selected.get(line.key);
@@ -50,6 +51,7 @@ export async function getQuote(request: QuoteRequest): Promise<Quote> {
     coupon: request.coupon,
     currency: siteConfig.currency,
     offers,
+    autoCoupons,
   });
 }
 

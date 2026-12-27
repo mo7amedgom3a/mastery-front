@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { isFreeEnrollable, isPurchasable, toShopItem, type ShopSource } from "@/components/shop/card-actions-for";
 import { BuyNowButton } from "@/features/checkout/components/buy-now-button";
 import { EnrollFreeButton } from "@/features/checkout/components/enroll-free-button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { useIsOwned } from "@/lib/shop/use-owned-products";
 
 import type { ProductKind } from "../model/types";
@@ -82,16 +83,7 @@ export function MobileBuyBar({ kind, source }: { kind: ProductKind; source: Shop
           {source.price.free ? (
             <span className="font-bold">مجاني</span>
           ) : (
-            <>
-              <span dir="ltr" className="text-xl font-bold">
-                {source.price.current}
-              </span>
-              {source.price.original ? (
-                <del dir="ltr" className="text-sm text-fg-muted">
-                  {source.price.original}
-                </del>
-              ) : null}
-            </>
+            <AutoPrice price={source.price} className="text-xl font-bold" />
           )}
         </div>
         <div className="min-w-0 flex-1">{purchasable ? <BuyNowButton item={item} /> : <EnrollFreeButton item={item} />}</div>

@@ -1,24 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { TicketPercent, X } from "lucide-react";
-import { useState } from "react";
 
 import { useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
+import { useAutoDiscount } from "@/features/promotions/components/auto-coupons-context";
+import { CouponBox, couponProblem } from "@/features/promotions/components/coupon-box";
 import { quoteSubscription, type SubscriptionQuote } from "@/lib/api/subscriptions";
 import { useAuthStore } from "@/lib/auth/store";
 import { formatMoney } from "@/lib/format";
 
-const STATUS_TEXT: Record<string, string> = {
-  invalid: "الكود غير صحيح.",
-  inactive: "هذا الكوبون غير مفعّل حالياً.",
-  not_started: "هذا الكوبون لم يبدأ بعد.",
-  expired: "انتهت صلاحية هذا الكوبون.",
-  not_applicable: "هذا الكوبون لا يشمل الاشتراكات.",
-  min_not_met: "قيمة الاشتراك أقل من الحد الأدنى للكوبون.",
-  limit_reached: "استُخدم هذا الكوبون بالحد الأقصى.",
-  not_eligible: "هذا الكوبون غير متاح لحسابك.",
-};
+import type { PlanVM } from "../model/plans";
 
 function durationText(quote: SubscriptionQuote): string {
   if (quote.discount_duration === "forever") return "على كل التجديدات";
@@ -27,106 +18,76 @@ function durationText(quote: SubscriptionQuote): string {
 }
 
 /**
- * The plan page's coupon: one carried from the announcement bar (or `?coupon=`), or typed by the visitor.
- * Signed-in visitors get the real price from `/subscriptions/quote`; `appliedCode` is the code checkout may send,
- * so a coupon that doesn't cover subscriptions never blocks the payment.
+ * The plan's coupon: one that applies by itself, or one carried from the announcement bar (or `?coupon=`) or
+ * typed here. `/subscriptions/quote` picks the better one, for guests too. `appliedCode` is the code checkout may
+ * send, so a coupon that doesn't cover subscriptions never blocks the payment.
+ * `beforePaying`: also ask for the automatic coupon; a list of plan cards works its price out by itself.
  */
-export function usePlanCoupon(planId: string, seatCount?: number) {
+export function usePlanCoupon(plan: Pick<PlanVM, "id" | "slug" | "amount">, { seatCount, beforePaying = false }: { seatCount?: number; beforePaying?: boolean } = {}) {
   const code = useCheckoutIncentives((state) => state.couponCode);
-  const signedIn = useAuthStore((state) => state.status === "authenticated");
+  const authStatus = useAuthStore((state) => state.status);
+  const signedIn = authStatus === "authenticated";
+  const auto = useAutoDiscount("subscription", plan.slug, plan.amount * (seatCount ?? 1));
+  const wanted = Boolean(code) || (beforePaying && auto !== null);
   // Company plans are priced for the chosen team size, so another size is another quote.
   const quote = useQuery({
-    queryKey: ["subscriptions", "quote", planId, code, seatCount ?? null],
-    queryFn: () => quoteSubscription({ plan_id: planId, coupon_code: code, ...(seatCount ? { seat_count: seatCount } : {}) }),
-    enabled: Boolean(signedIn && code),
+    queryKey: ["subscriptions", "quote", plan.id, code, seatCount ?? null, signedIn],
+    queryFn: () => quoteSubscription({ plan_id: plan.id, coupon_code: code, ...(seatCount ? { seat_count: seatCount } : {}) }),
+    enabled: wanted && authStatus !== "loading",
     staleTime: 60_000,
   });
-  const applied = quote.data?.coupon_status === "applied" ? quote.data : null;
+  const applied = wanted && quote.data?.coupon_status === "applied" ? quote.data : null;
   // While the quote runs, checkout waits: starting it now would charge the full price.
-  const checking = Boolean(signedIn && code) && quote.isPending;
-  return { code, signedIn, quote, applied, checking, appliedCode: applied?.coupon_code ?? null };
+  const checking = wanted && quote.isPending;
+  // No answer: send the coupon the price on screen shows. Checkout checks it, and refuses rather than charge more.
+  const fallback = wanted && quote.isError ? (auto?.coupon.code ?? null) : null;
+  return { code, quote, applied, auto, checking, appliedCode: applied?.coupon_code ?? fallback };
 }
 
-export function PlanCoupon({ planId, state }: { planId: string; state: ReturnType<typeof usePlanCoupon> }) {
-  const { code, signedIn, quote, applied } = state;
+/** `oneTime`: a gifted plan, paid once: no first period, no renewal price. */
+export function PlanCoupon({ state, oneTime = false }: { state: ReturnType<typeof usePlanCoupon>; oneTime?: boolean }) {
+  const { code, quote, applied, checking } = state;
   const setCoupon = useCheckoutIncentives((s) => s.setCoupon);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
-
-  if (!code) {
-    return open ? (
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (draft.trim()) setCoupon(draft.trim());
-        }}
-      >
-        <label className="sr-only" htmlFor={`plan-coupon-${planId}`}>
-          كود الخصم
-        </label>
-        <input
-          id={`plan-coupon-${planId}`}
-          className="ma-input min-w-0 flex-1"
-          dir="ltr"
-          autoComplete="off"
-          placeholder="SAVE20"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value.toUpperCase())}
-        />
-        <button type="submit" className="ma-btn ma-btn--secondary ma-btn--sm">
-          تطبيق
-        </button>
-      </form>
-    ) : (
-      <button type="button" className="ma-link self-start text-sm" onClick={() => setOpen(true)}>
-        لديك كود خصم؟
-      </button>
-    );
-  }
-
-  const rejected = quote.data && !applied ? STATUS_TEXT[quote.data.coupon_status ?? "invalid"] ?? STATUS_TEXT.invalid : null;
-
+  const money = (amount: string) => (
+    <bdi dir="ltr" className="font-semibold text-fg">
+      {formatMoney(Number(amount), applied?.currency_code)}
+    </bdi>
+  );
+  const status = quote.data?.requested_status ?? quote.data?.coupon_status;
+  const message = !code
+    ? null
+    : checking
+      ? "جارٍ التحقق من الكوبون…"
+      : quote.isError
+        ? "تعذّر التحقق من الكوبون الآن، فلن يُطبَّق عند الدفع. أعد المحاولة بعد قليل."
+        : status !== "applied"
+          ? couponProblem(status, "هذا الكوبون لا يشمل الاشتراكات.")
+          : null;
   return (
-    <div
-      className={`flex items-start gap-3 rounded-control border border-dashed px-3 py-2 text-sm ${
-        rejected ? "border-line" : "border-accent/60 bg-accent/10"
-      }`}
-      aria-live="polite"
-    >
-      <TicketPercent aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span>
-          كوبون{" "}
-          <bdi dir="ltr" className="font-bold">
-            {code}
-          </bdi>
-          {applied ? (
-            <>
-              {" "}
-              — خصم <bdi dir="ltr">{formatMoney(Number(applied.discount), applied.currency_code)}</bdi> {durationText(applied)}
-            </>
-          ) : null}
-        </span>
-        {applied ? (
-          <span className="text-fg-muted">
-            تدفع الآن <bdi dir="ltr" className="font-semibold text-fg">{formatMoney(Number(applied.total), applied.currency_code)}</bdi>
-            {applied.renewal_total !== applied.total ? (
-              <>
-                {" "}
-                ثم <bdi dir="ltr">{formatMoney(Number(applied.renewal_total), applied.currency_code)}</bdi> عند التجديد
-              </>
-            ) : null}
-          </span>
-        ) : null}
-        {!signedIn ? <span className="text-fg-muted">يُطبَّق الكوبون عند الدفع بعد تسجيل الدخول.</span> : null}
-        {quote.isFetching && !quote.data ? <span className="text-fg-muted">جارٍ التحقق من الكوبون…</span> : null}
-        {rejected ? <span className="text-fg-muted">{rejected}</span> : null}
-        {quote.isError ? <span className="text-fg-muted">تعذّر التحقق من الكوبون الآن، فلن يُطبَّق عند الدفع. أعد المحاولة بعد قليل.</span> : null}
-      </div>
-      <button type="button" className="ma-btn ma-btn--bare ma-btn--icon size-7" aria-label="إزالة الكوبون" onClick={() => setCoupon(null)}>
-        <X aria-hidden="true" className="size-4" />
-      </button>
-    </div>
+    <CouponBox
+      code={code}
+      message={message}
+      onApply={setCoupon}
+      onRemove={() => setCoupon(null)}
+      applied={
+        applied?.coupon_code
+          ? {
+              code: applied.coupon_code,
+              auto: applied.coupon_source === "auto",
+              discount: (
+                <>
+                  {money(applied.discount)} {oneTime ? null : durationText(applied)}
+                </>
+              ),
+              detail: oneTime ? undefined : (
+                <>
+                  تدفع الآن {money(applied.total)}
+                  {applied.renewal_total !== applied.total ? <> ثم {money(applied.renewal_total)} عند التجديد</> : null}
+                </>
+              ),
+            }
+          : null
+      }
+    />
   );
 }

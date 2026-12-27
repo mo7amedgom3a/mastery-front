@@ -243,7 +243,7 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     sessionTime: formatSessionTime(dto),
     location: dto.location,
     certificate: dto.certificate,
-    price: toPricing(dto.price.usd),
+    price: toPricing(dto.price.usd, null, null, { type: "live_diploma", slug: dto.catalog_slug }),
     priceAmount: dto.price.usd,
     priceSar: dto.price.sar,
     timezone: dto.timezone,

@@ -25,7 +25,7 @@ const COUPON_MESSAGES: Record<Exclude<CouponStatus, "applied">, string> = {
 
 /** The backend's coupon outcome, with a ready-to-show message. */
 export function quoteCoupon(
-  coupon: { code: string; status: string; discount_amount_minor: number } | null | undefined,
+  coupon: { code: string; status: string; discount_amount_minor: number; source?: string; requested_status?: string | null } | null | undefined,
   appliedKeys: string[] = [],
 ): QuoteCoupon | null {
   if (!coupon) return null;
@@ -33,10 +33,19 @@ export function quoteCoupon(
   return {
     code: coupon.code,
     status,
-    message: status === "applied" ? "تم تطبيق القسيمة." : COUPON_MESSAGES[status],
+    // An automatic discount won over a typed code: say what became of the code.
+    message:
+      coupon.requested_status === "better_applied"
+        ? "لديك خصم أكبر مُطبّق بالفعل، فلم نستخدم هذا الكود."
+        : coupon.requested_status
+          ? (COUPON_MESSAGES[coupon.requested_status as Exclude<CouponStatus, "applied">] ?? COUPON_MESSAGES.invalid)
+          : status === "applied"
+            ? "تم تطبيق القسيمة."
+            : COUPON_MESSAGES[status],
     scope: status === "applied" ? (appliedKeys.length ? "line" : "cart") : null,
     discountAmount: fromMinor(coupon.discount_amount_minor),
     appliedKeys,
+    auto: coupon.source === "auto",
   };
 }
 

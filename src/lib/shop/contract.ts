@@ -124,6 +124,8 @@ export type QuoteCoupon = {
   scope: "cart" | "line" | null;
   discountAmount: number;
   appliedKeys: ShopItemKey[];
+  /** Applied by itself, without a code. */
+  auto?: boolean;
 };
 
 export type QuoteVoucher = {

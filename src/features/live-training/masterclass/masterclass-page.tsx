@@ -84,7 +84,7 @@ export function MasterclassPage({ training }: { training: LiveTrainingDetailVM }
         <OfferSection training={training} content={content} />
         {tail.length > 0 ? render(tail) : <FaqSection faqs={training.details.faqs} title={detailCopy.faqTitle} />}
         <RegisterBand training={training} />
-        <MobileBookBar price={training.price.current ?? null} label={training.scheduled ? "احجز مقعدك" : detailCopy.registerNext} />
+        <MobileBookBar price={training.price} label={training.scheduled ? "احجز مقعدك" : detailCopy.registerNext} />
         <MasterclassMotion />
       </main>
       <SiteFooter />

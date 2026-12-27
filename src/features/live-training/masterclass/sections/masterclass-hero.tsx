@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 
 import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { buttonClass } from "@/components/ui/button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { formatNumber } from "@/lib/format";
 
 import { TrailerButton } from "../../components/trailer-button";
@@ -122,14 +123,13 @@ export function MasterclassHero({ training, content, filmLink = false }: { train
           <div className="mc-intro mt-8 flex flex-wrap items-center gap-x-5 gap-y-4" style={{ "--d": 6 } as CSSProperties}>
             {training.price.current ? (
               <p className="m-0 flex flex-col tabular-nums">
-                <span dir="ltr" className="mc-offer__price text-4xl font-bold">
-                  {training.price.current}
-                </span>
-                {training.priceSar ? (
-                  <span className="text-sm text-fg-muted">
-                    أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
-                  </span>
-                ) : null}
+                <AutoPrice price={training.price} className="mc-offer__price text-4xl font-bold" struckClassName="text-lg text-fg-muted">
+                  {training.priceSar ? (
+                    <span className="text-sm text-fg-muted">
+                      أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
+                    </span>
+                  ) : null}
+                </AutoPrice>
               </p>
             ) : null}
             <a href="#booking" data-mc-cta className={buttonClass({ variant: "primary", size: "lg" })}>

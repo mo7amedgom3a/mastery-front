@@ -51,7 +51,7 @@ export function programCardIndex(cards: readonly CatalogCard[]): Map<string, Pro
       href,
       tag: kind.tag,
       color: kind.color,
-      price: toPricing(card.price?.amount, card.price?.compare_at_amount),
+      price: toPricing(card.price?.amount, card.price?.compare_at_amount, null, { type: card.product_type, slug: card.slug }),
     });
   }
   return index;

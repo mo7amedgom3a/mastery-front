@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 import { noPricing, toPricing } from "@/lib/pricing";
 import type { ShopItemKind } from "@/lib/shop/contract";
+import { catalogSlug } from "@/lib/shop/product-links";
 
 import type { WishlistItemVM } from "../model/view";
 
@@ -49,7 +50,7 @@ export function WishlistCard({ item, inCart, cartHref, onAddToCart, onRemove, si
   }
 
   const href = item.href as Route;
-  const price = item.available ? toPricing(item.free ? 0 : item.priceAmount, item.originalAmount) : noPricing;
+  const price = item.available ? toPricing(item.free ? 0 : item.priceAmount, item.originalAmount, null, { type: item.kind, slug: catalogSlug(item) }) : noPricing;
 
   let primary = null;
   if (!item.available) {

@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { cn } from "@/lib/cn";
 
 import { livePageCopy } from "../content/copy";
@@ -61,8 +62,8 @@ export function LiveTrainingCard({ training, priority = false }: { training: Liv
           ))}
         </ul>
         <div className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3">
-          <span dir="ltr" className="text-lg font-bold tabular-nums">
-            {training.price.current}
+          <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <AutoPrice price={training.price} className="text-lg font-bold" />
           </span>
           <span className="text-sm font-medium text-fg-muted transition-colors group-hover:text-fg">{livePageCopy.cardCta}</span>
         </div>

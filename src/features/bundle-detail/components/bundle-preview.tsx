@@ -54,7 +54,7 @@ function draftBundle(base: AdminBundle): BundleDetailVM {
     access: base.access_duration_days ? `وصول لمدة ${base.access_duration_days} يوم` : null,
     // Admin draft data has no member details to total.
     duration: null, lessonCount: 0,
-    ...bundlePricing({ amount: Number(base.amount) }), href: routes.bundle(base.slug),
+    ...bundlePricing({ amount: Number(base.amount) }, base.slug), href: routes.bundle(base.slug),
   };
 }
 

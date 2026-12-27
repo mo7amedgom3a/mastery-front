@@ -1,5 +1,8 @@
 import { formatPrice } from "@/lib/format";
 
+/** The catalog product a price belongs to, with the raw amount: what a coupon needs to know. */
+export type PricedProduct = { type: string; slug: string; amount: number; currency: string | null };
+
 /** What a card shows in its price slot. */
 export type Pricing = {
   /** What the learner pays now, formatted. Null when the price is unknown or free. */
@@ -8,6 +11,8 @@ export type Pricing = {
   original: string | null;
   /** An explicit zero price: shown as "مجاني" with an enrol action instead of the cart. */
   free: boolean;
+  /** Set when the product is known, so an automatic coupon can lower this price (features/promotions). */
+  product?: PricedProduct;
 };
 
 export const noPricing: Pricing = { current: null, original: null, free: false };
@@ -15,8 +20,14 @@ export const noPricing: Pricing = { current: null, original: null, free: false }
 /**
  * `current` must come from a real price row: only an explicit `0` means free. A missing price
  * (null/undefined) stays unknown, so legacy placeholder zeros must be dropped before calling this.
+ * Pass `product` for anything sold here: without it the price never shows an automatic coupon.
  */
-export function toPricing(current: number | null | undefined, original?: number | null, currency?: string | null): Pricing {
+export function toPricing(
+  current: number | null | undefined,
+  original?: number | null,
+  currency?: string | null,
+  product?: { type: string; slug: string } | null,
+): Pricing {
   if (current === null || current === undefined || !Number.isFinite(current) || current < 0) {
     return noPricing;
   }
@@ -24,7 +35,12 @@ export function toPricing(current: number | null | undefined, original?: number 
   if (current === 0) {
     return { current: null, original: struck, free: true };
   }
-  return { current: formatPrice(current, currency), original: struck, free: false };
+  return {
+    current: formatPrice(current, currency),
+    original: struck,
+    free: false,
+    ...(product ? { product: { type: product.type, slug: product.slug, amount: current, currency: currency ?? null } } : {}),
+  };
 }
 
 /** One row of a legacy price list (`prices[]` on a course, `/legacy/courses/{id}/prices`). */

@@ -5,6 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { UndoNotice } from "@/components/shop/undo-notice";
+import { Money } from "@/components/shop/money";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -346,6 +347,11 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
               ) : (
                 <div className="flex flex-col gap-3">
                   {storedReferral && storedReferral.valid ? <ReferralDiscountBadge referral={storedReferral} /> : null}
+                  {quote?.coupon?.auto ? (
+                    <p className="m-0 rounded-control border border-dashed border-accent/60 bg-accent/10 px-3 py-2 text-sm leading-6">
+                      <strong>خصم مُطبّق تلقائيًا</strong>: <Money amount={quote.coupon.discountAmount} />
+                    </p>
+                  ) : null}
                   <p className="m-0 text-sm leading-6 text-fg-muted">لديك قسيمة خصم أو رصيد؟ سجّل الدخول لاستخدامه عند الدفع.</p>
                 </div>
               )

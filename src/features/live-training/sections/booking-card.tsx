@@ -1,6 +1,7 @@
 import { CalendarDays, Check, Clock, FileText, MonitorPlay } from "lucide-react";
 
 import { buttonClass } from "@/components/ui/button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { formatNumber } from "@/lib/format";
 
 import { cn } from "@/lib/cn";
@@ -37,14 +38,13 @@ export function BookingCard({ training, id }: { training: LiveTrainingDetailVM; 
       )}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-        <span dir="ltr" className="text-4xl font-bold lg:short:text-3xl">
-          {training.price.current}
-        </span>
-        {training.priceSar ? (
-          <span className="text-sm text-fg-muted">
-            أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
-          </span>
-        ) : null}
+        <AutoPrice price={training.price} className="text-4xl font-bold lg:short:text-3xl" struckClassName="text-lg text-fg-muted">
+          {training.priceSar ? (
+            <span className="text-sm text-fg-muted">
+              أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
+            </span>
+          ) : null}
+        </AutoPrice>
       </div>
       <p className="m-0 mt-1 text-sm text-fg-muted">{detailCopy.priceNote}</p>
 
@@ -58,7 +58,7 @@ export function BookingCard({ training, id }: { training: LiveTrainingDetailVM; 
       </ul>
 
       <div className="mt-5 flex flex-col gap-3">
-        <BookingActions catalogSlug={training.catalogSlug} priceLabel={training.price.current ?? ""} />
+        <BookingActions catalogSlug={training.catalogSlug} price={training.price} />
         {training.brochureUrl ? (
           <a
             href={training.brochureUrl}

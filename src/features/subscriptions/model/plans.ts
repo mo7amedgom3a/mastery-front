@@ -29,6 +29,8 @@ export type PlanResourceVM = { productId: string; title: string; type: string; s
 
 export type PlanVM = {
   id: string;
+  /** The catalog product behind the plan: what a gift of it buys. */
+  productId: string;
   slug: string;
   href: Route;
   title: string;
@@ -118,6 +120,7 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
   }));
   return {
     id: plan.plan_id,
+    productId: plan.product_id,
     slug: plan.slug,
     href: routes.subscription(plan.slug),
     title: plan.title ?? plan.slug,

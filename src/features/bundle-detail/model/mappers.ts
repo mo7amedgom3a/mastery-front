@@ -102,7 +102,7 @@ export function mapBundleCard(
 ): BundleCardVM {
   const { product } = detail;
   const meta = studioDocument(content)?.meta;
-  const pricing = bundlePricing(detail.price);
+  const pricing = bundlePricing(detail.price, detail.product.slug);
   return {
     id: product.slug,
     // The page authored in the Studio wins, so a card always matches the page it opens.
@@ -322,7 +322,7 @@ export function mapBundleDetail(
     access: accessLabel(product.access_duration_days),
     duration: formatDurationFromSeconds(seconds),
     lessonCount: members.reduce((sum, member) => sum + member.lessonCount, 0),
-    ...bundlePricing(detail.price),
+    ...bundlePricing(detail.price, detail.product.slug),
     href: routes.bundle(product.slug),
   };
 }

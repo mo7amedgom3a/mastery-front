@@ -2,6 +2,7 @@ import { CardActions } from "@/components/shop/card-actions";
 import { PurchaseActions } from "@/components/shop/purchase-actions";
 import { BuyNowButton } from "@/features/checkout/components/buy-now-button";
 import { EnrollFreeButton } from "@/features/checkout/components/enroll-free-button";
+import { GiftButton } from "@/features/gifts/components/gift-button";
 import type { Pricing } from "@/lib/pricing";
 import type { ShopItem, ShopItemKind } from "@/lib/shop/store";
 
@@ -49,19 +50,22 @@ export function isFreeEnrollable(kind: ShopItemKind, source: ShopSource): boolea
 /**
  * Detail pages: "buy now" for purchasable items, or "start learning for free" for free ones, above
  * the wishlist and cart controls. Customers who already have active access get "continue learning"
- * instead.
+ * instead. A gift is offered to everyone, owners included.
  */
 export function purchaseActionsFor(kind: ShopItemKind, source: ShopSource) {
   const item = toShopItem(kind, source);
   const free = isFreeEnrollable(kind, source);
   return (
-    <PurchaseActions item={item}>
-      <div className="flex flex-col gap-3">
-        {isPurchasable(kind, source) ? <BuyNowButton item={item} /> : null}
-        {free ? <EnrollFreeButton item={item} /> : null}
-        {/* The enrol link only leads back to this page, so the button above replaces it here. */}
-        {free ? <CardActions item={item} purchasable={false} free={false} /> : actionsFor(kind, source)}
-      </div>
-    </PurchaseActions>
+    <div className="flex flex-col gap-3">
+      <PurchaseActions item={item}>
+        <div className="flex flex-col gap-3">
+          {isPurchasable(kind, source) ? <BuyNowButton item={item} /> : null}
+          {free ? <EnrollFreeButton item={item} /> : null}
+          {/* The enrol link only leads back to this page, so the button above replaces it here. */}
+          {free ? <CardActions item={item} purchasable={false} free={false} /> : actionsFor(kind, source)}
+        </div>
+      </PurchaseActions>
+      {isPurchasable(kind, source) ? <GiftButton what={{ kind: "item", item }} /> : null}
+    </div>
   );
 }

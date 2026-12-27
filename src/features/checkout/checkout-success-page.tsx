@@ -14,6 +14,7 @@ import { StatusTag } from "@/features/orders/components/status-tag";
 import { isPaymentSettled, orderNumber, orderStatus } from "@/features/orders/model/status";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries, getPaymentIntent, reconcilePayment } from "@/lib/api/commerce";
+import { giftQueries } from "@/lib/api/gifts";
 import { studyKeys, studyQueries, type StudyPointsActivity } from "@/lib/api/study";
 import { subscriptionQueries } from "@/lib/api/subscriptions";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -111,11 +112,15 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
 
   // A pack of points opens no course. Until the order is here, the return address tells.
   const isPoints = order.data ? (order.data.lines ?? []).some((line) => line.product_type === "ai_points") : next === routes.studentPoints;
+  // A gift opens nothing for its buyer: the person it was sent to opens it. The address says so before the order is loaded.
+  const gifts = useQuery({ ...giftQueries.ofOrder(orderId), enabled: paid || next === routes.studentGifts });
+  const gift = gifts.data?.items[0] ?? null;
+  const isGift = gift !== null || next === routes.studentGifts;
   // A subscription order grants access under the subscription, not the order.
   const subscriptionsStartedAt = useRef<number | null>(null);
   const subscriptions = useQuery({
     ...subscriptionQueries.mine(),
-    enabled: paid,
+    enabled: paid && !isGift,
     refetchInterval: (query) => {
       subscriptionsStartedAt.current ??= Date.now();
       const found = query.state.data?.some((sub) => sub.order_id === orderId);
@@ -128,7 +133,7 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   const accessStartedAt = useRef<number | null>(null);
   const access = useQuery({
     ...commerceQueries.entitlements({ limit: 100 }),
-    enabled: paid && !isPoints,
+    enabled: paid && !isPoints && !isGift,
     refetchInterval: (query) => {
       accessStartedAt.current ??= Date.now();
       const found = query.state.data?.items.some((entitlement) => sources.has(entitlement.source_id));
@@ -172,7 +177,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   if (intent.error instanceof ApiError && intent.error.status === 404) return <NoOrder />;
 
   if (failed) {
-    return isPoints ? (
+    return isGift ? (
+      <Notice
+        tone="danger"
+        title="لم تكتمل عملية الدفع"
+        text="لم يُخصم أي مبلغ، ولم تُرسل الهدية. يمكنك المحاولة مجدداً من صفحة ما اخترته، بطريقة دفع أخرى إن أحببت."
+        action={{ href: routes.studentGifts, label: "هداياي" }}
+      />
+    ) : isPoints ? (
       <Notice
         tone="danger"
         title="لم تكتمل عملية الدفع"
@@ -234,6 +246,18 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
           </>
         ) : isPoints ? (
           <PointsAdded orderedAt={detail?.created_at ?? null} />
+        ) : isGift ? (
+          <>
+            <h2 className="m-0 text-3xl leading-[1.4] font-bold wrap-anywhere">{gift ? `هديتك في طريقها إلى ${gift.recipient_name}` : "هديتك في طريقها"}</h2>
+            <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
+              {gift ? (
+                <>
+                  نرسل «{gift.product_title}» مع رسالتك إلى <bdi dir="ltr" className="break-all">{gift.recipient_email}</bdi>.{" "}
+                </>
+              ) : null}
+              نخبرك فور فتحها، وتستطيع إعادة إرسالها أو تصحيح البريد من «هداياي». أما الفاتورة فأرسلناها إلى بريدك أنت.
+            </p>
+          </>
         ) : free ? (
           <>
             <h2 className="m-0 text-3xl leading-[1.4] font-bold">أهلاً بك! تمّ تسجيلك مجاناً</h2>
@@ -292,7 +316,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
               </ButtonLink>
             </li>
           ) : null}
-          {team || returnTo || isPoints ? null : (
+          {isGift ? (
+            <li>
+              <ButtonLink href={routes.studentGifts} variant="primary">
+                هداياي
+              </ButtonLink>
+            </li>
+          ) : null}
+          {team || returnTo || isPoints || isGift ? null : (
             <li>
               <ButtonLink href={routes.studentAccess} variant="primary">
                 ابدأ التعلّم الآن
@@ -321,7 +352,7 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
       ) : null}
 
       {/* Company plans: programs are set up during onboarding, so there is nothing to list yet. */}
-      {isPoints || (team && !accessItems?.length) ? null : (
+      {isPoints || isGift || (team && !accessItems?.length) ? null : (
       <section aria-labelledby="order-access-title" className="flex flex-col gap-4">
         <h2 id="order-access-title" className="m-0 text-xl font-bold">
           وصولك

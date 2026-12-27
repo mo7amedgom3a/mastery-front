@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft, Library, Sparkles, Target } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Money } from "@/components/shop/money";
 import { AppLink } from "@/components/ui/app-link";
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { useAutoCoupons, useAutoDiscount } from "@/features/promotions/components/auto-coupons-context";
+import { bestAutoCoupon } from "@/features/promotions/model/auto-coupons";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber } from "@/lib/format";
 import { trackSubscriptionOffer, type SubscriptionOfferEvent } from "@/lib/observability/behavior";
@@ -14,7 +16,7 @@ import { useSubscriberState } from "@/lib/shop/use-active-subscription";
 import { useIsOwned } from "@/lib/shop/use-owned-products";
 import type { ShopItemKind } from "@/lib/shop/contract";
 
-import { offerForProduct, skillHref, type LibraryOption, type OfferPlan, type PlanOffer } from "../model/plan-offer";
+import { discountedPlans, offerForProduct, skillHref, type LibraryOption, type OfferPlan, type PlanOffer } from "../model/plan-offer";
 
 type Surface = SubscriptionOfferEvent["surface"];
 
@@ -225,11 +227,11 @@ export function PlanOfferCard({ offer, subject, className }: { offer: PlanOffer;
           <p className="m-0 text-xs leading-5 text-fg-muted">
             {yearly ? (
               <>
-                يُدفع <Money amount={plan.amount} className="font-bold text-fg" /> مرة واحدة كل سنة.{" "}
+                يُدفع <Money amount={plan.amount} className="font-bold text-fg" /> {plan.renewalAmount ? <>لأول سنة، ثم <Money amount={plan.renewalAmount} /> كل سنة.</> : "مرة واحدة كل سنة."}{" "}
               </>
             ) : (
               <>
-                يُدفع <Money amount={plan.amount} className="font-bold text-fg" /> كل شهر.{" "}
+                يُدفع <Money amount={plan.amount} className="font-bold text-fg" /> {plan.renewalAmount ? <>لأول شهر، ثم <Money amount={plan.renewalAmount} /> كل شهر.</> : "كل شهر."}{" "}
               </>
             )}
             يتجدد تلقائياً وتلغيه متى شئت. يبقى وصولك ما دام اشتراكك فعّالاً، أما الشراء الفردي فوصوله لمدة سنة.
@@ -248,7 +250,7 @@ export function PlanOfferCard({ offer, subject, className }: { offer: PlanOffer;
               <Target aria-hidden="true" className="size-5 shrink-0 fill-none text-accent" />
               <span className="min-w-0 flex-1">
                 تفضّل التركيز؟ <strong>{skill.plan.title}</strong>: {formatCount(skill.allowance, COURSE_FORMS)} تختارها بـ <Money amount={skill.plan.amount} className="font-bold" />{" "}
-                {skill.plan.interval === "year" ? "سنوياً" : "شهرياً"}، أي <Money amount={skill.perCourse} /> للدورة.
+                {skill.plan.renewalAmount ? (skill.plan.interval === "year" ? "لأول سنة" : "لأول شهر") : skill.plan.interval === "year" ? "سنوياً" : "شهرياً"}، أي <Money amount={skill.perCourse} /> للدورة.
               </span>
               <ArrowLeft aria-hidden="true" className="size-4 shrink-0 fill-none" />
             </AppLink>
@@ -256,6 +258,21 @@ export function PlanOfferCard({ offer, subject, className }: { offer: PlanOffer;
         </section>
       </div>
     </div>
+  );
+}
+
+/** The plans at today's price: with the automatic coupon that covers them. Both sides of the comparison show it. */
+export function useDiscountedPlans(plans: readonly OfferPlan[]): readonly OfferPlan[] {
+  const coupons = useAutoCoupons();
+  return useMemo(
+    () =>
+      coupons.length === 0
+        ? plans
+        : discountedPlans(plans, ({ slug, amount }) => {
+            const applied = bestAutoCoupon({ type: "subscription", slug, amount, currency: null }, coupons);
+            return applied ? { amount: applied.netMinor / 100, lasts: applied.coupon.subscription_duration === "forever" } : null;
+          }),
+    [plans, coupons],
   );
 }
 
@@ -273,7 +290,9 @@ export function ProductPlanOffer({
   plans: readonly OfferPlan[];
   className?: string;
 }) {
-  const offer = offerForProduct({ kind, id, amount }, plans);
+  const discounted = useDiscountedPlans(plans);
+  const auto = useAutoDiscount(kind, `${kind}-${id}`, amount);
+  const offer = offerForProduct({ kind, id, amount: auto ? auto.netMinor / 100 : amount }, discounted);
   const subscriber = useSubscriberState(offer !== null);
   const owned = useIsOwned({ kind, id });
   if (!offer || subscriber !== "none" || owned) return null;

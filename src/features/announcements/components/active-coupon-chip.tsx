@@ -3,6 +3,7 @@
 import { TicketPercent } from "lucide-react";
 
 import { useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
+import { useAutoCoupons } from "@/features/promotions/components/auto-coupons-context";
 import type { AnnouncementCoupon, AnnouncementItem } from "@/lib/api/announcements";
 
 import { couponHighlight } from "../model/bar";
@@ -28,7 +29,9 @@ function couponFor(items: AnnouncementItem[], code: string, kind: string, id: nu
 export function ActiveCouponChip({ kind, id }: { kind: string; id: number }) {
   const code = useCheckoutIncentives((state) => state.couponCode);
   const bars = useAnnouncementBars();
-  if (!code) return null;
+  const automatic = useAutoCoupons();
+  // Already on the price itself.
+  if (!code || automatic.some((coupon) => coupon.code.toUpperCase() === code.toUpperCase())) return null;
   const coupon = couponFor(bars.flatMap((bar) => bar.items), code, kind, id);
   if (!coupon) return null;
 

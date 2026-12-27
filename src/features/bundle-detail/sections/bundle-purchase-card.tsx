@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/ui/button";
 import { BuyNowButton } from "@/features/checkout/components/buy-now-button";
+import { PriceHeadline } from "@/features/promotions/components/auto-price";
+import { GiftButton } from "@/features/gifts/components/gift-button";
 import { routes } from "@/config/routes";
 import { formatCount } from "@/lib/format";
+import type { ShopItem } from "@/lib/shop/store";
 
 import { compositionLabel } from "../model/mappers";
 import type { BundleDetailVM } from "../model/types";
@@ -27,29 +30,22 @@ export function BundlePurchaseCard({ bundle, share }: { bundle: BundleDetailVM; 
     { icon: Award, label: "شهادة إتمام لكل برنامج" },
   ].filter((fact) => fact !== null);
 
+  const shopItem: ShopItem = {
+    key: `bundle:${bundle.slug}`,
+    kind: "package",
+    id: 0,
+    slug: bundle.slug,
+    productId: bundle.productId,
+    title: bundle.title,
+    href: bundle.href,
+    image: bundle.image,
+    priceAmount: bundle.priceAmount,
+  };
+
   return (
     <aside aria-label="الاشتراك في الحزمة" className="overflow-hidden rounded-panel border border-line-strong bg-surface">
       <div className="p-6 lg:short:p-5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-          {price.current ? (
-            <>
-              {price.original ? <span className="sr-only">السعر بعد الخصم</span> : null}
-              <span dir="ltr" className="text-4xl font-bold lg:short:text-3xl">
-                {price.current}
-              </span>
-            </>
-          ) : (
-            <span className="text-lg font-bold">السعر متاح عند الاشتراك</span>
-          )}
-          {price.original ? (
-            <>
-              <span className="sr-only">بدلاً من</span>
-              <del dir="ltr" className="text-lg text-fg-muted">
-                {price.original}
-              </del>
-            </>
-          ) : null}
-        </div>
+        <PriceHeadline price={price} />
 
         {savings ? (
           <p className="m-0 mt-4 flex items-start gap-3 bg-surface-alt p-3 text-sm leading-6">
@@ -68,19 +64,10 @@ export function BundlePurchaseCard({ bundle, share }: { bundle: BundleDetailVM; 
             // Card (Stripe) or Tamara, through the same "buy now" dialog as every other product. The
             // shop only keys legacy kinds, so the bundle travels as a package-kind item with its own
             // catalog product id, which is all checkout reads.
-            <BuyNowButton
-              item={{
-                key: `bundle:${bundle.slug}`,
-                kind: "package",
-                id: 0,
-                slug: bundle.slug,
-                productId: bundle.productId,
-                title: bundle.title,
-                href: bundle.href,
-                image: bundle.image,
-                priceAmount: bundle.priceAmount,
-              }}
-            />
+            <div className="flex flex-col gap-3">
+              <BuyNowButton item={shopItem} />
+              <GiftButton what={{ kind: "item", item: shopItem }} />
+            </div>
           ) : (
             <>
               <ButtonLink href={routes.registerThen(bundle.href)} block>

@@ -52385,6 +52385,511 @@
           }
         }
       }
+    },
+    "/api/v1/promotions/auto-apply": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Coupons applied to prices automatically",
+        "operationId": "auto_apply_coupons_api_v1_promotions_auto_apply_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoCouponsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/auto-apply/me": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Automatic coupons I can still use",
+        "operationId": "my_auto_apply_coupons_api_v1_promotions_auto_apply_me_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAutoCouponsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gifts/checkout": {
+      "post": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "Buy Gift",
+        "description": "Pay for a product or a plan for another person. A plan is one payment for one period and never renews.",
+        "operationId": "buy_gift_api_v1_gifts_checkout_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gifts/preview": {
+      "post": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "Preview Gift",
+        "description": "What is inside the link, before signing in.",
+        "operationId": "preview_gift_api_v1_gifts_preview_post",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftTokenIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gifts/accept": {
+      "post": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "Accept Gift",
+        "description": "Open the gift: the access starts now. 409 with a ``code`` when it can't be opened; it then stays unused.",
+        "operationId": "accept_gift_api_v1_gifts_accept_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftTokenIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftAcceptedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/gifts": {
+      "get": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "My Gifts",
+        "description": "The gifts the customer sent, newest first.",
+        "operationId": "my_gifts_api_v1_me_gifts_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the gifts of this order, paid or not.",
+              "title": "Order Id"
+            },
+            "description": "Only the gifts of this order, paid or not."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyGiftsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/gifts/{gift_id}/resend": {
+      "post": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "Resend Gift",
+        "operationId": "resend_gift_api_v1_me_gifts__gift_id__resend_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gift_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Gift Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyGiftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/gifts/{gift_id}/recipient": {
+      "patch": {
+        "tags": [
+          "Gifts"
+        ],
+        "summary": "Change Gift Recipient",
+        "description": "Correct the address before the gift is opened. The link sent to the old address stops working.",
+        "operationId": "change_gift_recipient_api_v1_me_gifts__gift_id__recipient_patch",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gift_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Gift Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyGiftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -82591,6 +83096,40 @@
           "discount_amount_minor": {
             "type": "integer",
             "title": "Discount Amount Minor"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "code"
+            ],
+            "title": "Source",
+            "description": "`auto`: applied without typing a code.",
+            "default": "code"
+          },
+          "requested_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The typed code when an automatic coupon won.",
+            "title": "Requested Code"
+          },
+          "requested_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the typed code is not the one applied: a coupon status, or `better_applied`.",
+            "title": "Requested Status"
           }
         },
         "type": "object",
@@ -105413,6 +105952,46 @@
               }
             ],
             "title": "Discount Months"
+          },
+          "coupon_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "code"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`auto`: applied without typing a code.",
+            "title": "Coupon Source"
+          },
+          "requested_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The typed code when an automatic coupon won.",
+            "title": "Requested Code"
+          },
+          "requested_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the typed code is not the one applied: a coupon status, or `better_applied`.",
+            "title": "Requested Status"
           }
         },
         "type": "object",
@@ -110196,6 +110775,616 @@
         ],
         "title": "SubscriptionFaqOut",
         "description": "One question about the subscriptions with its answer, in the requested language."
+      },
+      "AutoCouponOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "Percent for `percent`; minor units for `fixed`."
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "max_discount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount Minor"
+          },
+          "min_subtotal_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Subtotal Minor"
+          },
+          "product_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Product Types",
+            "description": "Covers every product of these types."
+          },
+          "product_slugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Product Slugs",
+            "description": "Covers these products, its categories' products included."
+          },
+          "named_slugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Named Slugs",
+            "description": "Products the coupon names itself (what a live diploma needs)."
+          },
+          "scoped": {
+            "type": "boolean",
+            "title": "Scoped",
+            "description": "False: covers everything except live diplomas."
+          },
+          "first_purchase_only": {
+            "type": "boolean",
+            "title": "First Purchase Only",
+            "default": false
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UTC.",
+            "title": "Ends At"
+          },
+          "subscription_duration": {
+            "type": "string",
+            "enum": [
+              "once",
+              "repeating",
+              "forever"
+            ],
+            "title": "Subscription Duration",
+            "default": "once"
+          },
+          "subscription_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "kind",
+          "value",
+          "currency_code",
+          "product_types",
+          "product_slugs",
+          "named_slugs",
+          "scoped"
+        ],
+        "title": "AutoCouponOut"
+      },
+      "AutoCouponsOut": {
+        "properties": {
+          "coupons": {
+            "items": {
+              "$ref": "#/components/schemas/AutoCouponOut"
+            },
+            "type": "array",
+            "title": "Coupons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coupons"
+        ],
+        "title": "AutoCouponsOut"
+      },
+      "MyAutoCouponsOut": {
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codes"
+        ],
+        "title": "MyAutoCouponsOut"
+      },
+      "GiftAcceptedOut": {
+        "properties": {
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_title",
+          "product_type",
+          "product_slug",
+          "order_id"
+        ],
+        "title": "GiftAcceptedOut"
+      },
+      "GiftCheckoutIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "description": "A course, diploma, package, bundle or individual plan (its product id)."
+          },
+          "recipient_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Recipient Name"
+          },
+          "recipient_email": {
+            "type": "string",
+            "maxLength": 320,
+            "pattern": "^[^@\\s<>,;\"']+@[^@\\s<>,;\"']+\\.[^@\\s<>,;\"'.]{2,}$",
+            "title": "Recipient Email"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Links are removed."
+          },
+          "sender_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Name",
+            "description": "How the gift is signed."
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "stripe",
+              "tamara"
+            ],
+            "title": "Provider",
+            "default": "stripe"
+          },
+          "phone_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "voucher_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Voucher Ids"
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          },
+          "failure_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Url"
+          },
+          "referral": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferralIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "recipient_name",
+          "recipient_email"
+        ],
+        "title": "GiftCheckoutIn"
+      },
+      "GiftPreviewOut": {
+        "properties": {
+          "sender_name": {
+            "type": "string",
+            "title": "Sender Name"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "billing_interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Interval"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "accepted",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "accepted_by_me": {
+            "type": "boolean",
+            "title": "Accepted By Me",
+            "default": false
+          },
+          "sent_by_me": {
+            "type": "boolean",
+            "title": "Sent By Me",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "sender_name",
+          "recipient_name",
+          "message",
+          "product_title",
+          "product_type",
+          "product_slug",
+          "billing_interval",
+          "status"
+        ],
+        "title": "GiftPreviewOut",
+        "description": "What the link shows. Nothing here says what the recipient already owns."
+      },
+      "GiftTokenIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "GiftTokenIn"
+      },
+      "MyGiftOut": {
+        "properties": {
+          "gift_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Gift Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "billing_interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Interval"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "recipient_email": {
+            "type": "string",
+            "title": "Recipient Email"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_payment",
+              "sent",
+              "on_hold",
+              "accepted",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "email_sent": {
+            "type": "boolean",
+            "title": "Email Sent",
+            "description": "False: the e-mail has not left yet."
+          },
+          "can_resend": {
+            "type": "boolean",
+            "title": "Can Resend"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gift_id",
+          "order_id",
+          "product_title",
+          "product_type",
+          "product_slug",
+          "billing_interval",
+          "recipient_name",
+          "recipient_email",
+          "message",
+          "status",
+          "email_sent",
+          "can_resend",
+          "paid_at",
+          "accepted_at",
+          "created_at"
+        ],
+        "title": "MyGiftOut"
+      },
+      "MyGiftsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyGiftOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MyGiftsOut"
+      },
+      "RecipientIn": {
+        "properties": {
+          "recipient_email": {
+            "type": "string",
+            "maxLength": 320,
+            "pattern": "^[^@\\s<>,;\"']+@[^@\\s<>,;\"']+\\.[^@\\s<>,;\"'.]{2,}$",
+            "title": "Recipient Email"
+          },
+          "recipient_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_email"
+        ],
+        "title": "RecipientIn"
       }
     },
     "securitySchemes": {

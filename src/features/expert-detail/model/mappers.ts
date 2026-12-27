@@ -60,7 +60,7 @@ function linkCard(card: CatalogCard, kind: LinkCardVM["kind"]): LinkCardVM {
     image: card.image ?? null,
     href: kind === "bundle" ? routes.bundle(card.slug) : routes.liveTraining(card.slug),
     tag: kind === "bundle" ? "حزمة" : "برنامج مباشر",
-    price: toPricing(card.price?.amount, card.price?.compare_at_amount),
+    price: toPricing(card.price?.amount, card.price?.compare_at_amount, null, { type: card.product_type, slug: card.slug }),
   };
 }
 

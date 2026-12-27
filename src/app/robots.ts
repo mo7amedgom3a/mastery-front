@@ -14,6 +14,8 @@ const PRIVATE_PATHS = [
   "/marketer/",
   "/preview/",
   "/egress/",
+  "/gift$",
+  "/gift?",
   "/planner$",
   "/planner/",
   "/cart",

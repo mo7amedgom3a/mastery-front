@@ -19,6 +19,8 @@ import { CouponLinkTracking } from "@/features/announcements/components/coupon-l
 import { ExpertShareTracking } from "@/features/expert-share/expert-share-tracking";
 import { dismissScript } from "@/features/announcements/model/bar";
 import { getExploreMenu } from "@/features/navigation/api/get-menu-data";
+import { getAutoCoupons } from "@/features/promotions/api/get-auto-coupons";
+import { AutoCouponsProvider } from "@/features/promotions/components/auto-coupons-context";
 import { getAdPixels } from "@/lib/ad-pixels/get-ad-pixels";
 import { ExploreMenuProvider } from "@/features/navigation/components/menu-context";
 
@@ -114,7 +116,8 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   // One cached read for the whole app: the header's explore menu uses it from a client context so
   // SiteHeader stays importable from client components (admin previews).
   // The announcement bar (above the header) reads its bars the same way.
-  const [menu, announcements, adPixels] = await Promise.all([getExploreMenu(), getAnnouncements(), getAdPixels()]);
+  // So do the coupons that apply by themselves: every price shows them from the first HTML.
+  const [menu, announcements, adPixels, autoCoupons] = await Promise.all([getExploreMenu(), getAnnouncements(), getAdPixels(), getAutoCoupons()]);
   return (
     // Dark is the default look; ThemeScript swaps in a saved "light" choice before first paint,
     // hence suppressHydrationWarning on this one attribute.
@@ -137,6 +140,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         <MotionProvider>
           <ExploreMenuProvider menu={menu}>
             <AnnouncementsProvider bars={announcements}>
+              <AutoCouponsProvider coupons={autoCoupons}>
               <SiteJsonLd />
               {children}
               <ShopAuthBridge />
@@ -147,6 +151,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               <AdPixels pixels={adPixels} />
               <StaleBuildGuard />
               <SignInHost />
+              </AutoCouponsProvider>
             </AnnouncementsProvider>
           </ExploreMenuProvider>
         </MotionProvider>

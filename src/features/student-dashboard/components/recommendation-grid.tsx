@@ -44,7 +44,7 @@ function RecommendedCard({ item, index, artwork }: RecommendedCardProps) {
       summary={toPlainText(item.description, 140)}
       reason={item.reason}
       meta={meta}
-      price={toPricing(parseAmount(item.price_amount))}
+      price={toPricing(parseAmount(item.price_amount), null, null, { type: item.product_type, slug: item.slug })}
       ctaLabel="اعرف المزيد"
       tracking={{ surface: "student-recommendations", position: index }}
     />

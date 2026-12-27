@@ -202,7 +202,10 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
   const live = subscription.status === "active" || subscription.status === "past_due";
   const company = subscription.audience_type === "company";
   // Given by the Mastery team without payment: ends on its date, never renews or charges.
-  const gifted = snapshot.admin_grant === true;
+  const granted = snapshot.admin_grant === true;
+  // A gift from another customer: paid once, for one period.
+  const fromFriend = snapshot.fixed_term === true;
+  const gifted = granted || fromFriend;
   const [cancelOpen, setCancelOpen] = useState(false);
   // One key per resume attempt: a double click repeats the same Stripe call.
   const [resumeKey, setResumeKey] = useState(() => crypto.randomUUID());
@@ -231,14 +234,14 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="m-0 text-2xl font-bold">{subscription.plan_title}</h2>
           <span className={`ma-tag ${status.tag}`}>{status.label}</span>
-          {live && gifted ? <span className="ma-tag ma-tag--green">هدية من فريق ماستري</span> : null}
+          {live && gifted ? <span className="ma-tag ma-tag--green">{granted ? "هدية من فريق ماستري" : "هدية"}</span> : null}
           {live && subscription.cancel_at_period_end && !gifted ? <span className="ma-tag ma-tag--pink">ينتهي ولن يتجدد</span> : null}
         </div>
         <dl className="m-0 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-fg-muted">تدفع</dt>
             <dd className="m-0 font-bold">
-              {gifted ? "لا شيء، الاشتراك مجاني" : (
+              {gifted ? (granted ? "لا شيء، الاشتراك مجاني" : "لا شيء، الاشتراك هدية") : (
                 <>
                   <span dir="ltr">{formatMoney(paid)}</span> {subscription.billing_interval === "year" ? "سنوياً" : "شهرياً"}
                 </>
@@ -274,7 +277,7 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
         {live && gifted ? (
           <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
             <CalendarClock aria-hidden="true" className="size-4 fill-none" />
-            منحك فريق ماستري هذا الاشتراك مجاناً. يبقى وصولك حتى {formatDate(subscription.current_period_end)}، ثم ينتهي دون تجديد ودون أي دفعة.
+            {granted ? "منحك فريق ماستري هذا الاشتراك مجاناً." : "وصلك هذا الاشتراك هدية."} يبقى وصولك حتى {formatDate(subscription.current_period_end)}، ثم ينتهي دون تجديد ودون أي دفعة.
           </p>
         ) : live && subscription.cancel_at_period_end ? (
           <div className="flex flex-col gap-3">

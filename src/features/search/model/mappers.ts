@@ -345,7 +345,7 @@ function b2cCard(item: SearchItemDto): RailCardVM | null {
       courseCount: null,
       instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),
       instructorAvatar: null,
-      price: toPricing(amount, null, item.currency_code),
+      price: toPricing(amount, null, item.currency_code, { type: item.product_type, slug }),
       priceAmount: amount,
     };
   }
@@ -364,7 +364,7 @@ function b2cCard(item: SearchItemDto): RailCardVM | null {
       courseCount: null,
       instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),
       instructorAvatar: null,
-      price: toPricing(amount, null, item.currency_code),
+      price: toPricing(amount, null, item.currency_code, { type: item.product_type, slug }),
       priceAmount: amount,
     };
   }
@@ -385,7 +385,7 @@ function b2cCard(item: SearchItemDto): RailCardVM | null {
     courseCount: null,
     instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),
     instructorAvatar: null,
-    price: toPricing(amount, null, item.currency_code),
+    price: toPricing(amount, null, item.currency_code, { type: kind, slug }),
     priceAmount: amount,
   };
 }

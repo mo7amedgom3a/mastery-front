@@ -10721,6 +10721,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promotions/auto-apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coupons applied to prices automatically */
+        get: operations["auto_apply_coupons_api_v1_promotions_auto_apply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/auto-apply/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automatic coupons I can still use */
+        get: operations["my_auto_apply_coupons_api_v1_promotions_auto_apply_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ad-pixels": {
         parameters: {
             query?: never;
@@ -11362,6 +11396,123 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy Gift
+         * @description Pay for a product or a plan for another person. A plan is one payment for one period and never renews.
+         */
+        post: operations["buy_gift_api_v1_gifts_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Gift
+         * @description What is inside the link, before signing in.
+         */
+        post: operations["preview_gift_api_v1_gifts_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Gift
+         * @description Open the gift: the access starts now. 409 with a ``code`` when it can't be opened; it then stays unused.
+         */
+        post: operations["accept_gift_api_v1_gifts_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Gifts
+         * @description The gifts the customer sent, newest first.
+         */
+        get: operations["my_gifts_api_v1_me_gifts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/gifts/{gift_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Gift */
+        post: operations["resend_gift_api_v1_me_gifts__gift_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/gifts/{gift_id}/recipient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Gift Recipient
+         * @description Correct the address before the gift is opened. The link sent to the old address stops working.
+         */
+        patch: operations["change_gift_recipient_api_v1_me_gifts__gift_id__recipient_patch"];
         trace?: never;
     };
 }
@@ -21844,6 +21995,23 @@ export interface components {
             status: string;
             /** Discount Amount Minor */
             discount_amount_minor: number;
+            /**
+             * Source
+             * @description `auto`: applied without typing a code.
+             * @default code
+             * @enum {string}
+             */
+            source?: "auto" | "code";
+            /**
+             * Requested Code
+             * @description The typed code when an automatic coupon won.
+             */
+            requested_code?: string | null;
+            /**
+             * Requested Status
+             * @description Why the typed code is not the one applied: a coupon status, or `better_applied`.
+             */
+            requested_status?: string | null;
         };
         /** QuotedVoucherResponse */
         QuotedVoucherResponse: {
@@ -29764,6 +29932,75 @@ export interface components {
             /** Bars */
             bars: components["schemas"]["PublicBar"][];
         };
+        /** AutoCouponOut */
+        AutoCouponOut: {
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Value
+             * @description Percent for `percent`; minor units for `fixed`.
+             */
+            value: string;
+            /** Currency Code */
+            currency_code: string;
+            /** Max Discount Minor */
+            max_discount_minor?: number | null;
+            /** Min Subtotal Minor */
+            min_subtotal_minor?: number | null;
+            /**
+             * Product Types
+             * @description Covers every product of these types.
+             */
+            product_types: string[];
+            /**
+             * Product Slugs
+             * @description Covers these products, its categories' products included.
+             */
+            product_slugs: string[];
+            /**
+             * Named Slugs
+             * @description Products the coupon names itself (what a live diploma needs).
+             */
+            named_slugs: string[];
+            /**
+             * Scoped
+             * @description False: covers everything except live diplomas.
+             */
+            scoped: boolean;
+            /**
+             * First Purchase Only
+             * @default false
+             */
+            first_purchase_only?: boolean;
+            /**
+             * Ends At
+             * @description UTC.
+             */
+            ends_at?: string | null;
+            /**
+             * Subscription Duration
+             * @default once
+             * @enum {string}
+             */
+            subscription_duration?: "once" | "repeating" | "forever";
+            /** Subscription Months */
+            subscription_months?: number | null;
+        };
+        /** AutoCouponsOut */
+        AutoCouponsOut: {
+            /** Coupons */
+            coupons: components["schemas"]["AutoCouponOut"][];
+        };
+        /** MyAutoCouponsOut */
+        MyAutoCouponsOut: {
+            /** Codes */
+            codes: string[];
+        };
         /** SubscriptionQuoteRequest */
         SubscriptionQuoteRequest: {
             /** Plan Id */
@@ -29808,6 +30045,21 @@ export interface components {
              * @description applied, invalid, expired, not_applicable, … (null without a coupon).
              */
             coupon_status: string | null;
+            /**
+             * Coupon Source
+             * @description `auto`: applied without typing a code.
+             */
+            coupon_source?: ("auto" | "code") | null;
+            /**
+             * Requested Code
+             * @description The typed code when an automatic coupon won.
+             */
+            requested_code?: string | null;
+            /**
+             * Requested Status
+             * @description Why the typed code is not the one applied: a coupon status, or `better_applied`.
+             */
+            requested_status?: string | null;
             /** Discount Duration */
             discount_duration: ("once" | "repeating" | "forever") | null;
             /** Discount Months */
@@ -31058,6 +31310,161 @@ export interface components {
             name: string;
             /** Product Count */
             product_count: number;
+        };
+        /** GiftAcceptedOut */
+        GiftAcceptedOut: {
+            /** Product Title */
+            product_title: string;
+            /** Product Type */
+            product_type: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Order Id */
+            order_id: string | null;
+        };
+        /** GiftCheckoutIn */
+        GiftCheckoutIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             * @description A course, diploma, package, bundle or individual plan (its product id).
+             */
+            product_id: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /**
+             * Message
+             * @description Links are removed.
+             */
+            message?: string | null;
+            /**
+             * Sender Name
+             * @description How the gift is signed.
+             */
+            sender_name?: string | null;
+            /**
+             * Provider
+             * @default stripe
+             * @enum {string}
+             */
+            provider: "stripe" | "tamara";
+            /** Phone Number */
+            phone_number?: string | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Voucher Ids */
+            voucher_ids?: string[];
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
+            /** Failure Url */
+            failure_url?: string | null;
+            referral?: components["schemas"]["ReferralIn"] | null;
+        };
+        /**
+         * GiftPreviewOut
+         * @description What the link shows. Nothing here says what the recipient already owns.
+         */
+        GiftPreviewOut: {
+            /** Sender Name */
+            sender_name: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Message */
+            message: string | null;
+            /** Product Title */
+            product_title: string;
+            /** Product Type */
+            product_type: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Billing Interval */
+            billing_interval: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "accepted" | "unavailable";
+            /**
+             * Accepted By Me
+             * @default false
+             */
+            accepted_by_me: boolean;
+            /**
+             * Sent By Me
+             * @default false
+             */
+            sent_by_me: boolean;
+        };
+        /** GiftTokenIn */
+        GiftTokenIn: {
+            /** Token */
+            token: string;
+        };
+        /** MyGiftOut */
+        MyGiftOut: {
+            /**
+             * Gift Id
+             * Format: uuid
+             */
+            gift_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Product Title */
+            product_title: string;
+            /** Product Type */
+            product_type: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Billing Interval */
+            billing_interval: string | null;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /** Message */
+            message: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "sent" | "on_hold" | "accepted" | "refunded" | "cancelled";
+            /**
+             * Email Sent
+             * @description False: the e-mail has not left yet.
+             */
+            email_sent: boolean;
+            /** Can Resend */
+            can_resend: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MyGiftsOut */
+        MyGiftsOut: {
+            /** Items */
+            items: components["schemas"]["MyGiftOut"][];
+            /** Total */
+            total: number;
+        };
+        /** RecipientIn */
+        RecipientIn: {
+            /** Recipient Email */
+            recipient_email: string;
+            /** Recipient Name */
+            recipient_name?: string | null;
         };
     };
     responses: never;
@@ -54175,6 +54582,46 @@ export interface operations {
             };
         };
     };
+    auto_apply_coupons_api_v1_promotions_auto_apply_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoCouponsOut"];
+                };
+            };
+        };
+    };
+    my_auto_apply_coupons_api_v1_promotions_auto_apply_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAutoCouponsOut"];
+                };
+            };
+        };
+    };
     live_ad_pixels_api_v1_ad_pixels_get: {
         parameters: {
             query?: never;
@@ -55461,6 +55908,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buy_gift_api_v1_gifts_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_gift_api_v1_gifts_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_gift_api_v1_gifts_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftAcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_gifts_api_v1_me_gifts_get: {
+        parameters: {
+            query?: {
+                /** @description Only the gifts of this order, paid or not. */
+                order_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGiftsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_gift_api_v1_me_gifts__gift_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gift_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_gift_recipient_api_v1_me_gifts__gift_id__recipient_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gift_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGiftOut"];
                 };
             };
             /** @description Validation Error */

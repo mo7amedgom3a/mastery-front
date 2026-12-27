@@ -1,9 +1,10 @@
 "use client";
 
-import { Ticket, Wallet, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Wallet } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
 
 import { Money } from "@/components/shop/money";
+import { CouponBox } from "@/features/promotions/components/coupon-box";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { ResolvedReferral } from "@/lib/referral";
@@ -121,8 +122,6 @@ function CouponField({
   currency: string;
   disabled: boolean;
 }) {
-  const inputId = useId();
-  const [draft, setDraft] = useState("");
   const tracked = useRef<string | null>(null);
 
   useEffect(() => {
@@ -133,83 +132,20 @@ function CouponField({
     trackCoupon(coupon, currency);
   }, [coupon, currency]);
 
-  if (couponCode) {
-    const applied = coupon?.status === "applied";
-    return (
-      <div className="flex flex-col gap-2">
-        <div
-          className={cn(
-            "flex items-center justify-between gap-3 rounded-sm border px-3 py-2",
-            applied ? "border-green bg-surface-alt" : "border-line-strong",
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <Ticket aria-hidden="true" className="size-4 shrink-0 fill-none" />
-            <bdi dir="ltr" className="truncate font-bold">
-              {couponCode}
-            </bdi>
-            {applied && coupon.discountAmount > 0 ? (
-              <span className="text-sm text-fg-muted">
-                (−<Money amount={coupon.discountAmount} />)
-              </span>
-            ) : null}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              tracked.current = null;
-              onRemove();
-            }}
-            disabled={disabled}
-            aria-label={`إزالة القسيمة ${couponCode}`}
-            className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-fg-muted hover:text-fg"
-          >
-            <X aria-hidden="true" className="size-4 fill-none" />
-          </button>
-        </div>
-        {coupon ? (
-          <p role="status" className={cn("m-0 text-sm leading-6", applied ? "text-fg-muted" : "font-medium text-pink")}>
-            {coupon.message}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-
+  const applied = coupon?.status === "applied" ? coupon : null;
+  const pending = Boolean(couponCode) && !coupon;
   return (
-    <form
-      className="ma-field"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const code = draft.trim();
-        if (code) {
-          onApply(code);
-          setDraft("");
-        }
+    <CouponBox
+      code={couponCode}
+      disabled={disabled}
+      message={pending ? "جارٍ التحقق من الكوبون…" : couponCode && coupon && (!applied || applied.auto) ? coupon.message : null}
+      onApply={onApply}
+      onRemove={() => {
+        tracked.current = null;
+        onRemove();
       }}
-    >
-      <label htmlFor={inputId} className="ma-label">
-        لديك قسيمة خصم؟
-      </label>
-      <div className="flex items-stretch gap-2">
-        <input
-          id={inputId}
-          dir="ltr"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={40}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value.toUpperCase())}
-          placeholder="SUMMER25"
-          disabled={disabled}
-          className="ma-input min-w-0 flex-1"
-        />
-        <button type="submit" disabled={disabled || !draft.trim()} className="ma-btn ma-btn--soft shrink-0">
-          تطبيق
-        </button>
-      </div>
-    </form>
+      applied={applied ? { code: applied.code, auto: Boolean(applied.auto), discount: <Money amount={applied.discountAmount} /> } : null}
+    />
   );
 }
 

@@ -15,7 +15,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { saveTeamLead } from "@/lib/api/subscriptions";
 import { ensureAuthStatus } from "@/lib/shop/use-shop-actions";
 
-import { PlanPrice } from "../components/plan-card";
+import { CouponPlanPrice } from "../components/coupon-plan-price";
 import { PlanCoupon, usePlanCoupon } from "../components/plan-coupon";
 import { onboardingCopy } from "../content/onboarding-copy";
 import { SeatStepper } from "../components/seat-stepper";
@@ -242,7 +242,7 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
     answers.setDirection(-1);
     router.push(routes.subscriptionTeam(plan.slug, "details"));
   };
-  const coupon = usePlanCoupon(plan.id, seats);
+  const coupon = usePlanCoupon(plan, { seatCount: seats, beforePaying: true });
   const pay = () => {
     void checkout.start({
       mode: "subscription",
@@ -306,8 +306,8 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
               <span className="ma-tag ma-tag--soft">{planTypeLabel(plan)}</span>
               <span className="ma-tag ma-tag--soft">{plan.interval === "year" ? "اشتراك سنوي" : "اشتراك شهري"}</span>
             </div>
-            <PlanPrice plan={plan} />
-            <PlanCoupon planId={plan.id} state={coupon} />
+            <CouponPlanPrice plan={plan} />
+            <PlanCoupon state={coupon} />
           </section>
 
           <section aria-labelledby="team-company-title" className="flex flex-col gap-3 rounded-panel border border-line p-5">
@@ -350,11 +350,11 @@ function ReviewStep({ plan }: { plan: PlanVM }) {
           <h2 id="team-total-title" className="m-0 text-lg font-bold">
             ملخص الدفع
           </h2>
-          <TeamPriceBreakdown plan={plan} quote={quote} />
+          <TeamPriceBreakdown plan={plan} quote={quote} applied={coupon.applied} />
           <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm leading-6 text-fg-muted">
             <li className="flex items-start gap-2">
               <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
-              يُخصم المبلغ اليوم، ويتجدد الاشتراك تلقائياً {renews} بنفس السعر. يمكنك إلغاء التجديد متى شئت.
+              يُخصم المبلغ اليوم، ويتجدد الاشتراك تلقائياً {renews} {coupon.applied && coupon.applied.renewal_total !== coupon.applied.total ? "بالسعر الأصلي" : "بنفس السعر"}. يمكنك إلغاء التجديد متى شئت.
             </li>
             <li className="flex items-start gap-2">
               <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />

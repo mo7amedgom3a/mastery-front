@@ -96,6 +96,9 @@ const ME_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ["GET", "me/referrals/invites"],
   ["POST", "me/referrals/join"],
   ["GET PUT", "me/skills"],
+  ["GET", "me/gifts"],
+  ["PATCH", "me/gifts/{id}/recipient"],
+  ["POST", "me/gifts/{id}/resend"],
   ["GET", "me/study"],
   ["GET POST", "me/study/artifacts"],
   ["DELETE GET", "me/study/artifacts/{id}"],
@@ -191,6 +194,9 @@ const RULES: readonly Rule[] = [
   // customer token goes along when signed in). Paying still needs a session.
   { methods: ["POST"], pattern: /^checkout\/product-quote$/, session: false },
   { methods: ["POST"], pattern: /^checkout\/(quote|sessions|free-enrollments)$/, session: true },
+  // Gifts: the link shows what is inside before signing in; buying and accepting need a session.
+  { methods: ["POST"], pattern: /^gifts\/preview$/, session: false, personal: true },
+  { methods: ["POST"], pattern: /^gifts\/(checkout|accept)$/, session: true },
   // Buying more access time for an entitlement (options are read under `me/`).
   { methods: ["POST"], pattern: /^access-extensions\/checkout(\/bulk)?$/, session: true },
   { methods: ["GET"], pattern: /^payments\/intents\/[A-Za-z0-9-]+$/, session: true },
@@ -215,7 +221,10 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^subscriptions\/onboarding-contact$/, session: false },
   { methods: ["POST"], pattern: /^subscriptions\/checkout$/, session: true },
   // The plan page prices a coupon before checkout; without this door the coupon never reaches Stripe.
-  { methods: ["POST"], pattern: /^subscriptions\/quote$/, session: true },
+  // Guests see it priced too (the customer token goes along when signed in); paying still needs a session.
+  { methods: ["POST"], pattern: /^subscriptions\/quote$/, session: false, personal: true },
+  // Which automatic coupons this customer can still use (the list itself is read on the server).
+  { methods: ["GET"], pattern: /^promotions\/auto-apply\/me$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/team-leads$/, session: true },
   { methods: ["GET"], pattern: /^subscriptions\/me(\/[A-Za-z0-9-]+(\/selections)?)?$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/(cancel|resume|selections|selections\/replace)$/, session: true },

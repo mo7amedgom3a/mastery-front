@@ -1,4 +1,5 @@
 import { buttonClass } from "@/components/ui/button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 
 import { WhatsAppButton } from "../components/whatsapp-button";
 import { detailCopy } from "../content/copy";
@@ -31,7 +32,7 @@ export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
           <a href="#booking" className={buttonClass({ variant: "on-color", size: "lg" })}>
             {training.scheduled ? (
               <>
-                {detailCopy.enroll} — <span dir="ltr">{training.price.current}</span>
+                {detailCopy.enroll} — <AutoPrice price={training.price} struckClassName="text-sm font-normal opacity-70" />
               </>
             ) : (
               detailCopy.registerNext

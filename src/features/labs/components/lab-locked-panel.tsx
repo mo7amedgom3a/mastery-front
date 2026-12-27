@@ -6,10 +6,12 @@ import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { useAutoDiscount } from "@/features/promotions/components/auto-coupons-context";
+import { formatMoney } from "@/lib/format";
 import { useLabPicks } from "@/features/subscriptions/model/use-lab-picks";
 import { cn } from "@/lib/cn";
 
-import type { LabAccess, LiveLabRuntime } from "../api/contract";
+import type { LabAccess, LabUnlockPlanRef, LiveLabRuntime } from "../api/contract";
 import { FREE_LAB_SLUG, FREE_LAB_TITLE, UNLOCK_MODE_LABELS, unlockPlanPrice } from "../model/access";
 import { skillLabels } from "../model/types";
 import { LabPanel, Pill } from "./bits";
@@ -98,9 +100,7 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
                         <strong className="text-sm">{plan.title}</strong>
                         <span className="ma-tag ma-tag--soft">{UNLOCK_MODE_LABELS[plan.access_mode]}</span>
                       </span>
-                      <span dir="ltr" className="text-end text-sm font-bold tabular-nums">
-                        {unlockPlanPrice(plan)}
-                      </span>
+                      <UnlockPrice plan={plan} />
                     </AppLink>
                   </li>
                 ))}
@@ -126,5 +126,16 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The plan's price, with the automatic coupon that covers it. */
+function UnlockPrice({ plan }: { plan: LabUnlockPlanRef }) {
+  const auto = useAutoDiscount("subscription", plan.slug, Number(plan.price) || null);
+  return (
+    <span dir="ltr" className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold tabular-nums">
+      {unlockPlanPrice(auto ? { ...plan, price: String(auto.netMinor / 100) } : plan)}
+      {auto ? <del className="font-normal text-fg-muted">{formatMoney(Number(plan.price), plan.currency_code || undefined)}</del> : null}
+    </span>
   );
 }

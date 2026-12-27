@@ -1,4 +1,5 @@
 import { installPopoverFallback } from "./lib/popover-fallback";
+import { stashGiftToken } from "./lib/gift-link";
 import { trackProductView } from "./lib/observability/behavior";
 import { getFaroSessionId, pushFaroError } from "./lib/observability/faro-bridge";
 import { initPostHog, registerSuperProps } from "./lib/observability/posthog";
@@ -11,6 +12,9 @@ import { initPostHog, registerSuperProps } from "./lib/observability/posthog";
 // and flushes the queue as soon as the SDK registers itself. Faro's web-vitals instrumentation uses
 // buffered PerformanceObserver entries, so FCP/LCP/CLS are reported even with a deferred start.
 installPopoverFallback();
+
+// Before any analytics reads the address: a gift link carries the token that opens the gift.
+stashGiftToken();
 
 window.addEventListener("error", (event) => pushFaroError(event.error ?? event.message));
 window.addEventListener("unhandledrejection", (event) => pushFaroError(event.reason));

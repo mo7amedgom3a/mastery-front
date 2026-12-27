@@ -6,7 +6,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCatalogArtwork } from "@/features/student-dashboard/model/use-artwork";
 import { ApiError } from "@/lib/api/client";
 import { commerceQueries } from "@/lib/api/commerce";
+import { giftQueries } from "@/lib/api/gifts";
 import { formatDateTime } from "@/lib/format";
+
+import { SentGift } from "@/features/gifts/components/sent-gift";
 
 import { AccessCard, lineTitles, OrderInvoices, OrderLines, OrderTransactions } from "./components/order-sections";
 import { PaymentProvider } from "./components/payment-provider";
@@ -21,6 +24,8 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     ...commerceQueries.entitlements({ limit: 100 }),
     select: (page) => page.items.filter((entitlement) => entitlement.source_id === orderId),
   });
+  // A gift opens access for someone else, so the order says who it went to.
+  const gifts = useQuery(giftQueries.ofOrder(orderId));
   // Covers and names for the products this order bought and the access it opened.
   const artwork = useCatalogArtwork([
     ...(order.data?.lines ?? []).flatMap((line) => (line.slug ? [line.slug] : [])),
@@ -92,6 +97,17 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           </dd>
         </div>
       </dl>
+
+      {gifts.data && gifts.data.items.length > 0 ? (
+        <section aria-labelledby="order-gift-title" className="flex flex-col gap-4">
+          <h2 id="order-gift-title" className="m-0 text-xl font-bold">
+            هدية
+          </h2>
+          {gifts.data.items.map((gift) => (
+            <SentGift key={gift.gift_id} gift={gift} headingLevel="h3" />
+          ))}
+        </section>
+      ) : null}
 
       {access.data && access.data.length > 0 ? (
         <section aria-labelledby="order-access-title" className="flex flex-col gap-4">

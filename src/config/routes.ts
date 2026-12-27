@@ -184,6 +184,10 @@ export const routes = {
   studentCart: route("/students/cart"),
   studentOrders: route("/students/orders"),
   studentVouchers: route("/students/vouchers"),
+  /** «هداياي»: what the customer bought for other people. */
+  studentGifts: route("/students/gifts"),
+  /** Where a gift's e-mail leads (`?token=`). */
+  gift: route("/gift"),
   studentReferrals: route("/students/referrals"),
   studentNotifications: route("/students/notifications"),
   studentOrder: (orderId: string) => route(`/students/orders/${encodeURIComponent(orderId)}`),

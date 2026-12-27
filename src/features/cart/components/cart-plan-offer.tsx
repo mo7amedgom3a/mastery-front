@@ -1,6 +1,6 @@
 "use client";
 
-import { PlanOfferCard, programCount } from "@/features/subscriptions/components/plan-offer-card";
+import { PlanOfferCard, programCount, useDiscountedPlans } from "@/features/subscriptions/components/plan-offer-card";
 import { offerForCart, type OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { siteConfig } from "@/config/site";
 import type { Quote } from "@/lib/shop/contract";
@@ -8,12 +8,13 @@ import { useSubscriberState } from "@/lib/shop/use-active-subscription";
 
 /** "Subscribe instead" for the whole cart, from the quote on screen. It never changes the cart. */
 export function CartPlanOffer({ quote, plans, className }: { quote: Quote | undefined; plans: readonly OfferPlan[]; className?: string }) {
+  const discounted = useDiscountedPlans(plans);
   // Plan prices are in the site currency: nothing to compare with a cart in another one.
   const comparable = quote && quote.totals.currency.toUpperCase() === siteConfig.currency;
   const offer = comparable
     ? offerForCart(
         quote.lines.map(({ item, unitAmount, discountAmount }) => ({ kind: item.kind, id: item.id, title: item.title, unitAmount, discountAmount })),
-        plans,
+        discounted,
       )
     : null;
   const subscriber = useSubscriberState(offer !== null);

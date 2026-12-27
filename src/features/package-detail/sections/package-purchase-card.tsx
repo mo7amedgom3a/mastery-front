@@ -2,6 +2,7 @@ import { Award, BookOpen, CalendarCheck, Clock, Layers, MonitorSmartphone, Piggy
 import type { ReactNode } from "react";
 
 import { purchaseActionsFor } from "@/components/shop/card-actions-for";
+import { PriceHeadline } from "@/features/promotions/components/auto-price";
 import { ProductPlanOffer } from "@/features/subscriptions/components/plan-offer-card";
 import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { formatCount } from "@/lib/format";
@@ -36,28 +37,7 @@ export function PackagePurchaseCard({
   return (
     // `lg:short:` — beside the content on a short viewport, tighter spacing so the whole card fits.
     <aside aria-label="الاشتراك في الباقة" className="rounded-panel border border-line-strong bg-surface p-6 lg:short:p-5">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-        {price.free ? (
-          <span className="ma-tag ma-tag--green text-base font-bold">مجانية</span>
-        ) : price.current ? (
-          <>
-            {price.original ? <span className="sr-only">السعر بعد الخصم</span> : null}
-            <span dir="ltr" className="text-4xl font-bold lg:short:text-3xl">
-              {price.current}
-            </span>
-          </>
-        ) : (
-          <span className="text-lg font-bold">السعر متاح عند الاشتراك</span>
-        )}
-        {price.original ? (
-          <>
-            <span className="sr-only">بدلاً من</span>
-            <del dir="ltr" className="text-lg text-fg-muted">
-              {price.original}
-            </del>
-          </>
-        ) : null}
-      </div>
+      <PriceHeadline price={price} freeLabel="مجانية" />
 
       {savings ? (
         <p className="m-0 mt-4 flex items-start gap-3 bg-surface-alt p-3 text-sm leading-6">

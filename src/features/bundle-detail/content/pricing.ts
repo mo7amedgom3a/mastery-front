@@ -11,12 +11,12 @@ type BundlePrice = { amount?: number | null; compare_at_amount?: number | null }
  * The bundle's own catalog price, as edited in the admin's bundle tab. A struck-through price is shown
  * only when the catalog marks a higher pre-offer amount; otherwise there is no "savings" claim.
  */
-export function bundlePricing(price: BundlePrice): BundlePricing {
+export function bundlePricing(price: BundlePrice, slug: string): BundlePricing {
   const amount = price?.amount ?? null;
   const original = price?.compare_at_amount ?? null;
   const saved = amount !== null && original !== null && original > amount ? original - amount : null;
   return {
-    price: toPricing(amount, original),
+    price: toPricing(amount, original, null, { type: "bundle", slug }),
     priceAmount: amount,
     savings:
       saved !== null && original !== null

@@ -37,7 +37,7 @@ export function RecommendedProduct({ card, index, surface = "lab-recommendations
       tag={card.product_type === "diploma" ? "دبلوم" : "دورة"}
       summary={toPlainText(card.short_description, 120)}
       meta={meta}
-      price={toPricing(card.price?.amount, card.price?.compare_at_amount, card.price?.currency_code)}
+      price={toPricing(card.price?.amount, card.price?.compare_at_amount, card.price?.currency_code, { type: card.product_type, slug: card.slug })}
       ctaLabel="اعرف المزيد"
       tracking={{ surface, position: index }}
     />

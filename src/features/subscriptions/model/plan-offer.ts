@@ -16,8 +16,10 @@ export type OfferPlan = {
   title: string;
   planType: "full_library" | "choose_x";
   interval: Interval;
-  /** Charged per interval now. */
+  /** Charged for the first period: with the automatic coupon, when one covers the plan. */
   amount: number;
+  /** Charged for each later period, when it is more than the first. */
+  renewalAmount?: number;
   /** Full library: how many programs it opens today. */
   libraryCount: number | null;
   /** Choose-X: how many courses the subscriber picks. */
@@ -86,6 +88,14 @@ export function toOfferPlans(plans: readonly PlanVM[]): OfferPlan[] {
   return [...best.values()];
 }
 
+/** The plans at the price an automatic coupon gives them (`net` is null when none does). */
+export function discountedPlans(plans: readonly OfferPlan[], net: (plan: OfferPlan) => { amount: number; lasts: boolean } | null): OfferPlan[] {
+  return plans.map((plan) => {
+    const priced = net(plan);
+    return priced ? { ...plan, amount: priced.amount, ...(priced.lasts ? {} : { renewalAmount: plan.amount }) } : plan;
+  });
+}
+
 const find = (plans: readonly OfferPlan[], type: OfferPlan["planType"], interval: Interval) =>
   plans.find((plan) => plan.planType === type && plan.interval === interval) ?? null;
 
@@ -94,7 +104,7 @@ function libraryOption(plans: readonly OfferPlan[], interval: Interval, compared
   if (!plan) return null;
   const monthly = find(plans, "full_library", "month");
   const payments = months === null ? 1 : Math.ceil(months / (interval === "year" ? 12 : 1));
-  const cost = cents(plan.amount * payments);
+  const cost = cents(plan.amount + (plan.renewalAmount ?? plan.amount) * (payments - 1));
   const saved = interval === "year" && monthly ? Math.round((1 - plan.amount / (monthly.amount * 12)) * 100) : 0;
   return {
     plan,

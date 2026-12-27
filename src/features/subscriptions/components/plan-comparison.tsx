@@ -16,7 +16,7 @@ import {
 } from "../model/plans";
 
 import { FeatureIcon } from "./feature-icon";
-import { vatLine } from "./plan-card";
+import { ComparisonPrice } from "./coupon-plan-price";
 
 type Row = { key: string; label: ReactNode; cell: (plan: PlanVM) => ReactNode };
 
@@ -80,16 +80,7 @@ function baseRows(audience: Audience): Row[] {
     {
       key: "price",
       label: "السعر",
-      cell: (plan) => (
-        <span className="flex flex-col items-center gap-0.5">
-          <span dir="ltr" className="font-bold">
-            {plan.price}
-          </span>
-          {plan.perSeat ? <span className="text-xs text-fg-muted">لكل موظف</span> : null}
-          {plan.perMonth ? <span className="text-xs text-fg-muted">{plan.perMonth}</span> : null}
-          {plan.taxPercent > 0 ? <span className="text-xs text-fg-muted">{vatLine(plan)}</span> : null}
-        </span>
-      ),
+      cell: (plan) => <ComparisonPrice plan={plan} />,
     },
     { key: "interval", label: "الفوترة", cell: (plan) => (plan.interval === "year" ? "سنوية" : "شهرية") },
     { key: "type", label: "نوع الباقة", cell: (plan) => PLAN_TYPE_LABELS[plan.planType] },

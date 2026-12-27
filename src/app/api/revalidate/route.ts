@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   const tag = request.nextUrl.searchParams.get("tag");
   const single =
     tag &&
-    /^(?:catalog|landing|announcements|live-trainings|experts|blog|sitemap|subscriptions|b2b|search|catalog-index|(?:course|diploma|package|consultation|expert|bundle)-[a-z0-9-]{1,200}|blog-post-[a-z0-9-]{1,200})$/.test(tag)
+    /^(?:catalog|landing|announcements|auto-coupons|live-trainings|experts|blog|sitemap|subscriptions|b2b|search|catalog-index|(?:course|diploma|package|consultation|expert|bundle)-[a-z0-9-]{1,200}|blog-post-[a-z0-9-]{1,200})$/.test(tag)
       ? tag
       : null;
   // Expire at once (no stale copy is ever served) so the very next visit shows the edit.

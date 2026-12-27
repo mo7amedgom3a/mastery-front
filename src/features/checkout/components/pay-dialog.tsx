@@ -12,12 +12,13 @@ import { EMPTY_SHIPPING, shippingAddress, ShippingAddressForm, type ShippingDraf
 import { TamaraWidget } from "@/features/cart/components/tamara-widget";
 import { usePaymentChoice } from "@/features/cart/components/use-payment-choice";
 import { CHECKOUT_CURRENCY } from "@/lib/api/commerce";
+import { GiftSummary } from "@/features/gifts/components/gift-summary";
 import { cn } from "@/lib/cn";
 import type { AddonCode } from "@/lib/shop/contract";
 import type { ShopItem } from "@/lib/shop/store";
 
 import { useProductAddons } from "../api/product-addons";
-import type { useStartCheckout } from "../api/use-start-checkout";
+import type { GiftDetails, useStartCheckout } from "../api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
 import { PayDialogCoupon, useProductCoupon } from "./pay-dialog-coupon";
 
@@ -25,6 +26,8 @@ export type PayDialogProps = {
   item: ShopItem;
   checkout: ReturnType<typeof useStartCheckout>;
   onClose: () => void;
+  /** Paying for another person: no certificate add-ons, and the order is a gift. */
+  gift?: { details: GiftDetails; onBack: () => void };
 };
 
 /**
@@ -42,14 +45,14 @@ export default function PayDialogWithQueries(props: PayDialogProps) {
   );
 }
 
-function PayDialog({ item, checkout, onClose }: PayDialogProps) {
+function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   // A live diploma is booked for one cohort (mode "diploma"); it has no certificate add-ons.
   const cohort = item.kind === "live_diploma" && item.productId && item.cohortId
     ? { productId: item.productId, cohortId: item.cohortId }
     : null;
-  const offers = useProductAddons(item, cohort === null);
+  const offers = useProductAddons(item, cohort === null && !gift);
   const [chosen, setChosen] = useState<AddonCode[]>([]);
   const [shipping, setShipping] = useState<ShippingDraft>(EMPTY_SHIPPING);
   // Only add-ons the product still offers count (offers load after the dialog opens).
@@ -89,7 +92,7 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
       <div className="flex flex-col gap-5 p-5 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <h2 id={titleId} className="m-0 text-2xl leading-9 font-bold">
-            اختر طريقة الدفع
+            {gift ? "ادفع وأرسل الهدية" : "اختر طريقة الدفع"}
           </h2>
           <button
             type="button"
@@ -102,10 +105,21 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
           </button>
         </div>
 
+        {gift ? <GiftSummary gift={gift.details} onEdit={gift.onBack} disabled={checkout.busy} /> : null}
+
         <div className="flex flex-col gap-3 border-b border-line-strong pb-5">
           <div className="flex items-baseline justify-between gap-4">
             <p className="m-0 min-w-0 font-bold">{item.title}</p>
-            {item.priceAmount !== null ? <Money amount={item.priceAmount} className="shrink-0 text-xl font-bold" /> : null}
+            {item.priceAmount !== null ? (
+              <span className="flex shrink-0 flex-wrap items-baseline justify-end gap-x-2">
+                {coupon.discount > 0 ? (
+                  <del>
+                    <Money amount={item.priceAmount} className="text-sm text-fg-muted" />
+                  </del>
+                ) : null}
+                <Money amount={item.priceAmount - coupon.discount} className="text-xl font-bold" />
+              </span>
+            ) : null}
           </div>
           <CartLineAddons
             addons={offers.map((offer) => ({ ...offer, selected: chosen.includes(offer.code) }))}
@@ -164,7 +178,9 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
             type="button"
             onClick={() =>
               void checkout.start(
-                cohort
+                gift
+                  ? { mode: "gift", item, gift: gift.details, payment: payment.payment, couponCode: coupon.appliedCode }
+                  : cohort
                   ? { mode: "diploma", ...cohort, payment: payment.payment, couponCode: coupon.appliedCode }
                   : {
                       mode: "product",
@@ -181,6 +197,7 @@ function PayDialog({ item, checkout, onClose }: PayDialogProps) {
               payment.incomplete ||
               price === null ||
               (needsShipping && !address) ||
+              coupon.checking ||
               (coupon.code !== null && coupon.quote.isFetching)
             }
             aria-busy={checkout.busy}

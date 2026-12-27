@@ -10,7 +10,9 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { buttonClass } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
+import { useAutoPrice } from "@/features/promotions/components/auto-coupons-context";
 import { joinWaitlist, leaveWaitlist, liveDiplomaQueries, type Cohort } from "@/lib/api/live-diplomas";
+import type { Pricing } from "@/lib/pricing";
 import { addToCart, ensureAuthStatus, saveToWishlist } from "@/lib/shop/use-shop-actions";
 import { useShopStore } from "@/lib/shop/store";
 import { cn } from "@/lib/cn";
@@ -39,8 +41,8 @@ function formatCohortRange(cohort: Cohort): string {
 type Props = {
   /** Backend live-diploma slug, resolved from the training's `catalog_slug`. */
   catalogSlug: string;
-  /** The displayed seat price, e.g. "$520". */
-  priceLabel: string;
+  /** The seat price; the button shows it with any automatic discount. */
+  price: Pricing;
 };
 
 /**
@@ -86,7 +88,8 @@ function CohortSeats({ cohort }: { cohort: Cohort }) {
   );
 }
 
-function BookingActionsInner({ catalogSlug, priceLabel }: Props) {
+function BookingActionsInner({ catalogSlug, price }: Props) {
+  const priceLabel = useAutoPrice(price).price.current ?? "";
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [busyWaitlist, setBusyWaitlist] = useState(false);

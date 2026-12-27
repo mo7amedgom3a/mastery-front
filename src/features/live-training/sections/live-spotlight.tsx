@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
@@ -123,14 +124,13 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
 
         {training.price.current ? (
           <p className={cn("m-0 flex flex-wrap items-baseline gap-x-3 tabular-nums", isCard ? "mt-6 short:mt-4" : "mt-8 short:mt-5")}>
-            <span dir="ltr" className="text-3xl font-bold">
-              {training.price.current}
-            </span>
-            {training.priceSar ? (
-              <span className="text-sm text-fg-muted">
-                أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
-              </span>
-            ) : null}
+            <AutoPrice price={training.price} className="text-3xl font-bold" struckClassName="text-lg text-fg-muted">
+              {training.priceSar ? (
+                <span className="text-sm text-fg-muted">
+                  أو {formatNumber(training.priceSar)} {spotlightCopy.sar}
+                </span>
+              ) : null}
+            </AutoPrice>
           </p>
         ) : null}
 

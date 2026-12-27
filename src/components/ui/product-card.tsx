@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { TrackedCardLink } from "@/components/shop/tracked-card-link";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg, type BrandColor } from "@/components/ui/brand-colors";
+import { PriceTag } from "@/features/promotions/components/auto-price";
 import { cn } from "@/lib/cn";
 import type { Pricing } from "@/lib/pricing";
 
@@ -215,38 +216,5 @@ export function ProductCard({
         )}
       </div>
     </article>
-  );
-}
-
-/** Current price, with the pre-offer price struck through beside it; "مجاني" for free items. */
-function PriceTag({ price }: { price?: Pricing | null }) {
-  const original = price?.original ? (
-    <>
-      <span className="sr-only">بدلاً من</span>
-      <del dir="ltr" className="text-sm font-medium text-fg-muted line-through">
-        {price.original}
-      </del>
-    </>
-  ) : null;
-
-  if (price?.free) {
-    return (
-      <span className="flex min-h-7 items-center gap-2 tabular-nums">
-        <span className="ma-tag ma-tag--green font-bold">مجاني</span>
-        {original}
-      </span>
-    );
-  }
-  if (!price?.current) {
-    return <span className="min-h-7" />;
-  }
-  return (
-    <span className="flex min-h-7 flex-wrap items-baseline gap-x-2 tabular-nums">
-      {original ? <span className="sr-only">السعر بعد الخصم</span> : null}
-      <span dir="ltr" className="text-lg font-bold">
-        {price.current}
-      </span>
-      {original}
-    </span>
   );
 }

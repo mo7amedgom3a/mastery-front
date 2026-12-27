@@ -97,7 +97,7 @@ export function mapB2CPackageDetail(
     summary: toPlainText(doc?.meta?.summary || product.short_description, 200),
     description: toPlainText(dto.description, 400),
     image: doc?.meta?.cover?.url || dto.image || null,
-    price: toPricing(priceAmount, dto.price?.compare_at_amount ?? null),
+    price: toPricing(priceAmount, dto.price?.compare_at_amount ?? null, null, { type: product.product_type, slug: product.slug }),
     priceAmount,
     savings: savingsOf(items, priceAmount),
     courseCount: items.filter((item) => item.kind === "course").length,

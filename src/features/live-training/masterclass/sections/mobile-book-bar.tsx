@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 
 import { buttonClass } from "@/components/ui/button";
+import { AutoPrice } from "@/features/promotions/components/auto-price";
+import type { Pricing } from "@/lib/pricing";
 
 /**
  * Phones and tablets: a bar fixed to the bottom with the price and «احجز مقعدك», linking to the booking
  * card. It shows once the hero's CTA has scrolled away and hides while the offer (with the real
  * booking card) is on screen, so there is always exactly one way to book in view.
  */
-export function MobileBookBar({ price, label }: { price: string | null; label: string }) {
+export function MobileBookBar({ price, label }: { price: Pricing; label: string }) {
   const [visible, setVisible] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -58,9 +60,9 @@ export function MobileBookBar({ price, label }: { price: string | null; label: s
       }`}
     >
       <div className="mx-auto flex max-w-xl items-center gap-4">
-        {price ? (
-          <span dir="ltr" className="mc-offer__price text-xl font-bold tabular-nums">
-            {price}
+        {price.current ? (
+          <span className="flex flex-col tabular-nums">
+            <AutoPrice price={price} className="mc-offer__price text-xl font-bold" />
           </span>
         ) : null}
         <a href="#booking" className={`${buttonClass({ variant: "primary", block: true })} flex-1`}>

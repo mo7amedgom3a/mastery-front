@@ -12,6 +12,7 @@ import {
   type CheckoutSessionResponse,
   type ShippingAddress,
 } from "@/lib/api/commerce";
+import { createGiftCheckout, type GiftCheckoutRequest } from "@/lib/api/gifts";
 import { startPackCheckout } from "@/lib/api/study";
 import { createSubscriptionCheckout, type SubscriptionCheckoutResponse } from "@/lib/api/subscriptions";
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
@@ -65,8 +66,20 @@ export type CheckoutTarget =
       returnTo?: string | null;
       payment?: undefined;
     }
+  /** A product or an individual plan for another person: a plan is one payment for one period, card only. */
+  | {
+      mode: "gift";
+      /** What is given: a shop item, or a plan's catalog product. */
+      item: ShopItem | { productId: string };
+      gift: GiftDetails;
+      payment?: CheckoutPayment;
+      couponCode?: string | null;
+    }
   /** A pack of points for «ماستري الذكي»: card only. */
   | { mode: "points"; packId: string; payment?: undefined };
+
+/** Who the gift is for, and how it is signed. */
+export type GiftDetails = { recipientName: string; recipientEmail: string; message: string; senderName: string };
 
 const STRIPE: CheckoutPayment = { provider: "stripe" };
 
@@ -244,11 +257,44 @@ async function prepareDiploma(
   };
 }
 
+async function prepareGift(
+  target: Extract<CheckoutTarget, { mode: "gift" }>,
+  payment: CheckoutPayment,
+): Promise<{ body: GiftCheckoutRequest; fingerprint: string }> {
+  const productId = "kind" in target.item ? await resolveCatalogProductId(target.item) : target.item.productId;
+  const recipient = {
+    recipient_name: target.gift.recipientName.trim(),
+    recipient_email: target.gift.recipientEmail.trim(),
+    message: target.gift.message.trim() || null,
+    sender_name: target.gift.senderName.trim() || null,
+  };
+  return {
+    body: {
+      product_id: productId,
+      ...recipient,
+      ...paymentFields(payment),
+      // `next` tells the return page that this was a gift before the order is loaded.
+      success_url: `${window.location.origin}${routes.checkoutSuccess}?next=${encodeURIComponent(routes.studentGifts)}`,
+      cancel_url: window.location.href,
+      ...(target.couponCode ? { coupon_code: target.couponCode } : {}),
+    },
+    // Another person, or another message, is another gift.
+    fingerprint: ["gift", payment.provider, productId, JSON.stringify(recipient), target.couponCode ?? ""].join("|"),
+  };
+}
+
 function messageFor(error: unknown, provider: CheckoutPayment["provider"], mode: CheckoutTarget["mode"]): string {
   if (error instanceof CheckoutProblem) return error.message;
   if (error instanceof ApiError && mode === "points") {
     if (error.status === 403) return "تحتاج إلى دورة أو اشتراك فعّال لشراء النقاط.";
     if (error.status === 404) return "لم تعد هذه الحزمة متاحة. حدّث الصفحة واختر حزمة أخرى.";
+  }
+  if (error instanceof ApiError && mode === "gift") {
+    const detail = error.details.detail;
+    if (error.status === 422 && typeof detail === "string" && detail.includes("not yours")) {
+      return "هذا بريدك أنت. اكتب بريد الشخص الذي تهديه.";
+    }
+    if (error.status === 409 && typeof detail === "string" && detail.includes("as a gift")) return "لا يمكن إهداء هذا المنتج حالياً.";
   }
   if (error instanceof ApiError && provider === "tamara") {
     const code = errorCode(error);
@@ -292,7 +338,9 @@ function askToSignIn(mode: CheckoutTarget["mode"]) {
     lead:
       mode === "cart"
         ? "نربط مشترياتك بحسابك لتجدها من أي جهاز. سلتك محفوظة كما هي، وستكمل الدفع من هنا بعد الدخول."
-        : "نربط مشترياتك بحسابك لتجدها من أي جهاز. اختياراتك والكوبون محفوظة، وستكمل الدفع من هنا بعد الدخول.",
+        : mode === "gift"
+          ? "نحفظ هديتك في حسابك لتعرف متى تُفتح. ما كتبته محفوظ، وستكمل الدفع من هنا بعد الدخول."
+          : "نربط مشترياتك بحسابك لتجدها من أي جهاز. اختياراتك والكوبون محفوظة، وستكمل الدفع من هنا بعد الدخول.",
     surface: `checkout_${mode}`,
   });
 }
@@ -361,6 +409,10 @@ export function useStartCheckout() {
           cancel_url: `${origin}${routes.studentPoints}`,
         };
         session = await openSession((key) => startPackCheckout(target.packId, body, key), fingerprint);
+      } else if (target.mode === "gift") {
+        const prepared = await prepareGift(target, payment);
+        fingerprint = prepared.fingerprint;
+        session = await openSession((key) => createGiftCheckout(prepared.body, key), fingerprint);
       } else {
         const prepared =
           target.mode === "cart"

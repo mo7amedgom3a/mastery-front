@@ -9,6 +9,9 @@ import type {
   ResolvedItem,
 } from "@/lib/shop/contract";
 
+import { bestForLines } from "@/features/promotions/model/auto-coupons";
+import type { AutoCoupon } from "@/lib/api/promotions";
+
 import type { AddonOfferDef } from "./addons";
 import { findCoupon, normalizeCouponCode, type CouponDef } from "./coupons";
 import { PAYMENT_METHODS } from "./payment-methods";
@@ -33,6 +36,8 @@ export type QuoteInput = {
   currency: string;
   /** Certificate add-ons each key's product offers (from the backend); absent keys offer none. */
   offers?: ReadonlyMap<string, readonly AddonOfferDef[]>;
+  /** Coupons that apply by themselves; the best one is used unless the typed coupon takes more off. */
+  autoCoupons?: readonly AutoCoupon[];
   /** Epoch ms; injectable for tests. */
   now?: number;
 };
@@ -159,12 +164,35 @@ function applyCoupon(
   };
 }
 
+/** The automatic coupon that takes more off than the typed one, spread over the lines it covers; null when none does. */
+function applyAutoCoupon(typed: QuoteCoupon | null, lines: Working[], coupons: readonly AutoCoupon[], currency: string): QuoteCoupon | null {
+  const slugOf = (line: Working) => (line.item.kind === "live_diploma" ? line.key.split(":")[1] : `${line.item.kind}-${line.item.id}`);
+  const best = bestForLines(
+    lines.map((line) => ({ type: line.item.kind, slug: slugOf(line), amount: toMajor(line.unit), currency, minor: line.unit })),
+    coupons,
+  );
+  if (!best || best.discountMinor <= toMinor(typed?.discountAmount ?? 0)) return null;
+  const shares = splitProportionally(best.discountMinor, lines.map((line, index) => (best.covered[index] ? line.unit : 0)));
+  lines.forEach((line, index) => {
+    line.discount = shares[index];
+  });
+  return {
+    code: best.coupon.code,
+    status: "applied",
+    message: "خصم مُطبّق تلقائيًا",
+    scope: "cart",
+    discountAmount: toMajor(best.discountMinor),
+    appliedKeys: lines.filter((_, index) => best.covered[index]).map((line) => line.key),
+    auto: true,
+  };
+}
+
 /** Any method can pay a non-zero total; Tamara's own limits are checked live in the cart. */
 function paymentOptions(total: number): PaymentMethodOption[] {
   return PAYMENT_METHODS.map((method) => ({ id: method.id, eligible: total > 0, reason: null, installments: null }));
 }
 
-export function buildQuote({ lines: requested, items, coupon, currency, offers, now = Date.now() }: QuoteInput): Quote {
+export function buildQuote({ lines: requested, items, coupon, currency, offers, autoCoupons = [], now = Date.now() }: QuoteInput): Quote {
   const unavailable: Quote["unavailable"] = [];
   const working: Working[] = [];
   const seen = new Set<string>();
@@ -203,7 +231,8 @@ export function buildQuote({ lines: requested, items, coupon, currency, offers, 
     });
   }
 
-  const quoteCoupon = working.length > 0 ? applyCoupon(coupon, working, currency, now) : null;
+  const typed = working.length > 0 ? applyCoupon(coupon, working, currency, now) : null;
+  const quoteCoupon = applyAutoCoupon(typed, working, autoCoupons, currency) ?? typed;
 
   const subtotal = working.reduce((sum, line) => sum + line.unit + line.addonsTotal, 0);
   const discount = working.reduce((sum, line) => sum + line.discount, 0);

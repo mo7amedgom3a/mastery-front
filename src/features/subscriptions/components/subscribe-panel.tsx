@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
+import { GiftButton } from "@/features/gifts/components/gift-button";
 import { formatMoney } from "@/lib/format";
 
 import type { PlanVM } from "../model/plans";
@@ -42,7 +43,7 @@ function returnAfterPaying(plan: PlanVM): string | null {
 
 function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean }) {
   const checkout = useStartCheckout();
-  const coupon = usePlanCoupon(plan.id);
+  const coupon = usePlanCoupon(plan, { beforePaying: true });
   return (
     <div className="flex flex-col gap-4">
       {preview ? (
@@ -65,7 +66,7 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
         </Button>
       )}
 
-      {preview ? null : <PlanCoupon planId={plan.id} state={coupon} />}
+      {preview ? null : <PlanCoupon state={coupon} />}
 
       {checkout.error ? (
         <div className="ma-alert ma-alert--warning" role="alert">
@@ -80,6 +81,7 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
         <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 fill-none" />
         دفع آمن عبر Stripe. يتجدد الاشتراك تلقائياً {plan.interval === "year" ? "كل سنة" : "كل شهر"} ويمكنك إلغاؤه متى شئت.
       </p>
+      {preview ? null : <GiftButton what={{ kind: "plan", plan }} />}
       <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراكك…" />
     </div>
   );

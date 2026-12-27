@@ -117,13 +117,16 @@ export function priceAmounts(
 
 export function coursePricing(dto: CourseDto, rows?: readonly PriceRow[]) {
   const { current, original } = priceAmounts(dto, rows);
-  return { price: toPricing(current, original), priceAmount: positiveOrNull(current) };
+  return {
+    price: toPricing(current, original, null, { type: dto.is_diploma ? "diploma" : "course", slug: `${dto.is_diploma ? "diploma" : "course"}-${dto.id}` }),
+    priceAmount: positiveOrNull(current),
+  };
 }
 
 /** Same rule as `coursePricing`: a package's `prices[]` (from its detail) decides when present. */
 export function packagePricing(dto: PackageDto, rows?: readonly PriceRow[]) {
   const { current, original } = priceAmounts(dto, rows);
-  return { price: toPricing(current, original), priceAmount: positiveOrNull(current) };
+  return { price: toPricing(current, original, null, { type: "package", slug: `package-${dto.id}` }), priceAmount: positiveOrNull(current) };
 }
 
 export function mapCourse(dto: CourseDto, filterKeys: string[] = [], instructors?: InstructorNames): CourseCardVM {
@@ -159,7 +162,7 @@ export function mapLiveDiplomaCard(card: CatalogCard): CourseCardVM | null {
     duration: null,
     instructor: cleanText(card.instructor_name),
     instructorAvatar: card.instructor_avatar,
-    price: toPricing(card.price?.amount, card.price?.compare_at_amount),
+    price: toPricing(card.price?.amount, card.price?.compare_at_amount, null, { type: card.product_type, slug: card.slug }),
     priceAmount: positiveOrNull(card.price?.amount),
     filterKeys: category ? [category] : [],
     live: true,
@@ -176,7 +179,7 @@ export function mapPackage(dto: PackageDto, entry?: IndexEntry): PackageCardVM {
     image: dto.image ?? null,
     href: routes.package(dto.id),
     courseCount: dto.course_count,
-    price: toPricing(current, dto.original_price),
+    price: toPricing(current, dto.original_price, null, { type: "package", slug: `package-${dto.id}` }),
     priceAmount: positiveOrNull(current),
     filterKeys: entry?.labels ?? [],
   };
