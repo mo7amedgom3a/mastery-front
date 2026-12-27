@@ -19,7 +19,7 @@ import { SubscriptionFaqSection } from "./components/subscription-faq";
 
 const PROMISES = [
   { icon: RefreshCcw, text: "ألغِ متى شئت، ويبقى وصولك حتى نهاية الفترة المدفوعة" },
-  { icon: CalendarClock, text: "يتجدد الاشتراك تلقائياً بنفس السعر الذي اشتركت به" },
+  { icon: CalendarClock, text: "يتجدد الاشتراك تلقائياً بالسعر الأساسي للباقة، دون خصم الفترة الأولى" },
   { icon: BadgeCheck, text: "شهادة معتمدة لكل برنامج تُكمله" },
 ];
 
