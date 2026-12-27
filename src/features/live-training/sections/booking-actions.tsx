@@ -4,6 +4,7 @@ import { CalendarClock, CalendarDays, CircleCheck, Clock, LoaderCircle } from "l
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -12,43 +13,28 @@ import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { useAutoPrice } from "@/features/promotions/components/auto-coupons-context";
 import { joinWaitlist, leaveWaitlist, liveDiplomaQueries, type Cohort } from "@/lib/api/live-diplomas";
-import type { Pricing } from "@/lib/pricing";
+import { toPricing, type Pricing } from "@/lib/pricing";
 import { addToCart, ensureAuthStatus, saveToWishlist } from "@/lib/shop/use-shop-actions";
 import { useShopStore } from "@/lib/shop/store";
 import { cn } from "@/lib/cn";
 
 import { detailCopy } from "../content/copy";
-import { formatMoment, nextOpening } from "../model/enrollment-window";
-
-const LOCALE = "ar-u-nu-latn";
+import { formatDateRange, formatMoment, nextOpening } from "../model/enrollment-window";
 
 // The payment-method dialog (card via Stripe, or Tamara instalments), loaded on the first press.
 const PayDialog = dynamic(() => import("@/features/checkout/components/pay-dialog"), { ssr: false });
 
-/** "5–10 أكتوبر 2026" in the cohort's own timezone. */
-function formatCohortRange(cohort: Cohort): string {
-  const formatter = new Intl.DateTimeFormat(LOCALE, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: cohort.timezone_name,
-  });
-  const start = new Date(cohort.starts_at);
-  const end = new Date(cohort.ends_at);
-  return end > start ? formatter.formatRange(start, end) : formatter.format(start);
-}
-
 type Props = {
   /** Backend live-diploma slug, resolved from the training's `catalog_slug`. */
   catalogSlug: string;
-  /** The seat price; the button shows it with any automatic discount. */
+  /** The page's seat price, for a cohort that names none; buttons show it with any automatic discount. */
   price: Pricing;
 };
 
 /**
  * Live-diploma booking. A cohort with a set date is open → pick it and pay. No dated cohort yet →
- * register (free, the waitlist) for the next cohort; opening one emails everyone registered. A cohort
- * whose registration opens on a date shows that date, and turns bookable on its own when it comes.
+ * ask to be told (the waitlist): opening one emails everyone on it, and a seat is only booked by paying.
+ * A cohort whose registration opens on a date shows that date, and turns bookable on its own when it comes.
  * Self-contained — ships its own React Query client.
  */
 export default function BookingActions(props: Props) {
@@ -88,8 +74,13 @@ function CohortSeats({ cohort }: { cohort: Cohort }) {
   );
 }
 
+/** Each cohort has its own price: "book your seat — 520 $", with any automatic discount. */
+function ReserveLabel({ cohort, slug, fallback }: { cohort: Cohort; slug: string; fallback: Pricing }) {
+  const own = cohort.price_usd == null ? fallback : toPricing(Number(cohort.price_usd), null, null, { type: "live_diploma", slug });
+  return <>{`${detailCopy.cohort.reserve} — ${useAutoPrice(own).price.current ?? ""}`}</>;
+}
+
 function BookingActionsInner({ catalogSlug, price }: Props) {
-  const priceLabel = useAutoPrice(price).price.current ?? "";
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [busyWaitlist, setBusyWaitlist] = useState(false);
@@ -134,8 +125,8 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
     diploma.data
       ? { key: `live_diploma:${catalogSlug}`, kind: "live_diploma" as const, id: 1,
           slug: catalogSlug, productId: diploma.data.product_id, cohortId: cohort?.cohort_id ?? null,
-          title: diploma.data.title, image: diploma.data.image_url ?? null,
-          href: routes.liveTraining(catalogSlug), priceAmount: Number(diploma.data.price_usd) }
+          title: cohort?.page_title ?? diploma.data.title, image: (cohort ? cohort.image_url : diploma.data.image_url) ?? null,
+          href: routes.liveTraining(catalogSlug), priceAmount: Number(cohort?.price_usd ?? diploma.data.price_usd) }
       : null;
 
   const payItem = paying ? shopItem(paying) : null;
@@ -159,7 +150,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
     if (!(await ensureAuthStatus())) {
       // Signed in over the page, then on to the waiting list they asked for.
       requestSignIn({
-        title: "سجّل الدخول للانضمام إلى قائمة الانتظار",
+        title: "سجّل الدخول لنخبرك عند فتح التسجيل",
         surface: "live_waitlist",
         onSignedIn: () => {
           setAuthed(true);
@@ -173,7 +164,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
       await joinWaitlist(catalogSlug, {});
       await waitlist.refetch();
     } catch (error) {
-      setJoinError(error instanceof Error ? error.message : "تعذّر التسجيل في قائمة الانتظار.");
+      setJoinError(error instanceof Error ? error.message : "تعذّر حفظ طلب الإشعار. حاول مجدداً.");
     } finally {
       setBusyWaitlist(false);
     }
@@ -186,7 +177,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
       await leaveWaitlist(catalogSlug);
       await waitlist.refetch();
     } catch (error) {
-      setJoinError(error instanceof Error ? error.message : "تعذّر إلغاء الاشتراك.");
+      setJoinError(error instanceof Error ? error.message : "تعذّر إلغاء الإشعار. حاول مجدداً.");
     } finally {
       setBusyWaitlist(false);
     }
@@ -223,7 +214,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
                   </div>
                   <p className="m-0 flex items-center gap-1.5 text-xs text-fg-muted">
                     <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
-                    {formatCohortRange(cohort)}
+                    {formatDateRange(cohort)}
                   </p>
                   {Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
                     <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
@@ -235,13 +226,18 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
                     </p>
                   ) : null}
                   <CohortSeats cohort={cohort} />
+                  {cohorts.length > 1 ? (
+                    <Link href={routes.liveCohort(catalogSlug, cohort.cohort_number)} className="text-xs font-medium underline underline-offset-4">
+                      {detailCopy.cohort.details}
+                    </Link>
+                  ) : null}
                   <div className="flex flex-wrap gap-2"><button
                     type="button"
                     onClick={() => reserve(cohort)}
                     disabled={checkout.busy}
                     className={buttonClass({ variant: "primary", size: "sm", block: true })}
                   >
-                    {`${detailCopy.cohort.reserve} — ${priceLabel}`}
+                    <ReserveLabel cohort={cohort} slug={catalogSlug} fallback={price} />
                   </button>
                   <button type="button" onClick={() => save(cohort, true)} disabled={carted}
                     className={buttonClass({ variant: "soft", size: "sm" })}>
@@ -266,7 +262,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
           {upcoming ? (
             <p className="m-0 flex items-center gap-1.5 text-sm">
               <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
-              {`${upcoming.title ?? `الدفعة ${upcoming.cohort_number}`} · ${formatCohortRange(upcoming)}`}
+              {`${upcoming.title ?? `الدفعة ${upcoming.cohort_number}`} · ${formatDateRange(upcoming)}`}
             </p>
           ) : null}
           <p className="m-0 text-sm leading-6 text-fg-muted">{opensAt ? detailCopy.cohort.opensLead : detailCopy.cohort.tbaLead}</p>

@@ -259,4 +259,4 @@ export function isLmsIdentityError(error: unknown): boolean {
 }
 
 /** Product types whose access is delivered by the LMS (the rest open their catalog page). */
-export const LMS_PRODUCT_TYPES = new Set(["course", "diploma", "package"]);
+export const LMS_PRODUCT_TYPES = new Set(["course", "diploma", "live_diploma", "package"]);

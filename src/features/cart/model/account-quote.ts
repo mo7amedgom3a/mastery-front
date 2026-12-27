@@ -92,6 +92,9 @@ export function accountQuote(quote: CheckoutQuoteResponse, items: ReadonlyMap<st
       purchasable: true,
     };
     if (resolved?.kind === "live_diploma") {
+      // The cart may hold another cohort than the newest: show that cohort's own title and cover.
+      item.title = line.title ?? cohort?.title ?? item.title;
+      item.image = cohort?.image ?? item.image;
       item.cohortId = line.cohort_id;
       item.cohortNumber = cohort?.number ?? null;
       item.cohortStartsAt = cohort?.startsAt ?? null;

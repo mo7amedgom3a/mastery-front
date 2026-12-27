@@ -20,6 +20,7 @@ import { Money } from "@/components/shop/money";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg, brandColorAt } from "@/components/ui/brand-colors";
 import { buttonClass } from "@/components/ui/button";
+import { LiveSeatAccess } from "@/features/live-seats/live-seat-access";
 import { AskMasteryLink } from "@/features/student-dashboard/components/ask-mastery-link";
 import { ContinueLearningButton } from "@/features/student-dashboard/components/continue-learning-button";
 import { LearningProgress } from "@/features/student-dashboard/components/learning-progress";
@@ -325,12 +326,15 @@ export function AccessCard({
   const progress = learnable && !revoked ? (liveProgress ?? entitlement.progress_pct ?? 0) : null;
   // LMS cover, then the shop's art, then the product's own cover: only the last survives archiving (old diplomas).
   const cover = image ?? safeImage(entitlement.product_image_url);
+  const continueLearning = (
+    <ContinueLearningButton entitlementId={entitlement.entitlement_id} fulfillmentStatus={entitlement.fulfillment_status} title={title} />
+  );
 
   return (
     <article className="ma-card relative h-full">
       <div className={cn("ma-card__media relative grid place-items-center overflow-hidden p-0", brandBg[brandColorAt(index)])}>
         {cover ? (
-          <Image src={cover} alt="" fill sizes={CARD_SIZES} className="object-cover" />
+          <Image src={cover} alt="" fill sizes={CARD_SIZES} className={cn("object-cover", entitlement.product_type === "live_diploma" && "object-top")} />
         ) : (
           <TypeIcon aria-hidden="true" className="size-12 fill-none text-ink" strokeWidth={1.5} />
         )}
@@ -428,11 +432,11 @@ export function AccessCard({
         </div>
       ) : active && LMS_PRODUCT_TYPES.has(entitlement.product_type ?? "") ? (
         <div className="ma-card__foot flex flex-col items-stretch gap-2">
-          <ContinueLearningButton
-            entitlementId={entitlement.entitlement_id}
-            fulfillmentStatus={entitlement.fulfillment_status}
-            title={title}
-          />
+          {entitlement.product_type === "live_diploma" && settingUp ? (
+            <LiveSeatAccess entitlementId={entitlement.entitlement_id}>{continueLearning}</LiveSeatAccess>
+          ) : (
+            continueLearning
+          )}
           <AskMasteryLink course={entitlement.product_id} productType={entitlement.product_type} title={title} />
           {extendable ? <ExtendAccessButton entitlementId={entitlement.entitlement_id} title={title} /> : null}
         </div>

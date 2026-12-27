@@ -31,9 +31,9 @@ export const getLiveTrainingDtos = cache(async (): Promise<LiveTrainingDto[]> =>
  * Any other failure (timeout, 5xx, rate limit) throws: the page's `notFound()` would otherwise be
  * stored by ISR, and visitors would get a 404 for a live training until the next re-render.
  */
-export const getLiveTrainingDetailDto = cache(async (slug: string): Promise<LiveTrainingDetailDto | null> => {
+export const getLiveTrainingDetailDto = cache(async (slug: string, cohort?: number): Promise<LiveTrainingDetailDto | null> => {
   try {
-    const diploma = await getLiveDiploma(slug, read);
+    const diploma = await getLiveDiploma(slug, read, cohort);
     return fromLiveDiploma(diploma);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
@@ -68,8 +68,9 @@ export async function getFeaturedLiveTrainings(): Promise<LiveTrainingVM[]> {
   return chosen.map(toListItem).map(toLiveTrainingVM);
 }
 
-export async function getLiveTrainingDetail(slug: string): Promise<LiveTrainingDetailVM | null> {
-  const dto = await getLiveTrainingDetailDto(slug);
+/** `cohort`: that cohort's own page; null when it isn't listed. */
+export async function getLiveTrainingDetail(slug: string, cohort?: number): Promise<LiveTrainingDetailVM | null> {
+  const dto = await getLiveTrainingDetailDto(slug, cohort);
   return dto ? toLiveTrainingDetailVM(dto) : null;
 }
 

@@ -95,6 +95,8 @@ export const routes = {
   blogUnsubscribe: (token: string) => route(`/blog/unsubscribe?token=${encodeURIComponent(token)}`),
   live: route("/live"),
   liveTraining: (slug: string) => route(`/live/${encodeURIComponent(slug)}`),
+  /** One cohort's own page (its title, price and details), whichever cohort the diploma's page shows. */
+  liveCohort: (slug: string, cohort: number) => route(`/live/${encodeURIComponent(slug)}/${cohort}`),
   packages: route("/search?type=package"),
   package: (id: number | string) => route(`/packages/${encodeURIComponent(String(id))}`),
   /** حزم ماستري: catalog bundles (diplomas, courses, consultations…) keyed by their catalog slug. */

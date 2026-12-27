@@ -19898,6 +19898,25 @@
               "type": "string",
               "title": "Slug"
             }
+          },
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A listed cohort's number: its own page, not the main one.",
+              "title": "Cohort"
+            },
+            "description": "A listed cohort's number: its own page, not the main one."
           }
         ],
         "responses": {
@@ -52311,6 +52330,140 @@
         }
       }
     },
+    "/api/v1/me/live-seats": {
+      "get": {
+        "tags": [
+          "Live Seats"
+        ],
+        "summary": "List Waiting Seats",
+        "description": "The live diploma seats I paid for whose course is not in the LMS yet.",
+        "operationId": "list_waiting_seats_api_v1_me_live_seats_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LiveSeatView"
+                  },
+                  "title": "Response List Waiting Seats Api V1 Me Live Seats Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/live-seats/{cohort_id}/whatsapp": {
+      "put": {
+        "tags": [
+          "Live Seats"
+        ],
+        "summary": "Save Seat Whatsapp",
+        "description": "The WhatsApp number the sales team contacts me on before the diploma starts.",
+        "operationId": "save_seat_whatsapp_api_v1_me_live_seats__cohort_id__whatsapp_put",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatWhatsappWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSeatView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/learning-paths/{path_id}/schedule/preview": {
       "post": {
         "tags": [
@@ -67155,6 +67308,175 @@
         ],
         "title": "ChooseXUsageOut"
       },
+      "LiveSeatSession": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "LiveSeatSession"
+      },
+      "LiveSeatView": {
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entitlement Id"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "trainer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trainer Name"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "cohort_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Title"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone_name": {
+            "type": "string",
+            "title": "Timezone Name"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSeatSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number saved for this seat; null until the learner gives one."
+          },
+          "account_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Phone",
+            "description": "The phone of the account, to suggest in the form."
+          }
+        },
+        "type": "object",
+        "required": [
+          "entitlement_id",
+          "cohort_id",
+          "product_id",
+          "slug",
+          "title",
+          "cohort_number",
+          "starts_at",
+          "ends_at",
+          "timezone_name"
+        ],
+        "title": "LiveSeatView"
+      },
+      "SeatWhatsappWrite": {
+        "properties": {
+          "whatsapp": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 8,
+            "title": "Whatsapp",
+            "description": "With the country code, e.g. +966500000000."
+          }
+        },
+        "type": "object",
+        "required": [
+          "whatsapp"
+        ],
+        "title": "SeatWhatsappWrite"
+      },
       "CohortEnrollmentView": {
         "properties": {
           "customer_id": {
@@ -67201,6 +67523,18 @@
               }
             ],
             "title": "Placed At"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number the learner left for this cohort."
           }
         },
         "type": "object",
@@ -67304,6 +67638,19 @@
             "title": "Seat Capacity",
             "description": "Seat limit; null = no seat limit (sells while open)."
           },
+          "lms_reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Reference Id",
+            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it. Without one the cohort still sells; its seats wait until it is set."
+          },
           "cohort_id": {
             "type": "string",
             "format": "uuid",
@@ -67340,7 +67687,13 @@
             "description": "The scheduled opening e-mails the waitlist.",
             "default": true
           },
-          "lms_reference_id": {
+          "on_page": {
+            "type": "boolean",
+            "title": "On Page",
+            "description": "The diploma's public page shows this cohort's version.",
+            "default": false
+          },
+          "page_title": {
             "anyOf": [
               {
                 "type": "string"
@@ -67349,8 +67702,43 @@
                 "type": "null"
               }
             ],
-            "title": "Lms Reference Id",
-            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it."
+            "title": "Page Title",
+            "description": "The diploma's title in this cohort's version."
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd",
+            "description": "What a seat in this cohort costs."
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "This cohort's cover."
+          },
+          "brochure_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brochure Url"
           },
           "sessions": {
             "items": {
@@ -76500,7 +76888,6 @@
           },
           "price_usd": {
             "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
             "title": "Price Usd"
           },
           "status": {
@@ -76515,12 +76902,17 @@
             "default": "draft"
           },
           "seat_capacity": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Seat Capacity",
-            "description": "Compatibility field; cohort seat_capacity controls sales.",
-            "default": 0,
-            "deprecated": true
+            "description": "Seats across open cohorts; null when an open cohort has no seat limit.",
+            "default": 0
           },
           "starts_at": {
             "anyOf": [
@@ -76651,8 +77043,7 @@
           "duration_hours": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -76690,8 +77081,16 @@
             "title": "Seats Taken"
           },
           "seats_available": {
-            "type": "integer",
-            "title": "Seats Available"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Available",
+            "description": "Seats left across open cohorts; null when an enrollable cohort has no seat limit."
           },
           "cohorts": {
             "items": {
@@ -76699,6 +77098,19 @@
             },
             "type": "array",
             "title": "Cohorts"
+          },
+          "page_cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Cohort Id",
+            "description": "The cohort whose version (title, cover, price, copy) these fields are."
           },
           "trainers": {
             "items": {
@@ -81792,6 +82204,19 @@
             "type": "string",
             "format": "uuid",
             "title": "Product Id"
+          },
+          "cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id",
+            "description": "The live diploma cohort being bought: it has its own price."
           },
           "quantity": {
             "type": "integer",

@@ -17,8 +17,10 @@ import { customerQueries } from "@/lib/api/customers";
 import { lmsQueries } from "@/lib/api/lms";
 import { useAuthStore } from "@/lib/auth/store";
 import { insightsQueries } from "@/lib/api/insights";
+import { liveSeatQueries } from "@/lib/api/live-seats";
 import { formatCount } from "@/lib/format";
 
+import { LiveSeatCard } from "@/features/live-seats/live-seat-card";
 import { LearningPathPanel } from "@/features/student-learning-path/components/learning-path-panel";
 
 import { ExamsPanel } from "./components/exams-panel";
@@ -65,6 +67,7 @@ function usePrefetchDashboard() {
     void queryClient.prefetchQuery(lmsQueries.quizzes());
     void queryClient.prefetchQuery(lmsQueries.summary());
     void queryClient.prefetchQuery(commerceQueries.ownedProducts({ status: "active", limit: 100 }));
+    void queryClient.prefetchQuery(liveSeatQueries.waiting());
     void queryClient.prefetchQuery(certificateQueries.mine());
     void queryClient.prefetchQuery(insightsQueries.overview("30d"));
   }, [queryClient]);
@@ -143,9 +146,12 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
   const lmsItems = lmsCourses.data?.items ?? [];
   const artwork = useCatalogArtwork(allProducts.map((product) => product.slug));
   const programsResult = learningPrograms(lmsItems, allProducts, artwork);
-  const programs = programsResult.items.toSorted((a, b) =>
-    (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""),
-  );
+  // A live diploma whose course is not in the LMS yet has its own card: there is nothing to continue in it.
+  const liveSeats = useQuery(liveSeatQueries.waiting()).data ?? [];
+  const waitingIds = new Set(liveSeats.map((seat) => seat.entitlement_id));
+  const programs = programsResult.items
+    .filter((program) => !program.entitlementId || !waitingIds.has(program.entitlementId))
+    .toSorted((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
   const { current, ended } = splitEnded(programs);
   const average = averageProgress(current);
 
@@ -179,9 +185,11 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
     ? "تابع من حيث توقفت، أو اكتشف شيئاً جديداً."
     : current.length > 0
       ? `لديك ${formatCount(current.length, LEARNING_FORMS)} قيد التعلّم، وكل جديد بانتظارك.`
-      : ended.length > 0
-        ? "انتهت مدة وصولك إلى برامجك السابقة، وتقدّمك فيها محفوظ."
-        : "ابدأ أول برنامج، وستجد تقدّمك هنا.";
+      : liveSeats.length > 0
+        ? "مقعدك محجوز، ومواعيد الدبلوم هنا."
+        : ended.length > 0
+          ? "انتهت مدة وصولك إلى برامجك السابقة، وتقدّمك فيها محفوظ."
+          : "ابدأ أول برنامج، وستجد تقدّمك هنا.";
 
   return (
     <div className="@container flex flex-col gap-6">
@@ -199,6 +207,10 @@ function DashboardOverview({ onboardingCompleted }: { onboardingCompleted: boole
       </header>
 
       {onboardingCompleted ? null : <CompleteProfileCard />}
+
+      {liveSeats.map((seat) => (
+        <LiveSeatCard key={seat.cohort_id} seat={seat} />
+      ))}
 
       <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
         {learningPending ? (

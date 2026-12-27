@@ -38,7 +38,7 @@ export type ResolvedItem = {
   cohortStartsAt?: string | null;
   cohortEndsAt?: string | null;
   seatsAvailable?: number | null;
-  cohorts?: { cohortId: string; number: number; startsAt: string; endsAt: string; seatsAvailable: number | null; canEnroll: boolean }[];
+  cohorts?: { cohortId: string; number: number; startsAt: string; endsAt: string; seatsAvailable: number | null; canEnroll: boolean; title?: string | null; image?: string | null }[];
   title: string;
   image: string | null;
   href: string;

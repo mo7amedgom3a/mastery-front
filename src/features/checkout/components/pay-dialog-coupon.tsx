@@ -31,10 +31,10 @@ export function useProductCoupon(item: ShopItem, productId: string | null, initi
   const auto = useAutoDiscount(item.slug && item.kind === "package" ? "bundle" : item.kind, item.slug ?? catalogSlug(item), item.priceAmount);
   const wanted = Boolean(code) || auto !== null;
   const quote = useQuery({
-    queryKey: ["checkout", "product-quote", item.kind, item.id, productId, code, signedIn],
+    queryKey: ["checkout", "product-quote", item.kind, item.id, productId, item.cohortId ?? null, code, signedIn],
     queryFn: async ({ signal }) =>
       quoteProduct(
-        { product_id: productId ?? (await resolveCatalogProductId(item)), quantity: 1, coupon_code: code },
+        { product_id: productId ?? (await resolveCatalogProductId(item)), quantity: 1, coupon_code: code, cohort_id: item.kind === "live_diploma" ? (item.cohortId ?? null) : null },
         { signal },
       ),
     // Once the session is known, so a signed-in customer isn't priced as a guest first.

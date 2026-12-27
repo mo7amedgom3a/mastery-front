@@ -11,10 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { AccessCard, lineTitles, OrderInvoices, OrderLines } from "@/features/orders/components/order-sections";
 import { StatusTag } from "@/features/orders/components/status-tag";
+import { LiveSeatCard } from "@/features/live-seats/live-seat-card";
 import { isPaymentSettled, orderNumber, orderStatus } from "@/features/orders/model/status";
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries, getPaymentIntent, reconcilePayment } from "@/lib/api/commerce";
 import { giftQueries } from "@/lib/api/gifts";
+import { liveSeatQueries } from "@/lib/api/live-seats";
 import { studyKeys, studyQueries, type StudyPointsActivity } from "@/lib/api/study";
 import { subscriptionQueries } from "@/lib/api/subscriptions";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -142,6 +144,15 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
   });
   const accessItems = access.data?.items.filter((entitlement) => sources.has(entitlement.source_id));
 
+  // A live diploma sold before its course is in the LMS: nothing opens yet, so its dates and WhatsApp number come first.
+  const seatsBought = accessItems?.filter((entitlement) => entitlement.product_type === "live_diploma") ?? [];
+  const liveSeats = useQuery({ ...liveSeatQueries.waiting(), enabled: seatsBought.length > 0 });
+  const boughtIds = new Set(seatsBought.map((entitlement) => entitlement.entitlement_id));
+  const waitingSeats = liveSeats.data?.filter((seat) => boughtIds.has(seat.entitlement_id)) ?? [];
+  const waitingIds = new Set(waitingSeats.map((seat) => seat.entitlement_id));
+  const openItems = accessItems?.filter((entitlement) => !waitingIds.has(entitlement.entitlement_id));
+  const onlyWaiting = waitingSeats.length > 0 && openItems?.length === 0;
+
   // Back to the learning path once the subscription is live: the path then adds its courses to it.
   const returnTo = next && subscription ? (next as Route) : null;
   useEffect(() => {
@@ -258,6 +269,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
               نخبرك فور فتحها، وتستطيع إعادة إرسالها أو تصحيح البريد من «هداياي». أما الفاتورة فأرسلناها إلى بريدك أنت.
             </p>
           </>
+        ) : onlyWaiting ? (
+          <>
+            <h2 className="m-0 text-3xl leading-[1.4] font-bold">تمّ الدفع، ومقعدك محجوز</h2>
+            <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
+              تجد مواعيد الدبلوم هنا وفي لوحتك. اترك رقم واتساب ليتواصل معك فريق المبيعات قبل البداية بيومين أو ثلاثة. أرسلنا
+              الفاتورة إلى بريدك الإلكتروني.
+            </p>
+          </>
         ) : free ? (
           <>
             <h2 className="m-0 text-3xl leading-[1.4] font-bold">أهلاً بك! تمّ تسجيلك مجاناً</h2>
@@ -325,8 +344,8 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
           ) : null}
           {team || returnTo || isPoints || isGift ? null : (
             <li>
-              <ButtonLink href={routes.studentAccess} variant="primary">
-                ابدأ التعلّم الآن
+              <ButtonLink href={onlyWaiting ? routes.studentHome : routes.studentAccess} variant="primary">
+                {onlyWaiting ? "افتح لوحتي" : "ابدأ التعلّم الآن"}
               </ButtonLink>
             </li>
           )}
@@ -351,15 +370,19 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
         <TeamOrderSummary team={team} order={detail} renewsOn={subscription?.current_period_end ?? null} />
       ) : null}
 
+      {waitingSeats.map((seat) => (
+        <LiveSeatCard key={seat.cohort_id} seat={seat} />
+      ))}
+
       {/* Company plans: programs are set up during onboarding, so there is nothing to list yet. */}
-      {isPoints || isGift || (team && !accessItems?.length) ? null : (
+      {isPoints || isGift || onlyWaiting || (team && !accessItems?.length) ? null : (
       <section aria-labelledby="order-access-title" className="flex flex-col gap-4">
         <h2 id="order-access-title" className="m-0 text-xl font-bold">
           وصولك
         </h2>
-        {accessItems && accessItems.length > 0 ? (
+        {openItems && openItems.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
-            {accessItems.map((entitlement) => (
+            {openItems.map((entitlement) => (
               <AccessCard
                 key={entitlement.entitlement_id}
                 entitlement={entitlement}

@@ -144,7 +144,7 @@ export function DiplomasSection({ diplomas, filters }: { diplomas: CourseCardVM[
       id="diplomas"
       label="الدبلومات"
       title={personal ? "دبلومات مقترحة لك" : "دبلومات احترافية بدفعات مباشرة"}
-      lead="برامج متكاملة متعددة الوحدات تُقدَّم على دفعات مع الخبراء — سجّل في الدفعة القادمة."
+      lead="برامج متكاملة متعددة الوحدات تُقدَّم على دفعات مع الخبراء — احجز مقعدك في الدفعة القادمة."
       tone="alt"
       viewAll={viewAllFor(filter, "دبلومات", { label: "كل الدبلومات", href: routes.diplomas })}
       railKey={railKey}

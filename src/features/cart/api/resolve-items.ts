@@ -96,8 +96,9 @@ export async function resolveItems(keys: readonly string[]): Promise<ResolveItem
       if (diploma) {
         const cohort = [...(diploma.cohorts ?? [])].filter((c) => c.can_enroll)
           .sort((a, b) => b.cohort_number - a.cohort_number)[0];
-        const amount = Number(diploma.price_usd);
-        items.push({ key, kind, id, slug, title: diploma.title, image: diploma.image_url ?? null,
+        const amount = Number(cohort?.price_usd ?? diploma.price_usd);
+        items.push({ key, kind, id, slug, title: cohort?.page_title ?? diploma.title,
+          image: (cohort ? cohort.image_url : diploma.image_url) ?? null,
           href: routes.liveTraining(slug), tag: "دبلوم مباشر", instructor: null, duration: null,
           courseCount: null, available: diploma.status === "published", free: amount === 0,
           priceAmount: Number.isFinite(amount) ? amount : null, originalAmount: null,
@@ -107,7 +108,7 @@ export async function resolveItems(keys: readonly string[]): Promise<ResolveItem
           seatsAvailable: cohort ? cohort.seats_available : 0,
           cohorts: (diploma.cohorts ?? []).map((c) => ({ cohortId: c.cohort_id, number: c.cohort_number,
             startsAt: c.starts_at, endsAt: c.ends_at, seatsAvailable: c.seats_available,
-            canEnroll: c.can_enroll })) });
+            canEnroll: c.can_enroll, title: c.page_title ?? null, image: c.image_url ?? null })) });
         continue;
       }
     } else if (kind === "consultation") {

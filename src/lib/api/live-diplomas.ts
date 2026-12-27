@@ -47,10 +47,12 @@ export function listLiveDiplomas(options?: ApiRequestOptions): Promise<LiveDiplo
   return apiRequest<LiveDiplomaListItem[]>("GET", liveDiplomaPaths.list, viaApp(options));
 }
 
-export function getLiveDiploma(slug: string, options?: ApiRequestOptions): Promise<LiveDiploma> {
+/** `cohort`: a listed cohort's number, for that cohort's own version of the page. */
+export function getLiveDiploma(slug: string, options?: ApiRequestOptions, cohort?: number): Promise<LiveDiploma> {
   return apiRequest<LiveDiploma>("GET", liveDiplomaPaths.detail, {
     ...viaApp(options),
     path: { slug },
+    ...(cohort ? { query: { cohort } } : {}),
   });
 }
 

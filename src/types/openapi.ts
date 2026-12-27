@@ -10492,6 +10492,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/live-seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting Seats
+         * @description The live diploma seats I paid for whose course is not in the LMS yet.
+         */
+        get: operations["list_waiting_seats_api_v1_me_live_seats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/live-seats/{cohort_id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Seat Whatsapp
+         * @description The WhatsApp number the sales team contacts me on before the diploma starts.
+         */
+        put: operations["save_seat_whatsapp_api_v1_me_live_seats__cohort_id__whatsapp_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning-paths/{path_id}/schedule/preview": {
         parameters: {
             query?: never;
@@ -16509,6 +16549,88 @@ export interface components {
             order_status: string;
             /** Placed At */
             placed_at?: string | null;
+            /**
+             * Whatsapp
+             * @description The number the learner left for this cohort.
+             */
+            whatsapp?: string | null;
+        };
+        /** LiveSeatSession */
+        LiveSeatSession: {
+            /** Title */
+            title?: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** LiveSeatView */
+        LiveSeatView: {
+            /**
+             * Entitlement Id
+             * Format: uuid
+             */
+            entitlement_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Image Url */
+            image_url?: string | null;
+            /** Trainer Name */
+            trainer_name?: string | null;
+            /** Cohort Number */
+            cohort_number: number;
+            /** Cohort Title */
+            cohort_title?: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone Name */
+            timezone_name: string;
+            /** Sessions */
+            sessions?: components["schemas"]["LiveSeatSession"][];
+            /**
+             * Whatsapp
+             * @description The number saved for this seat; null until the learner gives one.
+             */
+            whatsapp?: string | null;
+            /**
+             * Account Phone
+             * @description The phone of the account, to suggest in the form.
+             */
+            account_phone?: string | null;
+        };
+        /** SeatWhatsappWrite */
+        SeatWhatsappWrite: {
+            /**
+             * Whatsapp
+             * @description With the country code, e.g. +966500000000.
+             */
+            whatsapp: string;
         };
         /** CohortView */
         CohortView: {
@@ -16549,8 +16671,16 @@ export interface components {
             timezone_name: string;
             /** Weeks Count */
             weeks_count: number;
-            /** Seat Capacity */
+            /**
+             * Seat Capacity
+             * @description Seat limit; null = no seat limit (sells while open).
+             */
             seat_capacity: number | null;
+            /**
+             * Lms Reference Id
+             * @description LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it. Without one the cohort still sells; its seats wait until it is set.
+             */
+            lms_reference_id?: string | null;
             /**
              * Cohort Id
              * Format: uuid
@@ -16563,7 +16693,10 @@ export interface components {
             product_id: string;
             /** Seats Taken */
             seats_taken: number;
-            /** Seats Available */
+            /**
+             * Seats Available
+             * @description Seats left; null when the cohort has no seat limit.
+             */
             seats_available: number | null;
             /** Can Enroll */
             can_enroll: boolean;
@@ -16572,7 +16705,30 @@ export interface components {
              * @description The scheduled opening e-mails the waitlist.
              * @default true
              */
-            notify_waitlist_on_open?: boolean;
+            notify_waitlist_on_open: boolean;
+            /**
+             * On Page
+             * @description The diploma's public page shows this cohort's version.
+             * @default false
+             */
+            on_page: boolean;
+            /**
+             * Page Title
+             * @description The diploma's title in this cohort's version.
+             */
+            page_title?: string | null;
+            /**
+             * Price Usd
+             * @description What a seat in this cohort costs.
+             */
+            price_usd?: string | null;
+            /**
+             * Image Url
+             * @description This cohort's cover.
+             */
+            image_url?: string | null;
+            /** Brochure Url */
+            brochure_url?: string | null;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
         };
@@ -19696,8 +19852,7 @@ export interface components {
             status: "draft" | "published" | "unpublished" | "archived";
             /**
              * Seat Capacity
-             * @deprecated
-             * @description Compatibility field; cohort seat_capacity controls sales.
+             * @description Seats across open cohorts; null when an open cohort has no seat limit.
              * @default 0
              */
             seat_capacity: number | null;
@@ -19765,10 +19920,18 @@ export interface components {
             product_id: string;
             /** Seats Taken */
             seats_taken: number;
-            /** Seats Available */
+            /**
+             * Seats Available
+             * @description Seats left across open cohorts; null when an enrollable cohort has no seat limit.
+             */
             seats_available: number | null;
             /** Cohorts */
             cohorts?: components["schemas"]["CohortView"][];
+            /**
+             * Page Cohort Id
+             * @description The cohort whose version (title, cover, price, copy) these fields are.
+             */
+            page_cohort_id?: string | null;
             /**
              * Trainers
              * @description Assigned trainers, in order; shown when `marketing.trainer` is not set.
@@ -21545,6 +21708,11 @@ export interface components {
              * Format: uuid
              */
             product_id: string;
+            /**
+             * Cohort Id
+             * @description The live diploma cohort being bought: it has its own price.
+             */
+            cohort_id?: string | null;
             /**
              * Quantity
              * @default 1
@@ -31475,6 +31643,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_waiting_seats_api_v1_me_live_seats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSeatView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_seat_whatsapp_api_v1_me_live_seats__cohort_id__whatsapp_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatWhatsappWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSeatView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     study_home: {
         parameters: {
             query?: never;
@@ -41609,7 +41845,10 @@ export interface operations {
     };
     get_live_diploma_api_v1_catalog_live_diplomas__slug__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A listed cohort's number: its own page, not the main one. */
+                cohort?: number | null;
+            };
             header?: never;
             path: {
                 slug: string;

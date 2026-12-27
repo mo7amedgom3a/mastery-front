@@ -143,11 +143,11 @@ function lastEndsAt(diploma: LiveDiploma): string {
   return cohortEnds[cohortEnds.length - 1] ?? diploma.starts_at ?? "";
 }
 
-/** The open cohort buyers can pay for now (soonest start first), or undefined when none has a date. */
+/** The open cohort buyers can pay for now: the one whose version the page shows, else the soonest; undefined when none is open. */
 function scheduledCohort(diploma: LiveDiploma) {
-  return (diploma.cohorts ?? [])
-    .filter((cohort) => cohort.can_enroll)
-    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  const open = (diploma.cohorts ?? []).filter((cohort) => cohort.can_enroll);
+  return open.find((cohort) => cohort.cohort_id === diploma.page_cohort_id)
+    ?? open.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
 }
 
 /** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now, or the next to open; none otherwise. */
