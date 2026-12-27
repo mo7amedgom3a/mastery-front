@@ -76,6 +76,7 @@ export type ExtendableEntitlement = {
   eligible: boolean;
   reason?: string | null;
 };
+export type LmsExtensionCheckoutRequest = { lms_course_id: number; success_url?: string; cancel_url?: string };
 export type BulkExtensionCheckoutRequest = { entitlement_ids: string[]; success_url?: string; cancel_url?: string };
 
 /** Single-product checkout is always charged in USD by the backend; the cart follows suit. */
@@ -104,6 +105,7 @@ const commercePaths = {
   extensionCheckout: "/api/v1/access-extensions/checkout",
   extendable: "/api/v1/me/access-extensions",
   bulkExtensionCheckout: "/api/v1/access-extensions/checkout/bulk",
+  lmsExtensionCheckout: "/api/v1/access-extensions/checkout/lms",
 } as const;
 
 export const commerceKeys = {
@@ -349,6 +351,19 @@ export function startExtensionCheckout(
   options?: AuthenticatedRequestOptions,
 ): Promise<CheckoutSessionResponse> {
   return customerRequest<CheckoutSessionResponse>("POST", commercePaths.extensionCheckout, {
+    ...withAuthCookies(options),
+    headers: { "Idempotency-Key": idempotencyKey },
+    body,
+  });
+}
+
+/** The same for a past live cohort that only the LMS knows (an `ended_items` enrollment with an `extension`). */
+export function startLmsExtensionCheckout(
+  body: LmsExtensionCheckoutRequest,
+  idempotencyKey: string,
+  options?: AuthenticatedRequestOptions,
+): Promise<CheckoutSessionResponse> {
+  return customerRequest<CheckoutSessionResponse>("POST", commercePaths.lmsExtensionCheckout, {
     ...withAuthCookies(options),
     headers: { "Idempotency-Key": idempotencyKey },
     body,

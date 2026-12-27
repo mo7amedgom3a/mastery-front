@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/format";
 import { catalogProductHref } from "@/lib/shop/product-links";
 
 import { entitlementStatus } from "../model/status";
+import { ExtendAccessButton } from "./extend-access-button";
 import { StatusTag } from "./status-tag";
 
 const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
@@ -20,8 +21,8 @@ const CARD_SIZES = "(min-width: 1200px) 320px, (min-width: 600px) 50vw, 100vw";
 /**
  * A course the LMS enrolled the student in that has no B2C purchase behind it (most often from before
  * this site). «كمّل التعلّم» opens it by its LMS id; the backend checks the enrollment in the LMS.
- * An `ended` one can't be opened or extended (there is no purchase to extend): it leads to its product page
- * while that is on sale.
+ * An `ended` one can't be opened. A past live cohort can be extended (`extension`), also after it left the
+ * storefront; any other leads to its product page while that is on sale.
  */
 export function LmsEnrollmentCard({ enrollment, index = 0, progress = null, ended = false }: { enrollment: LmsEnrollment; index?: number; progress?: number | null; ended?: boolean }) {
   const image = safeLmsImage(enrollment.image_url);
@@ -76,6 +77,8 @@ export function LmsEnrollmentCard({ enrollment, index = 0, progress = null, ende
       <div className="ma-card__foot flex flex-col items-stretch gap-2">
         {!ended ? (
           <ContinueLearningButton lmsCourseId={enrollment.lms_course_id} title={title} />
+        ) : enrollment.extension ? (
+          <ExtendAccessButton lmsCourseId={enrollment.lms_course_id} extension={enrollment.extension} title={title} primary />
         ) : enrollment.product_slug ? (
           <ButtonLink href={catalogProductHref(enrollment.product_slug, enrollment.is_diploma ? "diploma" : "course") as Route} variant="soft" block>
             جدّد وصولك

@@ -7,11 +7,13 @@ import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
+import type { ExtensionTarget } from "./extend-access-dialog";
+
 // Loaded on first open: most cards are never extended.
 const ExtendAccessDialog = dynamic(() => import("./extend-access-dialog").then((module) => module.ExtendAccessDialog));
 
 /** "Extend access" on an access card that is ending soon or has ended. */
-export function ExtendAccessButton({ entitlementId, title, primary = false }: { entitlementId: string; title: string; primary?: boolean }) {
+export function ExtendAccessButton({ title, primary = false, ...target }: ExtensionTarget & { title: string; primary?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -24,7 +26,7 @@ export function ExtendAccessButton({ entitlementId, title, primary = false }: { 
         <CalendarPlus aria-hidden="true" className="size-5 fill-none" />
         تمديد الوصول
       </button>
-      {open ? <ExtendAccessDialog entitlementId={entitlementId} title={title} onClose={() => setOpen(false)} /> : null}
+      {open ? <ExtendAccessDialog {...target} title={title} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

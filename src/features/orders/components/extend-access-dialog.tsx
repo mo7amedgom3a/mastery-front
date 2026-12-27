@@ -11,7 +11,8 @@ import { Money } from "@/components/shop/money";
 import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/api/client";
-import { commerceQueries, startExtensionCheckout, type ExtensionOptionResponse } from "@/lib/api/commerce";
+import { commerceQueries, startExtensionCheckout, startLmsExtensionCheckout, type ExtensionOptionResponse } from "@/lib/api/commerce";
+import type { LmsExtension } from "@/lib/api/lms";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 
@@ -22,16 +23,25 @@ function optionLabel(option: ExtensionOptionResponse): string {
   return option.extended_days ? `تمديد ${formatCount(option.extended_days, DAY_FORMS)}` : option.label;
 }
 
+/** What is extended: an entitlement, or a past live cohort only the LMS knows (its offer comes with the enrollment). */
+export type ExtensionTarget =
+  | { entitlementId: string; lmsCourseId?: undefined; extension?: undefined }
+  | { lmsCourseId: number; extension: LmsExtension; entitlementId?: undefined };
+
 /**
  * Buy more access time for one program: lists the extension options the backend offers for this
  * entitlement and opens Stripe Checkout for the chosen one. After payment the student lands back on
  * the access page (`?extended=1`) with the new expiry.
  */
-export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlementId: string; title: string; onClose: () => void }) {
+export function ExtendAccessDialog({ entitlementId, lmsCourseId, extension, title, onClose }: ExtensionTarget & { title: string; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const options = useQuery(commerceQueries.extensionOptions(entitlementId));
-  const eligible = (options.data ?? []).filter((option) => option.eligible);
+  const options = useQuery({ ...commerceQueries.extensionOptions(entitlementId ?? ""), enabled: entitlementId !== undefined });
+  const listed: ExtensionOptionResponse[] = extension
+    ? [{ code: "lms_cohort", label: title, lifetime: false, eligible: true, ...extension }]
+    : (options.data ?? []);
+  const eligible = listed.filter((option) => option.eligible);
+  const loading = !extension && options.isPending;
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const redirect = usePaymentRedirect(() => setBusy(false));
@@ -54,15 +64,14 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
     setError(null);
     try {
       const origin = window.location.origin;
-      const session = await startExtensionCheckout(
-        {
-          entitlement_id: entitlementId,
-          option_code: choice,
-          success_url: `${origin}${routes.studentAccess}?extended=1`,
-          cancel_url: `${origin}${routes.studentAccess}`,
-        },
-        idempotencyKey,
-      );
+      const urls = {
+        success_url: `${origin}${routes.studentAccess}?extended=1`,
+        cancel_url: `${origin}${routes.studentAccess}`,
+      };
+      const session =
+        entitlementId === undefined
+          ? await startLmsExtensionCheckout({ lms_course_id: lmsCourseId, ...urls }, idempotencyKey)
+          : await startExtensionCheckout({ entitlement_id: entitlementId, option_code: choice, ...urls }, idempotencyKey);
       redirect.leave(session.checkout_url);
     } catch (cause) {
       setBusy(false);
@@ -101,7 +110,7 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
           </button>
         </div>
 
-        {options.isPending ? (
+        {loading ? (
           <p role="status" className="m-0 text-fg-muted">
             جارٍ تحميل خيارات التمديد…
           </p>
@@ -147,7 +156,7 @@ export function ExtendAccessDialog({ entitlementId, title, onClose }: { entitlem
             {error}
           </p>
         ) : null}
-{options.isSuccess && eligible.length === 0 ? null : (
+{(extension || options.isSuccess) && eligible.length === 0 ? null : (
           <>
         <button
           type="button"
