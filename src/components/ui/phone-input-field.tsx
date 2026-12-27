@@ -71,6 +71,25 @@ function splitPhoneNumber(raw: string, codes: PhoneCode[]): { code: string; loca
   return { code: "+966", local: trimmed.replace(/^\+/, "") };
 }
 
+/**
+ * What was typed, pasted or autofilled, as a country code and a local number. A full international number
+ * ("+971 50…", "00971 50…", or "97150…" typed out) picks its own code; without this the selected code was
+ * put in front of it and the saved number was wrong.
+ */
+export function readPhoneEntry(raw: string, selected: string, codes: PhoneCode[], marked = raw.trim().startsWith("+")): { code: string; local: string } {
+  const text = phoneCharacters(raw).trim();
+  const digits = text.replace(/\D/g, "");
+  const national = marked ? digits : digits.replace(/^00/, "");
+  const international = marked || national !== digits;
+  const known = codes
+    // Without "+" or "00" only the usual countries count, and only when the number is too long to be a local one.
+    .filter((item) => international || (digits.length >= 11 && PRIORITY_CODES.includes(item.code)))
+    .map((item) => item.callingCode)
+    .sort((a, b) => b.length - a.length)
+    .find((code) => national.startsWith(code.slice(1)) && national.length - (code.length - 1) >= 6);
+  return known ? { code: known, local: national.slice(known.length - 1) } : { code: selected, local: phoneCharacters(raw) };
+}
+
 export type PhoneInputFieldProps = {
   id?: string;
   name?: string;
@@ -151,6 +170,8 @@ export function PhoneInputField({
   const [uncontrolledLocal, setUncontrolledLocal] = useState(() => splitPhoneNumber(defaultValue, allCodes).local);
   const [manualCode, setManualCode] = useState<string | null>(null);
   const [blurError, setBlurError] = useState<string>();
+  // The field shows no "+", so remember that this number was started with one while it is being typed.
+  const plusTyped = useRef(false);
 
   // Sync calling code when countryCode prop changes
   const [prevTargetCode, setPrevTargetCode] = useState(targetCallingCode);
@@ -240,7 +261,12 @@ export function PhoneInputField({
           {...describedBy(id, shownError, hint)}
           onChange={(event) => {
             setBlurError(undefined);
-            updateNumber(callingCode, phoneCharacters(event.target.value));
+            const raw = event.target.value;
+            if (raw.trim().startsWith("+")) plusTyped.current = true;
+            else if (!raw.trim()) plusTyped.current = false;
+            const entry = readPhoneEntry(raw, callingCode, allCodes, plusTyped.current);
+            if (entry.code !== callingCode) plusTyped.current = false;
+            updateNumber(entry.code, entry.local);
           }}
           onBlur={() => {
             const digits = localNumber.replace(/\D/g, "");

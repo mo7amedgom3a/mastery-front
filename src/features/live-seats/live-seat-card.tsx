@@ -105,6 +105,7 @@ function WhatsappForm({ seat }: { seat: LiveSeat }) {
     // People write their number the local way after the country code: +966 05… is +966 5….
     mutationFn: () => saveSeatWhatsapp(seat.cohort_id, number.replace(/^(\+\d+) +0+/, "$1")),
     onSuccess: (saved) => {
+      setEditing(false);
       queryClient.setQueryData<LiveSeat[]>(liveSeatKeys.waiting(), (seats) =>
         seats?.map((item) => (item.cohort_id === saved.cohort_id ? saved : item)),
       );
