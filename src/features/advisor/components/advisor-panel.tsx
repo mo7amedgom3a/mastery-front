@@ -12,7 +12,7 @@ import { advisorCopy } from "../content/copy";
 import { supportCopy } from "../content/support-copy";
 import { ADVISOR_INPUT_ID, ADVISOR_LAUNCHER_ID, ADVISOR_PANEL_ID, focusAdvisorInput } from "../model/ids";
 import { FIELD_QUESTION_START, sameProduct } from "../model/product-focus";
-import { useAdvisorStore, type AdvisorTab } from "../model/store";
+import { typedSubject, useAdvisorStore, type AdvisorTab } from "../model/store";
 import type { AdvisorQuestionGroup, AdvisorSuggestion } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorLoginDialog } from "./advisor-login-dialog";
@@ -37,9 +37,10 @@ export function AdvisorPanel() {
   const loginOpen = useAdvisorStore((state) => state.loginOpen);
   const focus = useAdvisorStore((state) => state.focus);
   const pageProduct = useAdvisorStore((state) => state.pageProduct);
+  const subject = useAdvisorStore(typedSubject);
   const guest = useAuthStore((state) => state.status === "unauthenticated");
   const draft = useAdvisorStore((state) => state.draft);
-  const { setDraft, setFocus, setOpen, setTab, toggleExpanded, setSuggestions, ask, startNewChat, openLogin } = useAdvisorStore.getState();
+  const { setDraft, setFocus, askGenerally, setOpen, setTab, toggleExpanded, setSuggestions, ask, startNewChat, openLogin } = useAdvisorStore.getState();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,12 +65,12 @@ export function AdvisorPanel() {
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages.length, lastText]);
+  }, [messages.length, lastText, subject]);
 
-  // The chat's subject was just chosen: offer its questions.
-  const fresh = messages.length === 0 || messages.at(-1)?.role === "focus";
-  // The visitor moved to another product's page: the chat stays on its subject until they switch it.
-  const otherProduct = pageProduct && !sameProduct(pageProduct, focus) ? pageProduct : null;
+  // The chat's subject was just chosen, or the visitor opened another product's page: offer its questions.
+  const fresh = messages.length === 0 || messages.at(-1)?.role === "focus" || !sameProduct(subject, focus);
+  // The visitor went back to general questions on this product's page: one tap returns to it.
+  const otherProduct = pageProduct && !sameProduct(pageProduct, subject) ? pageProduct : null;
   const question = draft.trim();
   const unfinished = !question || question === FIELD_QUESTION_START.trim();
 
@@ -82,6 +83,8 @@ export function AdvisorPanel() {
     event?.preventDefault();
     if (unfinished || busy) return;
     setDraft("");
+    // "Tell me about the program" is about the page on screen, whatever the chat was about before.
+    setFocus(subject);
     void ask(question);
   };
 
@@ -150,19 +153,19 @@ export function AdvisorPanel() {
       >
       {tab === "advisor" ? (
         <>
-      {focus || otherProduct ? (
+      {subject || otherProduct ? (
         <div className="flex flex-col gap-1 border-b border-line px-4 py-2 text-sm">
-          {focus ? (
+          {subject ? (
             <div className="flex items-center gap-2">
-              <p className="m-0 min-w-0 flex-1 truncate leading-6" title={focus.title}>
-                <span className="text-fg-muted">{advisorCopy.focusLabel}</span> <strong className="font-medium">{focus.title}</strong>
+              <p className="m-0 min-w-0 flex-1 truncate leading-6" title={subject.title}>
+                <span className="text-fg-muted">{advisorCopy.focusLabel}</span> <strong className="font-medium">{subject.title}</strong>
               </p>
-              <button type="button" onClick={() => setFocus(null)} aria-label={advisorCopy.clearFocus} title={advisorCopy.clearFocus} className="ma-btn ma-btn--bare ma-btn--icon size-11 shrink-0">
+              <button type="button" onClick={askGenerally} aria-label={advisorCopy.clearFocus} title={advisorCopy.clearFocus} className="ma-btn ma-btn--bare ma-btn--icon size-11 shrink-0">
                 <X aria-hidden="true" className="size-4 fill-none" />
               </button>
             </div>
           ) : null}
-          {focus && focus.type !== "subscription" && guest ? (
+          {subject && subject.type !== "subscription" && guest ? (
             <button type="button" onClick={() => openLogin("better_answers")} className="ma-link min-h-11 cursor-pointer border-0 bg-transparent p-0 text-start text-sm">
               {advisorCopy.betterAnswers}
             </button>
@@ -177,27 +180,27 @@ export function AdvisorPanel() {
         </div>
       ) : null}
       <div ref={listRef} className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-        <AdvisorMessage message={{ id: "greeting", role: "assistant", text: focus && messages.length === 0 ? advisorCopy.productGreeting(focus.title) : advisorCopy.greeting, status: "done", question: "" }} expanded={expanded} />
+        <AdvisorMessage message={{ id: "greeting", role: "assistant", text: subject && messages.length === 0 ? advisorCopy.productGreeting(subject.title) : advisorCopy.greeting, status: "done", question: "" }} expanded={expanded} />
 
         {messages.map((message) => (
           <AdvisorMessage key={message.id} message={message} expanded={expanded} />
         ))}
 
-        {fresh && focus ? (
+        {fresh && subject ? (
           <div className="flex flex-col gap-2 ps-11">
-            <p className="m-0 text-sm font-medium text-fg-muted">{focus.type === "subscription" ? advisorCopy.plansSuggestionsTitle : advisorCopy.productSuggestionsTitle}</p>
-            <ProductQuestions product={focus} />
+            <p className="m-0 text-sm font-medium text-fg-muted">{subject.type === "subscription" ? advisorCopy.plansSuggestionsTitle : advisorCopy.productSuggestionsTitle}</p>
+            <ProductQuestions product={subject} />
           </div>
         ) : null}
 
-        {fresh && !focus && questionGroups.length > 0 ? (
+        {fresh && !subject && questionGroups.length > 0 ? (
           <div className="flex flex-col gap-2 ps-11">
             <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.suggestionsTitle}</p>
             <CommonQuestions groups={questionGroups} idPrefix="ma-advisor-faq" />
           </div>
         ) : null}
 
-        {fresh && !focus && questionGroups.length === 0 && suggestions.length > 0 ? (
+        {fresh && !subject && questionGroups.length === 0 && suggestions.length > 0 ? (
           <div className="flex flex-col gap-2 ps-11">
             <p className="m-0 text-sm font-medium text-fg-muted">{advisorCopy.suggestionsTitle}</p>
             <div className="flex flex-wrap gap-2">
@@ -229,7 +232,7 @@ export function AdvisorPanel() {
       </div>
 
       {/* The common questions stay one tap away once the chat is under way or about a product. */}
-      {questionGroups.length > 0 && !(fresh && !focus) ? (
+      {questionGroups.length > 0 && !(fresh && !subject) ? (
         <div className="flex flex-col gap-2 border-t border-line px-3 pt-2">
           {questionsOpen ? (
             <div id="ma-advisor-faq-again" className="max-h-56 overflow-y-auto overscroll-contain">
@@ -249,7 +252,7 @@ export function AdvisorPanel() {
         </div>
       ) : null}
 
-      <form onSubmit={submit} className={cn("flex items-end gap-2 p-3", questionGroups.length > 0 && !(fresh && !focus) ? "pt-1" : "border-t border-line")}>
+      <form onSubmit={submit} className={cn("flex items-end gap-2 p-3", questionGroups.length > 0 && !(fresh && !subject) ? "pt-1" : "border-t border-line")}>
         <label htmlFor={ADVISOR_INPUT_ID} className="sr-only">
           {advisorCopy.placeholder}
         </label>

@@ -60,6 +60,8 @@ type AdvisorState = {
   pageProduct: AdvisorProductFocus | null;
   /** The product the chat is about; null for general questions. */
   focus: AdvisorProductFocus | null;
+  /** The page product the visitor turned away from ("general questions"): typed questions there stay general. */
+  generalOn: AdvisorProductFocus | null;
   /** The text in the composer. Not persisted. */
   draft: string;
 
@@ -79,6 +81,8 @@ type AdvisorState = {
   setPageProduct: (product: AdvisorProductFocus | null) => void;
   /** Makes the chat about `product` (null: general questions). Earlier messages stay on screen; the backend starts a new conversation. */
   setFocus: (product: AdvisorProductFocus | null) => void;
+  /** Back to general questions, also on the page of a product. */
+  askGenerally: () => void;
   /** Opens the chat on a product: its page's "ask the advisor" block. */
   openAbout: (product: AdvisorProductFocus, draft?: string) => void;
   /** Opens the chat from the floating button: an empty chat is about the page's product. */
@@ -283,6 +287,7 @@ export const useAdvisorStore = create<AdvisorState>()(
         questionGroups: [],
         pageProduct: null,
         focus: null,
+        generalOn: null,
         draft: "",
 
         setOpen: (open) => set(open ? { open, expanded: readExpanded() } : { open }),
@@ -297,13 +302,14 @@ export const useAdvisorStore = create<AdvisorState>()(
         setSuggestions: (suggestions, questionGroups = []) => set({ suggestions, questionGroups }),
         setDraft: (draft) => set({ draft }),
         setPageProduct: (pageProduct) => {
-          set({ pageProduct });
+          set((state) => ({ pageProduct, generalOn: pageProduct && !sameProduct(pageProduct, state.generalOn) ? null : state.generalOn }));
           // The chat was opened before the page's block was ready, or carried here still empty: it is about this product.
           const { open, focus, messages } = get();
           if (pageProduct && open && !focus && messages.length === 0) get().setFocus(pageProduct);
         },
 
         setFocus: (product) => {
+          if (product) set({ generalOn: null });
           if (sameProduct(get().focus, product)) return;
           // An answer still arriving belongs to the previous subject: stop it, keeping what was written.
           controller?.abort();
@@ -323,6 +329,11 @@ export const useAdvisorStore = create<AdvisorState>()(
               messages: history.length ? [...history, { id: messageId(), role: "focus", text: product?.title ?? "", product }] : [],
             };
           });
+        },
+
+        askGenerally: () => {
+          get().setFocus(null);
+          set((state) => ({ generalOn: state.pageProduct }));
         },
 
         openAbout: (product, draft) => {
@@ -410,6 +421,10 @@ export const useAdvisorStore = create<AdvisorState>()(
     },
   ),
 );
+
+/** What a typed question is about: the product of the page on screen, else the chat's own subject. */
+export const typedSubject = ({ pageProduct, generalOn, focus }: Pick<AdvisorState, "pageProduct" | "generalOn" | "focus">) =>
+  pageProduct && !sameProduct(pageProduct, generalOn) ? pageProduct : focus;
 
 let hydration: Promise<void> | null = null;
 

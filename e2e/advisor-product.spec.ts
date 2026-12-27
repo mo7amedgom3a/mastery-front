@@ -129,26 +129,25 @@ test("past the daily allowance a guest signs in and the same question is answere
   expect(bodies.at(-1)?.product).toEqual(bodies[0].product);
 });
 
-test("the chat keeps its product on another page until the visitor switches it", async ({ page }) => {
+test("a typed question follows the product page on screen, and the chat keeps its messages", async ({ page }) => {
   const { bodies } = await script(page);
   await page.goto(COURSE);
   await page.locator("#ma-advisor-launcher").click();
   await expect(panel(page).getByText("عن:", { exact: true })).toBeVisible();
   await type(page, "سؤال أول");
   await expect(panel(page)).toContainText("إجابة: سؤال أول");
-
-  await page.goto(OTHER);
-  await expect(panel(page)).toBeVisible();
   await type(page, "سؤال ثان");
   await expect(panel(page)).toContainText("إجابة: سؤال ثان");
   expect(bodies[1].product).toEqual(bodies[0].product);
   expect(bodies[1].conversation_id).toBe(id);
 
-  await panel(page).getByRole("button", { name: /^اسأل عن هذا البرنامج:/ }).click();
+  await page.goto(OTHER);
+  await expect(panel(page).getByText("أسئلة عن هذا البرنامج")).toBeVisible();
+  await type(page, "حابب اعرف عن البرنامج");
+  await expect(panel(page)).toContainText("إجابة: حابب اعرف عن البرنامج");
   await expect(panel(page).getByText(/^الحديث الآن عن:/)).toBeVisible();
   await expect(panel(page)).toContainText("إجابة: سؤال أول");
-  await type(page, "سؤال ثالث");
-  await expect(panel(page)).toContainText("إجابة: سؤال ثالث");
+  expect(bodies[2].product?.slug).toMatch(/^course-\d+$/);
   expect(bodies[2].product).not.toEqual(bodies[0].product);
   expect(bodies[2].conversation_id).toBeNull();
 
@@ -157,6 +156,30 @@ test("the chat keeps its product on another page until the visitor switches it",
   await type(page, "سؤال عام");
   await expect(page.getByRole("dialog", { name: "سجّل دخولك لنجيبك" })).toBeVisible();
   expect(bodies).toHaveLength(3);
+});
+
+test("a general chat carried to a course page answers about that course, until sent back to general questions", async ({ page }) => {
+  const { bodies } = await script(page, { signedIn: true });
+  await page.goto("/courses");
+  await page.locator("#ma-advisor-launcher").click();
+  await type(page, "ما طرق الدفع المتاحة؟");
+  await expect(panel(page)).toContainText("إجابة: ما طرق الدفع المتاحة؟");
+  expect(bodies[0].product).toBeUndefined();
+
+  await page.goto(COURSE);
+  await expect(panel(page).getByText("عن:", { exact: true })).toBeVisible();
+  await type(page, "حابب اعرف عن البرنامج");
+  await expect(panel(page)).toContainText("إجابة: حابب اعرف عن البرنامج");
+  expect(bodies[1].product?.slug).toMatch(/^course-\d+$/);
+
+  await panel(page).getByRole("button", { name: "العودة إلى الأسئلة العامة" }).click();
+  await type(page, "سؤال عام");
+  await expect(panel(page)).toContainText("إجابة: سؤال عام");
+  expect(bodies[2].product).toBeUndefined();
+  await panel(page).getByRole("button", { name: /^اسأل عن هذا البرنامج:/ }).click();
+  await type(page, "سؤال عن الدورة");
+  await expect(panel(page)).toContainText("إجابة: سؤال عن الدورة");
+  expect(bodies[3].product).toEqual(bodies[1].product);
 });
 
 test("on a phone the block sits in the hero, before the price, and the chat opens full screen", async ({ page }) => {
