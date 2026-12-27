@@ -125,7 +125,9 @@ export function CertificatesPage() {
           <summary className="cursor-pointer font-bold">الاسم المطبوع على شهاداتك</summary>
           <div className="mt-4">
             <p className="m-0 mb-4 text-sm text-fg-muted">
-              تغيير الاسم هنا يُطبّق على الشهادات القادمة. لتصحيح اسم على شهادة صادرة تواصل مع الدعم الفني.
+              {name
+                ? "تغيير الاسم هنا يُطبّق على الشهادات القادمة. لتصحيح اسم على شهادة صادرة تواصل مع الدعم الفني."
+                : "أول اسم تحفظه يُطبّق على كل شهاداتك، الصادرة منها والقادمة. بعدها يُطبّق أي تغيير على الشهادات القادمة فقط، فتأكد منه جيداً."}
             </p>
             <CertificateNameForm current={name ?? printableName} pending={false} />
           </div>
