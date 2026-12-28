@@ -6,6 +6,7 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarClock,
+  CalendarSync,
   ArrowRight,
   ChartPie,
   Compass,
@@ -35,6 +36,7 @@ import { routes } from "@/config/routes";
 import { useNotificationsStore } from "@/features/notifications/use-notifications";
 import { commerceQueries } from "@/lib/api/commerce";
 import { consultationQueries } from "@/lib/api/consultations";
+import { installmentQueries } from "@/lib/api/installments";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { useShopHydrated, useShopStore } from "@/lib/shop/store";
@@ -49,6 +51,8 @@ type StudentNavItem = {
   quiet?: boolean;
   /** Shown only to customers linked to a consultant. */
   expertOnly?: boolean;
+  /** Shown only to customers who pay something in installments. */
+  installmentsOnly?: boolean;
   /** Reached from the header (cart icon, avatar menu, bell), so left out of the sidebar but still
       named in the breadcrumb and the search palette (BUG-074). */
   headerOnly?: boolean;
@@ -81,6 +85,7 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
       { href: routes.studentCart, label: "السلة", icon: ShoppingCart, count: "cart" },
       { href: routes.studentWishlist, label: "المفضلة", icon: Heart, count: "wishlist", quiet: true, headerOnly: true },
       { href: routes.studentOrders, label: "طلباتي", icon: Receipt, headerOnly: true },
+      { href: routes.studentInstallments, label: "أقساطي", icon: CalendarSync, installmentsOnly: true },
       { href: routes.studentVouchers, label: "قسائم الرصيد", icon: WalletCards },
       { href: routes.studentGifts, label: "هداياي", icon: HandHeart },
       { href: routes.studentReferrals, label: "ادعُ صديقًا", icon: Gift },
@@ -133,6 +138,7 @@ export function StudentNav({ onNavigate, collapsed = false }: { onNavigate?: () 
     learning: learningCount,
     notifications: unread,
   };
+  const paysInstallments = Boolean(useQuery({ ...installmentQueries.mine(), staleTime: 5 * 60_000 }).data?.items.length);
   const isExpert = useQuery(consultationQueries.expertCapability()).data?.is_expert === true;
 
   return (
@@ -151,7 +157,7 @@ export function StudentNav({ onNavigate, collapsed = false }: { onNavigate?: () 
               {group.label}
             </h2>
             <ul aria-labelledby={headingId} className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {group.items.filter((item) => !item.headerOnly && (!item.expertOnly || isExpert)).map((item) => {
+              {group.items.filter((item) => !item.headerOnly && (!item.expertOnly || isExpert) && (!item.installmentsOnly || paysInstallments || isCurrent(pathname, item))).map((item) => {
                 const current = isCurrent(pathname, item);
                 const count = item.count ? counts[item.count] : 0;
                 const Icon = item.icon;

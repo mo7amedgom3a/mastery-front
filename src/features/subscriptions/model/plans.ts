@@ -63,6 +63,8 @@ export type PlanVM = {
   minSeats: number;
   /** VAT added at checkout on seats × price (0 = none). */
   taxPercent: number;
+  /** Annual individual plans: how many years can be paid at once, without automatic renewal. Empty when not offered. */
+  prepaidYears: number[];
   labs: PlanLabsVM;
   /** Slugs of products no subscription includes: recordings of live programs, sold on their own. */
   soldSeparately: string[];
@@ -159,6 +161,7 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     perSeat: Boolean(plan.per_seat),
     minSeats: plan.min_seats ?? 1,
     taxPercent: toNumber(plan.tax_percent),
+    prepaidYears: plan.prepaid_year_options ?? [],
     labs: toPlanLabsVM(plan.labs),
     aiPoints: plan.ai_points_monthly ?? null,
     comparison: {
@@ -168,6 +171,11 @@ export function toPlanVM(plan: SubscriptionPlan): PlanVM {
     },
     coverage: (plan.coverage ?? []).map((item) => ({ key: item.key, status: item.status, label: item.label, note: item.note })),
   };
+}
+
+/** "سنة واحدة", "سنتان", "3 سنوات". */
+export function yearsText(years: number): string {
+  return formatCount(years, { one: "سنة واحدة", two: "سنتان", few: "سنوات", many: "سنة" });
 }
 
 function toPlanLabsVM(labs: SubscriptionPlan["labs"]): PlanLabsVM {

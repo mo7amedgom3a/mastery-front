@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function PrivacyRoute() {
   return (
     <>
-      <LegalPage document={privacy} related={{ label: "الشروط والأحكام", href: routes.terms }} />
+      <LegalPage document={privacy} related={[{ label: "الشروط والأحكام", href: routes.terms }]} />
       <LegalJsonLd
         path={routes.privacy}
         title={privacy.title}

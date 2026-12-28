@@ -42165,6 +42165,97 @@
         }
       }
     },
+    "/api/v1/subscriptions/me/{subscription_id}/renew": {
+      "post": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Pay for more years of a subscription (Tamara or card, one payment)",
+        "description": "At the plan's price today. The years start when the paid time ends, or now when it already ended.\n409 while a card renews the subscription by itself, and when its plan isn't sold in advance any more.",
+        "operationId": "renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Subscription Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionRenewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/subscriptions/customer-subscriptions/{subscription_id}/resume": {
       "post": {
         "tags": [
@@ -53037,6 +53128,378 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/quote": {
+      "post": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Quote Installments",
+        "description": "Every plan with its dated payments, in the currency it is charged in. Open to signed-out visitors.",
+        "operationId": "quote_installments_api_v1_installments_quote_post",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentQuoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentQuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/checkout": {
+      "post": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Buy In Installments",
+        "description": "The first payment's page. 409 when the price, the plan or the terms are no longer the ones the customer accepted.",
+        "operationId": "buy_in_installments_api_v1_installments_checkout_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/me": {
+      "get": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "My Installments",
+        "operationId": "my_installments_api_v1_installments_me_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/me/{contract_id}": {
+      "get": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "My Installment Contract",
+        "operationId": "my_installment_contract_api_v1_installments_me__contract_id__get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contract Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/me/{contract_id}/card": {
+      "post": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Change Card",
+        "description": "Stripe's page for another card. It pays every payment left, and one that is late as soon as it is saved.",
+        "operationId": "change_card_api_v1_installments_me__contract_id__card_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contract Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardPageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/installments/policy": {
+      "get": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Installments Policy",
+        "description": "The minimum price and what happens to a late payment, for the public terms page.",
+        "operationId": "installments_policy_api_v1_installments_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPolicyOut"
                 }
               }
             }
@@ -71820,6 +72283,21 @@
                 "type": "null"
               }
             ]
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way."
           }
         },
         "type": "object",
@@ -73095,6 +73573,27 @@
             },
             "type": "array",
             "title": "Selections"
+          },
+          "prepaid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Until",
+            "description": "Paid in advance until this date; it doesn't renew by itself. Null: not prepaid."
+          },
+          "renewable_years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Renewable Years",
+            "description": "Years the customer can add now with one payment; empty when it can't be renewed this way."
           }
         },
         "type": "object",
@@ -73312,6 +73811,27 @@
                 "type": "null"
               }
             ]
+          },
+          "prepaid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Until",
+            "description": "Paid in advance until this date; it doesn't renew by itself. Null: not prepaid."
+          },
+          "renewable_years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Renewable Years",
+            "description": "Years the customer can add now with one payment; empty when it can't be renewed this way."
           }
         },
         "type": "object",
@@ -88215,6 +88735,54 @@
             ],
             "title": "Coupon Code",
             "description": "A coupon that covers subscriptions (by plan product or the `subscription` product type)."
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "stripe",
+              "tamara"
+            ],
+            "title": "Provider",
+            "default": "stripe"
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "Pay an annual individual plan once for this many years, with no automatic renewal (one of the plan's `prepaid_year_options`). Needed with Tamara, which can't charge again by itself."
+          },
+          "phone_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number",
+            "description": "Tamara: the customer's mobile."
+          },
+          "failure_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Url",
+            "description": "Tamara: where a declined customer returns."
           }
         },
         "type": "object",
@@ -88850,6 +89418,29 @@
               }
             ],
             "title": "Updated At"
+          },
+          "prepaid_year_options": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Prepaid Year Options",
+            "description": "How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered."
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "The saved setting; null = the default years."
           }
         },
         "type": "object",
@@ -89322,6 +89913,14 @@
             "type": "array",
             "title": "Coverage",
             "description": "What the plan opens and what it does not (courses, diplomas, live programs, consultations), localized."
+          },
+          "prepaid_year_options": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Prepaid Year Options",
+            "description": "How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered."
           }
         },
         "type": "object",
@@ -92455,6 +93054,21 @@
               }
             ],
             "title": "Card Features"
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way."
           }
         },
         "type": "object",
@@ -106284,10 +106898,106 @@
               }
             ],
             "title": "Coupon Code"
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "Price this many years paid at once."
           }
         },
         "type": "object",
         "title": "SubscriptionQuoteRequest"
+      },
+      "SubscriptionRenewRequest": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "stripe",
+              "tamara"
+            ],
+            "title": "Provider",
+            "default": "stripe"
+          },
+          "years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "description": "Added after the end of the time already paid for."
+          },
+          "phone_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          },
+          "failure_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "years"
+        ],
+        "title": "SubscriptionRenewRequest"
       },
       "SubscriptionQuoteOut": {
         "properties": {
@@ -106417,6 +107127,18 @@
             ],
             "description": "Why the typed code is not the one applied: a coupon status, or `better_applied`.",
             "title": "Requested Status"
+          },
+          "prepaid_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepaid Years",
+            "description": "Set when the price is one payment for these years."
           }
         },
         "type": "object",
@@ -111810,6 +112532,725 @@
           "recipient_email"
         ],
         "title": "RecipientIn"
+      },
+      "CardPageIn": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "description": "The customer agrees that the new card pays the rest, a late payment now."
+          },
+          "success_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Cancel Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "success_url",
+          "cancel_url"
+        ],
+        "title": "CardPageIn"
+      },
+      "CardPageOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CardPageOut"
+      },
+      "ConsentIn": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "description": "The customer ticked the box. It is never ticked for them."
+          },
+          "terms_version": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Terms Version"
+          },
+          "total_minor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Total Minor",
+            "description": "The total the customer saw."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "terms_version",
+          "total_minor",
+          "currency"
+        ],
+        "title": "ConsentIn"
+      },
+      "ContractOut": {
+        "properties": {
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contract Id"
+          },
+          "contract_number": {
+            "type": "string",
+            "title": "Contract Number"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContractStatus"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "paid_minor": {
+            "type": "integer",
+            "title": "Paid Minor"
+          },
+          "remaining_minor": {
+            "type": "integer",
+            "title": "Remaining Minor"
+          },
+          "payments_count": {
+            "type": "integer",
+            "title": "Payments Count"
+          },
+          "card_brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Brand"
+          },
+          "card_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Last4"
+          },
+          "can_change_card": {
+            "type": "boolean",
+            "title": "Can Change Card"
+          },
+          "access_suspended": {
+            "type": "boolean",
+            "title": "Access Suspended"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "canceled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canceled At"
+          },
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentOut"
+            },
+            "type": "array",
+            "title": "Installments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contract_id",
+          "contract_number",
+          "product_id",
+          "title",
+          "kind",
+          "status",
+          "currency_code",
+          "total_minor",
+          "paid_minor",
+          "remaining_minor",
+          "payments_count",
+          "can_change_card",
+          "access_suspended",
+          "installments"
+        ],
+        "title": "ContractOut"
+      },
+      "ContractStatus": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "abandoned",
+          "schedule_pending",
+          "active",
+          "past_due",
+          "collections",
+          "disputed",
+          "completed",
+          "canceled"
+        ],
+        "title": "ContractStatus"
+      },
+      "ContractsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContractOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ContractsOut"
+      },
+      "InstallmentCheckoutIn": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code",
+            "description": "Decides the currency: SA pays in SAR, AE in AED, others in USD. Without it, the customer's saved country or phone."
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentIn"
+          },
+          "initial_selected_product_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Selected Product Ids",
+            "description": "Choose-X plans: the courses picked."
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          },
+          "referral": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferralIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "consent"
+        ],
+        "title": "InstallmentCheckoutIn"
+      },
+      "InstallmentOptionOut": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "type": "array",
+            "title": "Payments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name",
+          "payments"
+        ],
+        "title": "InstallmentOptionOut"
+      },
+      "InstallmentOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InstallmentStatus"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "pay_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Url",
+            "description": "Stripe's secure page to pay a late one, also when the bank asks for a code."
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "amount_minor",
+          "due_at",
+          "status"
+        ],
+        "title": "InstallmentOut"
+      },
+      "InstallmentQuoteIn": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code",
+            "description": "Decides the currency: SA pays in SAR, AE in AED, others in USD. Without it, the customer's saved country or phone."
+          }
+        },
+        "type": "object",
+        "title": "InstallmentQuoteIn"
+      },
+      "InstallmentQuoteOut": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentOptionOut"
+            },
+            "type": "array",
+            "title": "Options",
+            "default": []
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "subtotal_amount_minor": {
+            "type": "integer",
+            "title": "Subtotal Amount Minor",
+            "default": 0
+          },
+          "discount_amount_minor": {
+            "type": "integer",
+            "title": "Discount Amount Minor",
+            "default": 0
+          },
+          "tax_amount_minor": {
+            "type": "integer",
+            "title": "Tax Amount Minor",
+            "default": 0
+          },
+          "total_amount_minor": {
+            "type": "integer",
+            "title": "Total Amount Minor",
+            "default": 0
+          },
+          "coupon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotedCouponResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
+          "terms_version": {
+            "type": "string",
+            "title": "Terms Version"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "blocked_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked By",
+            "description": "An open contract for the same item, or a late one on any item."
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "same_item",
+                  "late_payment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant_name",
+          "terms_version",
+          "terms"
+        ],
+        "title": "InstallmentQuoteOut",
+        "description": "`options` is empty when installments aren't offered for this item: hide the choice."
+      },
+      "InstallmentStatus": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "invoiced",
+          "failed",
+          "paid",
+          "void"
+        ],
+        "title": "InstallmentStatus"
+      },
+      "PaymentOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "UTC. The first one is paid now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "amount_minor",
+          "due_at"
+        ],
+        "title": "PaymentOut"
+      },
+      "PublicPolicyOut": {
+        "properties": {
+          "minimum_price_sar": {
+            "type": "integer",
+            "title": "Minimum Price Sar"
+          },
+          "minimum_plan_price_sar": {
+            "type": "integer",
+            "title": "Minimum Plan Price Sar"
+          },
+          "reminder_days": {
+            "type": "integer",
+            "title": "Reminder Days"
+          },
+          "first_retry_days": {
+            "type": "integer",
+            "title": "First Retry Days"
+          },
+          "second_retry_days": {
+            "type": "integer",
+            "title": "Second Retry Days"
+          },
+          "suspend_access": {
+            "type": "boolean",
+            "title": "Suspend Access"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minimum_price_sar",
+          "minimum_plan_price_sar",
+          "reminder_days",
+          "first_retry_days",
+          "second_retry_days",
+          "suspend_access"
+        ],
+        "title": "PublicPolicyOut",
+        "description": "What the storefront's installment terms page says about prices and late payments."
       }
     },
     "securitySchemes": {

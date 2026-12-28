@@ -41,6 +41,11 @@ export type NotificationKindSpec = {
 const SPECS: Record<string, NotificationKindSpec> = {
   invoice_paid: { icon: Receipt, category: "payments", tone: "success", important: true },
   payment_failed: { icon: AlertTriangle, category: "payments", tone: "danger", important: true },
+  subscription_ending: { icon: CalendarClock, category: "payments", tone: "accent", important: true },
+  subscription_ended: { icon: CalendarX, category: "payments", tone: "danger", important: true },
+  installment_upcoming: { icon: CalendarClock, category: "payments", tone: "accent", important: true },
+  installment_failed: { icon: AlertTriangle, category: "payments", tone: "danger", important: true },
+  installment_paid: { icon: Receipt, category: "payments", tone: "success", important: true },
   refund_status: { icon: RotateCcw, category: "payments", tone: "info", important: true },
   gift_received: { icon: Gift, category: "payments", tone: "accent", important: true },
   gift_accepted: { icon: Gift, category: "payments", tone: "success", important: true },

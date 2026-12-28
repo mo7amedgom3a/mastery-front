@@ -48,6 +48,8 @@ export function SidebarPlan() {
   }
 
   const pastDue = subscription.status === "past_due";
+  // Paid in advance: it ends on its date, and "won't renew" is not a warning there.
+  const prepaidUntil = subscription.prepaid_until ?? null;
   const canceling = subscription.cancel_at_period_end;
   const totalCredits = perks.data?.credits_per_period ?? 0;
   const remainingCredits = perks.data?.credits_remaining ?? 0;
@@ -65,7 +67,7 @@ export function SidebarPlan() {
         </span>
       </span>
       <span className="text-xs leading-5 text-fg-muted">
-        {pastDue ? "حدّث وسيلة الدفع لاستعادة الوصول" : `${canceling ? "ينتهي" : "يتجدد"} في ${formatDate(subscription.current_period_end)}`}
+        {pastDue ? (prepaidUntil ? "سدّد القسط المتأخر لاستعادة الوصول" : "حدّث وسيلة الدفع لاستعادة الوصول") : prepaidUntil ? `مدفوع حتى ${formatDate(prepaidUntil)}` : `${canceling ? "ينتهي" : "يتجدد"} في ${formatDate(subscription.current_period_end)}`}
       </span>
       {hasPerks ? (
         <ProgressTrack

@@ -2,7 +2,7 @@
 
 import { Info } from "lucide-react";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import type { TamaraOptionsResponse } from "@/lib/api/commerce";
@@ -33,7 +33,8 @@ export function tamaraUnavailableReason(tamara: TamaraState): string | null {
 }
 
 type PaymentMethodPickerProps = {
-  method: PaymentMethodId;
+  /** Null: another way to pay is chosen (`extra`). */
+  method: PaymentMethodId | null;
   onMethodChange: (method: PaymentMethodId) => void;
   tamara: TamaraState;
   /** Countries Tamara works in (default first) and the one chosen for this payment. */
@@ -47,9 +48,11 @@ type PaymentMethodPickerProps = {
   /** Shown once the visitor tried to pay with an invalid number. */
   phoneError: string | null;
   disabled: boolean;
+  /** One more way to pay in the same radio group (`name`): the academy's own installments. */
+  extra?: (name: string) => ReactNode;
 };
 
-/** The two ways to pay: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
+/** The ways to pay: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
 export function PaymentMethodPicker({
   method,
   onMethodChange,
@@ -62,6 +65,7 @@ export function PaymentMethodPicker({
   onPhoneChange,
   phoneError,
   disabled,
+  extra,
 }: PaymentMethodPickerProps) {
   const name = useId();
   const tamaraReason = tamaraUnavailableReason(tamara);
@@ -127,6 +131,7 @@ export function PaymentMethodPicker({
           </div>
         );
       })}
+      {extra?.(name)}
     </fieldset>
   );
 }

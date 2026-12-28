@@ -1,9 +1,11 @@
 import { Plus } from "lucide-react";
 import type { Route } from "next";
+import { Fragment } from "react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
+import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
 
 import { OpenLinkedSection } from "./components/open-linked-section";
@@ -13,10 +15,19 @@ function Block({ block }: { block: LegalBlock }) {
   if (block.type === "h") {
     return <h3 className="m-0 mt-2 text-base font-bold text-fg">{block.text}</h3>;
   }
+  if (block.type === "link") {
+    return (
+      <p className="m-0">
+        <AppLink href={block.href} className="ma-link">
+          {block.text}
+        </AppLink>
+      </p>
+    );
+  }
   if (block.type === "list") {
     const List = block.ordered ? "ol" : "ul";
     return (
-      <List className="m-0 flex flex-col gap-2 ps-5">
+      <List className={cn("m-0 flex flex-col gap-2 ps-5", block.ordered ? "list-decimal" : "list-disc")}>
         {block.items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -31,7 +42,7 @@ function Block({ block }: { block: LegalBlock }) {
  * the text is always in the HTML). Every section has its own anchor; the first starts open, and a
  * link to another one opens it.
  */
-export function LegalPage({ document, related }: { document: LegalDocument; related: { label: string; href: Route } }) {
+export function LegalPage({ document, related }: { document: LegalDocument; related: readonly { label: string; href: Route }[] }) {
   return (
     <>
       <SiteHeader />
@@ -61,9 +72,14 @@ export function LegalPage({ document, related }: { document: LegalDocument; rela
             </ol>
             <p className="m-0 mt-8 text-sm text-fg-muted">
               اقرأ أيضاً:{" "}
-              <AppLink href={related.href} className="ma-link">
-                {related.label}
-              </AppLink>
+              {related.map((page, index) => (
+                <Fragment key={page.href}>
+                  {index ? "، " : null}
+                  <AppLink href={page.href} className="ma-link">
+                    {page.label}
+                  </AppLink>
+                </Fragment>
+              ))}
             </p>
           </nav>
 

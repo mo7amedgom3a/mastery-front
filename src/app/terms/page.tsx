@@ -24,7 +24,13 @@ export const metadata: Metadata = {
 export default function TermsRoute() {
   return (
     <>
-      <LegalPage document={terms} related={{ label: "سياسة الخصوصية", href: routes.privacy }} />
+      <LegalPage
+        document={terms}
+        related={[
+          { label: "شروط التقسيط وتفاصيل الدفع", href: routes.installmentTerms },
+          { label: "سياسة الخصوصية", href: routes.privacy },
+        ]}
+      />
       <LegalJsonLd path={routes.terms} title={terms.title} description={terms.description} updated={terms.updated} />
     </>
   );

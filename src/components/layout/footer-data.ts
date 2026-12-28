@@ -134,6 +134,7 @@ export const navigationColumns: readonly FooterNavColumn[] = [
       { label: "سلة المشتريات", href: routes.cart },
       { label: "سياسة الخصوصية", href: routes.privacy },
       { label: "الشروط والأحكام", href: routes.terms },
+      { label: "شروط التقسيط والدفع", href: routes.installmentTerms },
     ],
   },
 ];

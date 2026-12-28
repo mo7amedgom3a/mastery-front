@@ -136,6 +136,7 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     ["التحقق من الشهادات", routes.verify],
     ["سياسة الخصوصية", routes.privacy],
     ["الشروط والأحكام", routes.terms],
+    ["شروط التقسيط وتفاصيل الدفع", routes.installmentTerms],
   ] as const;
 
   const more = (count: number, shown: number) =>

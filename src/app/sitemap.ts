@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { PACKAGES_LISTED } from "@/config/catalog";
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
+import { INSTALLMENT_TERMS_UPDATED } from "@/features/legal/content/installments";
 import { terms } from "@/features/legal/content/terms";
 import { privacy } from "@/features/legal/content/privacy";
 import { getAllBlogPosts } from "@/features/blog/api/get-blog-posts";
@@ -138,6 +139,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page(routes.marketers, 0.6),
     page(routes.verify, 0.5),
     page(routes.terms, 0.3, toDate(terms.updated)),
+    page(routes.installmentTerms, 0.3, toDate(INSTALLMENT_TERMS_UPDATED)),
     page(routes.privacy, 0.3, toDate(privacy.updated)),
     ...PRODUCT_TYPES.map((type) => listing(searchHref({ ...emptySearchState, type }), 0.9)),
     ...(valueOf(searchOptions, "sitemap search options")?.categories ?? [])

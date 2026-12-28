@@ -13,7 +13,11 @@ import { TamaraWidget } from "@/features/cart/components/tamara-widget";
 import { usePaymentChoice } from "@/features/cart/components/use-payment-choice";
 import { CHECKOUT_CURRENCY } from "@/lib/api/commerce";
 import { GiftSummary } from "@/features/gifts/components/gift-summary";
+import { InstallmentChoice } from "@/features/installments/components/installment-choice";
+import { useInstallments } from "@/features/installments/model/use-installments";
 import { cn } from "@/lib/cn";
+import { formatMoney, fromMinor } from "@/lib/format";
+import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import type { AddonCode } from "@/lib/shop/contract";
 import type { ShopItem } from "@/lib/shop/store";
 
@@ -64,7 +68,16 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
   // The coupon discounts the product only; add-ons are never discounted.
   const price = item.priceAmount !== null ? Math.max(0, item.priceAmount - coupon.discount) + addonsAmount : null;
   const payment = usePaymentChoice(price !== null ? { amount: price, currency: CHECKOUT_CURRENCY } : undefined);
-  const tamara = payment.payment.provider === "tamara";
+  // Installments are for the program alone: no gift, no certificate add-ons, and never a live diploma.
+  const installments = useInstallments({
+    of: { productId: () => resolveCatalogProductId(item) },
+    itemKey: [item.kind, item.id, item.slug ?? ""].join(":"),
+    couponCode: coupon.appliedCode,
+    enabled: !gift && item.kind !== "live_diploma" && Boolean(item.priceAmount),
+  });
+  const direct = installments.selected && selected.length === 0;
+  const firstPayment = installments.option?.payments[0];
+  const tamara = !direct && payment.payment.provider === "tamara";
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -149,9 +162,10 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
         </div>
 
         <PaymentMethodPicker
-          method={payment.method}
+          method={direct ? null : payment.method}
           onMethodChange={(method) => {
             checkout.clearError();
+            installments.leave();
             payment.setMethod(method);
           }}
           tamara={payment.tamara}
@@ -166,6 +180,13 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
           onPhoneChange={payment.setPhone}
           phoneError={payment.phoneError}
           disabled={checkout.busy}
+          extra={(name) => (
+            <InstallmentChoice
+              state={installments}
+              name={name}
+              unavailable={selected.length > 0 ? "التقسيط المباشر للبرنامج وحده. أزل إضافات الشهادة لتختاره." : null}
+            />
+          )}
         />
 
         <div className="flex flex-col gap-3">
@@ -176,7 +197,13 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
           ) : null}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (direct) {
+                const target = installments.target();
+                // A changed price or text is read again, and the box is empty then.
+                if (target) void checkout.start(target).then(installments.refresh);
+                return;
+              }
               void checkout.start(
                 gift
                   ? { mode: "gift", item, gift: gift.details, payment: payment.payment, couponCode: coupon.appliedCode }
@@ -190,11 +217,11 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
                       shippingAddress: address,
                       couponCode: coupon.appliedCode,
                     },
-              )
-            }
+              );
+            }}
             disabled={
               checkout.busy ||
-              payment.incomplete ||
+              (direct ? !installments.ready : payment.incomplete) ||
               price === null ||
               (needsShipping && !address) ||
               coupon.checking ||
@@ -204,8 +231,11 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
             className={cn("ma-btn ma-btn--primary ma-btn--lg ma-btn--block gap-2", checkout.busy && "is-loading")}
           >
             <Lock aria-hidden="true" className="size-5 fill-none" />
-            {checkout.busy ? "جارٍ تجهيز الدفع…" : tamara ? "ادفع بالتقسيط مع تمارا" : "ادفع بالبطاقة"}
-            {!checkout.busy && !tamara && price !== null ? (
+            {checkout.busy ? "جارٍ تجهيز الدفع…" : direct ? "ادفع القسط الأول" : tamara ? "ادفع بالتقسيط مع تمارا" : "ادفع بالبطاقة"}
+            {!checkout.busy && direct && firstPayment ? (
+              <bdi dir="ltr">{formatMoney(fromMinor(firstPayment.amount_minor), installments.quote?.currency_code ?? undefined)}</bdi>
+            ) : null}
+            {!checkout.busy && !direct && !tamara && price !== null ? (
               <>
                 {" · "}
                 <Money amount={price} />
@@ -216,7 +246,9 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
             {tamara
               ? `ستنتقل إلى صفحة تمارا الآمنة لاختيار خطتك وإتمام الدفع ب${payment.market?.currencyAr ?? "عملة بلدك"}.`
-              : "تتم عملية الدفع في صفحة Stripe الآمنة. لا نحفظ بيانات بطاقتك."}
+              : direct
+                ? "تدفع القسط الأول في صفحة Stripe الآمنة، وتُحفظ بطاقتك لدى Stripe لسحب بقية الأقساط. لا نرى بياناتها."
+                : "تتم عملية الدفع في صفحة Stripe الآمنة. لا نحفظ بيانات بطاقتك."}
           </p>
         </div>
       </div>

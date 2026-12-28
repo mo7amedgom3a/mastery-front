@@ -157,17 +157,21 @@ export async function payOnStripe(page: Page, card: string = stripeCards.visa): 
   await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30_000 });
   const form = stripeForm(page);
   const number = form.locator("#payment-numberInput");
-  await form.getByText("Card", { exact: true }).first().waitFor({ timeout: 30_000 });
-  // Stripe sometimes shows the payment methods as a collapsed accordion; open the card option.
+  // Stripe follows the browser's language.
+  const cardOption = form.getByText(/^(Card|البطاقة)$/).first();
+  await cardOption.waitFor({ timeout: 30_000 });
+  // Stripe sometimes shows the payment methods as a collapsed accordion, and a returning customer's saved card first;
+  // open the card option.
   if (!(await number.waitFor({ state: "visible", timeout: 3_000 }).then(() => true, () => false))) {
-    await form.getByText("Card", { exact: true }).first().click();
+    await cardOption.click();
   }
   await number.waitFor({ timeout: 15_000 });
   const email = form.locator("#linkAuthentication-emailInput");
-  if (await email.isEditable().catch(() => false)) {
+  // Absent when the email is fixed by the order: `isEditable` alone would wait for it until the test ends.
+  if ((await email.isVisible()) && (await email.isEditable())) {
     if (!(await email.inputValue())) await email.fill("e2e-buyer@example.com");
   }
-  await form.locator("#payment-numberInput").fill(card);
+  await number.fill(card);
   await form.locator("#payment-expiryInput").fill("12 / 34");
   await form.locator("#payment-cvcInput").fill("123");
   const name = form.locator("#payment-nameInput");
@@ -176,13 +180,16 @@ export async function payOnStripe(page: Page, card: string = stripeCards.visa): 
   if (await country.isVisible().catch(() => false)) await country.selectOption("AE");
   // Stripe Link may offer to save the card; keep the test path free of it.
   const saveInfo = form.locator("#payment-linkOptInInput");
-  if (await saveInfo.isChecked().catch(() => false)) await saveInfo.uncheck();
+  if ((await saveInfo.isVisible()) && (await saveInfo.isChecked())) await saveInfo.uncheck();
   await submitStripe(page);
 }
 
-/** Stripe Checkout renders the whole payment form (fields and Pay button) in one Elements iframe. */
+/**
+ * Stripe Checkout renders the whole payment form (fields and Pay button) in one Elements iframe. A second
+ * one holds the currency selector, when the buyer's own currency is offered.
+ */
 export function stripeForm(page: Page) {
-  return page.frameLocator('iframe[src*="elements-inner"]').first();
+  return page.frameLocator('iframe[src*="elements-inner"]:not([src*="currency-selector"])').first();
 }
 
 export async function submitStripe(page: Page): Promise<void> {

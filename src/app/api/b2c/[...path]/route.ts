@@ -229,7 +229,12 @@ const RULES: readonly Rule[] = [
   { methods: ["GET"], pattern: /^promotions\/auto-apply\/me$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/team-leads$/, session: true },
   { methods: ["GET"], pattern: /^subscriptions\/me(\/[A-Za-z0-9-]+(\/selections)?)?$/, session: true },
-  { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/(cancel|resume|selections|selections\/replace)$/, session: true },
+  { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/(cancel|resume|renew|selections|selections\/replace)$/, session: true },
+  // Direct installments: guests see the plans priced; paying, following them and another card need a session.
+  { methods: ["POST"], pattern: /^installments\/quote$/, session: false, personal: true },
+  { methods: ["POST"], pattern: /^installments\/checkout$/, session: true },
+  { methods: ["GET"], pattern: /^installments\/me(\/[A-Za-z0-9-]+)?$/, session: true },
+  { methods: ["POST"], pattern: /^installments\/me\/[A-Za-z0-9-]+\/card$/, session: true },
   // Labs a plan opens: the subscriber's picks (Plus picks 9), and which plans unlock a locked lab.
   { methods: ["GET", "POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/labs$/, session: true },
   { methods: ["POST"], pattern: /^subscriptions\/me\/[A-Za-z0-9-]+\/labs\/replace$/, session: true },

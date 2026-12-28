@@ -19,6 +19,7 @@ type SelectOperation = "select_choose_x_course_api_v1_subscriptions_me__subscrip
 type ReplaceOperation = "replace_choose_x_course_api_v1_subscriptions_me__subscription_id__selections_replace_post";
 type CancelOperation = "cancel_my_subscription_api_v1_subscriptions_me__subscription_id__cancel_post";
 type ResumeOperation = "resume_my_subscription_api_v1_subscriptions_me__subscription_id__resume_post";
+type RenewOperation = "renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post";
 type TeamLeadOperation = "save_team_lead_api_v1_subscriptions_team_leads_post";
 type QuoteOperation = "quote_subscription_api_v1_subscriptions_quote_post";
 type OnboardingContactOperation = "get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get";
@@ -36,6 +37,7 @@ export type SubscriptionFaq = SuccessResponse<FaqsOperation>[number];
 export type SubscriptionPlanCoverage = NonNullable<SubscriptionPlan["coverage"]>[number];
 export type SubscriptionCheckoutRequest = RequestBody<CheckoutOperation>;
 export type SubscriptionCheckoutResponse = SuccessResponse<CheckoutOperation>;
+export type SubscriptionRenewRequest = RequestBody<RenewOperation>;
 export type MySubscription = SuccessResponse<MySubscriptionsOperation>[number];
 export type MySubscriptionDetail = SuccessResponse<MySubscriptionOperation>;
 export type ConsultationPerks = SuccessResponse<PerksOperation>;
@@ -73,6 +75,7 @@ const subscriptionPaths = {
   replace: "/api/v1/subscriptions/me/{subscription_id}/selections/replace",
   cancel: "/api/v1/subscriptions/me/{subscription_id}/cancel",
   resume: "/api/v1/subscriptions/me/{subscription_id}/resume",
+  renew: "/api/v1/subscriptions/me/{subscription_id}/renew",
   labPlans: "/api/v1/subscriptions/labs/{lab_slug}/plans",
   labs: "/api/v1/subscriptions/me/{subscription_id}/labs",
   replaceLab: "/api/v1/subscriptions/me/{subscription_id}/labs/replace",
@@ -226,6 +229,20 @@ export function resumeMySubscription(
     ...withAuthCookies(),
     path: { subscription_id: subscriptionId },
     headers: { "Idempotency-Key": idempotencyKey },
+  });
+}
+
+/** Opens one payment (card or Tamara) for more years, added after the time already paid for. */
+export function renewMySubscription(
+  subscriptionId: SubscriptionId,
+  body: SubscriptionRenewRequest,
+  idempotencyKey: string,
+): Promise<SuccessResponse<RenewOperation>> {
+  return customerRequest("POST", subscriptionPaths.renew, {
+    ...withAuthCookies(),
+    path: { subscription_id: subscriptionId },
+    headers: { "Idempotency-Key": idempotencyKey },
+    body,
   });
 }
 

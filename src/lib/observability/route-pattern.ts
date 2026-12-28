@@ -34,6 +34,7 @@ const STATIC_ROUTES: Record<string, string> = {
   "/trainers": "/trainers",
   "/privacy": "/privacy",
   "/terms": "/terms",
+  "/terms/installments": "/terms/installments",
   "/checkout/success": "/checkout/success",
   "/checkout/cancelled": "/checkout/cancelled",
   "/checkout/failed": "/checkout/failed",

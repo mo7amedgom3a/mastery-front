@@ -7,13 +7,16 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppLink } from "@/components/ui/app-link";
 import { routes } from "@/config/routes";
 import { AccessCard } from "@/features/orders/components/order-sections";
 import { usePoints } from "@/features/student-study-agent/model/points";
+import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CancelSubscriptionDialog } from "@/features/subscriptions/components/cancel-subscription-dialog";
 import { LabPickerPanel } from "@/features/subscriptions/components/lab-picker-panel";
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
 import { onboardingCopy } from "@/features/subscriptions/content/onboarding-copy";
+import { PrepaidDialog } from "@/features/subscriptions/components/prepaid-dialog";
 import { PLAN_TYPE_LABELS } from "@/features/subscriptions/model/plans";
 import { parsePicks } from "@/features/subscriptions/model/plan-offer";
 import { ApiError } from "@/lib/api/client";
@@ -194,7 +197,9 @@ function CompanyPlanDetails({ subscription }: { subscription: MySubscription }) 
   );
 }
 
-function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
+/** `renewNow`: opened from a reminder (`?renew=<id>`), so the renewal dialog is already open. */
+function SubscriptionCard({ subscription, renewNow = false }: { subscription: MySubscription; renewNow?: boolean }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const status = STATUS[subscription.status] ?? { label: subscription.status, tag: "ma-tag--soft" };
   const snapshot = (subscription.plan_snapshot ?? {}) as Record<string, unknown>;
@@ -206,6 +211,12 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
   // A gift from another customer: paid once, for one period.
   const fromFriend = snapshot.fixed_term === true;
   const gifted = granted || fromFriend;
+  // Paid once for one or more years: ends on its date unless the student pays for more.
+  const prepaidUntil = subscription.prepaid_until ?? null;
+  const renewableYears = subscription.renewable_years ?? [];
+  const canRenew = renewableYears.length > 0;
+  const checkout = useStartCheckout();
+  const [renewOpen, setRenewOpen] = useState(renewNow && canRenew);
   const [cancelOpen, setCancelOpen] = useState(false);
   // One key per resume attempt: a double click repeats the same Stripe call.
   const [resumeKey, setResumeKey] = useState(() => crypto.randomUUID());
@@ -241,7 +252,7 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
           <div>
             <dt className="text-fg-muted">تدفع</dt>
             <dd className="m-0 font-bold">
-              {gifted ? (granted ? "لا شيء، الاشتراك مجاني" : "لا شيء، الاشتراك هدية") : (
+              {gifted ? (granted ? "لا شيء، الاشتراك مجاني" : "لا شيء، الاشتراك هدية") : prepaidUntil ? "دفعة واحدة مقدماً" : (
                 <>
                   <span dir="ltr">{formatMoney(paid)}</span> {subscription.billing_interval === "year" ? "سنوياً" : "شهرياً"}
                 </>
@@ -250,10 +261,10 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
           </div>
           <div>
             <dt className="text-fg-muted">
-              {!live ? "انتهى في" : subscription.cancel_at_period_end ? "ينتهي الوصول في" : "التجديد القادم"}
+              {!live ? "انتهى في" : prepaidUntil ? "مدفوع حتى" : subscription.cancel_at_period_end ? "ينتهي الوصول في" : "التجديد القادم"}
             </dt>
             <dd className="m-0 font-bold">
-              {formatDate(!live && subscription.canceled_at ? subscription.canceled_at : subscription.current_period_end)}
+              {formatDate(!live && subscription.canceled_at ? subscription.canceled_at : (prepaidUntil ?? subscription.current_period_end))}
             </dd>
           </div>
           {company ? (
@@ -267,9 +278,16 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
           <div className="ma-alert ma-alert--warning" role="status">
             <AlertTriangle aria-hidden="true" className="fill-none" />
             <div>
-              <p className="ma-alert__title">تعذّر تجديد اشتراكك</p>
+              {/* A plan paid in advance never renews: only a late installment stops it. */}
+              <p className="ma-alert__title">{prepaidUntil ? "لديك قسط متأخر" : "تعذّر تجديد اشتراكك"}</p>
               <p className="ma-alert__text">
-                أوقفنا الوصول إلى برامج الباقة مؤقتاً حتى تنجح دفعة التجديد. سيعود الوصول تلقائياً بعد الدفع.
+                {prepaidUntil ? (
+                  <>
+                    أوقفنا الوصول إلى الباقة مؤقتاً، ويعود فور السداد من صفحة <AppLink href={routes.studentInstallments} className="font-bold underline">أقساطي</AppLink>.
+                  </>
+                ) : (
+                  "أوقفنا الوصول إلى برامج الباقة مؤقتاً حتى تنجح دفعة التجديد. سيعود الوصول تلقائياً بعد الدفع."
+                )}
               </p>
             </div>
           </div>
@@ -278,6 +296,11 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
           <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
             <CalendarClock aria-hidden="true" className="size-4 fill-none" />
             {granted ? "منحك فريق ماستري هذا الاشتراك مجاناً." : "وصلك هذا الاشتراك هدية."} يبقى وصولك حتى {formatDate(subscription.current_period_end)}، ثم ينتهي دون تجديد ودون أي دفعة.
+          </p>
+        ) : live && prepaidUntil ? (
+          <p className="m-0 flex items-center gap-2 text-sm text-fg-muted">
+            <CalendarClock aria-hidden="true" className="size-4 shrink-0 fill-none" />
+            اشتراكك مدفوع مقدماً ولا يتجدد تلقائياً. نذكّرك قبل انتهائه، ويمكنك إضافة مدة جديدة في أي وقت.
           </p>
         ) : live && subscription.cancel_at_period_end ? (
           <div className="flex flex-col gap-3">
@@ -306,12 +329,32 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
             </Button>
           </div>
         ) : null}
+        {canRenew ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant={prepaidUntil || !live ? "primary" : "soft"} onClick={() => setRenewOpen(true)}>
+              {live ? "أضف مدة جديدة" : "جدّد اشتراكك"}
+            </Button>
+            <span className="text-sm text-fg-muted">دفعة واحدة بالبطاقة أو تمارا.</span>
+          </div>
+        ) : null}
         {resume.isSuccess && !subscription.cancel_at_period_end ? (
           <p className="m-0 text-sm text-fg-muted" role="status">
             تم استئناف اشتراكك وسيتجدد تلقائياً في {formatDate(subscription.current_period_end)}.
           </p>
         ) : null}
       </header>
+      {renewOpen ? (
+        <PrepaidDialog
+          plan={{ id: subscription.plan_id, slug: subscription.plan_slug ?? "", title: subscription.plan_title ?? "اشتراكك", amount: paid }}
+          years={renewableYears}
+          checkout={checkout}
+          renews={{ subscriptionId: subscription.subscription_id, paidUntil: live ? (prepaidUntil ?? subscription.current_period_end) : null }}
+          onClose={() => {
+            setRenewOpen(false);
+            if (renewNow) router.replace(routes.studentSubscription, { scroll: false });
+          }}
+        />
+      ) : null}
       {cancelOpen ? (
         <CancelSubscriptionDialog
           subscription={subscription}
@@ -485,6 +528,7 @@ function usePickAfterSubscribing(): PickNotice | null {
  */
 export function MySubscriptionPage() {
   const picking = usePickAfterSubscribing();
+  const renewId = useSearchParams().get("renew");
   const subscriptions = useQuery(subscriptionQueries.mine());
   if (subscriptions.isPending) return <Skeleton className="h-96" />;
   const items = subscriptions.data ?? [];
@@ -515,7 +559,7 @@ export function MySubscriptionPage() {
       <PerksBanner />
       <AiPointsBanner />
       {items.map((subscription) => (
-        <SubscriptionCard key={subscription.subscription_id} subscription={subscription} />
+        <SubscriptionCard key={subscription.subscription_id} subscription={subscription} renewNow={subscription.subscription_id === renewId} />
       ))}
     </div>
   );

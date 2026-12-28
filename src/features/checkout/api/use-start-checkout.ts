@@ -13,8 +13,9 @@ import {
   type ShippingAddress,
 } from "@/lib/api/commerce";
 import { createGiftCheckout, type GiftCheckoutRequest } from "@/lib/api/gifts";
+import { createInstallmentCheckout, type InstallmentCheckoutRequest } from "@/lib/api/installments";
 import { startPackCheckout } from "@/lib/api/study";
-import { createSubscriptionCheckout, type SubscriptionCheckoutResponse } from "@/lib/api/subscriptions";
+import { createSubscriptionCheckout, renewMySubscription, type SubscriptionCheckoutResponse } from "@/lib/api/subscriptions";
 import { requestSignIn } from "@/features/auth/sign-in-gate/store";
 import { trackCheckout } from "@/lib/observability/behavior";
 import { currentReferral } from "@/lib/referral";
@@ -48,7 +49,7 @@ export type CheckoutTarget =
     }
   /** A live diploma bought straight from its detail page: known product + cohort, no legacy item. */
   | { mode: "diploma"; productId: string; cohortId: string; payment?: CheckoutPayment; couponCode?: string | null }
-  /** A subscription plan: recurring Stripe billing only; company plans carry their seats. */
+  /** A subscription plan: recurring by card, or paid once for `prepaidYears` (card or Tamara); company plans carry their seats. */
   | {
       mode: "subscription";
       planId: string;
@@ -64,7 +65,11 @@ export type CheckoutTarget =
       couponCode?: string | null;
       /** An internal page the success page sends the student to once the subscription is active. */
       returnTo?: string | null;
-      payment?: undefined;
+      /** One payment for this many years, with no automatic renewal. Tamara needs it. */
+      prepaidYears?: number;
+      /** With `prepaidYears`: the student's subscription the years are added to. */
+      renews?: string;
+      payment?: CheckoutPayment;
     }
   /** A product or an individual plan for another person: a plan is one payment for one period, card only. */
   | {
@@ -74,6 +79,19 @@ export type CheckoutTarget =
       gift: GiftDetails;
       payment?: CheckoutPayment;
       couponCode?: string | null;
+    }
+  /** A product or an annual plan in the academy's own installments: the first payment now, by card. */
+  | {
+      mode: "installments";
+      of: { productId: () => Promise<string>; cohortId?: string | null } | { planId: string };
+      templateId: string;
+      /** What the customer read and agreed to. */
+      consent: InstallmentCheckoutRequest["consent"];
+      couponCode?: string | null;
+      /** Decides the currency; null leaves it to the account. */
+      countryCode?: string | null;
+      returnTo?: string | null;
+      payment?: undefined;
     }
   /** A pack of points for «ماستري الذكي»: card only. */
   | { mode: "points"; packId: string; payment?: undefined };
@@ -289,12 +307,24 @@ function messageFor(error: unknown, provider: CheckoutPayment["provider"], mode:
     if (error.status === 403) return "تحتاج إلى دورة أو اشتراك فعّال لشراء النقاط.";
     if (error.status === 404) return "لم تعد هذه الحزمة متاحة. حدّث الصفحة واختر حزمة أخرى.";
   }
+  if (error instanceof ApiError && mode === "installments" && error.status === 409 && errorCode(error) === null) {
+    const detail = String(error.details.detail ?? "");
+    if (detail.includes("already pay for this")) return "لديك عقد تقسيط قائم لهذا البرنامج. تجده في صفحة أقساطي.";
+    if (/late/i.test(detail)) return "لديك قسط متأخر. سدّده من صفحة أقساطي ثم ابدأ عقداً جديداً.";
+    if (/price|terms|no longer offered/i.test(detail)) return "تغيّرت الأقساط أو شروطها. راجع الجدول من جديد ثم وافق عليه.";
+  }
   if (error instanceof ApiError && mode === "gift") {
     const detail = error.details.detail;
     if (error.status === 422 && typeof detail === "string" && detail.includes("not yours")) {
       return "هذا بريدك أنت. اكتب بريد الشخص الذي تهديه.";
     }
     if (error.status === 409 && typeof detail === "string" && detail.includes("as a gift")) return "لا يمكن إهداء هذا المنتج حالياً.";
+  }
+  if (error instanceof ApiError && mode === "subscription" && typeof error.details.detail === "string") {
+    if (error.status === 409 && error.details.detail.includes("renews by itself")) {
+      return "اشتراكك يتجدد تلقائياً بالبطاقة. أوقف التجديد التلقائي أولاً ثم ادفع مقدماً.";
+    }
+    if (error.status === 422 && /paid|years|in advance/i.test(error.details.detail)) return "لم تعد هذه المدة متاحة لهذه الباقة. حدّث الصفحة واختر مدة أخرى.";
   }
   if (error instanceof ApiError && provider === "tamara") {
     const code = errorCode(error);
@@ -386,20 +416,60 @@ export function useStartCheckout() {
       if (target.mode === "subscription") {
         const origin = window.location.origin;
         // Seats are part of what is bought: another seat count is another order, under its own key.
-        fingerprint = `subscription|stripe|${target.planId}|${target.seatCount ?? 1}|${target.couponCode ?? ""}`;
+        fingerprint = [
+          "subscription",
+          payment.provider,
+          target.planId,
+          target.seatCount ?? 1,
+          target.couponCode ?? "",
+          // Another number of years, renewed subscription or Tamara mobile is another order too.
+          ...(target.prepaidYears ? [target.prepaidYears, target.renews ?? "", payment.provider === "tamara" ? payment.phone : ""] : []),
+        ].join("|");
+        const successUrl = `${origin}${routes.checkoutSuccess}${target.returnTo ? `?next=${encodeURIComponent(target.returnTo)}` : ""}`;
+        const cancelUrl = target.cancelUrl ? `${origin}${target.cancelUrl}` : window.location.href;
+        const provider =
+          payment.provider === "tamara"
+            ? { provider: "tamara" as const, phone_number: payment.phone, failure_url: `${origin}${routes.checkoutFailed}` }
+            : { provider: "stripe" as const };
+        const renewal =
+          target.renews && target.prepaidYears
+            ? { subscriptionId: target.renews, body: { ...provider, years: target.prepaidYears, coupon_code: target.couponCode ?? null, success_url: successUrl, cancel_url: cancelUrl } }
+            : null;
         const body = {
+          ...provider,
+          prepaid_years: target.prepaidYears ?? null,
           plan_id: target.planId,
           seat_count: target.seatCount ?? null,
           company_name: target.companyName?.trim() || null,
           contact: target.contact ?? null,
           lead_id: target.leadId ?? null,
-          success_url: `${origin}${routes.checkoutSuccess}${target.returnTo ? `?next=${encodeURIComponent(target.returnTo)}` : ""}`,
-          cancel_url: target.cancelUrl ? `${origin}${target.cancelUrl}` : window.location.href,
+          success_url: successUrl,
+          cancel_url: cancelUrl,
           // Attributes a customer with no partner yet; not part of what is bought (no fingerprint).
           referral: currentReferral() ?? null,
           coupon_code: target.couponCode ?? null,
         };
-        session = await openSession((key) => createSubscriptionCheckout(body, key), fingerprint);
+        session = await openSession(
+          (key) => (renewal ? renewMySubscription(renewal.subscriptionId, renewal.body, key) : createSubscriptionCheckout(body, key)),
+          fingerprint,
+        );
+      } else if (target.mode === "installments") {
+        const { of, consent } = target;
+        const item = "planId" in of ? { plan_id: of.planId } : { product_id: await of.productId() };
+        const { success_url, cancel_url, referral } = paymentFields(STRIPE);
+        // Another plan, total, currency or coupon is another contract.
+        fingerprint = ["installments", JSON.stringify(item), target.templateId, consent.total_minor, consent.currency, target.couponCode ?? ""].join("|");
+        const body: InstallmentCheckoutRequest = {
+          ...item,
+          template_id: target.templateId,
+          consent,
+          coupon_code: target.couponCode ?? null,
+          country_code: target.countryCode ?? null,
+          success_url: target.returnTo ? `${success_url}?next=${encodeURIComponent(target.returnTo)}` : success_url,
+          cancel_url: "planId" in of ? window.location.href : cancel_url,
+          referral,
+        };
+        session = await openSession((key) => createInstallmentCheckout(body, key), fingerprint);
       } else if (target.mode === "points") {
         const origin = window.location.origin;
         fingerprint = `points|stripe|${target.packId}`;

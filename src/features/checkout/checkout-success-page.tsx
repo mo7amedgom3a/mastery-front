@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 
+import { AppLink } from "@/components/ui/app-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -16,6 +17,7 @@ import { isPaymentSettled, orderNumber, orderStatus } from "@/features/orders/mo
 import { ApiError } from "@/lib/api/client";
 import { commerceKeys, commerceQueries, getPaymentIntent, reconcilePayment } from "@/lib/api/commerce";
 import { giftQueries } from "@/lib/api/gifts";
+import { installmentQueries } from "@/lib/api/installments";
 import { liveSeatQueries } from "@/lib/api/live-seats";
 import { studyKeys, studyQueries, type StudyPointsActivity } from "@/lib/api/study";
 import { subscriptionQueries } from "@/lib/api/subscriptions";
@@ -131,6 +133,10 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
     },
   });
   const subscription = subscriptions.data?.find((sub) => sub.order_id === orderId) ?? null;
+  // The first payment of a program bought in installments: the rest have a page of their own.
+  const contract = useQuery({ ...installmentQueries.mine(), enabled: paid && !isGift && !isPoints }).data?.items.find((item) =>
+    item.installments.some((payment) => payment.order_id === orderId),
+  );
   const sources = new Set([orderId, subscription?.subscription_id].filter(Boolean));
   const accessStartedAt = useRef<number | null>(null);
   const access = useQuery({
@@ -251,8 +257,8 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
           <>
             <h2 className="m-0 text-3xl leading-[1.4] font-bold">مبروك! اشتراكك في {subscription.plan_title} فعّال الآن</h2>
             <p className="m-0 max-w-[60ch] leading-7 text-fg-muted">
-              فُتح لك الوصول إلى كل ما تشمله باقتك حتى {formatDate(subscription.current_period_end)}، ويتجدد الاشتراك
-              تلقائياً. أرسلنا الفاتورة إلى بريدك الإلكتروني.
+              فُتح لك الوصول إلى كل ما تشمله باقتك حتى {formatDate(subscription.prepaid_until ?? subscription.current_period_end)}،{" "}
+              {subscription.prepaid_until ? "دون تجديد تلقائي، ونذكّرك قبل انتهائه" : "ويتجدد الاشتراك تلقائياً"}. أرسلنا الفاتورة إلى بريدك الإلكتروني.
             </p>
           </>
         ) : isPoints ? (
@@ -293,6 +299,14 @@ function OrderOutcome({ orderId, paymentIntentId, next }: Ids & Next) {
             </p>
           </>
         )}
+        {contract ? (
+          <p className="m-0 max-w-[60ch] leading-7">
+            هذا القسط الأول من {contract.payments_count}. تُسحب بقية الأقساط من بطاقتك في مواعيدها، ونذكّرك قبلها.{" "}
+            <AppLink href={routes.studentInstallment(contract.contract_id)} className="font-bold underline">
+              جدول أقساطك
+            </AppLink>
+          </p>
+        ) : null}
         {detail ? (
           <dl className="m-0 flex flex-wrap gap-x-8 gap-y-2 text-sm">
             <div className="flex gap-2">

@@ -8934,6 +8934,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/me/{subscription_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for more years of a subscription (Tamara or card, one payment)
+         * @description At the plan's price today. The years start when the paid time ends, or now when it already ended.
+         *     409 while a card renews the subscription by itself, and when its plan isn't sold in advance any more.
+         */
+        post: operations["renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/subscriptions/customer-subscriptions/{subscription_id}/resume": {
         parameters: {
             query?: never;
@@ -11553,6 +11574,120 @@ export interface paths {
          * @description Correct the address before the gift is opened. The link sent to the old address stops working.
          */
         patch: operations["change_gift_recipient_api_v1_me_gifts__gift_id__recipient_patch"];
+        trace?: never;
+    };
+    "/api/v1/installments/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote Installments
+         * @description Every plan with its dated payments, in the currency it is charged in. Open to signed-out visitors.
+         */
+        post: operations["quote_installments_api_v1_installments_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy In Installments
+         * @description The first payment's page. 409 when the price, the plan or the terms are no longer the ones the customer accepted.
+         */
+        post: operations["buy_in_installments_api_v1_installments_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Installments */
+        get: operations["my_installments_api_v1_installments_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/me/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Installment Contract */
+        get: operations["my_installment_contract_api_v1_installments_me__contract_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/me/{contract_id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Card
+         * @description Stripe's page for another card. It pays every payment left, and one that is late as soon as it is saved.
+         */
+        post: operations["change_card_api_v1_installments_me__contract_id__card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installments/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Installments Policy
+         * @description The minimum price and what happens to a late payment, for the public terms page.
+         */
+        get: operations["installments_policy_api_v1_installments_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -18094,6 +18229,11 @@ export interface components {
                 [key: string]: string[];
             };
             discount?: components["schemas"]["PlanDiscountIn"] | null;
+            /**
+             * Prepaid Years
+             * @description Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way.
+             */
+            prepaid_years?: number[] | null;
         };
         /** CreateTicketRequest */
         CreateTicketRequest: {
@@ -18507,6 +18647,16 @@ export interface components {
             seats?: components["schemas"]["SubscriptionSeatOut"][];
             /** Selections */
             selections?: components["schemas"]["CourseSelectionOut"][];
+            /**
+             * Prepaid Until
+             * @description Paid in advance until this date; it doesn't renew by itself. Null: not prepaid.
+             */
+            prepaid_until?: string | null;
+            /**
+             * Renewable Years
+             * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
+             */
+            renewable_years?: number[];
         };
         /** CustomerSubscriptionResponse */
         CustomerSubscriptionResponse: {
@@ -18578,6 +18728,16 @@ export interface components {
             /** Customer Name */
             customer_name?: string | null;
             onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
+            /**
+             * Prepaid Until
+             * @description Paid in advance until this date; it doesn't renew by itself. Null: not prepaid.
+             */
+            prepaid_until?: string | null;
+            /**
+             * Renewable Years
+             * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
+             */
+            renewable_years?: number[];
         };
         /** CustomerTargetSkillResponse */
         CustomerTargetSkillResponse: {
@@ -23717,6 +23877,27 @@ export interface components {
              * @description A coupon that covers subscriptions (by plan product or the `subscription` product type).
              */
             coupon_code?: string | null;
+            /**
+             * Provider
+             * @default stripe
+             * @enum {string}
+             */
+            provider: "stripe" | "tamara";
+            /**
+             * Prepaid Years
+             * @description Pay an annual individual plan once for this many years, with no automatic renewal (one of the plan's `prepaid_year_options`). Needed with Tamara, which can't charge again by itself.
+             */
+            prepaid_years?: number | null;
+            /**
+             * Phone Number
+             * @description Tamara: the customer's mobile.
+             */
+            phone_number?: string | null;
+            /**
+             * Failure Url
+             * @description Tamara: where a declined customer returns.
+             */
+            failure_url?: string | null;
         };
         /** SubscriptionFeatureAdminOut */
         SubscriptionFeatureAdminOut: {
@@ -23992,6 +24173,16 @@ export interface components {
             created_at?: string | null;
             /** Updated At */
             updated_at?: string | null;
+            /**
+             * Prepaid Year Options
+             * @description How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered.
+             */
+            prepaid_year_options?: number[];
+            /**
+             * Prepaid Years
+             * @description The saved setting; null = the default years.
+             */
+            prepaid_years?: number[] | null;
         };
         /** SubscriptionPlanBenefitIn */
         SubscriptionPlanBenefitIn: {
@@ -24217,6 +24408,11 @@ export interface components {
             labs?: components["schemas"]["PlanLabsOut"];
             /** @description How the plan appears in the compare-plans table. */
             comparison?: components["schemas"]["PlanComparisonOut"];
+            /**
+             * Prepaid Year Options
+             * @description How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered.
+             */
+            prepaid_year_options?: number[];
         };
         /** SubscriptionSeatOut */
         SubscriptionSeatOut: {
@@ -25137,6 +25333,11 @@ export interface components {
             card_features?: {
                 [key: string]: string[];
             } | null;
+            /**
+             * Prepaid Years
+             * @description Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way.
+             */
+            prepaid_years?: number[] | null;
         };
         /** UpdateUnitRequest */
         UpdateUnitRequest: {
@@ -30179,6 +30380,35 @@ export interface components {
             seat_count?: number | null;
             /** Coupon Code */
             coupon_code?: string | null;
+            /**
+             * Prepaid Years
+             * @description Price this many years paid at once.
+             */
+            prepaid_years?: number | null;
+        };
+        /** SubscriptionRenewRequest */
+        SubscriptionRenewRequest: {
+            /**
+             * Provider
+             * @default stripe
+             * @enum {string}
+             */
+            provider: "stripe" | "tamara";
+            /**
+             * Years
+             * @description Added after the end of the time already paid for.
+             */
+            years: number;
+            /** Phone Number */
+            phone_number?: string | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
+            /** Failure Url */
+            failure_url?: string | null;
         };
         /**
          * SubscriptionQuoteOut
@@ -30232,6 +30462,11 @@ export interface components {
             discount_duration: ("once" | "repeating" | "forever") | null;
             /** Discount Months */
             discount_months: number | null;
+            /**
+             * Prepaid Years
+             * @description Set when the price is one payment for these years.
+             */
+            prepaid_years?: number | null;
         };
         /** CartRequest */
         CartRequest: {
@@ -31633,6 +31868,269 @@ export interface components {
             recipient_email: string;
             /** Recipient Name */
             recipient_name?: string | null;
+        };
+        /** CardPageIn */
+        CardPageIn: {
+            /**
+             * Accepted
+             * @description The customer agrees that the new card pays the rest, a late payment now.
+             * @constant
+             */
+            accepted: true;
+            /**
+             * Success Url
+             * Format: uri
+             */
+            success_url: string;
+            /**
+             * Cancel Url
+             * Format: uri
+             */
+            cancel_url: string;
+        };
+        /** CardPageOut */
+        CardPageOut: {
+            /** Url */
+            url: string;
+        };
+        /** ConsentIn */
+        ConsentIn: {
+            /**
+             * Accepted
+             * @description The customer ticked the box. It is never ticked for them.
+             * @constant
+             */
+            accepted: true;
+            /** Terms Version */
+            terms_version: string;
+            /**
+             * Total Minor
+             * @description The total the customer saw.
+             */
+            total_minor: number;
+            /** Currency */
+            currency: string;
+        };
+        /** ContractOut */
+        ContractOut: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract Number */
+            contract_number: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            status: components["schemas"]["ContractStatus"];
+            /** Currency Code */
+            currency_code: string;
+            /** Total Minor */
+            total_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Payments Count */
+            payments_count: number;
+            /** Card Brand */
+            card_brand?: string | null;
+            /** Card Last4 */
+            card_last4?: string | null;
+            /** Can Change Card */
+            can_change_card: boolean;
+            /** Access Suspended */
+            access_suspended: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
+            /** Installments */
+            installments: components["schemas"]["InstallmentOut"][];
+        };
+        /**
+         * ContractStatus
+         * @enum {string}
+         */
+        ContractStatus: "pending_payment" | "abandoned" | "schedule_pending" | "active" | "past_due" | "collections" | "disputed" | "completed" | "canceled";
+        /** ContractsOut */
+        ContractsOut: {
+            /** Items */
+            items: components["schemas"]["ContractOut"][];
+        };
+        /** InstallmentCheckoutIn */
+        InstallmentCheckoutIn: {
+            /** Product Id */
+            product_id?: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /**
+             * Country Code
+             * @description Decides the currency: SA pays in SAR, AE in AED, others in USD. Without it, the customer's saved country or phone.
+             */
+            country_code?: string | null;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            consent: components["schemas"]["ConsentIn"];
+            /**
+             * Initial Selected Product Ids
+             * @description Choose-X plans: the courses picked.
+             */
+            initial_selected_product_ids?: string[] | null;
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
+            referral?: components["schemas"]["ReferralIn"] | null;
+        };
+        /** InstallmentOptionOut */
+        InstallmentOptionOut: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+        };
+        /** InstallmentOut */
+        InstallmentOut: {
+            /** Number */
+            number: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            status: components["schemas"]["InstallmentStatus"];
+            /** Paid At */
+            paid_at?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Pay Url
+             * @description Stripe's secure page to pay a late one, also when the bank asks for a code.
+             */
+            pay_url?: string | null;
+            /** Failure Code */
+            failure_code?: string | null;
+            /** Next Attempt At */
+            next_attempt_at?: string | null;
+        };
+        /** InstallmentQuoteIn */
+        InstallmentQuoteIn: {
+            /** Product Id */
+            product_id?: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /**
+             * Country Code
+             * @description Decides the currency: SA pays in SAR, AE in AED, others in USD. Without it, the customer's saved country or phone.
+             */
+            country_code?: string | null;
+        };
+        /**
+         * InstallmentQuoteOut
+         * @description `options` is empty when installments aren't offered for this item: hide the choice.
+         */
+        InstallmentQuoteOut: {
+            /**
+             * Options
+             * @default []
+             */
+            options: components["schemas"]["InstallmentOptionOut"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /**
+             * Subtotal Amount Minor
+             * @default 0
+             */
+            subtotal_amount_minor: number;
+            /**
+             * Discount Amount Minor
+             * @default 0
+             */
+            discount_amount_minor: number;
+            /**
+             * Tax Amount Minor
+             * @default 0
+             */
+            tax_amount_minor: number;
+            /**
+             * Total Amount Minor
+             * @default 0
+             */
+            total_amount_minor: number;
+            coupon?: components["schemas"]["QuotedCouponResponse"] | null;
+            /** Merchant Name */
+            merchant_name: string;
+            /** Terms Version */
+            terms_version: string;
+            /** Terms */
+            terms: string[];
+            /**
+             * Blocked By
+             * @description An open contract for the same item, or a late one on any item.
+             */
+            blocked_by?: string | null;
+            /** Blocked Reason */
+            blocked_reason?: ("same_item" | "late_payment") | null;
+        };
+        /**
+         * PublicPolicyOut
+         * @description What the storefront's installment terms page says about prices and late payments.
+         */
+        PublicPolicyOut: {
+            /** Minimum Price Sar */
+            minimum_price_sar: number;
+            /** Minimum Plan Price Sar */
+            minimum_plan_price_sar: number;
+            /** Reminder Days */
+            reminder_days: number;
+            /** First Retry Days */
+            first_retry_days: number;
+            /** Second Retry Days */
+            second_retry_days: number;
+            /** Suspend Access */
+            suspend_access: boolean;
+        };
+        /**
+         * InstallmentStatus
+         * @enum {string}
+         */
+        InstallmentStatus: "scheduled" | "invoiced" | "failed" | "paid" | "void";
+        /** PaymentOut */
+        PaymentOut: {
+            /** Number */
+            number: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             * @description UTC. The first one is paid now.
+             */
+            due_at: string;
         };
     };
     responses: never;
@@ -52392,6 +52890,45 @@ export interface operations {
             };
         };
     };
+    renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                subscription_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRenewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_resume_customer_subscription_api_v1_admin_subscriptions_customer_subscriptions__subscription_id__resume_post: {
         parameters: {
             query?: never;
@@ -56371,6 +56908,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_installments_api_v1_installments_quote_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentQuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buy_in_installments_api_v1_installments_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_installments_api_v1_installments_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_installment_contract_api_v1_installments_me__contract_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_card_api_v1_installments_me__contract_id__card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardPageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    installments_policy_api_v1_installments_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPolicyOut"];
                 };
             };
         };

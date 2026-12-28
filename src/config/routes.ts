@@ -185,6 +185,9 @@ export const routes = {
   studentWishlist: route("/students/wishlist"),
   studentCart: route("/students/cart"),
   studentOrders: route("/students/orders"),
+  /** Direct installments the student pays, and one of them. */
+  studentInstallments: route("/students/installments"),
+  studentInstallment: (contractId: string) => route(`/students/installments/${encodeURIComponent(contractId)}`),
   studentVouchers: route("/students/vouchers"),
   /** «هداياي»: what the customer bought for other people. */
   studentGifts: route("/students/gifts"),
@@ -251,4 +254,7 @@ export const routes = {
   privacy: route("/privacy"),
   terms: route("/terms"),
   pointsTerms: route("/terms#points"),
+  refundTerms: route("/terms#refund"),
+  /** Installment terms and how every way to pay works. */
+  installmentTerms: route("/terms/installments"),
 } as const;
