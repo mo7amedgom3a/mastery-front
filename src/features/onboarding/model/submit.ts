@@ -2,6 +2,7 @@ import {
   completeOnboarding,
   getOnboardingQuestions,
   upsertLearningProfile,
+  type LearningProfileResponse,
   type OnboardingAnswersRequest,
   type OnboardingQuestionsResponse,
 } from "@/lib/api/customers";
@@ -52,11 +53,12 @@ export function buildAnswers(questions: OnboardingQuestionsResponse, answers: On
 
 /**
  * Saves the learning profile, then the answers (which mark onboarding complete). In that order so a
- * failure part-way never leaves onboarding "complete" without the profile it describes.
+ * failure part-way never leaves onboarding "complete" without the profile it describes. Returns the
+ * profile as it now stands, completed.
  */
-export async function submitOnboarding(answers: OnboardingAnswers): Promise<void> {
+export async function submitOnboarding(answers: OnboardingAnswers): Promise<LearningProfileResponse> {
   const questions = await getOnboardingQuestions();
-  await upsertLearningProfile({
+  const profile = await upsertLearningProfile({
     goal: answers.goal.trim() || null,
     domain: answers.domain,
     current_level: answers.level,
@@ -66,4 +68,5 @@ export async function submitOnboarding(answers: OnboardingAnswers): Promise<void
     target_skill_ids: answers.targetSkillIds,
   });
   await completeOnboarding({ answers: buildAnswers(questions, answers) });
+  return { ...profile, onboarding_completed_at: profile.onboarding_completed_at ?? new Date().toISOString() };
 }
