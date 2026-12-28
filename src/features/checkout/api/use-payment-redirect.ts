@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { usePageRestored } from "@/lib/use-page-restored";
+
 /**
  * Sends the browser to the payment page and remembers the address, so the page can offer it as a plain
  * link when the browser doesn't leave (blocked, or a slow connection). `onReturn` runs when the visitor
@@ -19,13 +21,7 @@ export function usePaymentRedirect(onReturn: () => void) {
     returned.current();
   }, []);
 
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) reset();
-    };
-    window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
-  }, [reset]);
+  usePageRestored(reset);
 
   const leave = useCallback((url: string) => {
     setCheckoutUrl(url);

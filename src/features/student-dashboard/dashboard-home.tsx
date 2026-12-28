@@ -98,7 +98,8 @@ function useOnboardingGate(): { ready: boolean; completed: boolean } {
     () => null,
   );
 
-  const mustOnboard = profile.isSuccess && !completed && skipped === false;
+  // An outdated "not completed" is no reason to leave: wait for the read that is replacing it.
+  const mustOnboard = profile.isSuccess && !profile.isFetching && !completed && skipped === false;
   useEffect(() => {
     if (mustOnboard) router.replace(routes.studentOnboarding());
   }, [mustOnboard, router]);

@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import { commerceKeys } from "@/lib/api/commerce";
 import { launchLms, lmsKeys } from "@/lib/api/lms";
 import { cn } from "@/lib/cn";
+import { usePageRestored } from "@/lib/use-page-restored";
 
 type ContinueLearningButtonProps = {
   /** The B2C purchase to open. Without one, `lmsCourseId`: a course the LMS itself enrolled them in. */
@@ -47,6 +48,8 @@ export function ContinueLearningButton({
   const queryClient = useQueryClient();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back from the LMS with the browser's back button: the button is still as it was left, spinning.
+  usePageRestored(() => setOpening(false));
   const className = cn(buttonClass({ variant, size, block }), "gap-2");
   const wrapperClassName = cn("grid gap-2", !block && "w-fit");
 

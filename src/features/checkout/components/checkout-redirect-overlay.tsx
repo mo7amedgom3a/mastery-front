@@ -54,7 +54,14 @@ function Overlay({
       },
       redirecting ? REDIRECT_STALL_MS : PREPARING_STALL_MS,
     );
-    return () => clearTimeout(timer);
+    // The page left for the payment page, so nothing stalled. Without this, the timer resumes when the
+    // visitor presses "back" and reports a stall that never happened.
+    const onLeave = () => clearTimeout(timer);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", onLeave);
+    };
   }, [canEscape, phase, redirecting]);
 
   return (

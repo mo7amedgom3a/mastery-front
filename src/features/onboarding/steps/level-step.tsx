@@ -31,12 +31,15 @@ export function LevelStep() {
 
   const save = useMutation({
     mutationFn: () => submitOnboarding(useOnboardingStore.getState()),
-    onSuccess: async () => {
+    onSuccess: async (profile) => {
       if (customerId) clearOnboardingSkip(customerId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: customerKeys.all }),
         queryClient.invalidateQueries({ queryKey: recommendationKeys.all }),
       ]);
+      // Invalidating only marks the dashboard's copy stale, and a read right after the save can still get the
+      // old row: the dashboard would see "not completed" and send the customer back to the first step.
+      queryClient.setQueryData(customerKeys.learningProfile(), profile);
       router.push(routes.studentOnboardingStart);
       useOnboardingStore.getState().reset();
     },
