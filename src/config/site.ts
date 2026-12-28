@@ -47,6 +47,8 @@ export const siteConfig = {
     appStore: "https://apps.apple.com/tr/app/mastery-academy/id1661460868",
     googlePlay: "https://play.google.com/store/apps/details?id=co.emastery.emasteryacademy",
   },
+  /** The B2B sales team's number (E.164), the same one business.sales.emasteryacademy.com publishes. */
+  businessPhone: "+966500514343",
   introVideoUrl: "https://public.emasteryacademy.com/intronosound.mp4",
   /** eMastery Business dashboard, where a company adds its employees after subscribing. Unset: the seat page. */
   b2bDashboardUrl: process.env.NEXT_PUBLIC_B2B_DASHBOARD_URL?.trim() || null,
