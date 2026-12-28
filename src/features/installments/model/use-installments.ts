@@ -20,13 +20,12 @@ export type InstallmentsOf = { productId: () => Promise<string> } | { planId: st
 export type InstallmentsState = ReturnType<typeof useInstallments>;
 
 /**
- * Direct installments as a third way to pay: the plans offered for this item, the one picked and the customer's
+ * Direct installments, the «قسّط الآن» tab: the plans offered for this item, the one picked and the customer's
  * consent. `itemKey` names the item in the cache. The consent belongs to one plan, total and text: when any of
  * them changes, the box is empty again.
  */
 export function useInstallments({ of, itemKey, couponCode, enabled }: { of: InstallmentsOf; itemKey: string; couponCode: string | null; enabled: boolean }) {
   const authStatus = useAuthStore((state) => state.status);
-  const [chosen, setChosen] = useState(false);
   const [country, setCountry] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
@@ -53,7 +52,6 @@ export function useInstallments({ of, itemKey, couponCode, enabled }: { of: Inst
   const quote = query.data ?? null;
   const options = enabled ? (quote?.options ?? []) : [];
   const option = options.find((candidate) => candidate.template_id === templateId) ?? options[0] ?? null;
-  const selected = chosen && option !== null;
   const agreement = option && quote ? [option.template_id, quote.total_amount_minor, quote.currency_code, quote.terms_version].join("|") : null;
   const accepted = agreement !== null && acceptedFor === agreement;
 
@@ -61,16 +59,14 @@ export function useInstallments({ of, itemKey, couponCode, enabled }: { of: Inst
     quote,
     options,
     option,
-    /** Installments are the way chosen to pay. */
-    selected,
-    select: () => setChosen(true),
-    leave: () => setChosen(false),
+    /** The tab is there while the answer is on its way, and stays when there is a plan to offer. */
+    offered: enabled && (query.isPending || option !== null),
     pick: setTemplateId,
     setCountry,
     accepted,
     accept: (yes: boolean) => setAcceptedFor(yes ? agreement : null),
     stale: query.isPlaceholderData || query.isFetching,
-    ready: selected && accepted && !query.isFetching && !quote?.blocked_reason,
+    ready: accepted && !query.isFetching && !quote?.blocked_reason,
     refresh: () => void query.refetch(),
     /** What `useStartCheckout` needs; null until the customer agreed. */
     target: (returnTo?: string | null): CheckoutTarget | null =>

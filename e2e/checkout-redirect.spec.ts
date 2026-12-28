@@ -57,7 +57,8 @@ async function openPlan(page: Page) {
   await page.goto(PLAN, { waitUntil: "domcontentloaded" });
   const pay = page.getByRole("button", { name: /اشترك الآن/ }).first();
   await hydrated(pay);
-  return pay;
+  await pay.click();
+  return page.getByRole("dialog").getByRole("button", { name: /ادفع بالبطاقة/ });
 }
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -174,9 +175,9 @@ test("the buy-now coupon reaches checkout", async ({ page }) => {
   await hydrated(buy);
   await buy.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "لديك كود خصم؟" }).click();
-  await dialog.getByPlaceholder("SAVE20").fill("E2E10");
-  await dialog.getByPlaceholder("SAVE20").press("Enter");
+  const coupon = dialog.getByPlaceholder("أدخل الكود");
+  await coupon.fill("E2E10");
+  await coupon.press("Enter");
   await expect(dialog.getByText("E2E10")).toBeVisible();
   await dialog.getByRole("button", { name: /ادفع بالبطاقة/ }).click();
   await expect(page.getByRole("heading", { name: "Payment page" })).toBeVisible();

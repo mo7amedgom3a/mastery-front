@@ -60,10 +60,10 @@ test("the cart mounts the Tamara widget only after Tamara is selected", async ({
   const api = await customerApi();
   let itemId: string | undefined;
   try {
-    const products = await json<{ items: { product_id: string; price: { amount: number } | null }[] }>(
-      await api.get("/api/v1/catalog/products", { params: { product_type: "course", limit: 20 } }),
+    const products = await json<{ items: { product_id: string; price: { amount: number; currency_code: string } | null }[] }>(
+      await api.get("/api/v1/catalog/products", { params: { product_type: "course", limit: 100 } }),
     );
-    const product = products.items.find((item) => item.price);
+    const product = products.items.find((item) => item.price?.currency_code === "USD");
     test.skip(!product, "no priced course to seed");
 
     const before = await json<{ lines: { product_id: string }[] }>(await api.get("/api/v1/cart"));

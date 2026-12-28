@@ -32103,8 +32103,12 @@ export interface components {
          * @description What the storefront's installment terms page says about prices and late payments.
          */
         PublicPolicyOut: {
+            /** Is Enabled */
+            is_enabled: boolean;
             /** Minimum Price Sar */
             minimum_price_sar: number;
+            /** Maximum Price Sar */
+            maximum_price_sar?: number | null;
             /** Minimum Plan Price Sar */
             minimum_plan_price_sar: number;
             /** Reminder Days */

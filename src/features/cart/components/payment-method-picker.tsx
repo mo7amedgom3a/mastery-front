@@ -2,7 +2,7 @@
 
 import { Info } from "lucide-react";
 import Image from "next/image";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import type { TamaraOptionsResponse } from "@/lib/api/commerce";
@@ -33,8 +33,7 @@ export function tamaraUnavailableReason(tamara: TamaraState): string | null {
 }
 
 type PaymentMethodPickerProps = {
-  /** Null: another way to pay is chosen (`extra`). */
-  method: PaymentMethodId | null;
+  method: PaymentMethodId;
   onMethodChange: (method: PaymentMethodId) => void;
   tamara: TamaraState;
   /** Countries Tamara works in (default first) and the one chosen for this payment. */
@@ -48,8 +47,8 @@ type PaymentMethodPickerProps = {
   /** Shown once the visitor tried to pay with an invalid number. */
   phoneError: string | null;
   disabled: boolean;
-  /** One more way to pay in the same radio group (`name`): the academy's own installments. */
-  extra?: (name: string) => ReactNode;
+  /** Why Tamara can't take this purchase, whatever its price: a subscription that renews by itself. */
+  tamaraBlocked?: string | null;
 };
 
 /** The ways to pay: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
@@ -65,10 +64,10 @@ export function PaymentMethodPicker({
   onPhoneChange,
   phoneError,
   disabled,
-  extra,
+  tamaraBlocked = null,
 }: PaymentMethodPickerProps) {
   const name = useId();
-  const tamaraReason = tamaraUnavailableReason(tamara);
+  const tamaraReason = tamaraBlocked ?? tamaraUnavailableReason(tamara);
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" disabled={disabled}>
@@ -131,7 +130,6 @@ export function PaymentMethodPicker({
           </div>
         );
       })}
-      {extra?.(name)}
     </fieldset>
   );
 }

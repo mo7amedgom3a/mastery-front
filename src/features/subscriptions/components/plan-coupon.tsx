@@ -24,15 +24,16 @@ function durationText(quote: SubscriptionQuote): string {
  * typed here. `/subscriptions/quote` picks the better one, for guests too. `appliedCode` is the code checkout may
  * send, so a coupon that doesn't cover subscriptions never blocks the payment.
  * `years`: paid at once for this many years; the quote then always runs, since it is the price to show.
+ * `always`: ask for the price even without a coupon, for the pay window's total.
  * `beforePaying`: also ask for the automatic coupon; a list of plan cards works its price out by itself.
  */
-export function usePlanCoupon(plan: Pick<PlanVM, "id" | "slug" | "amount">, { seatCount, years, beforePaying = false }: { seatCount?: number; years?: number; beforePaying?: boolean } = {}) {
+export function usePlanCoupon(plan: Pick<PlanVM, "id" | "slug" | "amount">, { seatCount, years, beforePaying = false, always = false }: { seatCount?: number; years?: number; beforePaying?: boolean; always?: boolean } = {}) {
   const code = useCheckoutIncentives((state) => state.couponCode);
   const authStatus = useAuthStore((state) => state.status);
   const signedIn = authStatus === "authenticated";
   const auto = useAutoDiscount("subscription", plan.slug, plan.amount * (seatCount ?? 1));
   const wanted = Boolean(code) || (beforePaying && auto !== null);
-  const priced = wanted || years !== undefined;
+  const priced = wanted || always || years !== undefined;
   // Company plans are priced for the chosen team size, so another size is another quote.
   const quote = useQuery({
     queryKey: ["subscriptions", "quote", plan.id, code, seatCount ?? null, years ?? null, signedIn],

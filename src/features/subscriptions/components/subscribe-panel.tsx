@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeft, Info, Lock } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
-import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { GiftButton } from "@/features/gifts/components/gift-button";
 import { formatMoney } from "@/lib/format";
 
@@ -15,12 +14,12 @@ import type { PlanVM } from "../model/plans";
 import { parsePicks } from "../model/plan-offer";
 import { clampSeats } from "../model/quote";
 import { PlanCoupon, usePlanCoupon } from "./plan-coupon";
-import { PrepaidDialog } from "./prepaid-dialog";
+import { SubscribeDialog } from "./subscribe-dialog";
 import { useTeamCheckoutStore } from "../model/team-checkout-store";
 import { PreviewNotice, teamRangeLabel } from "./plan-card";
 
 /**
- * Subscribe call to action on a plan page. Individuals go straight to Stripe; company plans pick a team
+ * Subscribe call to action on a plan page. Individuals choose how to pay in the pay window; company plans pick a team
  * size here (with the live total) and continue to the team checkout: details, then review, then Stripe.
  * `preview` (admin live preview) shows a notice instead of starting checkout.
  */
@@ -46,7 +45,7 @@ function returnAfterPaying(plan: PlanVM): string | null {
 function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean }) {
   const checkout = useStartCheckout();
   const coupon = usePlanCoupon(plan, { beforePaying: true });
-  const [prepaidOpen, setPrepaidOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-4">
       {preview ? (
@@ -56,9 +55,11 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
           variant="primary"
           size="lg"
           block
-          onClick={() => void checkout.start({ mode: "subscription", planId: plan.id, couponCode: coupon.appliedCode, returnTo: returnAfterPaying(plan) })}
-          disabled={checkout.busy || coupon.checking}
-          className={checkout.busy ? "is-loading" : undefined}
+          aria-haspopup="dialog"
+          onClick={() => {
+            checkout.clearError();
+            setOpen(true);
+          }}
         >
           اشترك الآن
           {coupon.applied ? (
@@ -71,42 +72,16 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
 
       {preview ? null : <PlanCoupon state={coupon} />}
 
-      {!preview && plan.prepaidYears.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="soft"
-            block
-            disabled={checkout.busy}
-            onClick={() => {
-              checkout.clearError();
-              setPrepaidOpen(true);
-            }}
-          >
-            ادفع مقدماً أو بالتقسيط
-          </Button>
-          <p className="m-0 text-sm leading-6 text-fg-muted">{plan.prepaidYears.length > 1 ? "سنة أو أكثر" : "سنة واحدة"} بالبطاقة أو تمارا، دون تجديد تلقائي.</p>
-        </div>
-      ) : null}
-
-      {checkout.error && !prepaidOpen ? (
-        <div className="ma-alert ma-alert--warning" role="alert">
-          <Info aria-hidden="true" className="fill-none" />
-          <div>
-            <p className="ma-alert__text">{checkout.error}</p>
-          </div>
-        </div>
-      ) : null}
-
       <p className="m-0 flex items-start gap-2 text-sm leading-6 text-fg-muted">
         <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 fill-none" />
-        «اشترك الآن» دفع آمن بالبطاقة عبر Stripe. يتجدد الاشتراك تلقائياً {plan.interval === "year" ? "كل سنة" : "كل شهر"} ويمكنك إلغاؤه متى شئت.
+        {plan.prepaidYears.length > 0
+          ? "دفع آمن. تختار في الخطوة التالية: تجديد تلقائي بالبطاقة، أو دفعة واحدة بالبطاقة أو تمارا."
+          : `دفع آمن بالبطاقة عبر Stripe. يتجدد الاشتراك تلقائياً ${plan.interval === "year" ? "كل سنة" : "كل شهر"} ويمكنك إلغاؤه متى شئت.`}
       </p>
       {preview ? null : <GiftButton what={{ kind: "plan", plan }} />}
-      {prepaidOpen ? (
-        <PrepaidDialog plan={plan} years={plan.prepaidYears} checkout={checkout} onClose={() => setPrepaidOpen(false)} returnTo={returnAfterPaying(plan)} />
-      ) : (
-        <CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراكك…" />
-      )}
+      {open ? (
+        <SubscribeDialog plan={plan} interval={plan.interval} years={plan.prepaidYears} checkout={checkout} onClose={() => setOpen(false)} returnTo={returnAfterPaying(plan)} />
+      ) : null}
     </div>
   );
 }

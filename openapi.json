@@ -113236,9 +113236,24 @@
       },
       "PublicPolicyOut": {
         "properties": {
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
           "minimum_price_sar": {
             "type": "integer",
             "title": "Minimum Price Sar"
+          },
+          "maximum_price_sar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Price Sar"
           },
           "minimum_plan_price_sar": {
             "type": "integer",
@@ -113263,6 +113278,7 @@
         },
         "type": "object",
         "required": [
+          "is_enabled",
           "minimum_price_sar",
           "minimum_plan_price_sar",
           "reminder_days",

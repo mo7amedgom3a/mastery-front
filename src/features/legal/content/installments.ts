@@ -10,6 +10,14 @@ export const INSTALLMENT_TERMS_UPDATED = "2026-12-28";
 const DAYS = { one: "يوم واحد", two: "يومين", few: "أيام", many: "يوماً" };
 const riyals = (amount: number) => `${amount.toLocaleString("en-US")} ريال سعودي`;
 
+/** Which programs can be split: all of them, or the price range staff set. */
+function programs(policy: InstallmentPolicy | null): string {
+  const from = policy?.minimum_price_sar;
+  const to = policy?.maximum_price_sar;
+  const range = from && to ? `بين ${riyals(from)} و${riyals(to)}` : from ? `${riyals(from)} أو أكثر` : to ? `${riyals(to)} أو أقل` : null;
+  return range ? `الدورات والدبلومات والحزم التي سعرها ${range} قبل خصم الكوبون، ما لم نستثنِ برنامجاً منها.` : "الدورات والدبلومات والحزم، ما لم نستثنِ برنامجاً منها. ولا يقل القسط الواحد عن حد أدنى بسيط، فقد لا يظهر الخيار للبرامج منخفضة السعر.";
+}
+
 /** شروط التقسيط وتفاصيل الدفع. The numbers are the ones staff set; without them (`null`) the rules are told without numbers. */
 export function installmentTerms(policy: InstallmentPolicy | null): LegalDocument {
   const days = (count: number) => formatCount(count, DAYS);
@@ -46,12 +54,11 @@ export function installmentTerms(policy: InstallmentPolicy | null): LegalDocumen
             type: "list",
             ordered: false,
             items: [
-              policy?.minimum_price_sar
-                ? `البرامج التي سعرها ${riyals(policy.minimum_price_sar)} أو أكثر قبل خصم الكوبون، إذا كان التقسيط المباشر متاحاً لها.`
-                : "البرامج التي يظهر لها خيار «تقسيط مباشر من ماستري» عند الدفع.",
+              programs(policy),
               policy?.minimum_plan_price_sar
-                ? `سنة واحدة من الاشتراك السنوي للأفراد، إذا كان سعرها ${riyals(policy.minimum_plan_price_sar)} أو أكثر وكان الخيار متاحاً لها.`
-                : "سنة واحدة من الاشتراك السنوي للأفراد، إذا كان الخيار متاحاً لها.",
+                ? `سنة واحدة من الاشتراك السنوي للأفراد، إذا كان سعرها ${riyals(policy.minimum_plan_price_sar)} أو أكثر.`
+                : "سنة واحدة من الاشتراك السنوي للأفراد.",
+              "تظهر لك الخطط المتاحة في تبويب «قسّط الآن» عند الشراء. وإذا لم يظهر التبويب، فالتقسيط المباشر غير متاح لهذا المنتج.",
             ],
           },
           {

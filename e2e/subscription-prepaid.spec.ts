@@ -3,14 +3,15 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { customerApi, json, payOnStripe, payOnTamara, signInCustomer, tamaraApprovePhone, waitFor } from "./support";
 
 /*
- * An annual plan paid in advance: two years by card from the plan page, then one more year with Tamara from the
- * renewal reminder's link. One payment each, no automatic renewal, and the new year starts where the paid time ends.
+ * «اشترك الآن» opens the pay window. An annual plan paid in advance: two years by card from the plan page, then one more year with Tamara from the
+ * renewal reminder's link; and the first choice, a plan that renews by itself. Paid in advance: one payment each, no automatic renewal, and the new year starts where the paid time ends.
  *
  * Tamara's sandbox takes AED 100–2,000 and UAE numbers only, so one year of the plan must cost about $28–$544.
  * Needs the local stack with its Temporal worker, `stripe listen`, and the Tamara sandbox settings.
  */
 
 const PLAN = "mastery-skill-choose5-annual";
+const RENEWING_PLAN = "mastery-plus-full-library-annual";
 const DAY = 86_400_000;
 
 type Subscription = {
@@ -27,6 +28,7 @@ type Subscription = {
 
 let customer: APIRequestContext;
 let bought: Subscription | null = null;
+let renewing: Subscription | null = null;
 
 const mine = async () => json<Subscription[]>(await customer.get("/api/v1/subscriptions/me"));
 const utc = (value: string) => Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
@@ -38,8 +40,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  // Leaves the QA customer without the plan this file bought.
-  if (bought) await customer.post(`/api/v1/subscriptions/me/${bought.subscription_id}/cancel`, { data: { immediate: true } });
+  // Leaves the QA customer without the plans this file bought.
+  for (const plan of [bought, renewing]) if (plan) await customer.post(`/api/v1/subscriptions/me/${plan.subscription_id}/cancel`, { data: { immediate: true } });
   await customer.dispose();
 });
 
@@ -47,7 +49,7 @@ test("two years paid once by card", async ({ page, context, baseURL }) => {
   const before = new Set((await mine()).map((item) => item.subscription_id));
   await signInCustomer(context, baseURL!);
   await page.goto(`/subscriptions/${PLAN}`);
-  await page.getByRole("button", { name: "ادفع مقدماً أو بالتقسيط" }).first().click();
+  await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "سنتان" }).check();
   await expect(dialog.getByText("الإجمالي (سنتان)")).toBeVisible();
@@ -91,4 +93,23 @@ test("one more year with Tamara, from the reminder's link", async ({ page, conte
   expect((utc(after.prepaid_until!) - until) / DAY).toBeCloseTo(365, 0);
   // The running year is untouched: the added one comes after the time already paid for.
   expect(after.current_period_end).toBe(bought!.current_period_end);
+});
+
+test("a plan that renews by itself, by card only", async ({ page, context, baseURL }) => {
+  test.setTimeout(150_000);
+  const before = new Set((await mine()).map((item) => item.subscription_id));
+  await signInCustomer(context, baseURL!);
+  await page.goto(`/subscriptions/${RENEWING_PLAN}`);
+  await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toBeChecked();
+  await expect(dialog.getByText("هذا الخيار لا يدعم الدفع عبر تمارا")).toBeVisible();
+  await expect(dialog.getByText(/حتى توقف التجديد/)).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "تمارا" })).toBeDisabled();
+  await dialog.getByRole("button", { name: /ادفع بالبطاقة/ }).click();
+  await payOnStripe(page);
+  await page.waitForURL(/\/checkout\/success/, { timeout: 45_000 });
+  const all = await waitFor(mine, (items) => items.some((item) => !before.has(item.subscription_id)), { what: "the renewing subscription" });
+  renewing = all.find((item) => !before.has(item.subscription_id))!;
+  expect(renewing).toMatchObject({ plan_slug: RENEWING_PLAN, status: "active", auto_renew: true, prepaid_until: null });
 });

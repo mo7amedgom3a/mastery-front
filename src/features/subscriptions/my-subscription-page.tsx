@@ -16,7 +16,7 @@ import { CancelSubscriptionDialog } from "@/features/subscriptions/components/ca
 import { LabPickerPanel } from "@/features/subscriptions/components/lab-picker-panel";
 import { OnboardingContactCard } from "@/features/subscriptions/components/onboarding-contact-card";
 import { onboardingCopy } from "@/features/subscriptions/content/onboarding-copy";
-import { PrepaidDialog } from "@/features/subscriptions/components/prepaid-dialog";
+import { SubscribeDialog } from "@/features/subscriptions/components/subscribe-dialog";
 import { PLAN_TYPE_LABELS } from "@/features/subscriptions/model/plans";
 import { parsePicks } from "@/features/subscriptions/model/plan-offer";
 import { ApiError } from "@/lib/api/client";
@@ -344,7 +344,7 @@ function SubscriptionCard({ subscription, renewNow = false }: { subscription: My
         ) : null}
       </header>
       {renewOpen ? (
-        <PrepaidDialog
+        <SubscribeDialog
           plan={{ id: subscription.plan_id, slug: subscription.plan_slug ?? "", title: subscription.plan_title ?? "اشتراكك", amount: paid }}
           years={renewableYears}
           checkout={checkout}

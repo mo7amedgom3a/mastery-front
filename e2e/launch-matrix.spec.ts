@@ -297,6 +297,7 @@ async function subscribeInBrowser(page: Page, slug: string): Promise<Sub> {
   await cancelActiveSubscriptions();
   await page.goto(`/subscriptions/${slug}`);
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /ادفع بالبطاقة/ }).click();
   await payOnStripe(page);
   await page.waitForURL(/\/checkout\/success/, { timeout: 120_000 });
   await expect(page.getByRole("heading", { name: /اشتراكك في .* فعّال الآن/ })).toBeVisible({ timeout: 120_000 });
