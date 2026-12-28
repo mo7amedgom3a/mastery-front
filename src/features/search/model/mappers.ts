@@ -15,6 +15,7 @@ import {
   PRODUCT_TYPES,
   emptySearchState,
   isIndexableState,
+  isLinkableState,
   searchHref,
   toggled,
   withFilters,
@@ -159,7 +160,7 @@ export function mapFacets(
 
   const link = (patch: Partial<SearchState>) => {
     const target = withFilters(state, patch);
-    return { href: searchHref(target), indexable: isIndexableState(target) };
+    return { href: searchHref(target), indexable: isIndexableState(target), linkable: isLinkableState(target) };
   };
 
   const group = (

@@ -59,7 +59,9 @@ test("a course classified in the admin is found by every search filter", async (
 
     // A tag chip on the field's results (facet row or card) filters by that tag.
     await page.goto(search({ category: field!.slug }));
-    await page.getByRole("link", { name: new RegExp(asciiTag) }).first().click();
+    // With the field already chosen the facet chip is a button (no link to a filter combination).
+    const tagName = { name: new RegExp(asciiTag) };
+    await page.getByRole("button", tagName).or(page.getByRole("link", tagName)).first().click();
     await expect(page).toHaveURL(new RegExp(`tag=${asciiTag}`));
     await expect(page.getByText(title)).toBeVisible();
 

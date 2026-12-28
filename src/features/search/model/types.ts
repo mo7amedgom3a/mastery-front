@@ -18,6 +18,8 @@ export type FacetOptionVM = {
   href: Route;
   /** The target is a listing search engines may index; other combinations are marked nofollow. */
   indexable: boolean;
+  /** False for a combination of filters: shown as a button, so crawlers can't walk every combination. */
+  linkable: boolean;
 };
 
 export type FacetGroupVM = {
