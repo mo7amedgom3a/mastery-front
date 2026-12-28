@@ -739,6 +739,20 @@
   font-size: 0.9rem;
 }
 
+/* Under the plan cards: where a team below the company plan's smallest size subscribes. */
+.b2b-plans-note {
+  margin-block-start: 1.5rem !important;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.b2b-plans-note a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 /* --- customer quotes ------------------------------------------------------- */
 .b2b-quotes {
   margin-block-start: 3rem;

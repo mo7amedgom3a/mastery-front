@@ -46,6 +46,8 @@ export function B2bLandingPage({
 }) {
   const largestTeam = Math.max(0, ...plans.filter((plan) => plan.perSeat).map((plan) => plan.maxSeats));
   const contactFrom = largestTeam > 0 ? largestTeam + 1 : 50;
+  // Company plans start at a team size (10 today): a smaller team is sent to the individual plans.
+  const smallestTeam = Math.min(...plans.filter((plan) => plan.perSeat).map((plan) => plan.minSeats));
 
   return (
     <>
@@ -188,6 +190,12 @@ export function B2bLandingPage({
               ))}
               <ContactSalesCard fromSeats={contactFrom} />
             </div>
+            {Number.isFinite(smallestTeam) && smallestTeam > 1 ? (
+              <p className="b2b-plans-note">
+                فريقك أقل من {smallestTeam} {smallestTeam <= 10 ? "موظفين" : "موظفاً"}؟ يشترك كل موظف بحسابه الخاص في{" "}
+                <AppLink href={routes.subscriptionsFor("individual")}>باقات الأفراد</AppLink>.
+              </p>
+            ) : null}
             <div className="mt-10">
               <PlanComparisonTable
                 plans={plans}

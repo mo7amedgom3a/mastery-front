@@ -11,7 +11,7 @@ import { PlanPrice } from "./plan-price";
 // The price block moved to ./plan-price; these stay importable from here.
 export { PlanPrice, perSeatLine, vatLine } from "./plan-price";
 
-/** "لفرق من 5 إلى 49 موظفاً". */
+/** "لفرق من 10 إلى 49 موظفاً". */
 export function teamRangeLabel(plan: Pick<PlanVM, "minSeats" | "maxSeats">): string {
   return `لفرق من ${plan.minSeats} إلى ${plan.maxSeats} موظفاً`;
 }
