@@ -57,6 +57,7 @@ type ShopState = PersistedShop & {
   accountCartRevision: number;
 
   addToWishlist: (item: ShopItem) => void;
+  setWishlistCohort: (item: ShopItem) => void;
   removeFromWishlist: (key: string) => void;
   /** Puts a removed entry back where it was (undo). */
   restoreWishlistEntry: (entry: WishlistEntry, index: number) => void;
@@ -66,6 +67,8 @@ type ShopState = PersistedShop & {
   setWishlistProductId: (key: string, productId: string) => void;
 
   addToCart: (item: ShopItem) => void;
+  /** The line keeps its place and now holds this item's cohort. */
+  setCartCohort: (item: ShopItem) => void;
   removeFromCart: (key: string) => void;
   restoreCartLine: (line: CartLine, index: number) => void;
   /** Signed in: the account cart is the truth, and this mirror is replaced by it. */
@@ -99,6 +102,11 @@ function toShopItem(item: ShopItem): ShopItem {
     image: item.image,
     priceAmount: item.priceAmount,
   };
+}
+
+/** The buyer chose another cohort themselves, so there is no "your cohort changed" note to show. */
+function withItem<T extends CartLine | WishlistEntry>(list: T[], item: ShopItem): T[] {
+  return list.map((entry) => (entry.key === item.key ? { ...entry, ...toShopItem(item), previousCohortId: undefined } : entry));
 }
 
 type PersistedV2 = {
@@ -164,6 +172,7 @@ export const useShopStore = create<ShopState>()(
             ? state
             : { wishlist: [...state.wishlist, { ...toShopItem(item), addedAt: Date.now() }] },
         ),
+      setWishlistCohort: (item) => set((state) => ({ wishlist: withItem(state.wishlist, item) })),
       removeFromWishlist: (key) => set((state) => ({ wishlist: state.wishlist.filter((entry) => entry.key !== key) })),
       restoreWishlistEntry: (entry, index) =>
         set((state) => (has(state.wishlist, entry.key) ? state : { wishlist: insertAt(state.wishlist, entry, index) })),
@@ -194,6 +203,7 @@ export const useShopStore = create<ShopState>()(
             ? state
             : { cart: [...state.cart, { ...toShopItem(item), addedAt: Date.now() }] },
         ),
+      setCartCohort: (item) => set((state) => ({ cart: withItem(state.cart, item) })),
       removeFromCart: (key) => set((state) => ({ cart: state.cart.filter((entry) => entry.key !== key) })),
       restoreCartLine: (line, index) =>
         set((state) => (has(state.cart, line.key) ? state : { cart: insertAt(state.cart, line, index) })),

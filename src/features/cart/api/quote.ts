@@ -8,6 +8,7 @@ import { SHOP_KEY_PATTERN, type AddonCode, type Quote, type QuoteRequest } from 
 import { getAddonOffers } from "@/lib/api/certificates";
 import { getAutoCoupons } from "@/features/promotions/api/get-auto-coupons";
 import { CATALOG_CACHE_TAG } from "@/lib/api/server-cache";
+import { cohortFor, withCohort } from "@/lib/shop/cohorts";
 import { catalogSlug } from "@/lib/shop/product-links";
 import { parseShopKey } from "@/lib/shop/contract";
 
@@ -37,13 +38,7 @@ export async function getQuote(request: QuoteRequest): Promise<Quote> {
   for (const line of request.lines) {
     const item = selected.get(line.key);
     if (!item || item.kind !== "live_diploma") continue;
-    const saved = item.cohorts?.find((cohort) => cohort.cohortId === line.cohortId);
-    const cohort = saved?.canEnroll ? saved : item.cohorts?.filter((candidate) => candidate.canEnroll &&
-      candidate.number > (saved?.number ?? 0)).sort((a, b) => b.number - a.number)[0];
-    selected.set(line.key, { ...item, cohortId: cohort?.cohortId ?? null,
-      cohortNumber: cohort?.number ?? null, cohortStartsAt: cohort?.startsAt ?? null,
-      cohortEndsAt: cohort?.endsAt ?? null, seatsAvailable: cohort ? cohort.seatsAvailable : 0,
-      purchasable: Boolean(cohort) });
+    selected.set(line.key, withCohort(item, cohortFor(item, line.cohortId)));
   }
   return buildQuote({
     lines: request.lines,

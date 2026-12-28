@@ -150,13 +150,21 @@ function scheduledCohort(diploma: LiveDiploma) {
     ?? open.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
 }
 
+/**
+ * The cohort the main page is about: one on sale (`scheduledCohort`), else the next to open. The page's own version can
+ * be of a cohort that is full or past its deadline; then the page is read again as this cohort's (`getLiveTrainingDetailDto`).
+ */
+export function offeredCohort(diploma: LiveDiploma) {
+  return scheduledCohort(diploma) ?? nextOpening(diploma.cohorts ?? [], Date.now());
+}
+
 /** Cohort label, e.g. "الدفعة 21": the cohort buyers can join now, or the next to open; none otherwise. */
 function cohortLabel(cohort: ReturnType<typeof scheduledCohort>): string | null {
   return cohort && cohort.cohort_number > 0 ? `الدفعة ${cohort.cohort_number}` : null;
 }
 
-/** Maps a backend `LiveDiploma` (+ its `marketing` object) to the storefront DTO. */
-export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
+/** Maps a backend `LiveDiploma` (+ its `marketing` object) to the storefront DTO. `ownCohort`: that cohort's own page. */
+export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveTrainingDetailDto {
   const marketing = (diploma.marketing ?? {}) as Marketing;
   // Until the page has its own trainer copy, the trainers assigned to the product lead it.
   const assigned = diploma.trainers ?? [];
@@ -168,7 +176,11 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
   // An open cohort's own dates win over the product's (possibly stale) start.
   const open = scheduledCohort(diploma);
   const upcoming = open ? undefined : nextOpening(diploma.cohorts ?? [], Date.now());
-  const cohort = open ?? upcoming;
+  // A cohort's own page keeps its dates and number after registration closes.
+  const own = ownCohort ? (diploma.cohorts ?? []).find((item) => item.cohort_number === ownCohort) : undefined;
+  const cohort = own ?? open ?? upcoming;
+  // Lists have one version per diploma. When it isn't this cohort's, its own title, price and files go with its dates.
+  const other = cohort && diploma.page_cohort_id && cohort.cohort_id !== diploma.page_cohort_id && cohort.price_usd != null ? cohort : null;
   const startsAt = cohort?.starts_at ?? diploma.starts_at ?? "";
   const endsAt = cohort?.ends_at ?? lastEndsAt(diploma);
   const schedule = (diploma.schedule ?? []) as ScheduleSlot[];
@@ -178,12 +190,12 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     id: slugId(diploma.slug),
     slug: diploma.slug,
     catalog_slug: diploma.slug,
-    title: diploma.title,
+    title: other?.page_title ?? diploma.title,
     title_en: marketing.title_en ?? null,
     subtitle: marketing.subtitle ?? toPlainText(diploma.short_description, 240),
     summary: marketing.summary ?? null,
     cohort_label: cohortLabel(cohort),
-    cover_image: marketing.cover_image ?? diploma.image_url ?? null,
+    cover_image: other?.image_url ?? marketing.cover_image ?? diploma.image_url ?? null,
     hero_image: marketing.hero_image ?? trainer.image ?? null,
     trainer: {
       name: trainer.name ?? "ماستري أكاديمي",
@@ -191,6 +203,8 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
       image: trainer.image ?? null,
     },
     scheduled: open !== undefined,
+    dated: cohort !== undefined,
+    own_cohort: ownCohort ?? null,
     opens_at: upcoming?.enrollment_opens_at ?? null,
     starts_at: startsAt,
     ends_at: endsAt,
@@ -201,10 +215,10 @@ export function fromLiveDiploma(diploma: LiveDiploma): LiveTrainingDetailDto {
     timezone_label: marketing.timezone_label ?? "بتوقيت مكة",
     location: marketing.location ?? "أونلاين (بث مباشر)",
     certificate: marketing.certificate ?? null,
-    price: { usd: Number(diploma.price_usd), sar: marketing.price_sar ?? null },
+    price: { usd: Number(other?.price_usd ?? diploma.price_usd), sar: other ? null : (marketing.price_sar ?? null) },
     intro_video_youtube_id: youtubeId(marketing.intro_video_youtube_id) ?? marketing.intro_video_youtube_id ?? null,
     intro_video_url: hostedVideoUrl(marketing.intro_video_url),
-    brochure_url: diploma.brochure_url ?? null,
+    brochure_url: (other ? other.brochure_url : diploma.brochure_url) ?? null,
     highlights: marketing.highlights ?? [],
     style: marketing.style ?? "coral",
     featured: marketing.featured ?? false,
@@ -222,6 +236,7 @@ export function toListItem(dto: LiveTrainingDetailDto): LiveTrainingDto {
   delete item.readme;
   delete item.layout;
   delete item.whatsapp;
+  delete item.own_cohort;
   return item as LiveTrainingDto;
 }
 
@@ -238,7 +253,7 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
     heroImage: dto.hero_image ?? dto.trainer.image,
     trainerName: dto.trainer.name,
     trainerTitle: dto.trainer.title,
-    dateRange: dto.scheduled || dto.opens_at ? formatDateRange(dto.starts_at, dto.ends_at, dto.timezone) : detailCopy.dateTba,
+    dateRange: dto.dated ? formatDateRange(dto.starts_at, dto.ends_at, dto.timezone) : detailCopy.dateTba,
     scheduled: dto.scheduled,
     opensAt: dto.opens_at ? formatMoment(dto.opens_at, dto.timezone, dto.timezone_label) : null,
     sessions: dto.sessions_count > 0 ? formatCount(dto.sessions_count, DAY_FORMS) : "",
@@ -266,6 +281,7 @@ export function toLiveTrainingDetailVM(dto: LiveTrainingDetailDto): LiveTraining
   const digits = (dto.whatsapp ?? dto.details.whatsapp)?.replace(/\D/g, "") ?? "";
   return {
     ...toLiveTrainingVM(dto),
+    ownCohort: dto.own_cohort,
     details: dto.details,
     layout: dto.layout,
     readme: dto.readme,

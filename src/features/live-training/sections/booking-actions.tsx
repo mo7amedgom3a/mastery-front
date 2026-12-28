@@ -14,7 +14,7 @@ import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { useAutoPrice } from "@/features/promotions/components/auto-coupons-context";
 import { joinWaitlist, leaveWaitlist, liveDiplomaQueries, type Cohort } from "@/lib/api/live-diplomas";
 import { toPricing, type Pricing } from "@/lib/pricing";
-import { addToCart, ensureAuthStatus, saveToWishlist } from "@/lib/shop/use-shop-actions";
+import { chooseCohort, ensureAuthStatus, saveCohort } from "@/lib/shop/use-shop-actions";
 import { useShopStore } from "@/lib/shop/store";
 import { cn } from "@/lib/cn";
 
@@ -29,12 +29,19 @@ type Props = {
   catalogSlug: string;
   /** The page's seat price, for a cohort that names none; buttons show it with any automatic discount. */
   price: Pricing;
+  /** On a cohort's own page, its number: that cohort comes first, bookable or not. */
+  ownCohort?: number | null;
 };
+
+const cohortName = (cohort: Cohort) => cohort.title ?? `${detailCopy.cohort.label} ${cohort.cohort_number}`;
+/** Registration is open but no seat is left. */
+const isFull = (cohort: Cohort) => cohort.status === "open" && cohort.seats_available !== null && cohort.seats_available <= 0;
 
 /**
  * Live-diploma booking. A cohort with a set date is open → pick it and pay. No dated cohort yet →
  * ask to be told (the waitlist): opening one emails everyone on it, and a seat is only booked by paying.
  * A cohort whose registration opens on a date shows that date, and turns bookable on its own when it comes.
+ * Several cohorts can be on sale at once: each is its own card, and the cart and wishlist hold one of them.
  * Self-contained — ships its own React Query client.
  */
 export default function BookingActions(props: Props) {
@@ -80,13 +87,13 @@ function ReserveLabel({ cohort, slug, fallback }: { cohort: Cohort; slug: string
   return <>{`${detailCopy.cohort.reserve} — ${useAutoPrice(own).price.current ?? ""}`}</>;
 }
 
-function BookingActionsInner({ catalogSlug, price }: Props) {
+function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [busyWaitlist, setBusyWaitlist] = useState(false);
   const checkout = useStartCheckout();
-  const saved = useShopStore((state) => state.wishlist.some((item) => item.key === `live_diploma:${catalogSlug}`));
-  const carted = useShopStore((state) => state.cart.some((item) => item.key === `live_diploma:${catalogSlug}`));
+  const saved = useShopStore((state) => state.wishlist.find((item) => item.key === `live_diploma:${catalogSlug}`));
+  const carted = useShopStore((state) => state.cart.find((item) => item.key === `live_diploma:${catalogSlug}`));
 
   useEffect(() => {
     let active = true;
@@ -110,12 +117,19 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
   });
   const waitlist = useQuery({ ...liveDiplomaQueries.myWaitlist(catalogSlug), enabled: authed === true });
 
-  // Only the cohorts that can be paid for now, soonest first; ended / closed ones are history.
-  const cohorts = (diploma.data?.cohorts ?? [])
+  const listed = diploma.data?.cohorts ?? [];
+  const own = ownCohort ? listed.find((cohort) => cohort.cohort_number === ownCohort) : undefined;
+  // Only the cohorts that can be paid for now: the page's own first, then soonest first; ended / closed ones are history.
+  const cohorts = listed
     .filter((cohort) => cohort.can_enroll)
-    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    .sort((a, b) => Number(b === own) - Number(a === own) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const scheduled = cohorts.length > 0;
-  const upcoming = scheduled ? undefined : nextOpening(diploma.data?.cohorts ?? [], diploma.dataUpdatedAt);
+  // What can't be booked but is said: the page's own cohort; else the next to open; else, with nothing on sale, a full one.
+  const next = nextOpening(listed, diploma.dataUpdatedAt);
+  const focus = own ? (own.can_enroll ? undefined : own) : (next ?? (scheduled ? undefined : listed.find(isFull)));
+  const upcoming = focus && nextOpening([focus], diploma.dataUpdatedAt);
+  // An own page's notice leads; on the main page the cohorts on sale do.
+  const noticeFirst = own !== undefined || !scheduled;
   const opensAt = upcoming?.enrollment_opens_at ? formatMoment(upcoming.enrollment_opens_at, upcoming.timezone_name) : null;
   const waiting = waitlist.data?.status === "waiting";
 
@@ -126,7 +140,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
       ? { key: `live_diploma:${catalogSlug}`, kind: "live_diploma" as const, id: 1,
           slug: catalogSlug, productId: diploma.data.product_id, cohortId: cohort?.cohort_id ?? null,
           title: cohort?.page_title ?? diploma.data.title, image: (cohort ? cohort.image_url : diploma.data.image_url) ?? null,
-          href: routes.liveTraining(catalogSlug), priceAmount: Number(cohort?.price_usd ?? diploma.data.price_usd) }
+          href: cohort ? routes.liveCohort(catalogSlug, cohort.cohort_number) : routes.liveTraining(catalogSlug), priceAmount: Number(cohort?.price_usd ?? diploma.data.price_usd) }
       : null;
 
   const payItem = paying ? shopItem(paying) : null;
@@ -141,9 +155,11 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
   const save = (cohort: Cohort | null, cart: boolean) => {
     const item = shopItem(cohort);
     if (!item) return;
-    if (cart) addToCart(item);
-    else saveToWishlist(item);
+    if (cart) chooseCohort(item);
+    else saveCohort(item);
   };
+  // An entry saved without a cohort stands for the diploma: any cohort can still be chosen for it.
+  const holds = (entry: { cohortId?: string | null } | undefined, cohort: Cohort) => entry?.cohortId === cohort.cohort_id;
 
   const join = async () => {
     setJoinError(null);
@@ -161,7 +177,7 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
     }
     setBusyWaitlist(true);
     try {
-      await joinWaitlist(catalogSlug, {});
+      await joinWaitlist(catalogSlug, focus ? { requested_cohort_id: focus.cohort_id } : {});
       await waitlist.refetch();
     } catch (error) {
       setJoinError(error instanceof Error ? error.message : "تعذّر حفظ طلب الإشعار. حاول مجدداً.");
@@ -192,103 +208,137 @@ function BookingActionsInner({ catalogSlug, price }: Props) {
     );
   }
 
-  // A missing diploma (slug not in the catalog) falls back to the page's own CTA: nothing to book.
-  if (diploma.isError || !diploma.data) return null;
+  // A missing diploma (slug not in the catalog) falls back to the page's own CTA: nothing to book. A refresh that
+  // fails later keeps what is shown.
+  if (!diploma.data) return null;
+
+  const onSale = scheduled ? (
+    <div>
+      <p className="m-0 text-sm font-medium">{own && !own.can_enroll ? detailCopy.cohort.others : detailCopy.cohort.heading}</p>
+      <ul className="m-0 mt-2 grid list-none gap-2 p-0">
+        {cohorts.map((cohort) => {
+          const status = detailCopy.cohort.status[cohort.status] ?? cohort.status;
+          return (
+            <li key={cohort.cohort_id} className="flex flex-col gap-2 rounded-panel border border-line bg-surface p-3">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 font-medium leading-6">{cohortName(cohort)}</span>
+                <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">
+                  {status}
+                </span>
+              </div>
+              <p className="m-0 flex items-center gap-1.5 text-xs text-fg-muted">
+                <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
+                {formatDateRange(cohort)}
+              </p>
+              {Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
+                <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
+              ) : null}
+              {cohort.enrollment_closes_at ? (
+                <p className="m-0 flex items-center gap-1.5 text-xs font-medium">
+                  <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                  {detailCopy.cohort.closesAt(formatMoment(cohort.enrollment_closes_at, cohort.timezone_name))}
+                </p>
+              ) : null}
+              <CohortSeats cohort={cohort} />
+              {cohort !== own && listed.length > 1 ? (
+                <Link href={routes.liveCohort(catalogSlug, cohort.cohort_number)} className="text-xs font-medium underline underline-offset-4">
+                  {detailCopy.cohort.details}
+                </Link>
+              ) : null}
+              <div className="flex flex-wrap gap-2"><button
+                type="button"
+                onClick={() => reserve(cohort)}
+                disabled={checkout.busy}
+                className={buttonClass({ variant: "primary", size: "sm", block: true })}
+              >
+                <ReserveLabel cohort={cohort} slug={catalogSlug} fallback={price} />
+              </button>
+              <button type="button" onClick={() => save(cohort, true)} disabled={holds(carted, cohort)}
+                className={buttonClass({ variant: "soft", size: "sm" })}>
+                {holds(carted, cohort) ? detailCopy.cohort.inCart : carted ? detailCopy.cohort.switchCart : detailCopy.cohort.addToCart}
+              </button>
+              <button type="button" onClick={() => save(cohort, false)} disabled={holds(saved, cohort)}
+                className={buttonClass({ variant: "soft", size: "sm" })}>
+                {holds(saved, cohort) ? detailCopy.cohort.saved : saved ? detailCopy.cohort.switchSaved : detailCopy.cohort.save}
+              </button></div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="m-0 mt-2 text-xs text-fg-muted">{detailCopy.cohort.noCoupons}</p>
+    </div>
+  ) : null;
+
+  const waitingBox = (
+    <div className="rounded-panel border border-line bg-surface-alt p-3 text-sm">
+      <p className="m-0 flex items-center gap-2 font-medium">
+        <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+        {detailCopy.cohort.registered}
+      </p>
+      <p className="m-0 mt-1 text-fg-muted">{opensAt ? detailCopy.cohort.registeredOpensLead(opensAt) : detailCopy.cohort.registeredLead}</p>
+      <button type="button" onClick={leave} disabled={busyWaitlist} className="ma-btn ma-btn--soft ma-btn--sm mt-3">
+        {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
+      </button>
+    </div>
+  );
+
+  // Why the page's cohort (or, with nothing on sale, the diploma) can't be booked now, and being told when it can.
+  const ended = focus !== undefined && (focus.status === "ended" || Date.parse(focus.ends_at) <= diploma.dataUpdatedAt);
+  const noticeTitle = opensAt
+    ? detailCopy.cohort.opensTitle(opensAt)
+    : !focus
+      ? detailCopy.cohort.tbaTitle
+      : ended
+        ? detailCopy.cohort.endedTitle(focus.cohort_number)
+        : isFull(focus)
+          ? detailCopy.cohort.fullTitle(focus.cohort_number)
+          : detailCopy.cohort.closedTitle(focus.cohort_number);
+  const noticeLead = opensAt
+    ? detailCopy.cohort.opensLead
+    : !focus
+      ? detailCopy.cohort.tbaLead
+      : scheduled
+        ? detailCopy.cohort.unavailableLead
+        : detailCopy.cohort.unavailableAlone;
+  const notice = !scheduled || focus ? (
+    <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-alt p-3">
+      <p className="m-0 flex items-start gap-2 text-[15px] font-medium">
+        <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
+        {noticeTitle}
+      </p>
+      {focus ? (
+        <p className="m-0 flex items-center gap-1.5 text-sm">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+          {`${cohortName(focus)} · ${formatDateRange(focus)}`}
+        </p>
+      ) : null}
+      {focus && focus !== own ? (
+        <Link href={routes.liveCohort(catalogSlug, focus.cohort_number)} className="text-xs font-medium underline underline-offset-4">
+          {detailCopy.cohort.details}
+        </Link>
+      ) : null}
+      {waiting ? waitingBox : (
+        <>
+          <p className="m-0 text-sm leading-6 text-fg-muted">{noticeLead}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={join} disabled={busyWaitlist || authed === null}
+              className={buttonClass({ variant: scheduled ? "soft" : "primary", size: scheduled ? "sm" : undefined, block: true })}>
+              {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.register}
+            </button>
+            {scheduled ? null : (
+              <button type="button" onClick={() => save(null, false)} disabled={saved !== undefined}
+                className={buttonClass({ variant: "soft", size: "sm" })}>{saved ? detailCopy.cohort.saved : detailCopy.cohort.save}</button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-3">
-      {scheduled ? (
-        <div>
-          <p className="m-0 text-sm font-medium">{detailCopy.cohort.heading}</p>
-          <ul className="m-0 mt-2 grid list-none gap-2 p-0">
-            {cohorts.map((cohort) => {
-              const status = detailCopy.cohort.status[cohort.status] ?? cohort.status;
-              const title = cohort.title ?? `${detailCopy.cohort.label} ${cohort.cohort_number}`;
-              return (
-                <li key={cohort.cohort_id} className="flex flex-col gap-2 rounded-panel border border-line bg-surface p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 font-medium leading-6">{title}</span>
-                    <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">
-                      {status}
-                    </span>
-                  </div>
-                  <p className="m-0 flex items-center gap-1.5 text-xs text-fg-muted">
-                    <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
-                    {formatDateRange(cohort)}
-                  </p>
-                  {Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
-                    <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
-                  ) : null}
-                  {cohort.enrollment_closes_at ? (
-                    <p className="m-0 flex items-center gap-1.5 text-xs font-medium">
-                      <Clock aria-hidden="true" className="size-3.5 shrink-0" />
-                      {detailCopy.cohort.closesAt(formatMoment(cohort.enrollment_closes_at, cohort.timezone_name))}
-                    </p>
-                  ) : null}
-                  <CohortSeats cohort={cohort} />
-                  {cohorts.length > 1 ? (
-                    <Link href={routes.liveCohort(catalogSlug, cohort.cohort_number)} className="text-xs font-medium underline underline-offset-4">
-                      {detailCopy.cohort.details}
-                    </Link>
-                  ) : null}
-                  <div className="flex flex-wrap gap-2"><button
-                    type="button"
-                    onClick={() => reserve(cohort)}
-                    disabled={checkout.busy}
-                    className={buttonClass({ variant: "primary", size: "sm", block: true })}
-                  >
-                    <ReserveLabel cohort={cohort} slug={catalogSlug} fallback={price} />
-                  </button>
-                  <button type="button" onClick={() => save(cohort, true)} disabled={carted}
-                    className={buttonClass({ variant: "soft", size: "sm" })}>
-                    {carted ? "في السلة" : "أضف للسلة"}
-                  </button>
-                  <button type="button" onClick={() => save(cohort, false)} disabled={saved}
-                    className={buttonClass({ variant: "soft", size: "sm" })}>
-                    {saved ? "في المفضلة" : "احفظ في المفضلة"}
-                  </button></div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="m-0 mt-2 text-xs text-fg-muted">{detailCopy.cohort.noCoupons}</p>
-        </div>
-      ) : waiting ? null : (
-        <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-alt p-3">
-          <p className="m-0 flex items-start gap-2 text-[15px] font-medium">
-            <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-            {opensAt ? detailCopy.cohort.opensTitle(opensAt) : detailCopy.cohort.tbaTitle}
-          </p>
-          {upcoming ? (
-            <p className="m-0 flex items-center gap-1.5 text-sm">
-              <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
-              {`${upcoming.title ?? `الدفعة ${upcoming.cohort_number}`} · ${formatDateRange(upcoming)}`}
-            </p>
-          ) : null}
-          <p className="m-0 text-sm leading-6 text-fg-muted">{opensAt ? detailCopy.cohort.opensLead : detailCopy.cohort.tbaLead}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={join} disabled={busyWaitlist || authed === null}
-              className={buttonClass({ variant: "primary", block: true })}>
-              {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.register}
-            </button>
-            <button type="button" onClick={() => save(null, false)} disabled={saved}
-              className={buttonClass({ variant: "soft", size: "sm" })}>{saved ? "في المفضلة" : "احفظ في المفضلة"}</button>
-          </div>
-        </div>
-      )}
-
-      {waiting && !scheduled ? (
-        <div className="rounded-panel border border-line bg-surface-alt p-3 text-sm">
-          <p className="m-0 flex items-center gap-2 font-medium">
-            <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-            {detailCopy.cohort.registered}
-          </p>
-          <p className="m-0 mt-1 text-fg-muted">{opensAt ? detailCopy.cohort.registeredOpensLead(opensAt) : detailCopy.cohort.registeredLead}</p>
-          <button type="button" onClick={leave} disabled={busyWaitlist} className="ma-btn ma-btn--soft ma-btn--sm mt-3">
-            {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
-          </button>
-        </div>
-      ) : null}
+      {noticeFirst ? notice : onSale}
+      {noticeFirst ? onSale : notice}
 
       {payItem ? <PayDialog item={payItem} checkout={checkout} onClose={() => setPaying(null)} /> : null}
 

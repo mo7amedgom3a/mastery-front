@@ -35,6 +35,8 @@ export type LiveTrainingDto = {
    * (the waitlist) and are emailed when the next cohort opens.
    */
   scheduled: boolean;
+  /** The dates are a real cohort's: one on sale, opening on a date, or the one whose own page this is. */
+  dated: boolean;
   /** No cohort is open, but the next one's registration opens then (ISO 8601); its dates are `starts_at`/`ends_at`. */
   opens_at: string | null;
   /** ISO 8601 with offset: first session start. */
@@ -95,6 +97,8 @@ export type LiveLayout = "standard" | "masterclass";
 export type LiveTrainingDetailDto = LiveTrainingDto & {
   details: LiveTrainingDetailsDto;
   layout: LiveLayout;
+  /** Set on `/live/{slug}/{number}`: the cohort this page is about, on sale or not. */
+  own_cohort: number | null;
   /** `marketing.whatsapp`: the page's WhatsApp number (wins over `details.whatsapp`). */
   whatsapp: string | null;
   /** Saved page README (markdown with `:::` card elements); replaces `details` when set. */
@@ -148,6 +152,8 @@ export type LiveTrainingVM = {
 };
 
 export type LiveTrainingDetailVM = LiveTrainingVM & {
+  /** Set on a cohort's own page (`/live/{slug}/{number}`). */
+  ownCohort: number | null;
   details: LiveTrainingDetailsDto;
   layout: LiveLayout;
   /** Page README; when set the body sections are rendered from it instead of `details`. */

@@ -1,5 +1,6 @@
 import type { CheckoutQuoteResponse, QuotedVoucherResponse } from "@/lib/api/commerce";
 import { fromMinor } from "@/lib/format";
+import { withCohort } from "@/lib/shop/cohorts";
 import { shopItemHref, shopKeyFromSlug } from "@/lib/shop/product-links";
 import {
   parseShopKey,
@@ -93,14 +94,11 @@ export function accountQuote(quote: CheckoutQuoteResponse, items: ReadonlyMap<st
     };
     if (resolved?.kind === "live_diploma") {
       // The cart may hold another cohort than the newest: show that cohort's own title and cover.
-      item.title = line.title ?? cohort?.title ?? item.title;
-      item.image = cohort?.image ?? item.image;
-      item.cohortId = line.cohort_id;
-      item.cohortNumber = cohort?.number ?? null;
-      item.cohortStartsAt = cohort?.startsAt ?? null;
-      item.cohortEndsAt = cohort?.endsAt ?? null;
-      item.seatsAvailable = cohort ? cohort.seatsAvailable : 0;
-      item.purchasable = Boolean(cohort?.canEnroll);
+      Object.assign(item, withCohort(item, cohort), {
+        title: line.title ?? cohort?.title ?? item.title,
+        cohortId: line.cohort_id,
+        purchasable: Boolean(cohort?.canEnroll),
+      });
     }
     return [
       {

@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import { getLiveDiploma, listLiveDiplomas } from "@/lib/api/live-diplomas";
 import { cachedRead } from "@/lib/api/server-cache";
 
-import { byLiveOrder, fromLiveDiploma, isOpen, toListItem, toLiveTrainingDetailVM, toLiveTrainingVM } from "../model/mappers";
+import { byLiveOrder, fromLiveDiploma, isOpen, offeredCohort, toListItem, toLiveTrainingDetailVM, toLiveTrainingVM } from "../model/mappers";
 import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDto, LiveTrainingVM } from "../model/types";
 
 /** Matches the `/live` pages' `revalidate`; refreshed on demand via the `live-trainings` tag, and with the
@@ -34,7 +34,12 @@ export const getLiveTrainingDtos = cache(async (): Promise<LiveTrainingDto[]> =>
 export const getLiveTrainingDetailDto = cache(async (slug: string, cohort?: number): Promise<LiveTrainingDetailDto | null> => {
   try {
     const diploma = await getLiveDiploma(slug, read, cohort);
-    return fromLiveDiploma(diploma);
+    const offered = cohort ? undefined : offeredCohort(diploma);
+    if (offered && diploma.page_cohort_id && offered.cohort_id !== diploma.page_cohort_id) {
+      // The page's cohort is full or closed while another is on sale: show the page of the one people can join.
+      return fromLiveDiploma(await getLiveDiploma(slug, read, offered.cohort_number));
+    }
+    return fromLiveDiploma(diploma, cohort);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null;

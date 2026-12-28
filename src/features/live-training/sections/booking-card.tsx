@@ -58,7 +58,7 @@ export function BookingCard({ training, id }: { training: LiveTrainingDetailVM; 
       </ul>
 
       <div className="mt-5 flex flex-col gap-3">
-        <BookingActions catalogSlug={training.catalogSlug} price={training.price} />
+        <BookingActions catalogSlug={training.catalogSlug} price={training.price} ownCohort={training.ownCohort} />
         {training.brochureUrl ? (
           <a
             href={training.brochureUrl}
