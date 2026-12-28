@@ -28,6 +28,28 @@ const PRIVATE_PATHS = [
 ];
 
 /**
+ * Search pages that are never indexed (`isIndexableState`): keyword searches and every filter finer
+ * than a tab or one category. Their combinations are endless, so crawlers are kept out altogether.
+ */
+const SEARCH_FILTER_PATHS = [
+  "q",
+  "skill",
+  "tag",
+  "trainer",
+  "expert",
+  "free",
+  "price_min",
+  "price_max",
+  "hours_min",
+  "hours_max",
+  "sort",
+  "mode",
+  "correction",
+].flatMap((name) => [`/search?${name}=`, `/search?*&${name}=`]);
+
+const DISALLOWED = [...PRIVATE_PATHS, ...SEARCH_FILTER_PATHS, "/search?*category=*category="];
+
+/**
  * AI crawlers are allowed on purpose (business decision: maximum visibility in AI answers and
  * assistants, including training crawlers). Listed explicitly so the policy is visible and easy to
  * change per bot. A bot that matches a named group ignores `*`, hence the repeated disallows.
@@ -56,8 +78,8 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-      { userAgent: AI_CRAWLERS, allow: "/", disallow: PRIVATE_PATHS },
+      { userAgent: "*", allow: "/", disallow: DISALLOWED },
+      { userAgent: AI_CRAWLERS, allow: "/", disallow: DISALLOWED },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
     host: siteUrl,

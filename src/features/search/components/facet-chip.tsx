@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
 import type { FacetOptionVM } from "../model/types";
-import { FilterLink } from "./search-nav";
+import { FilterToggle } from "./search-nav";
 
 type FacetChipProps = {
   option: FacetOptionVM;
@@ -11,12 +11,13 @@ type FacetChipProps = {
   showCount: boolean;
 };
 
-/** One facet option: a link to the search with it toggled. */
+/** One facet option: goes to the search with it toggled. */
 export function FacetChip({ option, showCount }: FacetChipProps) {
   return (
-    <FilterLink
+    <FilterToggle
       href={option.href}
-      aria-current={option.selected ? "true" : undefined}
+      linkable={option.linkable}
+      selected={option.selected}
       // Finer filter combinations are not worth a crawler's time; the listings themselves are.
       rel={option.indexable ? undefined : "nofollow"}
       className={cn(
@@ -30,6 +31,6 @@ export function FacetChip({ option, showCount }: FacetChipProps) {
           {formatNumber(option.count)}
         </span>
       ) : null}
-    </FilterLink>
+    </FilterToggle>
   );
 }

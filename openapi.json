@@ -30232,6 +30232,16 @@
             }
           },
           {
+            "name": "include_instructors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Instructors"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,

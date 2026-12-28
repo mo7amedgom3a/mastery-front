@@ -46568,6 +46568,7 @@ export interface operations {
                 max_duration_minutes?: number | null;
                 expert_instructor_only?: boolean;
                 expert_only?: boolean;
+                include_instructors?: boolean;
                 limit?: number;
             };
             header?: never;
