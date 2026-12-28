@@ -53092,6 +53092,17 @@
             "title": "Follow Ups",
             "default": []
           },
+          "search_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Query"
+          },
           "artifacts": {
             "items": {
               "$ref": "#/components/schemas/StudyArtifactRef"

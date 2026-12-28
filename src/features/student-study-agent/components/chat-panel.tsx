@@ -48,6 +48,8 @@ export function ChatPanel({
   onToggleSources,
   onOpenItem,
   onOpenMemory,
+  askable,
+  onAskCourse,
 }: {
   /** While a diagram is open over it: the draft stays. */
   hidden: boolean;
@@ -76,6 +78,10 @@ export function ChatPanel({
   onToggleSources: () => void;
   onOpenItem: (id: string) => void;
   onOpenMemory: () => void;
+  /** The student's courses that are not a source of this conversation yet. */
+  askable: ReadonlySet<string>;
+  /** Adds a course to this conversation's sources. */
+  onAskCourse: (courseId: string) => void;
 }) {
   const [draft, setDraft] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -195,6 +201,11 @@ export function ChatPanel({
             onReconnect={chat.reconnect}
             onOpenItem={onOpenItem}
             onOpenMemory={onOpenMemory}
+            askable={askable}
+            onAskCourse={(courseId) => {
+              onAskCourse(courseId);
+              input.current?.focus();
+            }}
           />
           </div>
         ))}
@@ -395,6 +406,8 @@ function Exchange({
   onReconnect,
   onOpenItem,
   onOpenMemory,
+  askable,
+  onAskCourse,
 }: {
   message: StudyMessage;
   live: LiveTurn | null;
@@ -404,6 +417,10 @@ function Exchange({
   onReconnect: () => void;
   onOpenItem: (id: string) => void;
   onOpenMemory: () => void;
+  /** The student's courses that are not a source of this conversation yet. */
+  askable: ReadonlySet<string>;
+  /** Adds a course to this conversation's sources. */
+  onAskCourse: (courseId: string) => void;
 }) {
   const answer = message.answer as StudyAnswer | null;
   const failed = message.status === "failed" || message.status === "cancelled";
@@ -411,7 +428,7 @@ function Exchange({
     <div className="flex flex-col gap-4">
       <Question text={message.question} />
       {answer ? (
-        <StudyAnswerView answer={answer} runId={message.run_id} onOpenItem={onOpenItem} onOpenMemory={onOpenMemory} />
+        <StudyAnswerView answer={answer} runId={message.run_id} onOpenItem={onOpenItem} onOpenMemory={onOpenMemory} askable={askable} onAskCourse={onAskCourse} />
       ) : failed ? (
         <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
           <p className="m-0">{turnErrorText(message.error_code)}</p>

@@ -1,15 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy } from "lucide-react";
+import { ArrowLeft, Check, Copy, MessageCirclePlus, Search } from "lucide-react";
 import type { Route } from "next";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { BidiText, textDir } from "@/components/content/bidi";
 import { ChatMarkdown, chatMarkdownComponents } from "@/components/content/chat-markdown";
 import { AppLink } from "@/components/ui/app-link";
+import { Button } from "@/components/ui/button";
+import { routes } from "@/config/routes";
 import { productTypeLabel } from "@/features/student-dashboard/model/products";
-import { isMaking, studyQueries, type StudyAnswer, type StudyArtifactRef, type StudyCitation } from "@/lib/api/study";
+import { isMaking, studyQueries, type StudyAnswer, type StudyArtifactRef, type StudyCitation, type StudySuggestion } from "@/lib/api/study";
 import { formatNumber } from "@/lib/format";
 import { catalogProductHref } from "@/lib/shop/product-links";
 
@@ -79,7 +81,22 @@ export function StudyMarkdown({ text, citations = [], preview = false }: { text:
 }
 
 /** A finished answer: the text, its sources, a course to consider when the student's own do not cover it. */
-export function StudyAnswerView({ answer, runId, onOpenItem, onOpenMemory }: { answer: StudyAnswer; runId: string; onOpenItem: (id: string) => void; onOpenMemory: () => void }) {
+export function StudyAnswerView({
+  answer,
+  runId,
+  onOpenItem,
+  onOpenMemory,
+  askable,
+  onAskCourse,
+}: {
+  answer: StudyAnswer;
+  runId: string;
+  onOpenItem: (id: string) => void;
+  onOpenMemory: () => void;
+  /** The student's courses that are not a source of this conversation yet. */
+  askable: ReadonlySet<string>;
+  onAskCourse: (courseId: string) => void;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <StudyMarkdown text={answer.text} citations={answer.citations} />
@@ -94,29 +111,54 @@ export function StudyAnswerView({ answer, runId, onOpenItem, onOpenMemory }: { a
       {(answer.artifacts ?? []).map((item) => (
         <ArtifactCard key={item.artifact_id} item={item} onOpen={onOpenItem} />
       ))}
-      {answer.suggestions.length > 0 ? (
-        <section aria-label="دورات مقترحة" className="flex flex-col gap-2 border-t border-line pt-3">
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {answer.suggestions.map((item) => (
-              <li key={item.product_id}>
-                <AppLink
-                  href={catalogProductHref(item.slug, item.product_type) as Route}
-                  className="flex min-h-11 items-center gap-3 rounded-ctl bg-(--fill-soft) px-3 py-2 text-sm text-fg no-underline hover:bg-(--fill-soft-active)"
-                >
-                  <span className="min-w-0 flex-1">
-                    <BidiText text={item.title} className="block font-semibold" />
-                    <span className="text-xs text-fg-muted">{productTypeLabel(item.product_type)}</span>
-                  </span>
-                  <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
-                </AppLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <FoundCourses courses={answer.suggestions} query={answer.search_query ?? null} askable={askable} onAsk={onAskCourse} />
       {answer.memory ? <RememberedNotes memory={answer.memory} onOpen={onOpenMemory} /> : null}
       <CopyAnswer text={answer.text} />
     </div>
+  );
+}
+
+/** Courses found in the catalog, the student's own among them, and the way to every search result. */
+function FoundCourses({ courses, query, askable, onAsk }: { courses: readonly StudySuggestion[]; query: string | null; askable: ReadonlySet<string>; onAsk: (courseId: string) => void }) {
+  if (courses.length === 0 && !query) return null;
+  return (
+    <section aria-label="دورات مقترحة" className="flex flex-col gap-2 border-t border-line pt-3">
+      {courses.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {courses.map((item) => (
+            <li key={item.product_id} className="flex flex-wrap items-center gap-1 rounded-ctl bg-(--fill-soft)">
+              <AppLink
+                href={catalogProductHref(item.slug, item.product_type) as Route}
+                className="flex min-h-11 min-w-48 flex-1 items-center gap-3 rounded-ctl px-3 py-2 text-sm text-fg no-underline hover:bg-(--fill-soft-active)"
+              >
+                <span className="min-w-0 flex-1">
+                  <BidiText text={item.title} className="block font-semibold" />
+                  <span className="text-xs text-fg-muted">
+                    {productTypeLabel(item.product_type)}
+                    {item.owned ? " · ضمن دوراتك" : null}
+                  </span>
+                </span>
+                <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+              </AppLink>
+              {item.owned && askable.has(item.product_id) ? (
+                <Button size="sm" variant="ghost" onClick={() => onAsk(item.product_id)} aria-label={`اسأل عن «${item.title}» في هذه المحادثة`} className="min-h-11 shrink-0">
+                  <MessageCirclePlus aria-hidden="true" className="size-4" />
+                  اسأل عنها هنا
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {query ? (
+        <AppLink href={routes.searchFor(query)} className="inline-flex min-h-11 items-center gap-2 self-start px-3 text-sm font-semibold text-fg">
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <span>
+            ابحث عن «<BidiText text={query} />» في كل الدورات
+          </span>
+        </AppLink>
+      ) : null}
+    </section>
   );
 }
 

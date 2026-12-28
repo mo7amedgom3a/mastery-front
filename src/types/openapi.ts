@@ -11585,6 +11585,8 @@ export interface components {
              * @default []
              */
             follow_ups: string[];
+            /** Search Query */
+            search_query?: string | null;
             /**
              * Artifacts
              * @default []
