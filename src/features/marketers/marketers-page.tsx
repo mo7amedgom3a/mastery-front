@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown, Sparkles, TrendingUp, Wallet, Clock } from "luc
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonClass } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -39,6 +40,7 @@ export function MarketersPage({ terms }: { terms: ProgramTerms }) {
           <div className="absolute inset-0 bg-radial-gradient from-accent/10 to-transparent pointer-events-none" />
           <div className="ma-container relative z-10 grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
             <div className="flex flex-col items-start">
+            <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "التسويق بالعمولة", href: routes.marketers }]} className="mb-8" />
             <div className="flex flex-wrap items-center gap-3">
               <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
               <span className="inline-flex items-center gap-1.5 rounded-ctl bg-accent/20 px-3 py-1 text-xs font-bold text-accent">

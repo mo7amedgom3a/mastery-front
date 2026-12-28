@@ -18,8 +18,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/labs/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const lab = findLab(slug);
-  if (lab) return { title: lab.title, description: lab.tagline };
-  return getLabsApiMode() === "live" ? { title: "المختبرات العملية" } : {};
+  // The lab itself renders in the browser, so its page has nothing to index; the hub describes every lab.
+  const robots = { index: false, follow: true };
+  if (lab) return { title: lab.title, description: lab.tagline, robots };
+  return getLabsApiMode() === "live" ? { title: "المختبرات العملية", robots } : { robots };
 }
 
 export default async function LabRoute({ params }: PageProps<"/labs/[slug]">) {

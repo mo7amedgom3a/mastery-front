@@ -6,7 +6,9 @@ import { ArrowDown } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import { useEffect, useRef } from "react";
 
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { brandBg } from "@/components/ui/brand-colors";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 
 import { livePageCopy } from "../content/copy";
@@ -64,6 +66,7 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
 
       <div data-hero-body className="ma-container grid gap-12 py-16 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:py-24 short:py-12">
         <motion.div variants={stagger} initial="hidden" animate="shown" className="flex flex-col items-start">
+          <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: livePageCopy.title, href: routes.live }]} className="mb-8" />
           <motion.span variants={rise} className="ma-tag ma-tag--coral gap-2">
             <span aria-hidden="true" className="size-2 animate-pulse bg-ink motion-reduce:animate-none" />
             {livePageCopy.kicker}

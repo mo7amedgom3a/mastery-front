@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RevealObserver } from "./components/reveal";
 import { SubscribeBox } from "./components/subscribe-box";
 import { TagPills } from "./components/tag-pills";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { routes } from "@/config/routes";
 import { blogListHref } from "./model/links";
 import { formatArabicNumber } from "./model/mappers";
@@ -145,6 +146,7 @@ export function BlogListPage({ data }: { data: BlogListData }) {
 
       <main id="main" className="blog-main">
         <section className="wrap blog-hero" id="about">
+          <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "المدونة", href: routes.blog }]} className="mb-6 [&_a]:text-[var(--muted)]! [&_li]:text-[var(--muted)]! [&_[aria-current]]:text-[var(--fg)]!" />
           <p className="eyebrow">مدونة ماستري</p>
           <h1 className="type-h1">مدونة ماستري</h1>
           <p className="type-subheading" style={{ color: "var(--muted)" }}>

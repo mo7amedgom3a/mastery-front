@@ -6,7 +6,7 @@ export const siteConfig = {
   // Length budgets (search/social truncation): title ≤ 60, description ≤ 155, shareDescription ≤ 125.
   title: "ماستري أكاديمي | E-Mastery Academy — دورات التسويق والأعمال",
   description:
-    "ماستري أكاديمي: منصة تعليمية عربية في التسويق الرقمي والتجارة الإلكترونية وريادة الأعمال والذكاء الاصطناعي. دورات ودبلومات مع خبراء الصناعة.",
+    "ماستري أكاديمي: منصة عربية لتعلّم التسويق والمبيعات والإدارة والذكاء الاصطناعي، بدورات ودبلومات وبث مباشر ومختبرات محاكاة ومساعد مذاكرة ذكي.",
   shareDescription:
     "تعلّم التسويق الرقمي والتجارة الإلكترونية والذكاء الاصطناعي بالعربية مع خبراء الصناعة، وطبّق ما تتعلمه فوراً.",
   foundingYear: 2007,
@@ -16,7 +16,7 @@ export const siteConfig = {
   ogLocale: "ar_AR",
   currency: "USD",
   /** Square raster logo (Google needs ≥112px, non-SVG works everywhere); also the PWA icon. */
-  logo: { url: "/brand/ma-icon-512.png", width: 512, height: 512 },
+  logo: { url: "/brand/ma-logo-square-512.png", width: 512, height: 512 },
   /**
    * Official social profiles → `sameAs` in the Organization JSON-LD (entity signal for Google and
    * AI answer engines). Only add accounts the brand actually controls.
@@ -39,6 +39,8 @@ export const siteConfig = {
     "المبيعات وخدمة العملاء",
     "الموارد البشرية والتدريب",
     "إدارة المشاريع",
+    "الحوكمة وإدارة المخاطر",
+    "الصحة والسلامة المهنية",
   ] as readonly string[],
   /** The mobile app's store listings. */
   apps: {

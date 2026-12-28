@@ -117,6 +117,17 @@ export const navigationColumns: readonly FooterNavColumn[] = [
     ],
   },
   {
+    title: "مزايا المنصة",
+    links: [
+      { label: "ماستري الذكي", href: routes.feature("mastery-ai") },
+      { label: "مخطِّط المسار الذكي", href: routes.feature("learning-path") },
+      { label: "رؤى التعلّم", href: routes.feature("learning-insights") },
+      { label: "الاختبارات والتقييم", href: routes.feature("assessments") },
+      { label: "الشهادات", href: routes.feature("certificates") },
+      { label: "كل المزايا وطرق التعلّم", href: routes.features },
+    ],
+  },
+  {
     title: "عن الأكاديمية",
     links: [
       { label: "حول ماستري أكاديمي", href: routes.section("about") },

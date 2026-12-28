@@ -1,6 +1,5 @@
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
-import { siteConfig } from "@/config/site";
 import { JsonLd, breadcrumbList, faqPage, organizationRef, webPage } from "@/lib/seo/json-ld";
 
 import { trainersPageCopy } from "../content/copy";
@@ -29,7 +28,7 @@ export function TrainersJsonLd() {
     faqPage(trainersPageCopy.faq.items),
     breadcrumbList([
       { name: "الرئيسية", item: `${siteUrl}/` },
-      { name: `انضم كمدرب — ${siteConfig.name}`, item: url },
+      { name: "انضم كمدرب", item: url },
     ]),
   ];
 

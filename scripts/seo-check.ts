@@ -145,7 +145,9 @@ async function checkHome() {
 /** Expected structured data per route pattern; first match wins. */
 const EXPECTED: { test: RegExp; types: string[] }[] = [
   { test: /^\/$/, types: ["EducationalOrganization", "WebSite", "WebPage", "FAQPage"] },
-  { test: /^\/search/, types: ["CollectionPage"] },
+  { test: /^\/search/, types: ["CollectionPage", "BreadcrumbList"] },
+  { test: /^\/features(\/[^/]+)?$/, types: ["WebPage", "FAQPage", "BreadcrumbList"] },
+  { test: /^\/labs$/, types: ["WebPage", "BreadcrumbList"] },
   { test: /^\/live\/[^/]+$/, types: ["Course", "BreadcrumbList"] },
   { test: /^\/live$/, types: ["CollectionPage", "BreadcrumbList"] },
   { test: /^\/experts\/[^/]+$/, types: ["ProfilePage", "Person"] },
@@ -291,6 +293,7 @@ async function checkFiles() {
   check("llms.txt starts with a title", llms.text.startsWith("# "));
   check("llms.txt links the sitemap", llms.text.includes("/sitemap.xml"));
   check("llms.txt links the feed", llms.text.includes("/feed.xml"));
+  check("llms.txt describes the platform features", llms.text.includes("/features/mastery-ai"));
   check("llms.txt links llms-full.txt", llms.text.includes("/llms-full.txt"));
 
   const llmsFull = await get("/llms-full.txt");

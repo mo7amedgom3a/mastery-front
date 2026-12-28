@@ -9,6 +9,7 @@ import { aboutCopy, heroCopy } from "@/features/landing/content/copy";
 import { fallbackFaqs } from "@/features/landing/content/faqs";
 import { offerings } from "@/features/landing/content/offerings";
 import { getLiveTrainings } from "@/features/live-training/api/get-live-trainings";
+import { featuresPageCopy, platformFeatures } from "@/features/platform-features/content/features";
 import { loadPricingPage } from "@/features/subscriptions/api/load-plans";
 import { getAllCatalogCards, getCatalogExperts, type CatalogCard } from "@/lib/api/browse";
 import { cachedRead, valueOf } from "@/lib/api/server-cache";
@@ -116,11 +117,16 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     packages: routes.packages,
     consultations: routes.consultations,
     business: routes.business,
+    live: routes.live,
+    labs: routes.feature("labs"),
+    "mastery-ai": routes.feature("mastery-ai"),
   };
 
   const pages = [
     ["الصفحة الرئيسية", "/"],
     ["خطط الاشتراك (وصول غير محدود)", routes.subscriptions],
+    ["مزايا المنصة وطرق التعلّم", routes.features],
+    ["المختبرات العملية", routes.labs],
     ["الدورات", routes.courses],
     ["الدبلومات", routes.diplomas],
     ...(PACKAGES_LISTED ? [["الباقات", routes.packages] as const] : []),
@@ -154,8 +160,8 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     `- سنة التأسيس: ${siteConfig.foundingYear}`,
     `- المؤسسون: ${siteConfig.founders.join("، ")}`,
     "- لغة التعليم: العربية",
-    "- المجالات: التسويق، الإدارة، القيادة، ريادة الأعمال، التجارة الإلكترونية، الذكاء الاصطناعي",
-    "- نماذج التعلّم: دورات مسجّلة، دبلومات، دورات بث مباشر، استشارات فردية، واشتراكات بوصول غير محدود",
+    "- المجالات: التسويق، الإدارة، القيادة، ريادة الأعمال، التجارة الإلكترونية، الذكاء الاصطناعي، المبيعات، المالية، الموارد البشرية، الحوكمة",
+    "- نماذج التعلّم: دورات مسجّلة، دبلومات، دورات بث مباشر، استشارات فردية، مختبرات محاكاة، واشتراكات بوصول غير محدود",
     "- الاعتماد: برامج معتمدة من ماستري أكاديمي – ماليزيا، مع إمكانية الحصول على ساعات تدريب معتمدة دولياً من CPD في المملكة المتحدة",
     "- الأسعار: بالدولار الأمريكي (USD)، والدفع بالبطاقة أو بالتقسيط عبر تمارا",
     ...(cards.length > 0
@@ -172,6 +178,28 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
         `- [${offering.label}](${siteUrl}${offeringHref[offering.id] ?? `/#${offering.id}`}): ${offering.title}. ${offering.body}`,
     ),
     "",
+    ...(full
+      ? [
+          "## مزايا المنصة بالتفصيل",
+          "",
+          ...platformFeatures.flatMap((feature) => [
+            `### [${feature.label}](${siteUrl}${routes.feature(feature.slug)})`,
+            "",
+            feature.answer,
+            "",
+            ...feature.capabilities.map((item) => `- ${item.title}: ${item.body}`),
+            "",
+            ...feature.faqs.flatMap((faq) => [`**${faq.question}** ${faq.answer}`, ""]),
+          ]),
+        ]
+      : section(
+          "مزايا المنصة",
+          platformFeatures.map((feature) => `- [${feature.label}](${siteUrl}${routes.feature(feature.slug)}): ${feature.answer}`),
+        )),
+    ...section(
+      "طرق التعلّم",
+      featuresPageCopy.styles.map((style) => `- [${style.name}](${siteUrl}${style.href}): ${style.how}. تناسب: ${style.fit}.`),
+    ),
     ...section(
       "خطط الاشتراك للأفراد",
       plans.map(
@@ -228,7 +256,7 @@ export async function buildLlmsDocument({ full }: { full: boolean }): Promise<st
     ),
     "## الأسئلة الشائعة",
     "",
-    ...fallbackFaqs.flatMap((faq) => [`### ${faq.question}`, "", faq.answer, ""]),
+    ...[...fallbackFaqs, ...featuresPageCopy.faqs].flatMap((faq) => [`### ${faq.question}`, "", faq.answer, ""]),
     "## صفحات أساسية",
     "",
     ...pages.map(([label, path]) => `- [${label}](${siteUrl}${path})`),

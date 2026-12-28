@@ -17,6 +17,7 @@ import { SearchTypeTabs } from "../components/search-type-tabs";
 import { AutoSubmitSelect, FilterLink, PendingRegion, SearchForm } from "../components/search-nav";
 import { StateInputs } from "../components/state-inputs";
 import { NEWEST_LABEL, RESULT_FORMS, sortLabel, typeLabel } from "../content/copy";
+import { searchCrumbs } from "../model/crumbs";
 import { mapTabs } from "../model/mappers";
 import {
   PAGE_SIZE,
@@ -222,6 +223,7 @@ function ResultGrid({ state, results, heading }: { state: SearchState; results: 
           href={searchHref(state)}
           heading={heading}
           cards={results.cards}
+          crumbs={searchCrumbs(state, heading)}
           start={(state.page - 1) * PAGE_SIZE + 1}
         />
       ) : null}

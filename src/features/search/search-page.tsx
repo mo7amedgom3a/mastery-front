@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 
 import { SearchNavProvider } from "./components/search-nav";
-import { emptySearchState, searchHref, type SearchState } from "./model/params";
+import { categoryGuide } from "./content/category-guides";
+import { emptySearchState, isIndexableState, searchHref, type SearchState } from "./model/params";
 import type { SearchCatalog } from "./model/types";
+import { CategoryGuide } from "./sections/category-guide";
 import { SearchHero } from "./sections/search-hero";
 import { SearchResults, SearchResultsSkeleton } from "./sections/search-results";
 
@@ -19,6 +21,8 @@ type SearchPageProps = {
  */
 export function SearchPage({ state, catalog, heading }: SearchPageProps) {
   const isRoot = searchHref({ ...state, page: 1 }) === searchHref(emptySearchState);
+  // Only on the field's own listing: a filtered or later page would repeat the same text.
+  const guide = state.type === "course" && state.page === 1 && isIndexableState(state) ? categoryGuide(state.categories[0]) : null;
   return (
     <SearchNavProvider>
       <SearchHero state={state} heading={heading} isRoot={isRoot} />
@@ -29,6 +33,7 @@ export function SearchPage({ state, catalog, heading }: SearchPageProps) {
           </Suspense>
         </div>
       </div>
+      {guide ? <CategoryGuide guide={guide} heading={heading} /> : null}
     </SearchNavProvider>
   );
 }
