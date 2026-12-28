@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
@@ -30,6 +31,7 @@ export function SubscriptionsPage({ data, faqs = [] }: { data: PricingPageData; 
     <>
       <SiteHeader />
       <main id="main" className="ma-container flex flex-col gap-12 py-12 md:py-16">
+        <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "اشتراكات ماستري", href: routes.subscriptions }]} />
         <header className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
           <span className="ma-tag ma-tag--soft">اشتراكات ماستري</span>
           <h1 className="m-0 text-4xl leading-[1.3] font-bold md:text-5xl">تعلّم بلا حدود باشتراك واحد</h1>

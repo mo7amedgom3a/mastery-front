@@ -100,6 +100,39 @@ export function FilterLink({ href, scroll = false, children, ...rest }: FilterLi
   );
 }
 
+type FilterToggleProps = {
+  href: Route;
+  /** From `isLinkableState`: false renders a button, which a crawler has no address to follow. */
+  linkable: boolean;
+  selected: boolean;
+  rel?: string;
+  className?: string;
+  children: ReactNode;
+};
+
+/** A filter chip: a link when its page may be crawled, else a button that goes to the same place. */
+export function FilterToggle({ href, linkable, selected, rel, className, children }: FilterToggleProps) {
+  const nav = useContext(SearchNavContext);
+  const router = useRouter();
+  if (linkable) {
+    return (
+      <FilterLink href={href} rel={rel} aria-current={selected ? "true" : undefined} className={className}>
+        {children}
+      </FilterLink>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      className={className}
+      onClick={() => (nav ? nav.navigate(href) : router.push(href, { scroll: false }))}
+    >
+      {children}
+    </button>
+  );
+}
+
 type SearchFormProps = Omit<ComponentProps<"form">, "action" | "method" | "onSubmit">;
 
 /**

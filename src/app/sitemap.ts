@@ -9,6 +9,7 @@ import { privacy } from "@/features/legal/content/privacy";
 import { getAllBlogPosts } from "@/features/blog/api/get-blog-posts";
 import { authorProfiles } from "@/features/blog/data/author-profiles";
 import { getLiveTrainingSlugs } from "@/features/live-training/api/get-live-trainings";
+import { platformFeatures } from "@/features/platform-features/content/features";
 import { emptySearchState, PRODUCT_TYPES, searchHref } from "@/features/search/model/params";
 import { getAllCatalogCards, getCatalogExperts, parseCardSlug } from "@/lib/api/browse";
 import { getSearchOptions } from "@/lib/api/search";
@@ -131,6 +132,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const listings = [
     entry(routes.live, { changeFrequency: "daily", priority: 0.8 }),
     entry(routes.experts, { changeFrequency: "daily", priority: 0.8 }),
+    page(routes.features, 0.8),
+    ...platformFeatures.map((feature) => page(routes.feature(feature.slug), 0.8)),
+    entry(routes.labs, { changeFrequency: "weekly", priority: 0.8 }),
     page(routes.business, 0.8),
     page(routes.businessB2b, 0.7),
     entry(routes.blog, { changeFrequency: "weekly", priority: 0.8, lastModified: latest(...posts.map((post) => post.published_at)) }),

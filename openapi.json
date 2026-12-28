@@ -30232,6 +30232,16 @@
             }
           },
           {
+            "name": "include_instructors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Instructors"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -53544,6 +53554,17 @@
             "type": "array",
             "title": "Follow Ups",
             "default": []
+          },
+          "search_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Query"
           },
           "artifacts": {
             "items": {

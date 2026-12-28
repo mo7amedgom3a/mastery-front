@@ -152,7 +152,10 @@ export const routes = {
   /** A bundle or package the student can open: every resource inside it, with its details. */
   studentBundle: (slug: string) => route(`/students/learning/bundle/${encodeURIComponent(slug)}`),
   studentPackage: (id: number) => route(`/students/learning/package/${id}`),
-  /** Practice labs (scripted simulations, progress kept in the browser). Public, not indexed. */
+  /** What the platform offers (Mastery AI, the path planner, insights…), and one feature's public page. */
+  features: route("/features"),
+  feature: (slug: string) => route(`/features/${encodeURIComponent(slug)}`),
+  /** Practice labs (scripted simulations). The hub is indexed; one lab's own page is not. */
   labs: route("/labs"),
   lab: (slug: string) => route(`/labs/${encodeURIComponent(slug)}`),
   /** Quiz history (LMS) and detailed learning progress. */

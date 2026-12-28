@@ -118,8 +118,13 @@ function first(raw: RawSearchParams, key: string): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-function unique<T>(items: T[]): T[] {
-  return [...new Set(items)].slice(0, MAX_VALUES_PER_FACET);
+/** Facet values in one fixed order: `skill=a&skill=b` and `skill=b&skill=a` are the same page and cache entry. */
+function inOrder<T extends string | number>(items: readonly T[]): T[] {
+  return items.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function unique<T extends string | number>(items: T[]): T[] {
+  return inOrder([...new Set(items)].slice(0, MAX_VALUES_PER_FACET));
 }
 
 function slugs(raw: RawSearchParams, key: string, pattern: RegExp = SLUG): string[] {
@@ -218,10 +223,10 @@ export function searchEntries(state: SearchState): [string, string][] {
   if (state.q) entries.push(["q", state.q]);
   // Always written, so `/search` and `/search?type=course` share one canonical URL (the latter).
   entries.push(["type", state.type]);
-  for (const category of state.categories) entries.push(["category", category]);
-  for (const skill of state.skills) entries.push(["skill", skill]);
-  for (const tag of state.tags) entries.push(["tag", tag]);
-  for (const trainer of state.trainers) entries.push(["trainer", String(trainer)]);
+  for (const category of inOrder(state.categories)) entries.push(["category", category]);
+  for (const skill of inOrder(state.skills)) entries.push(["skill", skill]);
+  for (const tag of inOrder(state.tags)) entries.push(["tag", tag]);
+  for (const trainer of inOrder(state.trainers)) entries.push(["trainer", String(trainer)]);
   if (state.expert) entries.push(["expert", "1"]);
   if (state.free) entries.push(["free", "1"]);
   if (state.priceMin !== null) entries.push(["price_min", String(state.priceMin)]);
@@ -308,6 +313,17 @@ export function isIndexableState(state: SearchState): boolean {
 }
 
 /**
+ * Whether a filter chip may be a real link. The facets combine into tens of millions of pages, and a
+ * crawler that ignores `nofollow` walked them day and night (December 2026: 96% of all API requests).
+ * So a crawler can follow a link to one filter value, never to a combination; those chips are buttons.
+ */
+export function isLinkableState(state: SearchState): boolean {
+  const values = state.categories.length + state.skills.length + state.tags.length + state.trainers.length;
+  const ranges = [state.priceMin, state.priceMax, state.hoursMin, state.hoursMax].some((value) => value !== null);
+  return values + Number(Boolean(state.q)) + Number(state.expert) + Number(state.free) + Number(ranges) <= 1;
+}
+
+/**
  * Whether the API responses for this state may be kept in the shared server cache. Free-form
  * input (query text, numeric ranges) has an unbounded key space and is never cached; facet-only
  * states are bounded by the catalog once `keepKnownFacets` has run.
@@ -357,7 +373,8 @@ export function toSearchApiParams(state: SearchState): SearchParams {
 const OPTIONS_LIMIT = 500;
 
 export function toOptionsApiParams(state: SearchState): SearchOptionsParams {
-  return { ...filterParams(state), limit: OPTIONS_LIMIT };
+  // Trainer names come from the base catalog; repeating every biography here was 95% of the reply.
+  return { ...filterParams(state), include_instructors: false, limit: OPTIONS_LIMIT };
 }
 
 export const baseOptionsApiParams: SearchOptionsParams = { limit: OPTIONS_LIMIT };

@@ -11720,6 +11720,8 @@ export interface components {
              * @default []
              */
             follow_ups: string[];
+            /** Search Query */
+            search_query?: string | null;
             /**
              * Artifacts
              * @default []
@@ -47066,6 +47068,7 @@ export interface operations {
                 max_duration_minutes?: number | null;
                 expert_instructor_only?: boolean;
                 expert_only?: boolean;
+                include_instructors?: boolean;
                 limit?: number;
             };
             header?: never;

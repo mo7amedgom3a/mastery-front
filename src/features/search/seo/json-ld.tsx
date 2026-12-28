@@ -1,5 +1,7 @@
 import { getSiteUrl } from "@/config/env";
+import type { Crumb } from "@/components/ui/breadcrumbs";
 import { routes } from "@/config/routes";
+import { breadcrumbList } from "@/lib/seo/json-ld";
 
 import type { ResultCardVM } from "../model/types";
 
@@ -13,15 +15,16 @@ type SearchJsonLdProps = {
   href: string;
   heading: string;
   cards: readonly ResultCardVM[];
+  /** The trail shown at the top of the page. */
+  crumbs: readonly Crumb[];
   /** Position of the first card in the whole list (1 on the first page). */
   start: number;
 };
 
 /** The listing as an ItemList (each card a link to its own page), and its breadcrumb trail. */
-export function SearchJsonLd({ href, heading, cards, start }: SearchJsonLdProps) {
+export function SearchJsonLd({ href, heading, cards, crumbs, start }: SearchJsonLdProps) {
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}${href}`;
-  const isRoot = href === routes.search;
 
   const graph = [
     {
@@ -41,14 +44,7 @@ export function SearchJsonLd({ href, heading, cards, start }: SearchJsonLdProps)
         })),
       },
     },
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${siteUrl}/` },
-        { "@type": "ListItem", position: 2, name: "كل البرامج", item: `${siteUrl}${routes.search}` },
-        ...(isRoot ? [] : [{ "@type": "ListItem", position: 3, name: heading, item: url }]),
-      ],
-    },
+    breadcrumbList(crumbs.map((crumb) => ({ name: crumb.name, item: crumb.href === routes.home ? `${siteUrl}/` : `${siteUrl}${crumb.href}` }))),
   ];
 
   return (

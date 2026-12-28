@@ -38,7 +38,7 @@ import { MemoryButton, MemoryView } from "./components/memory-view";
 import { DueCards, WeakTopics } from "./components/practice-section";
 import { StudyPanel, type PanelTab } from "./components/study-panel";
 import { COURSE_FORMS, FILE_FORMS, LESSON_FORMS, SOURCE_FORMS } from "./model/copy";
-import { ALL_COURSES, countOf, filesOf, isAllCourses, withoutMissing, type Selection, type StudyScope } from "./model/scope";
+import { ALL_COURSES, FULL, countOf, filesOf, hasCourse, isAllCourses, toggleCourse, withoutMissing, type Selection, type StudyScope } from "./model/scope";
 import { useStudyChat, type ChatSetup } from "./model/use-study-chat";
 import { messageBlock, usePoints } from "./model/points";
 import { useStudyItems } from "./model/use-study-items";
@@ -229,6 +229,13 @@ function Workspace({ home }: { home: StudyHome }) {
     const base = selection ?? ALL_COURSES;
     select({ ...base, file_ids: [...filesOf(base).filter((id) => id !== file.file_id), file.file_id] });
   };
+  /** The student's courses a found card can add to this conversation; "all" already takes in every course. */
+  const askable = new Set(home.courses.filter((course) => course.searchable_lessons > 0 && !hasCourse(selection, course.course_id)).map((course) => course.course_id));
+  const askCourse = (courseId: string) => {
+    const next = toggleCourse(selection, courseId, { courses: home.courses.filter((course) => course.searchable_lessons > 0).map((course) => course.course_id), files: readyFiles.map((file) => file.file_id) });
+    // Too many sources to add one more: this course alone.
+    select(next === FULL ? { ...ALL_COURSES, course_ids: [courseId] } : next);
+  };
   /** Asks in the open conversation when its sources include these lessons and files, otherwise in a new one about their courses and files. */
   const askAbout = (question: string, sources: readonly Pick<StudyCitation, "course_id" | "lesson_id" | "file_id" | "locked">[]) => {
     const cited = sources.filter((citation) => !citation.locked);
@@ -347,6 +354,8 @@ function Workspace({ home }: { home: StudyHome }) {
             onToggleSources={toggleSources}
             onOpenItem={openItem}
             onOpenMemory={() => openItem(MEMORY)}
+            askable={askable}
+            onAskCourse={askCourse}
           />
         </div>
         <section

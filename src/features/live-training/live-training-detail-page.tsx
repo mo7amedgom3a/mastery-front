@@ -2,12 +2,14 @@ import { FileText } from "lucide-react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { routes } from "@/config/routes";
 import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 import { SectionNav, type SectionNavItem } from "@/features/product-detail/components/section-nav";
 import { StickySidebar } from "@/features/product-detail/components/sticky-sidebar";
 
-import { detailCopy } from "./content/copy";
+import { detailCopy, livePageCopy } from "./content/copy";
 import { trainerTheme } from "./model/trainer-theme";
 import type { LiveTrainingDetailVM } from "./model/types";
 import { LiveReadmeBands, LiveReadmeMain, liveReadmeNav } from "./readme/live-readme-sections";
@@ -59,6 +61,15 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} data-theme="dark" style={theme?.vars} className="bg-surface-alt text-fg outline-none">
+        <div className="ma-container pt-6">
+          <Breadcrumbs
+            items={[
+              { name: "الرئيسية", href: routes.home },
+              { name: livePageCopy.title, href: routes.live },
+              { name: training.title, href: routes.liveTraining(training.catalogSlug) },
+            ]}
+          />
+        </div>
         <LiveSpotlight
           training={training}
           variant="detail"

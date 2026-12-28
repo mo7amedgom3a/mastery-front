@@ -1,3 +1,4 @@
+import { cohortFor, withCohort } from "@/lib/shop/cohorts";
 import type { ResolveItemsResponse, ShopItemKind } from "@/lib/shop/contract";
 import { KIND_ORDER, kindLabel } from "@/lib/shop/labels";
 import type { WishlistEntry } from "@/lib/shop/store";
@@ -106,16 +107,10 @@ export function toWishlistItems(entries: readonly WishlistEntry[], resolved: Res
     const item = live.get(entry.key);
     if (item) {
       if (item.kind === "live_diploma") {
-        const chosen = item.cohorts?.find((cohort) => cohort.cohortId === entry.cohortId && cohort.canEnroll)
-          ?? item.cohorts?.filter((cohort) => cohort.canEnroll &&
-            cohort.number > (item.cohorts?.find((old) => old.cohortId === entry.cohortId)?.number ?? 0))
-            .sort((a, b) => b.number - a.number)[0];
-        return { ...item, productId: entry.productId, addedAt: entry.addedAt,
+        const chosen = cohortFor(item, entry.cohortId);
+        return { ...withCohort(item, chosen), productId: entry.productId, addedAt: entry.addedAt,
           cohortChanged: Boolean(entry.previousCohortId || (entry.cohortId && chosen && entry.cohortId !== chosen.cohortId)),
-          cohortId: chosen?.cohortId ?? entry.cohortId,
-          cohortNumber: chosen?.number ?? null, cohortStartsAt: chosen?.startsAt ?? null,
-          cohortEndsAt: chosen?.endsAt ?? null, seatsAvailable: chosen ? chosen.seatsAvailable : 0,
-          purchasable: item.purchasable && Boolean(chosen) };
+          cohortId: chosen?.cohortId ?? entry.cohortId };
       }
       return { ...item, productId: entry.productId, addedAt: entry.addedAt };
     }

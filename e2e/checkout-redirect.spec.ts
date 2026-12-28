@@ -6,6 +6,7 @@ import { signInCustomer } from "./support";
  * Leaving for the payment page. The order and the provider are stubbed (nothing is created or charged):
  * - a payment page that never answers must not trap the customer behind the spinner;
  * - a late answer to a cancelled attempt must not take them away;
+ * - a page that did leave, and came back with the browser's back button, is not a stall;
  * - the coupon shown in the buy-now dialog is the one checkout is asked for.
  */
 
@@ -91,6 +92,38 @@ test("going back frees the pay button, and paying again keeps the same order", a
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
+});
+
+test("a page that left for the payment page doesn't count as stalled", async ({ page }) => {
+  await stubPaymentPage(page, { hang: true });
+  await page.route("**/subscriptions/checkout", (route) => route.fulfill({ status: 201, json: SESSION }));
+  // Playwright turns the back/forward cache off: its events are sent by hand, from inside the page.
+  await page.addInitScript(() => {
+    const seen = { stalled: false, overlay: false, afterReturn: true };
+    Object.assign(window, { seen });
+    const timer = setInterval(() => {
+      const text = document.body?.textContent ?? "";
+      if (text.includes("لم تفتح صفحة الدفع بعد")) seen.stalled = true;
+      if (seen.overlay || !text.includes("جارٍ تحويلك إلى صفحة الدفع الآمنة")) return;
+      seen.overlay = true;
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      setTimeout(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        setTimeout(() => {
+          seen.afterReturn = (document.body.textContent ?? "").includes("جارٍ تحويلك إلى صفحة الدفع الآمنة");
+          clearInterval(timer);
+          window.stop();
+        }, 500);
+      }, 7_000);
+    }, 50);
+  });
+  await (await openPlan(page)).click({ noWaitAfter: true });
+  await page.waitForTimeout(12_000);
+  expect(await page.evaluate(() => (window as unknown as { seen: unknown }).seen)).toEqual({
+    stalled: false,
+    overlay: true,
+    afterReturn: false,
+  });
 });
 
 test("an order that takes too long can be left, and its late answer doesn't redirect", async ({ page }) => {

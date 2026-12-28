@@ -68,8 +68,10 @@ export function syncAccountCart(): Promise<void> {
     const shop = useShopStore.getState();
     try {
       let cart = await getCart();
-      const onAccount = new Set((cart.lines ?? []).map((line) => shopKeyFromSlug(line.slug, line.product_type)));
-      const guestLines = useShopStore.getState().cart.filter((line) => !line.cartItemId && !onAccount.has(line.key));
+      const onAccount = new Map((cart.lines ?? []).map((line) => [shopKeyFromSlug(line.slug, line.product_type), line]));
+      // A live diploma the account already holds: the cohort chosen here, just now, is the one they want.
+      const guestLines = useShopStore.getState().cart.filter((line) => !line.cartItemId &&
+        (!onAccount.has(line.key) || (line.cohortId && line.cohortId !== onAccount.get(line.key)?.cohort_id)));
       const failed: CartLine[] = [];
       // One at a time: the backend replaces a line's quantity, so parallel writes gain nothing.
       for (const line of guestLines) {
@@ -106,6 +108,12 @@ export async function pushCartLine(line: CartLine): Promise<void> {
     shop.bumpAccountCart();
   } catch (error) {
     if (!expected(error)) console.error("[cart] add failed", line.key, error);
+    if (line.cartItemId) {
+      // Another cohort was refused: the account still holds the one from before, so show that again.
+      await syncAccountCart();
+      shop.setCartNotice(`تعذّر تغيير الدفعة إلى «${line.title}»: لم تعد متاحة للشراء.`);
+      return;
+    }
     shop.removeFromCart(line.key);
     shop.setCartNotice(`تعذّرت إضافة «${line.title}» إلى السلة: غير متاح للشراء حالياً.`);
   }

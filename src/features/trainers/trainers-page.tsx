@@ -1,9 +1,11 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonClass } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FaqSection } from "@/features/landing/sections/faq-section";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import type { CatalogCategoriesResponse, OnboardingSkill } from "@/lib/api/catalog";
 
@@ -23,6 +25,7 @@ export function TrainersPage({ specialities, categories, skills }: { specialitie
         <header data-theme="dark" className="bg-surface-alt text-fg">
           <div className="ma-container grid items-center gap-12 py-16 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:py-20">
             <div className="flex flex-col items-start">
+              <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "انضم كمدرب", href: routes.trainers }]} className="mb-8" />
               <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
               <h1 className="t-hero m-0 mt-6">{copy.title}</h1>
               <p className="t-lead m-0 mt-6 max-w-[40rem]">{copy.lead}</p>

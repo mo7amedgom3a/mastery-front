@@ -2,7 +2,9 @@
 
 import { FlaskConical, RotateCcw } from "lucide-react";
 
+import { AppLink } from "@/components/ui/app-link";
 import { brandBg, fieldColor } from "@/components/ui/brand-colors";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useLabPicks } from "@/features/subscriptions/model/use-lab-picks";
@@ -46,12 +48,16 @@ export function LabsHub() {
   return (
     <div className="ma-container flex flex-col gap-8 py-8 md:py-12">
       <header className="flex flex-col gap-4">
+        <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "المختبرات العملية", href: routes.labs }]} className="mb-2" />
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-coral px-3 py-1 text-[13px] font-bold text-ink">
           <FlaskConical className="size-4" aria-hidden /> تجريبي · تعلّم بالممارسة
         </span>
         <h1 className="m-0 max-w-[24ch] text-3xl leading-[1.35] font-bold md:text-5xl">المختبرات العملية</h1>
         <p className="m-0 max-w-[62ch] text-lg leading-8 text-fg-muted">
-          لا فيديوهات هنا. ادخل بيئة عمل محاكاة، حقق أهدافًا حقيقية بالأرقام، وتعامل مع عملاء وزملاء يتفاعلون مع قراراتك. في النهاية يقيّم المراقب أداءك على كل مهارة.
+          لا فيديوهات هنا. ادخل بيئة عمل محاكاة، حقق أهدافًا حقيقية بالأرقام، وتعامل مع عملاء وزملاء يتفاعلون مع قراراتك. في النهاية يقيّم المراقب أداءك على كل مهارة.{" "}
+          <AppLink href={routes.feature("labs")} className="ma-link">
+            كيف تعمل المختبرات؟
+          </AppLink>
         </p>
       </header>
 

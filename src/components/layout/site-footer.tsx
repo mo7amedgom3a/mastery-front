@@ -154,7 +154,7 @@ export function SiteFooter({ showEnterpriseBanner = false }: { showEnterpriseBan
       </div>
 
       {/* 3. Main Navigation & Brand Overview */}
-      <div className="ma-container mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))] lg:gap-12">
+      <div className="ma-container mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.2fr)_repeat(5,minmax(0,1fr))] lg:gap-8">
         <div className="col-span-2 flex flex-col gap-6 md:col-span-4 lg:col-span-1">
           <Logo tone="on-dark" className="w-48" />
           <p className="ma-footer__small m-0 max-w-xs">

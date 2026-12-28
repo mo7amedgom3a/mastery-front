@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpLeft, Check } from "lucide-react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AppLink } from "@/components/ui/app-link";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ButtonLink } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -38,6 +39,7 @@ export function BusinessPage({ data, plans }: { data: LandingVM; plans: PlanVM[]
           <header className="b2b-hero b2b-hero--compact" aria-labelledby="business-hero-title">
             <div className="ma-container b2b-hero__grid">
               <div className="b2b-hero__copy" data-b2b-hero>
+                <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: "للشركات", href: routes.business }]} className="mb-6" />
                 <span className="ma-tag ma-tag--coral">{copy.kicker}</span>
                 <h1 id="business-hero-title" className="b2b-hero__title">
                   {copy.title}
