@@ -121,10 +121,12 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
 
   const listed = diploma.data?.cohorts ?? [];
   const own = ownCohort ? listed.find((cohort) => cohort.cohort_number === ownCohort) : undefined;
-  // Only the cohorts that can be paid for now: the page's own first, then soonest first; ended / closed ones are history.
+  // Only the cohorts that can be paid for now: the page's own first, then soonest first, then the undated, then those
+  // whose sessions are over; ended / closed ones are history.
+  const over = (cohort: Cohort) => !isUndated(cohort) && Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt;
   const cohorts = listed
     .filter((cohort) => cohort.can_enroll)
-    .sort((a, b) => Number(b === own) - Number(a === own) || Number(isUndated(a)) - Number(isUndated(b)) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    .sort((a, b) => Number(b === own) - Number(a === own) || Number(over(a)) - Number(over(b)) || Number(isUndated(a)) - Number(isUndated(b)) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const scheduled = cohorts.length > 0;
   // What can't be booked but is said: the page's own cohort; else the next to open; else, with nothing on sale, a full one.
   const next = nextOpening(listed, diploma.dataUpdatedAt);
@@ -235,7 +237,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
                 <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
                 {formatDateRange(cohort)}
               </p>
-              {!isUndated(cohort) && Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
+              {over(cohort) ? (
                 <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
               ) : null}
               {cohort.enrollment_closes_at ? (
