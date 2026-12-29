@@ -161,7 +161,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
   const { quote, stale, failed, refetch } = useCartQuote(hydrated, signedIn, cart);
   const checkout = useStartCheckout();
   const incentiveState = useCheckoutIncentives();
-  const payment = usePaymentChoice(quote && { amount: quote.totals.total, currency: quote.totals.currency });
+  const payment = usePaymentChoice(quote && { amount: quote.totals.total, currency: quote.totals.currency }, { oneTime: true });
   const whatsapp = useSeatWhatsapp(Boolean(quote?.lines.some((line) => line.item.collectsWhatsapp)));
   const shopRoutes = useShopRoutes();
   const storedReferral = useMemo(() => (hydrated ? readStoredReferralInfo() : null), [hydrated]);
@@ -323,6 +323,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
               })
             }
             provider={payment.payment.provider}
+            cardLocal={payment.cardLocal}
             methodIncomplete={(quote?.totals.total !== 0 && payment.incomplete) || (needsShipping && address === null) || whatsapp.missing}
             incentives={
               signedIn ? (

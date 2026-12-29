@@ -12,7 +12,7 @@ type Group = { name: string; value: PayWay; onChange: (way: PayWay) => void };
 const GroupContext = createContext<Group | null>(null);
 
 /**
- * The ways to pay as one list of radio rows. The chosen row opens its own choices under it, so the window
+ * The ways to pay as one bordered list of radio rows. The chosen row opens its own choices under it, so the window
  * shows one way at a time and nothing has to be explained about the others.
  */
 export function PayWays({
@@ -30,9 +30,11 @@ export function PayWays({
 }) {
   const name = useId();
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0" disabled={disabled}>
-      <legend className="mb-2.5 p-0 text-sm font-bold text-fg-muted">{legend}</legend>
-      <GroupContext.Provider value={{ name, value, onChange }}>{children}</GroupContext.Provider>
+    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
+      <legend className="sr-only">{legend}</legend>
+      <div className="flex min-w-0 flex-col divide-y divide-line rounded-panel border border-line">
+        <GroupContext.Provider value={{ name, value, onChange }}>{children}</GroupContext.Provider>
+      </div>
     </fieldset>
   );
 }
@@ -64,7 +66,7 @@ export function PayWayRow({
   if (!group) throw new Error("PayWayRow must be inside PayWays");
   const selected = group.value === way;
   return (
-    <div className={cn("rounded-panel border transition-colors", selected ? "border-accent" : "border-line", unavailable && "opacity-60")}>
+    <div className={cn("transition-colors first:rounded-t-panel last:rounded-b-panel", selected && "bg-accent/5", unavailable && "opacity-60")}>
       <div className="flex items-center gap-3 px-4">
         <label className={cn("flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2.5", !unavailable && "cursor-pointer")}>
           <input
@@ -89,7 +91,7 @@ export function PayWayRow({
         </label>
         {end ? <div className="flex shrink-0 items-center gap-1.5">{end}</div> : null}
       </div>
-      {selected && children ? <div className="flex min-w-0 flex-col gap-4 border-t border-line px-4 py-4">{children}</div> : null}
+      {selected && children ? <div className="flex min-w-0 flex-col gap-4 px-4 pb-4">{children}</div> : null}
     </div>
   );
 }

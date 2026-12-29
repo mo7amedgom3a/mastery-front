@@ -16578,6 +16578,8 @@ export interface components {
             provider: "stripe" | "tamara";
             /** Phone Number */
             phone_number?: string | null;
+            /** Pay Currency */
+            pay_currency?: ("SAR" | "AED") | null;
             /** Whatsapp */
             whatsapp?: string | null;
             /** Failure Url */

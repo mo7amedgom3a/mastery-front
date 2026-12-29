@@ -15,6 +15,8 @@ export const siteConfig = {
   /** Open Graph locale (language_TERRITORY); ar_AR is Facebook's pan-Arabic locale. */
   ogLocale: "ar_AR",
   currency: "USD",
+  /** The sales team's WhatsApp, digits only (the backend's `SALES_WHATSAPP_NUMBER`). */
+  salesWhatsapp: "971506116685",
   /** Square raster logo (Google needs ≥112px, non-SVG works everywhere); also the PWA icon. */
   logo: { url: "/brand/ma-logo-square-512.png", width: 512, height: 512 },
   /**

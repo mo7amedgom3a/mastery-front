@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Money } from "@/components/shop/money";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PayTrust } from "@/features/checkout/components/pay-trust";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 import type { Quote } from "@/lib/shop/contract";
@@ -25,6 +26,8 @@ type OrderSummaryProps = {
   onPay: () => void;
   /** Where the visitor is sent to pay. */
   provider: "stripe" | "tamara";
+  /** What the card is charged, when that isn't the catalog's dollars. */
+  cardLocal: { amount: number; currency: string } | null;
   /** The selected method can't take this order yet (e.g. Tamara without a valid mobile). */
   methodIncomplete: boolean;
   /** The payment method picker, above the pay button. */
@@ -46,6 +49,7 @@ export function OrderSummary({
   payError,
   onPay,
   provider,
+  cardLocal,
   methodIncomplete,
   paymentMethods,
   instalmentsWidget,
@@ -155,19 +159,19 @@ export function OrderSummary({
           {totals && !stale && !paying && provider === "stripe" ? (
             <>
               {" · "}
-              <Money amount={totals.total} />
+              {cardLocal && totals.total > 0 ? <Money {...cardLocal} /> : <Money amount={totals.total} />}
             </>
           ) : null}
         </button>
 
-        <p className="m-0 flex items-start gap-2 text-sm leading-6 text-fg-muted">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
-          {totals && totals.total === 0
-            ? "يُغطّى طلبك بالكامل، فلا حاجة لبيانات الدفع."
-            : provider === "tamara"
-              ? "ستنتقل إلى صفحة تمارا الآمنة لاختيار خطتك وإتمام الدفع بعملة بلد رقم جوالك."
-              : "تتم عملية الدفع في صفحة Stripe الآمنة. لا نحفظ بيانات بطاقتك."}
-        </p>
+        {totals && totals.total === 0 ? (
+          <p className="m-0 flex items-start gap-2 text-sm leading-6 text-fg-muted">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-none" />
+            يُغطّى طلبك بالكامل، فلا حاجة لبيانات الدفع.
+          </p>
+        ) : (
+          <PayTrust way={provider === "tamara" ? "tamara" : "card"} />
+        )}
       </div>
     </aside>
   );

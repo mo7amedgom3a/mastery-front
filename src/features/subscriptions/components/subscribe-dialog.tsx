@@ -8,7 +8,7 @@ import { usePaymentChoice } from "@/features/cart/components/use-payment-choice"
 import type { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
 import { ChoiceChips, PayWayRow, PayWays, type PayWay } from "@/features/checkout/components/pay-ways";
-import { PayAction, paymentNote, PayWindow, SummaryRow } from "@/features/checkout/components/pay-window";
+import { PayAction, PayWindow, SummaryRow } from "@/features/checkout/components/pay-window";
 import { InstallmentsConsent, InstallmentsHint, InstallmentsPanel, InstallmentsTotal } from "@/features/installments/components/installments-panel";
 import { useInstallments } from "@/features/installments/model/use-installments";
 import { formatDate, formatMoney, fromMinor } from "@/lib/format";
@@ -149,7 +149,8 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
             // Tamara chosen but not ready (still answering, or refused this amount) must never fall through to a card payment.
             disabled={!quote || coupon.quote.isFetching || (direct ? !installments.ready : tamara ? payment.method !== "tamara" || payment.incomplete : false)}
             onPay={pay}
-            note={paymentNote(direct ? "installments" : tamara ? "tamara" : "card", payment.market?.currencyAr)}
+            way={way}
+            subject={plan.title}
           >
             {direct ? (
               <>ادفع القسط الأول {firstPayment ? money(fromMinor(firstPayment.amount_minor), installments.quote?.currency_code ?? undefined) : null}</>
