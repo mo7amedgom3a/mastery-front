@@ -129,7 +129,13 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
               </button>
             </p>
           ) : null}
-          {direct ? null : <PlanCoupon state={coupon} compact />}
+          {/* Also with installments: their price follows the code, and the discount is in their currency. */}
+          <PlanCoupon
+            state={coupon}
+            compact
+            oneTime={direct}
+            discount={direct ? (installments.quote && !installments.stale ? money(fromMinor(installments.quote.discount_amount_minor), installments.quote.currency_code ?? undefined) : "…") : undefined}
+          />
           {/* As in the pay dialog: Tamara's widget sits under the price, and loads only once Tamara is chosen. */}
           {tamara && payment.method === "tamara" && payment.widgetOptions ? <TamaraWidget options={payment.widgetOptions} placement="cart" /> : null}
         </>

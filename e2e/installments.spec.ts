@@ -100,6 +100,12 @@ test("one year of a subscription is bought with its first payment", async ({ pag
   await dialog.getByRole("radio", { name: "تقسيط شهري" }).check();
   await expect(dialog.getByText(/جدول الأقساط:/)).toBeVisible();
   await expect(dialog.getByRole("radio", { name: /بطاقة/ })).not.toBeChecked();
+  // A code can still be typed once installments are chosen.
+  await dialog.getByRole("button", { name: /لديك كود/ }).click();
+  await dialog.getByPlaceholder("أدخل الكود").fill("NOSUCHCODE");
+  await dialog.getByRole("button", { name: "تطبيق" }).click();
+  await expect(dialog.getByText("الكود غير صحيح.")).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "تقسيط شهري" })).toBeChecked();
   const pay = dialog.getByRole("button", { name: /ادفع القسط الأول/ });
   await expect(pay).toBeDisabled();
   await dialog.getByRole("checkbox", { name: /أوافق على سحب هذه الأقساط/ }).check();

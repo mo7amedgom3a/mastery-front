@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import { useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
 import { useAutoDiscount } from "@/features/promotions/components/auto-coupons-context";
@@ -52,8 +53,9 @@ export function usePlanCoupon(plan: Pick<PlanVM, "id" | "slug" | "amount">, { se
 /**
  * `oneTime`: a gifted plan, paid once: no first period, no renewal price.
  * `compact`: one line for the discount and the input behind a link (see `CouponBox`).
+ * `discount`: what it takes off when another quote prices the plan (installments, in their own currency).
  */
-export function PlanCoupon({ state, oneTime = false, compact = false }: { state: ReturnType<typeof usePlanCoupon>; oneTime?: boolean; compact?: boolean }) {
+export function PlanCoupon({ state, oneTime = false, compact = false, discount }: { state: ReturnType<typeof usePlanCoupon>; oneTime?: boolean; compact?: boolean; discount?: ReactNode }) {
   const { code, quote, applied, checking } = state;
   const setCoupon = useCheckoutIncentives((s) => s.setCoupon);
   const money = (amount: string) => (
@@ -85,7 +87,7 @@ export function PlanCoupon({ state, oneTime = false, compact = false }: { state:
               auto: applied.coupon_source === "auto",
               discount: (
                 <>
-                  {money(applied.discount)} {oneTime ? null : durationText(applied)}
+                  {discount ?? money(applied.discount)} {oneTime ? null : durationText(applied)}
                 </>
               ),
               detail: oneTime || applied.prepaid_years ? undefined : (
