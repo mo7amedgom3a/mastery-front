@@ -64,7 +64,7 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
         {copy.watermark}
       </span>
 
-      <div data-hero-body className="ma-container grid gap-12 py-16 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:py-24 short:py-12">
+      <div data-hero-body className="ma-container grid grid-cols-1 gap-12 py-16 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:py-24 short:py-12">
         <motion.div variants={stagger} initial="hidden" animate="shown" className="flex flex-col items-start">
           <Breadcrumbs items={[{ name: "الرئيسية", href: routes.home }, { name: livePageCopy.title, href: routes.live }]} className="mb-8" />
           <motion.span variants={rise} className="ma-tag ma-tag--coral gap-2">

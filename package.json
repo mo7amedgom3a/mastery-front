@@ -24,6 +24,7 @@
     "test:ad-pixels": "tsx scripts/test-ad-pixels.ts",
     "test:plan-offer": "tsx scripts/test-plan-offer.ts",
     "test:auto-coupons": "tsx scripts/test-auto-coupons.ts",
+    "check:mobile-overflow": "tsx scripts/check-mobile-overflow.ts",
     "seo:check": "tsx scripts/seo-check.ts",
     "perf:mobile": "node scripts/lighthouse.mjs --preset=mobile --url=http://localhost:3001",
     "perf:desktop": "node scripts/lighthouse.mjs --preset=desktop --url=http://localhost:3001",
