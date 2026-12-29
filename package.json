@@ -19,6 +19,7 @@
     "api:test:mutations": "tsx scripts/test-api-layer.ts --include-mutations",
     "test:page-cache": "tsx scripts/test-page-cache.ts",
     "test:search-links": "tsx scripts/test-search-links.ts",
+    "test:search-cards": "tsx scripts/test-search-cards.ts",
     "test:cart": "tsx scripts/test-cart-pricing.ts",
     "test:tracking": "tsx scripts/test-tracking.ts",
     "test:ad-pixels": "tsx scripts/test-ad-pixels.ts",

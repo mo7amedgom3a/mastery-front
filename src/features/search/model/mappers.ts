@@ -1,7 +1,7 @@
 import { PACKAGES_LISTED } from "@/config/catalog";
 import { routes } from "@/config/routes";
 import { consultationCard } from "@/features/consultation-detail/model/mappers";
-import { isPublishable, isPublishableConsultation } from "@/features/landing/model/mappers";
+import { isPublishable, isPublishableConsultation, type CourseDto, type PackageDto } from "@/features/landing/model/mappers";
 import { courseCard, packageCard, productHref } from "@/features/product-detail/model/mappers";
 import type { RailCardVM } from "@/features/product-detail/model/types";
 import type { InstructorNames } from "@/lib/api/instructor-names";
@@ -301,9 +301,9 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
     // The index has names only: these cards show the plain instructor icon, no photo.
     const trainers = [...new Set(names)].map((name) => ({ name, avatar: null }));
     const instructors: InstructorNames = new Map([[`${kind}:${item.course.id}`, trainers]]);
-    card = courseCard({ ...item.course, is_diploma: kind === "diploma" }, instructors);
+    card = courseCard(withCatalogPrice({ ...item.course, is_diploma: kind === "diploma" }, item), instructors);
   } else if (item.package && isPublishable(item.package)) {
-    card = PACKAGES_LISTED ? packageCard(item.package) : null;
+    card = PACKAGES_LISTED ? packageCard(withCatalogPrice(item.package, item)) : null;
   } else if (item.consultation && isPublishableConsultation(item.consultation)) {
     card = consultationCard(item.consultation);
   } else {
@@ -312,6 +312,26 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
   const kind = card?.kind === "live_diploma" ? "diploma" : card?.kind;
   const type = PRODUCT_TYPES.find((value): value is ProductType => value === kind) ?? emptySearchState.type;
   return card ? { ...card, tags: cardTags(item, catalog, type) } : null;
+}
+
+/**
+ * The price on the result itself is the catalog price: the one the product page, the cart and
+ * checkout use. The legacy record has its own price list, which lacks a row for a course priced in
+ * the admin, and its card then showed no price and no cart button. So a catalog price the record
+ * doesn't agree with replaces the record's. While the two agree the record is kept as it is, so a
+ * running legacy offer still shows the base price it undercuts.
+ * A zero is left to the record: free enrolment is decided by a real price row (see `toPricing`).
+ */
+function withCatalogPrice<T extends CourseDto | PackageDto>(record: T, item: SearchItemDto): T {
+  const amount = item.price_amount != null ? Number(item.price_amount) : null;
+  if (amount === null || !Number.isFinite(amount) || amount <= 0) return record;
+  if (record.current_price?.price === amount) return record;
+  return {
+    ...record,
+    price: amount,
+    current_price: { id: 0, price: amount, name: null, active: true, is_main: true, starts_at: null, ends_at: null },
+    original_price: null,
+  };
 }
 
 const B2C_SLUG = /^(course|diploma)-([1-9]\d{0,9})$/;
