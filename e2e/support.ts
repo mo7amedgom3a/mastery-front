@@ -90,11 +90,19 @@ export async function expertApi(): Promise<APIRequestContext> {
 }
 
 /**
- * Runs SQL on the local dev database (docker `mssql_db`, `mastery_b2c_dev`) for states the API cannot
+ * Runs SQL on the local dev database (docker `mssql_db`, or `postgres_db` with E2E_DB_ENGINE=postgres) for states the API cannot
  * reach, such as an expiry in the past. Refuses unless the suite targets a local API.
  */
 export function localSql(statement: string): string {
   if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_URL)) throw new Error("localSql runs only against a local stack");
+  // The local stack runs on PostgreSQL; statements must then be valid there too.
+  if (process.env.E2E_DB_ENGINE === "postgres") {
+    return execFileSync(
+      "docker",
+      ["exec", "postgres_db", "psql", "-U", "postgres", "-d", process.env.E2E_DB_NAME ?? "mastery_b2c_dev", "-v", "ON_ERROR_STOP=1", "-qAtc", toPostgres(statement)],
+      { encoding: "utf-8" },
+    ).trim();
+  }
   // The sa password stays inside the container (its own SA_PASSWORD env); the statement is passed as $1.
   const sqlcmd =
     '/opt/mssql-tools18/bin/sqlcmd -C -I -b -h -1 -W -S localhost -U sa -P "$SA_PASSWORD" -d "$2" -Q "SET NOCOUNT ON; $1"';
@@ -103,6 +111,13 @@ export function localSql(statement: string): string {
     ["exec", "mssql_db", "sh", "-c", sqlcmd, "sqlcmd", statement, process.env.E2E_DB_NAME ?? "mastery_b2c_dev"],
     { encoding: "utf-8" },
   ).trim();
+}
+
+/** The two pieces of T-SQL the payment specs use, in PostgreSQL's words. */
+function toPostgres(statement: string): string {
+  const sql = statement.trim().replaceAll("SYSUTCDATETIME()", "(now() AT TIME ZONE 'UTC')");
+  const top = /^SELECT TOP (\d+) /.exec(sql);
+  return top ? `${sql.replace(top[0], "SELECT ").replace(/;\s*$/, "")} LIMIT ${top[1]};` : sql;
 }
 
 /**

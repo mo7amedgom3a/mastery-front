@@ -81,7 +81,7 @@ const STALE_SWEEP_SCHEDULE = `payment-stale-sweep-${process.env.E2E_PAYMENT_TASK
  */
 function forgetExpiry(paymentIntentId: string, orderId: string): void {
   localSql(
-    `UPDATE b2c.payment_intents SET status = N'pending', updated_at = DATEADD(hour, -1, SYSUTCDATETIME()) WHERE payment_intent_id = '${paymentIntentId}';` +
+    `UPDATE b2c.payment_intents SET status = N'pending', updated_at = '${new Date(Date.now() - 3_600_000).toISOString().slice(0, 19)}' WHERE payment_intent_id = '${paymentIntentId}';` +
       ` UPDATE b2c.payment_attempts SET status = N'pending', failure_code = NULL, failure_message = NULL WHERE payment_intent_id = '${paymentIntentId}';` +
       ` UPDATE b2c.orders SET status = N'pending_payment' WHERE order_id = '${orderId}';`,
   );
