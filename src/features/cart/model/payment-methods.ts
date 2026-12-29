@@ -22,6 +22,8 @@ export const PAYMENT_MARKS = {
   visa: { src: "/icons/visa.svg", name: "Visa", fit: "object-cover" },
   mastercard: { src: "/icons/mastercard.svg", name: "Mastercard", fit: "object-contain" },
   mada: { src: "/icons/Mada-01.svg", name: "مدى", fit: "object-cover" },
+  // Stripe's page offers it by itself, on devices that have it.
+  applePay: { src: "/icons/apple-pay.svg", name: "Apple Pay", fit: "object-contain" },
 } as const satisfies Record<string, PaymentMark>;
 
 /**
@@ -34,7 +36,7 @@ export const PAYMENT_METHODS: readonly PaymentMethodDef[] = [
     id: "card",
     label: "بطاقة ائتمانية أو مدى",
     description: "ادفع ببطاقة Visa أو Mastercard أو مدى عبر Stripe.",
-    marks: [PAYMENT_MARKS.visa, PAYMENT_MARKS.mastercard, PAYMENT_MARKS.mada],
+    marks: [PAYMENT_MARKS.visa, PAYMENT_MARKS.mastercard, PAYMENT_MARKS.mada, PAYMENT_MARKS.applePay],
     provider: "stripe",
   },
   {

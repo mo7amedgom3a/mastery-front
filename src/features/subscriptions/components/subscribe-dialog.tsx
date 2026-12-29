@@ -158,9 +158,7 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
       overlay={<CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراكك…" />}
     >
       <PayWays value={way} onChange={choose} disabled={checkout.busy}>
-        <CardWayRow
-          label={renews ? undefined : cardYears === null ? "بطاقة · تجديد تلقائي" : "بطاقة · دفعة واحدة"}
-        >
+        <CardWayRow>
           {renews ? (
             options.length > 1 ? (
               <ChoiceChips label="مدة الاشتراك" options={yearChips} value={cardYears} onChange={setCardYears} />

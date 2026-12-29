@@ -96,10 +96,10 @@ test("one year of a subscription is bought with its first payment", async ({ pag
   await expect(page.getByRole("button", { name: "ادفع مقدماً أو بالتقسيط" })).toHaveCount(0);
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: /بطاقة/ })).toBeChecked();
   await dialog.getByRole("radio", { name: "تقسيط شهري" }).check();
   await expect(dialog.getByText(/جدول الأقساط:/)).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).not.toBeChecked();
+  await expect(dialog.getByRole("radio", { name: /بطاقة/ })).not.toBeChecked();
   const pay = dialog.getByRole("button", { name: /ادفع القسط الأول/ });
   await expect(pay).toBeDisabled();
   await dialog.getByRole("checkbox", { name: /أوافق على سحب هذه الأقساط/ }).check();

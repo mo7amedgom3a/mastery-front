@@ -105,7 +105,7 @@ test("a plan that renews by itself, by card only", async ({ page, context, baseU
   await page.goto(`/subscriptions/${RENEWING_PLAN}`);
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: /بطاقة/ })).toBeChecked();
   await expect(dialog.getByText(/وتلغيه متى شئت/)).toBeVisible();
   // Tamara pays once, so it can't be chosen together with the renewing card.
   await expect(dialog.getByRole("radio", { name: "تمارا", exact: true })).not.toBeChecked();

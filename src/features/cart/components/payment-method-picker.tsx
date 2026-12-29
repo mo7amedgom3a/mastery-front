@@ -68,9 +68,9 @@ export function PaymentMethodPicker({ method, onMethodChange, disabled, ...tamar
 }
 
 /** The card row of a `PayWays` list: the networks say what is accepted, so no sentence does. */
-export function CardWayRow({ label = CARD?.label ?? "بطاقة", name, children }: { label?: string; name?: string; children?: ReactNode }) {
+export function CardWayRow({ children }: { children?: ReactNode }) {
   return (
-    <PayWayRow way="card" label={label} name={name ?? label} end={<Marks marks={CARD?.marks ?? []} />}>
+    <PayWayRow way="card" label="بطاقة" name={CARD?.label ?? "بطاقة"} end={<Marks marks={CARD?.marks ?? []} />}>
       {children}
     </PayWayRow>
   );
@@ -149,9 +149,9 @@ export function TamaraWayRow({
 
 function Marks({ marks }: { marks: readonly PaymentMark[] }) {
   return (
-    <ul className="m-0 flex shrink-0 list-none items-center gap-1.5 p-0" aria-label="الشبكات المقبولة">
+    <ul className="m-0 flex shrink-0 list-none items-center gap-1 p-0 sm:gap-1.5" aria-label="الشبكات المقبولة">
       {marks.map((mark) => (
-        <li key={mark.src} className="relative h-7 w-11 overflow-hidden rounded-sm border border-line bg-white">
+        <li key={mark.src} className="relative h-6 w-9 overflow-hidden sm:h-7 sm:w-11 rounded-sm border border-line bg-white">
           <Image src={mark.src} alt={mark.name} fill sizes="44px" unoptimized className={cn("p-0.5", mark.fit)} />
         </li>
       ))}
