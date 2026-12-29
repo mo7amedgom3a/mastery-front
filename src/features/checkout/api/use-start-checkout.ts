@@ -29,9 +29,11 @@ import { checkoutKey, rotateCheckoutKey, savePendingCheckout } from "../model/ch
 import { incentivesRequest, useCheckoutIncentives } from "../model/incentives-store";
 import { usePaymentRedirect } from "./use-payment-redirect";
 
-/** Who takes the payment. Tamara needs the customer's UAE mobile (9 digits, starting with 5). */
-/** For Tamara, `phone` is the full international number (`+966…`, `+971…`). */
-export type CheckoutPayment = { provider: "stripe" } | { provider: "tamara"; phone: string };
+/**
+ * Who takes the payment. By card, `payCurrency` charges a one-time purchase in the buyer's currency (SAR, AED).
+ * For Tamara, `phone` is the full international number (`+966…`, `+971…`).
+ */
+export type CheckoutPayment = { provider: "stripe"; payCurrency?: string } | { provider: "tamara"; phone: string };
 
 export type CheckoutTarget =
   /** `shippingAddress`: required when the cart holds a printed certificate. */
@@ -153,6 +155,12 @@ async function openSession(
   }
 }
 
+/** Another provider, or another currency, is another order under its own key. */
+const providerKey = (payment: CheckoutPayment) => (payment.provider === "stripe" && payment.payCurrency ? `stripe:${payment.payCurrency}` : payment.provider);
+
+const payCurrencyField = (payment: CheckoutPayment) =>
+  payment.provider === "stripe" && (payment.payCurrency === "SAR" || payment.payCurrency === "AED") ? { pay_currency: payment.payCurrency as "SAR" | "AED" } : {};
+
 function paymentFields(payment: CheckoutPayment) {
   const origin = window.location.origin;
   // The backend appends order_id and payment_intent_id (and Stripe the session id). The referral
@@ -195,7 +203,7 @@ async function prepareCart(
   // So are the coupon and vouchers: another discount is another order.
   const fingerprint = [
     "cart",
-    payment.provider,
+    providerKey(payment),
     lines
       .map((line) => {
         const addons = (line.addons ?? []).filter((addon) => addon.selected).map((addon) => addon.code).toSorted();
@@ -215,6 +223,7 @@ async function prepareCart(
       currency_code: quote.currency_code,
       quantity: 1,
       ...paymentFields(payment),
+      ...payCurrencyField(payment),
       ...whatsappField(whatsapp),
       ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(voucherIds.length ? { voucher_ids: voucherIds } : {}),
@@ -243,6 +252,7 @@ async function prepareProduct(
       quantity: 1,
       currency_code: CHECKOUT_CURRENCY,
       ...paymentFields(payment),
+      ...payCurrencyField(payment),
       ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(codes.length ? { addons: codes } : {}),
       ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
@@ -251,7 +261,7 @@ async function prepareProduct(
     // and another shipping address.
     fingerprint: [
       "product",
-      payment.provider,
+      providerKey(payment),
       productId,
       "1",
       codes.join("+"),
@@ -275,11 +285,12 @@ async function prepareDiploma(
       quantity: 1,
       currency_code: CHECKOUT_CURRENCY,
       ...paymentFields(payment),
+      ...payCurrencyField(payment),
       ...whatsappField(whatsapp),
       ...(couponCode ? { coupon_code: couponCode } : {}),
     },
     // Another coupon is another order.
-    fingerprint: `diploma|${payment.provider}|${productId}|${cohortId}|${couponCode ?? ""}`,
+    fingerprint: `diploma|${providerKey(payment)}|${productId}|${cohortId}|${couponCode ?? ""}`,
   };
 }
 

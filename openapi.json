@@ -67600,6 +67600,21 @@
             ],
             "title": "Phone Number"
           },
+          "pay_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "SAR",
+                  "AED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Currency"
+          },
           "whatsapp": {
             "anyOf": [
               {

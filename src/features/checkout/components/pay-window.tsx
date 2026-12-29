@@ -1,9 +1,12 @@
 "use client";
 
-import { Lock, ShieldCheck, X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+
+import { PayTrust } from "./pay-trust";
+import type { PayWay } from "./pay-ways";
 
 type PayWindowProps = {
   title: string;
@@ -86,8 +89,8 @@ export function SummaryRow({ label, children, strong = false }: { label: ReactNo
   );
 }
 
-/** The error, the pay button and who takes the payment. */
-export function PayAction({ error, busy, disabled, onPay, note, children }: { error: string | null; busy: boolean; disabled: boolean; onPay: () => void; note: string; children: ReactNode }) {
+/** The error, the pay button and what reassures the buyer. */
+export function PayAction({ error, busy, disabled, onPay, way, subject, children }: { error: string | null; busy: boolean; disabled: boolean; onPay: () => void; way: PayWay; subject?: string; children: ReactNode }) {
   return (
     <>
       {error ? (
@@ -105,17 +108,7 @@ export function PayAction({ error, busy, disabled, onPay, note, children }: { er
         <Lock aria-hidden="true" className="size-5 fill-none" />
         <span>{busy ? "جارٍ تجهيز الدفع…" : children}</span>
       </button>
-      <p className="m-0 flex items-center justify-center gap-1.5 text-xs leading-5 text-fg-muted [@media(max-height:740px)]:hidden">
-        <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0 fill-none" />
-        {note}
-      </p>
+      <PayTrust way={way} subject={subject} />
     </>
   );
-}
-
-/** Who takes the payment, in one short line under the button. */
-export function paymentNote(way: "card" | "installments" | "tamara", tamaraCurrency?: string): string {
-  if (way === "tamara") return `تُكمل الدفع في صفحة تمارا ب${tamaraCurrency ?? "عملة بلدك"}.`;
-  if (way === "installments") return "دفع آمن عبر Stripe، وتُحفظ بطاقتك لديه لسحب الأقساط.";
-  return "دفع آمن عبر Stripe.";
 }

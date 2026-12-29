@@ -1,6 +1,5 @@
 "use client";
 
-import { Info } from "lucide-react";
 import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 
@@ -101,6 +100,8 @@ export function TamaraWayRow({
   children?: ReactNode;
 }) {
   const reason = tamaraUnavailableReason(tamara);
+  // Tamara is down or switched off: nothing the buyer can do about it. Outside its limits, the row says them.
+  if (priced && (tamara.status === "error" || (tamara.status === "ready" && !tamara.options.available && tamara.options.reason !== "amount_out_of_range"))) return null;
   const unavailable = priced && (reason !== null || tamara.status === "loading");
   const details =
     tamara.status === "ready" && tamara.options.available && market ? (
@@ -129,12 +130,7 @@ export function TamaraWayRow({
       label={TAMARA?.label ?? "تمارا"}
       name={TAMARA?.label ?? "تمارا"}
       note={priced && reason ? reason : TAMARA?.description}
-      end={
-        <>
-          <CountriesInfo markets={markets} />
-          <TamaraLogo />
-        </>
-      }
+      end={<TamaraLogo />}
       unavailable={unavailable}
     >
       {children || details ? (
@@ -172,39 +168,6 @@ function Flag({ market, className }: { market: TamaraMarket; className?: string 
   );
 }
 
-/** Where Tamara works, behind an info button (a disclosure: it works with touch and keyboards alike). */
-function CountriesInfo({ markets }: { markets: readonly TamaraMarket[] }) {
-  const [open, setOpen] = useState(false);
-  const noteId = useId();
-  const list = markets.map((market) => `${market.nameAr} (${market.currency})`).join("، ");
-  return (
-    <div className="relative shrink-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={noteId}
-        aria-label="عن الدفع عبر تمارا"
-        onClick={() => setOpen((value) => !value)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false);
-        }}
-        className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-fg-muted hover:text-fg"
-      >
-        <Info aria-hidden="true" className="size-5 fill-none" />
-      </button>
-      <p
-        id={noteId}
-        role="note"
-        hidden={!open}
-        className="absolute end-0 top-full z-10 m-0 mt-2 w-64 rounded-panel border border-line-strong bg-surface p-3 text-sm leading-6 shadow-lg"
-      >
-        الدفع بالتقسيط عبر تمارا متاح للعملاء في: {list}، برقم جوال من البلد نفسه، ويتم الدفع بعملته.
-      </p>
-    </div>
-  );
-}
-
 function TamaraDetails({
   options,
   markets,
@@ -225,6 +188,29 @@ function TamaraDetails({
   phoneError: string | null;
 }) {
   const inputId = useId();
+  // The account's own number is one line, until the buyer wants another.
+  const [editing, setEditing] = useState(() => !market.mobilePattern.test(phone));
+  const amount = optionsStale ? (
+    <span className="font-bold text-fg">جارٍ الحساب…</span>
+  ) : (
+    <bdi dir="ltr" className="font-bold text-fg">
+      {options.currency_code} {options.amount.toFixed(2)}
+    </bdi>
+  );
+  if (!editing) {
+    return (
+      <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm leading-6 text-fg-muted">
+        <span>الإجمالي {amount}</span>
+        <span aria-hidden="true">·</span>
+        <bdi dir="ltr">
+          +{market.dial} {phone}
+        </bdi>
+        <button type="button" className="ma-link min-h-9 text-sm font-semibold" onClick={() => setEditing(true)}>
+          تغيير الرقم
+        </button>
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       {markets.length > 1 ? (
@@ -252,13 +238,7 @@ function TamaraDetails({
       ) : null}
       <p className="m-0 text-sm leading-6 text-fg-muted">
         يُدفع الطلب ب{market.currencyAr}:{" "}
-        {optionsStale ? (
-          <span className="font-bold text-fg">جارٍ الحساب…</span>
-        ) : (
-          <bdi dir="ltr" className="font-bold text-fg">
-            {options.currency_code} {options.amount.toFixed(2)}
-          </bdi>
-        )}
+        {amount}
       </p>
       <div className={cn("ma-field", phoneError && "is-error")}>
         <label htmlFor={inputId} className="ma-label">

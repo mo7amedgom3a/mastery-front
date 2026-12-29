@@ -18,10 +18,14 @@ import { tamaraUnavailableReason, type TamaraState } from "./payment-method-pick
  * price). Tamara's eligibility, local-currency amount, supported countries and widget key come
  * from the backend for that amount and the chosen country, so they follow every change. The
  * country and mobile start from the profile's phone when it is from a supported country.
+ *
+ * `oneTime`: a purchase the card page can take in the buyer's own currency. A customer with a Saudi or Emirati
+ * number then starts on Tamara when it can take the amount, and by card pays the local amount shown here
+ * (`cardLocal`) instead of one Stripe converts with its markup.
  */
-export function usePaymentChoice(total: { amount: number; currency: string } | undefined) {
+export function usePaymentChoice(total: { amount: number; currency: string } | undefined, { oneTime = false }: { oneTime?: boolean } = {}) {
   const signedIn = useAuthStore((state) => state.status === "authenticated");
-  const [chosen, setChosen] = useState<PaymentMethodId>("card");
+  const [chosen, setChosen] = useState<PaymentMethodId | null>(null);
   const [typedPhone, setTypedPhone] = useState<string | null>(null);
   const [chosenCountry, setChosenCountry] = useState<string | null>(null);
 
@@ -53,9 +57,16 @@ export function usePaymentChoice(total: { amount: number; currency: string } | u
   const optionsStale = !!market && tamara.status === "ready" && tamara.options.country_code !== market.code;
 
   // Tamara stops being an option when the amount leaves its limits: fall back to card.
-  const method: PaymentMethodId = chosen === "tamara" && !tamaraReady ? "card" : chosen;
+  const wanted: PaymentMethodId = chosen ?? (oneTime && profile ? "tamara" : "card");
+  const method: PaymentMethodId = wanted === "tamara" && !tamaraReady ? "card" : wanted;
+  const local = options.data;
+  // Outside Tamara's limits, or while it is down, the amount still holds for a card.
+  const cardLocal =
+    oneTime && profile && local && !options.isPlaceholderData && local.country_code === profile.market.code && local.reason !== "not_configured"
+      ? { amount: local.amount, currency: profile.market.currency }
+      : null;
   const payment: CheckoutPayment =
-    method === "tamara" && market ? { provider: "tamara", phone: `+${market.dial}${phone}` } : { provider: "stripe" };
+    method === "tamara" && market ? { provider: "tamara", phone: `+${market.dial}${phone}` } : { provider: "stripe", ...(cardLocal ? { payCurrency: cardLocal.currency } : {}) };
 
   return {
     method,
@@ -63,6 +74,8 @@ export function usePaymentChoice(total: { amount: number; currency: string } | u
       setChosen(next);
       trackPaymentMethod(next, total?.amount, total?.currency);
     },
+    /** What the card is charged, when that isn't the catalog's dollars. */
+    cardLocal,
     tamara,
     tamaraReady,
     /** The options with a widget key, when Tamara can take this amount; for `TamaraWidget`. */

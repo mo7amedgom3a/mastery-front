@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClientContext } from "@tanstack/react-query";
+import { Award, ChevronDown } from "lucide-react";
 import { useContext, useState } from "react";
 
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -25,7 +26,7 @@ import type { GiftDetails, useStartCheckout } from "../api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
 import { PayDialogCoupon, useProductCoupon } from "./pay-dialog-coupon";
 import { PayWayRow, PayWays, type PayWay } from "./pay-ways";
-import { PayAction, paymentNote, PayWindow, SummaryRow } from "./pay-window";
+import { PayAction, PayWindow, SummaryRow } from "./pay-window";
 
 export type PayDialogProps = {
   item: ShopItem;
@@ -61,6 +62,7 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
   const offers = useProductAddons(item, cohort === null && !gift);
   const [chosen, setChosen] = useState<AddonCode[]>([]);
   const [shipping, setShipping] = useState<ShippingDraft>(EMPTY_SHIPPING);
+  const [addonsOpen, setAddonsOpen] = useState(false);
   const [split, setSplit] = useState(false);
   // Only add-ons the product still offers count (offers load after the dialog opens).
   const selected = offers.filter((offer) => chosen.includes(offer.code));
@@ -70,7 +72,7 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
   const coupon = useProductCoupon(item, cohort?.productId ?? null);
   // The coupon discounts the product only; add-ons are never discounted.
   const price = item.priceAmount !== null ? Math.max(0, item.priceAmount - coupon.discount) + addonsAmount : null;
-  const payment = usePaymentChoice(price !== null ? { amount: price, currency: CHECKOUT_CURRENCY } : undefined);
+  const payment = usePaymentChoice(price !== null ? { amount: price, currency: CHECKOUT_CURRENCY } : undefined, { oneTime: !gift });
   // Not for a gift, and never for a live diploma.
   const installments = useInstallments({
     of: { productId: () => resolveCatalogProductId(item) },
@@ -173,14 +175,15 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
               (direct ? !installments.ready : payment.incomplete || (needsShipping && !address))
             }
             onPay={pay}
-            note={paymentNote(direct ? "installments" : tamara ? "tamara" : "card", payment.market?.currencyAr)}
+            way={way}
+            subject={item.title}
           >
             {direct ? (
               <>ادفع القسط الأول {firstPayment ? inPlan(firstPayment.amount_minor) : null}</>
             ) : tamara ? (
               "ادفع بالتقسيط مع تمارا"
             ) : (
-              <>ادفع بالبطاقة {price !== null ? <>· <Money amount={price} /></> : null}</>
+              <>ادفع بالبطاقة {payment.cardLocal ? <>· <Money {...payment.cardLocal} /></> : price !== null ? <>· <Money amount={price} /></> : null}</>
             )}
           </PayAction>
         </>
@@ -230,8 +233,26 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
       </PayWays>
       {direct ? null : (
         <>
+          {/* One line until asked for: the total and the pay button come first. */}
+          {offers.length > 0 && !addonsOpen ? (
+            <button
+              type="button"
+              aria-expanded={false}
+              disabled={checkout.busy}
+              onClick={() => setAddonsOpen(true)}
+              className="flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-start text-sm text-fg"
+            >
+              <Award aria-hidden="true" className="size-4 shrink-0 fill-none text-accent" />
+              <span className="min-w-0 flex-1 font-semibold">أضف {offers.length === 1 ? offers[0].title : "شهادة معتمدة أو مطبوعة"}</span>
+              <span className="shrink-0 text-fg-muted">
+                {offers.length > 1 ? "من " : null}
+                <Money amount={Math.min(...offers.map((offer) => offer.amount))} />
+              </span>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 fill-none text-fg-muted" />
+            </button>
+          ) : null}
           <CartLineAddons
-            addons={offers.map((offer) => ({ ...offer, selected: chosen.includes(offer.code) }))}
+            addons={(addonsOpen ? offers : []).map((offer) => ({ ...offer, selected: chosen.includes(offer.code) }))}
             lineTitle={item.title}
             disabled={checkout.busy}
             onToggle={(code, on) => {
