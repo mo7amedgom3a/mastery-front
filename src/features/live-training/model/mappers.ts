@@ -185,6 +185,9 @@ export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveT
   const endsAt = cohort?.ends_at ?? lastEndsAt(diploma);
   const schedule = (diploma.schedule ?? []) as ScheduleSlot[];
   const lastSlot = schedule[schedule.length - 1];
+  // Cohort dates imported from the LMS start at midnight, with no hour: the first session has it.
+  const startClock = toHHMM(startsAt, timezone);
+  const sessionStart = startClock === "00:00" ? toHHMM(schedule[0]?.starts_at, timezone) : startClock;
 
   return {
     id: slugId(diploma.slug),
@@ -209,7 +212,7 @@ export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveT
     starts_at: startsAt,
     ends_at: endsAt,
     sessions_count: diploma.session_count ?? schedule.length,
-    session_start: toHHMM(startsAt, timezone),
+    session_start: sessionStart,
     session_end: toHHMM(lastSlot?.ends_at ?? endsAt, timezone),
     timezone,
     timezone_label: marketing.timezone_label ?? "بتوقيت مكة",

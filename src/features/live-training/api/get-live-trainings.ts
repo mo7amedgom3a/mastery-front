@@ -17,7 +17,8 @@ const read = cachedRead(REVALIDATE_SECONDS, ["live-trainings"]);
 /** Every published live diploma as a storefront DTO (list fields + `details`). */
 const getLiveTrainingDetailDtos = cache(async (): Promise<LiveTrainingDetailDto[]> => {
   const diplomas = await listLiveDiplomas(read);
-  return diplomas.map(fromLiveDiploma);
+  // Not `map(fromLiveDiploma)`: map's index would be read as a cohort number, and an old cohort's dates shown.
+  return diplomas.map((diploma) => fromLiveDiploma(diploma));
 });
 
 /** Every published live diploma as list items: upcoming (soonest first), running, then ended. */
