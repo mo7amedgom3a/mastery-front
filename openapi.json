@@ -53584,6 +53584,16 @@
               }
             ]
           },
+          "learning_path": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyLearningPathOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "memory": {
             "anyOf": [
               {
@@ -55930,14 +55940,37 @@
         ],
         "title": "StudyMemoryOut"
       },
+      "StudyLearningPathOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "building",
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "started_at"
+        ],
+        "title": "StudyLearningPathOut",
+        "description": "A path the planner started to build in this answer. `GET /me/learning-paths` says when it is ready."
+      },
       "StudyNoteIn": {
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
               "goal",
+              "background",
               "preference",
-              "difficulty"
+              "difficulty",
+              "schedule"
             ],
             "title": "Kind"
           },
@@ -55967,8 +56000,10 @@
             "type": "string",
             "enum": [
               "goal",
+              "background",
               "preference",
-              "difficulty"
+              "difficulty",
+              "schedule"
             ],
             "title": "Kind"
           },
@@ -56302,7 +56337,7 @@
         "properties": {
           "message": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 8000,
             "minLength": 1,
             "title": "Message"
           },

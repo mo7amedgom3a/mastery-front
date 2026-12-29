@@ -15,7 +15,7 @@ import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { cn } from "@/lib/cn";
 import { formatCount, formatNumber, formatTimeOfDay } from "@/lib/format";
 
-import { artifactKindLabel, artifactProgressText, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
+import { artifactKindLabel, artifactProgressText, LONG_MESSAGE, MAX_MESSAGE, MESSAGE_FORMS, turnErrorText } from "../model/copy";
 import { messageBlock } from "../model/points";
 import type { LiveTurn, useStudyChat } from "../model/use-study-chat";
 import { uploadError, useFileUploads, type Upload } from "../model/use-file-uploads";
@@ -120,8 +120,10 @@ export function ChatPanel({
     box.style.height = `${box.scrollHeight}px`;
   }, [draft]);
 
+  const tooLong = draft.trim().length > MAX_MESSAGE;
+
   const send = async (text: string) => {
-    if (busy || blocked || !text.trim()) return;
+    if (busy || blocked || text.trim().length > MAX_MESSAGE || !text.trim()) return;
     following.current = true;
     setDraft("");
     if (await chat.send(text)) setAttached([]);
@@ -303,7 +305,8 @@ export function ChatPanel({
                   void send(draft);
                 }
               }}
-              maxLength={MAX_MESSAGE}
+              aria-invalid={tooLong || undefined}
+              aria-describedby={draft.length > LONG_MESSAGE ? "study-input-length" : undefined}
               rows={1}
               placeholder="اسأل عن أي شيء في محاضراتك"
               className="ma-input max-h-40 min-h-12 flex-1 resize-none py-3 text-base leading-6 md:text-sm"
@@ -313,7 +316,7 @@ export function ChatPanel({
                 {chat.stopping ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Square aria-hidden="true" className="size-4" />}
               </Button>
             ) : (
-              <Button type="submit" disabled={busy || !draft.trim()} aria-label="إرسال" className="ma-btn--icon shrink-0">
+              <Button type="submit" disabled={busy || tooLong || !draft.trim()} aria-label="إرسال" className="ma-btn--icon shrink-0">
                 {pending ? (
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                 ) : (
@@ -323,6 +326,11 @@ export function ChatPanel({
             )}
           </div>
         )}
+        {draft.length > LONG_MESSAGE && !blocked ? (
+          <p id="study-input-length" role="status" className={cn("m-0 px-1 text-[13px] leading-5 tabular-nums", tooLong ? "text-danger" : "text-fg-muted")}>
+            {tooLong ? `رسالتك أطول من الحد بـ ${formatNumber(draft.trim().length - MAX_MESSAGE)} حرفًا. اختصرها أو أرسلها على رسالتين.` : `${formatNumber(draft.trim().length)} من ${formatNumber(MAX_MESSAGE)} حرف`}
+          </p>
+        ) : null}
         {points ? (
           <div className="flex flex-wrap items-center gap-x-3 text-[13px] leading-5 text-fg-muted tabular-nums">
             <PointsButton points={points} />

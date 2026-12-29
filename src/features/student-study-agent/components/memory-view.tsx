@@ -64,7 +64,7 @@ export function MemoryView({ onClose }: { onClose: () => void }) {
         <>
           <Switch
             label="تذكّر ملاحظات عني"
-            hint={data.enabled ? "يحفظ أهدافك وما تفضّله وما تجده صعبًا، إذا ذكرتها في المحادثة." : "متوقف: لا يحفظ ماستري الذكي شيئًا جديدًا ولا يستخدم الملاحظات أدناه."}
+            hint={data.enabled ? "يحفظ أهدافك وعملك ووقتك وما تفضّله وما تجده صعبًا، إذا ذكرتها في المحادثة." : "متوقف: لا يحفظ ماستري الذكي شيئًا جديدًا ولا يستخدم الملاحظات أدناه."}
             checked={data.enabled}
             onChange={(on) => turn.mutate(on)}
           />
@@ -75,7 +75,7 @@ export function MemoryView({ onClose }: { onClose: () => void }) {
           ) : null}
           {data.notes.length === 0 ? (
             <p className="m-0 rounded-ctl bg-(--fill-soft) px-4 py-3 text-sm leading-6">
-              {data.enabled ? "لا ملاحظات بعد. اذكر هدفك أو طريقتك المفضّلة في المحادثة، أو أضف ملاحظة هنا." : "لا ملاحظات محفوظة."}
+              {data.enabled ? "لا ملاحظات بعد. اذكر هدفك أو عملك أو طريقتك المفضّلة في المحادثة، أو أضف ملاحظة هنا." : "لا ملاحظات محفوظة."}
             </p>
           ) : (
             <div className={cn("flex flex-col gap-5", !data.enabled && "opacity-70")}>

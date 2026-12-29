@@ -1,7 +1,10 @@
 import type { StudyArtifact, StudyArtifactKind, StudyCardRating, StudyDifficulty, StudyMode, StudyModeSettings, StudyNote, StudyPlanSession, StudyWeekday } from "@/lib/api/study";
 import { formatClock, formatCount } from "@/lib/format";
 
-export const MAX_MESSAGE = 2000;
+/** The API's limit. */
+export const MAX_MESSAGE = 8000;
+/** From here the box shows how much room is left. */
+export const LONG_MESSAGE = 7000;
 
 export const MODES: { value: StudyMode; label: string; hint: string }[] = [
   { value: "direct", label: "مباشر", hint: "إجابة واضحة من محاضراتك" },
@@ -227,6 +230,8 @@ export const NOTE_MAX = 160;
 
 export const NOTE_KINDS: { value: StudyNote["kind"]; label: string; title: string; example: string }[] = [
   { value: "goal", label: "هدف", title: "أهدافك", example: "أريد اجتياز اختبار الشهادة في مارس" },
+  { value: "background", label: "عملك", title: "عملك ومشروعك", example: "أدير متجرًا إلكترونيًا للعطور" },
   { value: "preference", label: "تفضيل", title: "ما تفضّله في الشرح", example: "أفضّل الأمثلة العملية القصيرة" },
   { value: "difficulty", label: "صعوبة", title: "ما تجده صعبًا", example: "أجد المؤشرات المالية صعبة" },
+  { value: "schedule", label: "وقتك", title: "وقتك للدراسة", example: "أدرس ساعة كل مساء" },
 ];

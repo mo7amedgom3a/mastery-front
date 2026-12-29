@@ -18,6 +18,7 @@ import { catalogProductHref } from "@/lib/shop/product-links";
 import { artifactErrorText, artifactKindLabel, artifactProgressText } from "../model/copy";
 import { ArtifactIcon } from "./artifact-icon";
 import { CitationPopover } from "./citation-popover";
+import { LearningPathCard } from "./learning-path-card";
 import { RememberedNotes } from "./memory-view";
 import { SourceList } from "./source-list";
 import { StudyPlanCard } from "./study-plan-card";
@@ -107,6 +108,7 @@ export function StudyAnswerView({
         </section>
       ) : null}
       {answer.plan ? <StudyPlanCard draft={answer.plan} draftId={runId} /> : null}
+      {answer.learning_path ? <LearningPathCard started={answer.learning_path} /> : null}
       {/* Missing from a backend older than this page. */}
       {(answer.artifacts ?? []).map((item) => (
         <ArtifactCard key={item.artifact_id} item={item} onOpen={onOpenItem} />

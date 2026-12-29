@@ -11728,6 +11728,7 @@ export interface components {
              */
             artifacts: components["schemas"]["StudyArtifactRef"][];
             plan?: components["schemas"]["StudyPlanOut"] | null;
+            learning_path?: components["schemas"]["StudyLearningPathOut"] | null;
             memory?: components["schemas"]["StudyAnswerMemoryOut"] | null;
             context?: components["schemas"]["StudyAnswerContextOut"] | null;
         };
@@ -12799,13 +12800,29 @@ export interface components {
             /** Limit */
             limit: number;
         };
+        /**
+         * StudyLearningPathOut
+         * @description A path the planner started to build in this answer. `GET /me/learning-paths` says when it is ready.
+         */
+        StudyLearningPathOut: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "building";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /** StudyNoteIn */
         StudyNoteIn: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "goal" | "preference" | "difficulty";
+            kind: "goal" | "background" | "preference" | "difficulty" | "schedule";
             /** Text */
             text: string;
         };
@@ -12820,7 +12837,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "goal" | "preference" | "difficulty";
+            kind: "goal" | "background" | "preference" | "difficulty" | "schedule";
             /** Text */
             text: string;
             /**

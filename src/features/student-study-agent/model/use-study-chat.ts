@@ -21,6 +21,7 @@ import {
   type StudyModeSettings,
   type StudyTurnEvent,
 } from "@/lib/api/study";
+import { studentMemoryKeys } from "@/lib/api/student-memory";
 import { followTurn } from "@/lib/api/turn-stream";
 import { createRequestId } from "@/lib/customer-tracking";
 import { trackAi } from "@/lib/observability/behavior";
@@ -110,14 +111,18 @@ export function useStudyChat({
       } else if (event.type === "text_reset") update((turn) => ({ ...turn, text: "" }));
       else if (event.type === "text") update((turn) => ({ ...turn, text: turn.text + event.delta }));
       else if (event.type === "final") {
-        const { kind, text, citations, suggestions, follow_ups, search_query = null, artifacts = [], plan = null, memory = null } = event;
+        const { kind, text, citations, suggestions, follow_ups, search_query = null, artifacts = [], plan = null, learning_path = null, memory = null } = event;
         trackReply(kind);
-        settle({ status: "done", answer: { kind, text, citations, suggestions, follow_ups, search_query, artifacts, plan, memory } });
+        settle({ status: "done", answer: { kind, text, citations, suggestions, follow_ups, search_query, artifacts, plan, learning_path, memory } });
         if (artifacts.length > 0) {
           void queryClient.invalidateQueries({ queryKey: studyKeys.artifacts() });
           void queryClient.invalidateQueries({ queryKey: studyKeys.home() });
         }
-        if (memory) void queryClient.invalidateQueries({ queryKey: studyKeys.memory() });
+        if (memory) {
+          void queryClient.invalidateQueries({ queryKey: studyKeys.memory() });
+          // The same notes, on «رؤى التعلم».
+          void queryClient.invalidateQueries({ queryKey: studentMemoryKeys.all });
+        }
         // The agent may have marked a lesson as studied.
         void queryClient.invalidateQueries({ queryKey: [...studyKeys.all, "outline"] });
       } else {
@@ -154,8 +159,8 @@ export function useStudyChat({
    */
   const send = async (raw: string, fresh?: StudyScope): Promise<boolean> => {
     const target = fresh ? null : conversationId;
-    const message = raw.trim().slice(0, MAX_MESSAGE);
-    if (!message || sending.current || (runningId && !fresh)) return false;
+    const message = raw.trim();
+    if (!message || message.length > MAX_MESSAGE || sending.current || (runningId && !fresh)) return false;
     sending.current = true;
     setError(null);
     setPending(message);
