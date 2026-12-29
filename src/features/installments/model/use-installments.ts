@@ -20,7 +20,7 @@ export type InstallmentsOf = { productId: () => Promise<string> } | { planId: st
 export type InstallmentsState = ReturnType<typeof useInstallments>;
 
 /**
- * Direct installments, the «قسّط الآن» tab: the plans offered for this item, the one picked and the customer's
+ * Direct installments, the «تقسيط شهري» way to pay: the plans offered for this item, the one picked and the customer's
  * consent. `itemKey` names the item in the cache. The consent belongs to one plan, total and text: when any of
  * them changes, the box is empty again.
  */
