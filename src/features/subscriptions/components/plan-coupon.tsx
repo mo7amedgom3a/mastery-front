@@ -49,8 +49,11 @@ export function usePlanCoupon(plan: Pick<PlanVM, "id" | "slug" | "amount">, { se
   return { code, quote, applied, auto, checking, appliedCode: applied?.coupon_code ?? fallback };
 }
 
-/** `oneTime`: a gifted plan, paid once: no first period, no renewal price. */
-export function PlanCoupon({ state, oneTime = false }: { state: ReturnType<typeof usePlanCoupon>; oneTime?: boolean }) {
+/**
+ * `oneTime`: a gifted plan, paid once: no first period, no renewal price.
+ * `compact`: one line for the discount and the input behind a link (see `CouponBox`).
+ */
+export function PlanCoupon({ state, oneTime = false, compact = false }: { state: ReturnType<typeof usePlanCoupon>; oneTime?: boolean; compact?: boolean }) {
   const { code, quote, applied, checking } = state;
   const setCoupon = useCheckoutIncentives((s) => s.setCoupon);
   const money = (amount: string) => (
@@ -72,6 +75,7 @@ export function PlanCoupon({ state, oneTime = false }: { state: ReturnType<typeo
     <CouponBox
       code={code}
       message={message}
+      compact={compact}
       onApply={setCoupon}
       onRemove={() => setCoupon(null)}
       applied={

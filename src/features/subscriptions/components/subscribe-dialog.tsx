@@ -1,23 +1,20 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useState } from "react";
 
-import { PaymentMethodPicker } from "@/features/cart/components/payment-method-picker";
+import { CardWayRow, TamaraWayRow } from "@/features/cart/components/payment-method-picker";
 import { TamaraWidget } from "@/features/cart/components/tamara-widget";
 import { usePaymentChoice } from "@/features/cart/components/use-payment-choice";
 import type { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
-import { PayAction, paymentNote, PayWindow, SummaryRow, type PayTab } from "@/features/checkout/components/pay-window";
+import { ChoiceChips, PayWayRow, PayWays, type PayWay } from "@/features/checkout/components/pay-ways";
+import { PayAction, paymentNote, PayWindow, SummaryRow } from "@/features/checkout/components/pay-window";
 import { InstallmentsConsent, InstallmentsHint, InstallmentsPanel, InstallmentsTotal } from "@/features/installments/components/installments-panel";
 import { useInstallments } from "@/features/installments/model/use-installments";
-import { cn } from "@/lib/cn";
 import { formatDate, formatMoney, fromMinor } from "@/lib/format";
 
 import { yearsText, type Interval, type PlanVM } from "../model/plans";
 import { PlanCoupon, usePlanCoupon } from "./plan-coupon";
-
-/** Renews by itself, or paid once for this many years. */
-type Term = "renewing" | number;
 
 type SubscribeDialogProps = {
   plan: Pick<PlanVM, "id" | "slug" | "title" | "amount">;
@@ -33,28 +30,41 @@ type SubscribeDialogProps = {
 );
 
 /**
- * «اشترك الآن»: renew by card until cancelled, pay one or more years once (card or Tamara), or split one year into
- * monthly payments in the second tab. Also adds years from "my subscription", which are always paid at once.
+ * «اشترك الآن», on one page: a list of ways to pay, each opening its own choices. By card the plan renews by
+ * itself, or is paid once for one or more years behind a link; Tamara is paid once, so choosing it asks for the
+ * years; an annual plan can also be split into the academy's monthly payments. Also adds years from
+ * "my subscription", which are always paid at once.
  */
 export function SubscribeDialog({ plan, years: options, interval, checkout, onClose, renews, returnTo }: SubscribeDialogProps) {
-  const [term, setTerm] = useState<Term>(renews ? (options[0] ?? 1) : "renewing");
-  const [tab, setTab] = useState<PayTab>("now");
-  const years = term === "renewing" ? undefined : term;
+  const [way, setWay] = useState<PayWay>("card");
+  // By card: null renews by itself, a number is that many years paid once. Added years are always paid once.
+  const [cardYears, setCardYears] = useState<number | null>(renews ? (options[0] ?? 1) : null);
+  const [tamaraYears, setTamaraYears] = useState<number>(options[0] ?? 1);
+  const direct = way === "installments";
+  const tamara = way === "tamara";
+  const years = tamara ? tamaraYears : way === "card" ? (cardYears ?? undefined) : undefined;
   const coupon = usePlanCoupon(plan, { beforePaying: true, always: true, years });
   const quote = coupon.quote.data;
   // Only a payment made once can go through Tamara, which can't charge again by itself.
   const payment = usePaymentChoice(quote && years ? { amount: Number(quote.total), currency: quote.currency_code } : undefined);
   // One year of an annual plan. Years added to a subscription are paid at once.
   const installments = useInstallments({ of: { planId: plan.id }, itemKey: plan.id, couponCode: coupon.appliedCode, enabled: interval === "year" });
-  const direct = tab === "installments" && installments.offered;
+  // The offer can be withdrawn once the backend answers: its row goes, and the choice goes back to the card.
+  if (direct && !installments.offered) setWay("card");
   const firstPayment = installments.option?.payments[0];
-  const tamara = !direct && payment.payment.provider === "tamara";
   const money = (amount: string | number, currency = quote?.currency_code) => (
     <bdi dir="ltr" className="tabular-nums">
       {formatMoney(Number(amount), currency)}
     </bdi>
   );
   const every = interval === "month" ? "كل شهر" : "كل سنة";
+  const yearChips = options.map((value) => ({ value, label: yearsText(value), name: yearsText(value) }));
+
+  const choose = (next: PayWay) => {
+    checkout.clearError();
+    setWay(next);
+    if (next !== "installments") payment.setMethod(next);
+  };
 
   const pay = () => {
     if (direct) {
@@ -66,11 +76,14 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
     void checkout.start({
       mode: "subscription",
       planId: plan.id,
-      ...(years ? { prepaidYears: years, renews: renews?.subscriptionId, payment: payment.payment } : {}),
+      // The provider follows the chosen row, never what was chosen before it.
+      ...(years ? { prepaidYears: years, renews: renews?.subscriptionId, payment: tamara ? payment.payment : ({ provider: "stripe" } as const) } : {}),
       couponCode: coupon.appliedCode,
       returnTo,
     });
   };
+
+  const discounted = quote && Number(quote.discount) > 0;
 
   return (
     <PayWindow
@@ -78,36 +91,32 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
       subject={plan.title}
       busy={checkout.busy}
       onClose={onClose}
-      tabs={
-        installments.offered
-          ? {
-              active: tab,
-              onChange: (next) => {
-                checkout.clearError();
-                setTab(next);
-              },
-              now: <>{money(plan.amount, undefined)} للسنة</>,
-              installments: <InstallmentsHint state={installments} />,
-            }
-          : undefined
-      }
       summary={
         <>
-          <h3 className="m-0 text-base font-bold">ملخّص الاشتراك</h3>
-          {quote ? <SummaryRow label={direct || !years ? "سعر الباقة" : yearsText(years)}>{money(direct ? plan.amount : quote.subtotal)}</SummaryRow> : null}
-          {!direct && quote && Number(quote.discount) > 0 ? <SummaryRow label="الخصم">{money(-Number(quote.discount))}</SummaryRow> : null}
-          {!direct && quote && Number(quote.tax) > 0 ? <SummaryRow label="ضريبة القيمة المضافة">{money(quote.tax)}</SummaryRow> : null}
-          <PlanCoupon state={coupon} />
           {direct ? (
             <InstallmentsTotal state={installments} />
           ) : (
-            <div aria-live="polite" className="flex flex-col gap-2">
+            <div aria-live="polite" className="flex flex-col gap-1">
               <SummaryRow label={years ? `الإجمالي (${yearsText(years)})` : "تدفع اليوم"} strong>
-                {quote ? money(quote.total) : <span className="text-sm font-medium text-fg-muted">{coupon.quote.isError ? "—" : "جارٍ الحساب…"}</span>}
+                {quote ? (
+                  <span className="flex items-baseline gap-2">
+                    {discounted ? <s className="text-base font-medium text-fg-muted">{money(quote.subtotal)}</s> : null}
+                    {money(quote.total)}
+                  </span>
+                ) : (
+                  <span className="text-sm font-medium text-fg-muted">{coupon.quote.isError ? "—" : "جارٍ الحساب…"}</span>
+                )}
               </SummaryRow>
-              {quote && !years ? (
+              {quote ? (
                 <p className="m-0 text-sm leading-6 text-fg-muted">
-                  ثم {money(quote.renewal_total)} {every} حتى توقف التجديد.
+                  {years ? (
+                    <>دفعة واحدة، دون تجديد تلقائي.{renews?.paidUntil ? ` تبدأ بعد ${formatDate(renews.paidUntil)}.` : ""}</>
+                  ) : (
+                    <>
+                      ثم {money(quote.renewal_total)} {every}، وتلغيه متى شئت.
+                    </>
+                  )}
+                  {Number(quote.tax) > 0 ? <> يشمل ضريبة القيمة المضافة {money(quote.tax)}.</> : null}
                 </p>
               ) : null}
             </div>
@@ -120,8 +129,9 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
               </button>
             </p>
           ) : null}
+          {direct ? null : <PlanCoupon state={coupon} compact />}
           {/* As in the pay dialog: Tamara's widget sits under the price, and loads only once Tamara is chosen. */}
-          {tamara && payment.widgetOptions ? <TamaraWidget options={payment.widgetOptions} placement="cart" /> : null}
+          {tamara && payment.method === "tamara" && payment.widgetOptions ? <TamaraWidget options={payment.widgetOptions} placement="cart" /> : null}
         </>
       }
       action={
@@ -130,7 +140,8 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
           <PayAction
             error={checkout.error}
             busy={checkout.busy}
-            disabled={!quote || coupon.quote.isFetching || (direct ? !installments.ready : payment.incomplete)}
+            // Tamara chosen but not ready (still answering, or refused this amount) must never fall through to a card payment.
+            disabled={!quote || coupon.quote.isFetching || (direct ? !installments.ready : tamara ? payment.method !== "tamara" || payment.incomplete : false)}
             onPay={pay}
             note={paymentNote(direct ? "installments" : tamara ? "tamara" : "card", payment.market?.currencyAr)}
           >
@@ -146,34 +157,31 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
       }
       overlay={<CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} preparingText="جارٍ تجهيز اشتراكك…" />}
     >
-      {direct ? (
-        <InstallmentsPanel state={installments} about="سنة واحدة من الاشتراك، دون تجديد تلقائي." />
-      ) : (
-        <>
+      <PayWays value={way} onChange={choose} disabled={checkout.busy}>
+        <CardWayRow
+          label={renews ? undefined : cardYears === null ? "بطاقة · تجديد تلقائي" : "بطاقة · دفعة واحدة"}
+        >
           {renews ? (
-            <p className="m-0 leading-7 text-fg-muted">
-              ادفع المدة التي تختارها مرة واحدة، دون تجديد تلقائي.
-              {renews.paidUntil ? ` تُضاف المدة الجديدة بعد ${formatDate(renews.paidUntil)}، فلا تخسر أي يوم مدفوع.` : ""}
-            </p>
-          ) : null}
-          <TermChoice
-            term={term}
-            disabled={checkout.busy}
-            onChange={(next) => {
-              checkout.clearError();
-              setTerm(next);
-            }}
-            renewing={interval ? { price: money(plan.amount, undefined), every } : null}
-            years={options}
-          />
-          <PaymentMethodPicker
-            method={payment.method}
-            onMethodChange={(method) => {
-              checkout.clearError();
-              payment.setMethod(method);
-            }}
+            options.length > 1 ? (
+              <ChoiceChips label="مدة الاشتراك" options={yearChips} value={cardYears} onChange={setCardYears} />
+            ) : null
+          ) : options.length === 0 ? null : cardYears === null ? (
+            <button type="button" className="ma-link min-h-9 self-start text-sm font-semibold" onClick={() => setCardYears(options[0] ?? 1)}>
+              أو ادفع مرة واحدة دون تجديد
+            </button>
+          ) : (
+            <>
+              <ChoiceChips label="مدة الاشتراك" options={yearChips} value={cardYears} onChange={setCardYears} />
+              <button type="button" className="ma-link min-h-9 self-start text-sm font-semibold" onClick={() => setCardYears(null)}>
+                العودة إلى التجديد التلقائي
+              </button>
+            </>
+          )}
+        </CardWayRow>
+        {/* Tamara pays once: without years to pay at once (a monthly plan) it isn't a way to pay at all. */}
+        {options.length > 0 ? (
+          <TamaraWayRow
             tamara={payment.tamara}
-            tamaraBlocked={years ? null : options.length > 0 ? "تمارا لا تدعم التجديد التلقائي. اختر مدة تُدفع مرة واحدة لتدفع بها." : "تمارا لا تدعم التجديد التلقائي."}
             markets={payment.markets}
             market={payment.market}
             onCountryChange={(code) => {
@@ -184,71 +192,27 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
             phone={payment.phone}
             onPhoneChange={payment.setPhone}
             phoneError={payment.phoneError}
-            disabled={checkout.busy}
-          />
-        </>
-      )}
-    </PayWindow>
-  );
-}
-
-/** How long to subscribe for: a card each, with what happens at the end. */
-function TermChoice({
-  term,
-  onChange,
-  disabled,
-  renewing,
-  years,
-}: {
-  term: Term;
-  onChange: (term: Term) => void;
-  disabled: boolean;
-  renewing: { price: ReactNode; every: string } | null;
-  years: readonly number[];
-}) {
-  const name = useId();
-  const card = (value: Term, label: string, text: ReactNode) => (
-    <label
-      key={value}
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-panel border-2 p-4 transition-colors",
-        value === term ? "border-accent bg-accent/10" : "border-line hover:border-line-strong",
-        value === "renewing" && "sm:col-span-full",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={value === term}
-        onChange={() => onChange(value)}
-        aria-describedby={`${name}-${value}`}
-        aria-label={label}
-        className="mt-1.5 size-4 shrink-0 cursor-pointer accent-[var(--accent)]"
-      />
-      <span className="flex min-w-0 flex-col">
-        <span className="font-bold">{label}</span>
-        <span id={`${name}-${value}`} className="text-sm leading-6 text-fg-muted">
-          {text}
-        </span>
-      </span>
-    </label>
-  );
-  return (
-    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
-      <legend className="mb-3 p-0 text-base font-bold">مدة الاشتراك</legend>
-      <div className={cn("grid gap-3", years.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-        {renewing ? (
-          card(
-            "renewing",
-            "تجديد تلقائي",
-            <>
-              {renewing.price} {renewing.every} بالبطاقة، وتوقفه متى شئت.
-              <span className="mt-1 block font-medium text-fg">ملاحظة: هذا الخيار لا يدعم الدفع عبر تمارا.</span>
-            </>,
-          )
+            priced={false}
+          >
+            <ChoiceChips label="مدة الاشتراك" options={yearChips} value={tamaraYears} onChange={setTamaraYears} />
+          </TamaraWayRow>
         ) : null}
-        {years.map((value) => card(value, yearsText(value), "دفعة واحدة، دون تجديد."))}
-      </div>
-    </fieldset>
+        {installments.offered ? (
+          <PayWayRow
+            way="installments"
+            label="تقسيط شهري"
+            name="تقسيط شهري"
+            note="بلا فوائد ولا رسوم"
+            end={
+              <span className="text-sm font-bold">
+                <InstallmentsHint state={installments} />
+              </span>
+            }
+          >
+            <InstallmentsPanel state={installments} about="سنة واحدة من الاشتراك، دون تجديد تلقائي." />
+          </PayWayRow>
+        ) : null}
+      </PayWays>
+    </PayWindow>
   );
 }

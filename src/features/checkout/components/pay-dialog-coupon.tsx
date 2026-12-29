@@ -95,6 +95,7 @@ export function PayDialogCoupon({ state, disabled }: { state: ProductCouponState
       code={code}
       message={message}
       disabled={disabled}
+      compact
       onApply={(next) => setCode(next.toUpperCase())}
       onRemove={() => setCode(null)}
       applied={applied ? { code: applied.code, auto: applied.auto, discount: <Money amount={discount} /> } : null}

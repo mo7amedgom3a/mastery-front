@@ -2,8 +2,9 @@
 
 import { Info } from "lucide-react";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
+import { PayWayRow, PayWays } from "@/features/checkout/components/pay-ways";
 import { cn } from "@/lib/cn";
 import type { TamaraOptionsResponse } from "@/lib/api/commerce";
 import type { PaymentMethodId } from "@/lib/shop/contract";
@@ -32,9 +33,8 @@ export function tamaraUnavailableReason(tamara: TamaraState): string | null {
   return "تمارا غير متاحة حالياً لهذا الطلب.";
 }
 
-type PaymentMethodPickerProps = {
-  method: PaymentMethodId;
-  onMethodChange: (method: PaymentMethodId) => void;
+/** What Tamara needs to show and collect; `usePaymentChoice` returns all of it. */
+export type TamaraRowProps = {
   tamara: TamaraState;
   /** Countries Tamara works in (default first) and the one chosen for this payment. */
   markets: readonly TamaraMarket[];
@@ -46,15 +46,42 @@ type PaymentMethodPickerProps = {
   onPhoneChange: (phone: string) => void;
   /** Shown once the visitor tried to pay with an invalid number. */
   phoneError: string | null;
-  disabled: boolean;
-  /** Why Tamara can't take this purchase, whatever its price: a subscription that renews by itself. */
-  tamaraBlocked?: string | null;
 };
 
-/** The ways to pay: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
-export function PaymentMethodPicker({
-  method,
-  onMethodChange,
+type PaymentMethodPickerProps = TamaraRowProps & {
+  method: PaymentMethodId;
+  onMethodChange: (method: PaymentMethodId) => void;
+  disabled: boolean;
+};
+
+const CARD = PAYMENT_METHODS.find((method) => method.id === "card");
+const TAMARA = PAYMENT_METHODS.find((method) => method.id === "tamara");
+
+/** The ways to pay an order: card (Stripe) or Tamara instalments, for customers in Tamara's countries. */
+export function PaymentMethodPicker({ method, onMethodChange, disabled, ...tamara }: PaymentMethodPickerProps) {
+  return (
+    <PayWays value={method} onChange={(way) => (way === "installments" ? undefined : onMethodChange(way))} disabled={disabled}>
+      <CardWayRow />
+      <TamaraWayRow {...tamara} />
+    </PayWays>
+  );
+}
+
+/** The card row of a `PayWays` list: the networks say what is accepted, so no sentence does. */
+export function CardWayRow({ label = CARD?.label ?? "بطاقة", name, children }: { label?: string; name?: string; children?: ReactNode }) {
+  return (
+    <PayWayRow way="card" label={label} name={name ?? label} end={<Marks marks={CARD?.marks ?? []} />}>
+      {children}
+    </PayWayRow>
+  );
+}
+
+/**
+ * The Tamara row of a `PayWays` list (guidelines §2.3: the provider label, a short reassurance and the gradient
+ * logo). Chosen, it asks for the country and the mobile number. `children` come before those, for what
+ * Tamara's price depends on.
+ */
+export function TamaraWayRow({
   tamara,
   markets,
   market,
@@ -63,74 +90,60 @@ export function PaymentMethodPicker({
   phone,
   onPhoneChange,
   phoneError,
-  disabled,
-  tamaraBlocked = null,
-}: PaymentMethodPickerProps) {
-  const name = useId();
-  const tamaraReason = tamaraBlocked ?? tamaraUnavailableReason(tamara);
-
+  priced = true,
+  children,
+}: TamaraRowProps & {
+  /**
+   * False while the amount depends on a choice made inside the row (the years of a subscription): the row can
+   * then be chosen before Tamara has answered, and says so inside if it can't take the amount.
+   */
+  priced?: boolean;
+  children?: ReactNode;
+}) {
+  const reason = tamaraUnavailableReason(tamara);
+  const unavailable = priced && (reason !== null || tamara.status === "loading");
+  const details =
+    tamara.status === "ready" && tamara.options.available && market ? (
+      <TamaraDetails
+        options={tamara.options}
+        markets={markets}
+        market={market}
+        onCountryChange={onCountryChange}
+        optionsStale={optionsStale}
+        phone={phone}
+        onPhoneChange={onPhoneChange}
+        phoneError={phoneError}
+      />
+    ) : !priced && reason ? (
+      <p role="alert" className="m-0 border-s-4 border-pink ps-3 text-sm leading-6 font-medium">
+        {reason}
+      </p>
+    ) : !priced ? (
+      <div role="status" className="h-24 animate-pulse rounded-control bg-fg/[0.06]">
+        <span className="sr-only">جارٍ التحقق من تمارا…</span>
+      </div>
+    ) : null;
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" disabled={disabled}>
-      <legend className="mb-3 p-0 text-base font-bold">طريقة الدفع</legend>
-      {PAYMENT_METHODS.map((def) => {
-        const isTamara = def.id === "tamara";
-        const unavailable = isTamara && (tamaraReason !== null || tamara.status === "loading");
-        const selected = method === def.id;
-        return (
-          <div
-            key={def.id}
-            className={cn(
-              "flex flex-col gap-3 rounded-panel border p-4 transition-colors",
-              selected ? "border-accent" : "border-line",
-              unavailable && "opacity-60",
-            )}
-          >
-            {/* Guidelines §2.3: the provider label, a short reassurance and the gradient logo. */}
-            <div className="flex items-start gap-3">
-              <input
-                id={`${name}-${def.id}`}
-                type="radio"
-                name={name}
-                value={def.id}
-                checked={selected}
-                disabled={unavailable}
-                onChange={() => onMethodChange(def.id)}
-                aria-describedby={`${name}-${def.id}-text`}
-                className="mt-1.5 size-4 shrink-0 cursor-pointer accent-[var(--accent)]"
-              />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <span className="flex items-center gap-1">
-                    <label htmlFor={`${name}-${def.id}`} className="cursor-pointer font-bold">
-                      {def.label}
-                    </label>
-                    {isTamara ? <CountriesInfo markets={markets} /> : null}
-                  </span>
-                  {isTamara ? <TamaraLogo /> : <Marks marks={def.marks} />}
-                </div>
-                <p id={`${name}-${def.id}-text`} className="m-0 text-sm leading-6 text-fg-muted">
-                  {isTamara && tamaraReason ? tamaraReason : def.description}
-                </p>
-                {isTamara && markets.length ? <CountryFlags markets={markets} /> : null}
-              </div>
-            </div>
-
-            {isTamara && selected && tamara.status === "ready" && tamara.options.available && market ? (
-              <TamaraDetails
-                options={tamara.options}
-                markets={markets}
-                market={market}
-                onCountryChange={onCountryChange}
-                optionsStale={optionsStale}
-                phone={phone}
-                onPhoneChange={onPhoneChange}
-                phoneError={phoneError}
-              />
-            ) : null}
-          </div>
-        );
-      })}
-    </fieldset>
+    <PayWayRow
+      way="tamara"
+      label={TAMARA?.label ?? "تمارا"}
+      name={TAMARA?.label ?? "تمارا"}
+      note={priced && reason ? reason : TAMARA?.description}
+      end={
+        <>
+          <CountriesInfo markets={markets} />
+          <TamaraLogo />
+        </>
+      }
+      unavailable={unavailable}
+    >
+      {children || details ? (
+        <>
+          {children}
+          {details}
+        </>
+      ) : null}
+    </PayWayRow>
   );
 }
 
@@ -159,20 +172,6 @@ function Flag({ market, className }: { market: TamaraMarket; className?: string 
   );
 }
 
-/** The countries Tamara can be used in, each with its flag. */
-function CountryFlags({ markets }: { markets: readonly TamaraMarket[] }) {
-  return (
-    <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 text-xs text-fg-muted" aria-label="الدول المتاحة لتمارا">
-      {markets.map((market) => (
-        <li key={market.code} className="flex items-center gap-1.5">
-          <Flag market={market} />
-          {market.nameAr}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Where Tamara works, behind an info button (a disclosure: it works with touch and keyboards alike). */
 function CountriesInfo({ markets }: { markets: readonly TamaraMarket[] }) {
   const [open, setOpen] = useState(false);
@@ -198,7 +197,7 @@ function CountriesInfo({ markets }: { markets: readonly TamaraMarket[] }) {
         id={noteId}
         role="note"
         hidden={!open}
-        className="absolute start-0 top-full z-10 m-0 mt-2 w-64 rounded-panel border border-line-strong bg-surface p-3 text-sm leading-6 shadow-lg"
+        className="absolute end-0 top-full z-10 m-0 mt-2 w-64 rounded-panel border border-line-strong bg-surface p-3 text-sm leading-6 shadow-lg"
       >
         الدفع بالتقسيط عبر تمارا متاح للعملاء في: {list}، برقم جوال من البلد نفسه، ويتم الدفع بعملته.
       </p>
@@ -227,7 +226,7 @@ function TamaraDetails({
 }) {
   const inputId = useId();
   return (
-    <div className="flex flex-col gap-4 ps-7">
+    <div className="flex flex-col gap-4">
       {markets.length > 1 ? (
         <div role="radiogroup" aria-label="بلد رقم الجوال" className="flex flex-wrap gap-2">
           {markets.map((candidate) => {

@@ -70,14 +70,8 @@ function IndividualSubscribe({ plan, preview }: { plan: PlanVM; preview: boolean
         </Button>
       )}
 
-      {preview ? null : <PlanCoupon state={coupon} />}
-
-      <p className="m-0 flex items-start gap-2 text-sm leading-6 text-fg-muted">
-        <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 fill-none" />
-        {plan.prepaidYears.length > 0
-          ? "دفع آمن. تختار في الخطوة التالية: تجديد تلقائي بالبطاقة، أو دفعة واحدة بالبطاقة أو تمارا."
-          : `دفع آمن بالبطاقة عبر Stripe. يتجدد الاشتراك تلقائياً ${plan.interval === "year" ? "كل سنة" : "كل شهر"} ويمكنك إلغاؤه متى شئت.`}
-      </p>
+      {/* How it is paid and renewed is the pay window's to say, where it is chosen. */}
+      {preview ? null : <PlanCoupon state={coupon} compact />}
       {preview ? null : <GiftButton what={{ kind: "plan", plan }} />}
       {open ? (
         <SubscribeDialog plan={plan} interval={plan.interval} years={plan.prepaidYears} checkout={checkout} onClose={() => setOpen(false)} returnTo={returnAfterPaying(plan)} />

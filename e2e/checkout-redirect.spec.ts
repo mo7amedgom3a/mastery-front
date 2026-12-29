@@ -175,6 +175,8 @@ test("the buy-now coupon reaches checkout", async ({ page }) => {
   await hydrated(buy);
   await buy.click();
   const dialog = page.getByRole("dialog");
+  // The code field stays behind its link until the customer asks for it.
+  await dialog.getByRole("button", { name: "لديك كود خصم؟" }).click();
   const coupon = dialog.getByPlaceholder("أدخل الكود");
   await coupon.fill("E2E10");
   await coupon.press("Enter");

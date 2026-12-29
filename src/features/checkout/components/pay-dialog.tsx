@@ -6,7 +6,7 @@ import { useContext, useState } from "react";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Money } from "@/components/shop/money";
 import { CartLineAddons } from "@/features/cart/components/cart-line-addons";
-import { PaymentMethodPicker } from "@/features/cart/components/payment-method-picker";
+import { CardWayRow, TamaraWayRow } from "@/features/cart/components/payment-method-picker";
 import { EMPTY_SHIPPING, shippingAddress, ShippingAddressForm, type ShippingDraft } from "@/features/cart/components/shipping-address-form";
 import { TamaraWidget } from "@/features/cart/components/tamara-widget";
 import { usePaymentChoice } from "@/features/cart/components/use-payment-choice";
@@ -23,7 +23,8 @@ import { useProductAddons } from "../api/product-addons";
 import type { GiftDetails, useStartCheckout } from "../api/use-start-checkout";
 import { CheckoutRedirectOverlay } from "./checkout-redirect-overlay";
 import { PayDialogCoupon, useProductCoupon } from "./pay-dialog-coupon";
-import { PayAction, paymentNote, PayWindow, SummaryRow, type PayTab } from "./pay-window";
+import { PayWayRow, PayWays, type PayWay } from "./pay-ways";
+import { PayAction, paymentNote, PayWindow, SummaryRow } from "./pay-window";
 
 export type PayDialogProps = {
   item: ShopItem;
@@ -34,7 +35,8 @@ export type PayDialogProps = {
 };
 
 /**
- * «اشترِ الآن»: pay for one product now (card via Stripe, or Tamara), or in the academy's own installments.
+ * «اشترِ الآن», on one page: pay for one product by card (Stripe), through Tamara, or in the academy's own
+ * monthly installments. Each is a row that opens its own choices.
  * Product pages are static and don't mount React Query; the dialog brings its own client there.
  */
 export default function PayDialogWithQueries(props: PayDialogProps) {
@@ -56,7 +58,7 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
   const offers = useProductAddons(item, cohort === null && !gift);
   const [chosen, setChosen] = useState<AddonCode[]>([]);
   const [shipping, setShipping] = useState<ShippingDraft>(EMPTY_SHIPPING);
-  const [tab, setTab] = useState<PayTab>("now");
+  const [split, setSplit] = useState(false);
   // Only add-ons the product still offers count (offers load after the dialog opens).
   const selected = offers.filter((offer) => chosen.includes(offer.code));
   const addonsAmount = selected.reduce((sum, offer) => sum + offer.amount, 0);
@@ -73,9 +75,11 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
     couponCode: coupon.appliedCode,
     enabled: !gift && item.kind !== "live_diploma" && Boolean(item.priceAmount),
   });
-  const direct = tab === "installments" && installments.offered;
+  const direct = split && installments.offered;
+  // Tamara leaves by itself when the amount leaves its limits (`usePaymentChoice`), back to the card.
+  const way: PayWay = direct ? "installments" : payment.method;
   const firstPayment = installments.option?.payments[0];
-  const tamara = !direct && payment.payment.provider === "tamara";
+  const tamara = way === "tamara";
   const inPlan = (minor: number) => <Money amount={fromMinor(minor)} currency={installments.quote?.currency_code ?? undefined} />;
 
   const pay = () => {
@@ -107,47 +111,45 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
       subject={item.title}
       busy={checkout.busy}
       onClose={onClose}
-      tabs={
-        installments.offered
-          ? {
-              active: tab,
-              onChange: (next) => {
-                checkout.clearError();
-                setTab(next);
-              },
-              now: price !== null ? <><Money amount={price} /> مرة واحدة</> : "مرة واحدة",
-              installments: <InstallmentsHint state={installments} />,
-            }
-          : undefined
-      }
       summary={
         <>
-          <h3 className="m-0 text-base font-bold">ملخّص الطلب</h3>
-          {item.priceAmount !== null ? (
-            <SummaryRow label="السعر">
-              <Money amount={item.priceAmount} />
-            </SummaryRow>
-          ) : null}
-          {coupon.discount > 0 ? (
-            <SummaryRow label="الخصم">
-              <Money amount={-coupon.discount} />
-            </SummaryRow>
-          ) : null}
-          {direct
-            ? null
-            : selected.map((offer) => (
+          {/* The lines only when there is more than one thing to add up. */}
+          {!direct && selected.length > 0 && item.priceAmount !== null ? (
+            <>
+              <SummaryRow label="السعر">
+                <Money amount={item.priceAmount} />
+              </SummaryRow>
+              {coupon.discount > 0 ? (
+                <SummaryRow label="الخصم">
+                  <Money amount={-coupon.discount} />
+                </SummaryRow>
+              ) : null}
+              {selected.map((offer) => (
                 <SummaryRow key={offer.code} label={offer.title}>
                   <Money amount={offer.amount} />
                 </SummaryRow>
               ))}
-          {item.priceAmount !== null && item.priceAmount > 0 ? <PayDialogCoupon state={coupon} disabled={checkout.busy} /> : null}
+            </>
+          ) : null}
           {direct ? (
             <InstallmentsTotal state={installments} />
           ) : (
             <SummaryRow label="الإجمالي" strong>
-              {price !== null ? <Money amount={price} /> : "—"}
+              {price !== null ? (
+                <span className="flex items-baseline gap-2">
+                  {coupon.discount > 0 && selected.length === 0 && item.priceAmount !== null ? (
+                    <s className="text-base font-medium text-fg-muted">
+                      <Money amount={item.priceAmount} />
+                    </s>
+                  ) : null}
+                  <Money amount={price} />
+                </span>
+              ) : (
+                "—"
+              )}
             </SummaryRow>
           )}
+          {item.priceAmount !== null && item.priceAmount > 0 ? <PayDialogCoupon state={coupon} disabled={checkout.busy} /> : null}
           {/* Guidelines §2.1: once Tamara is chosen, its product widget sits directly below the price.
               Loading it with the dialog would also load it for card payers, who never need it. */}
           {tamara && payment.widgetOptions ? <TamaraWidget options={payment.widgetOptions} placement="cart" /> : null}
@@ -180,30 +182,48 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
       }
       overlay={<CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />}
     >
-      {direct ? (
-        <InstallmentsPanel state={installments} about={selected.length > 0 ? "التقسيط للبرنامج وحده، دون إضافات الشهادة التي اخترتها." : null} />
-      ) : (
+      {gift ? <GiftSummary gift={gift.details} onEdit={gift.onBack} disabled={checkout.busy} /> : null}
+      <PayWays
+        value={way}
+        onChange={(next) => {
+          checkout.clearError();
+          setSplit(next === "installments");
+          if (next !== "installments") payment.setMethod(next);
+        }}
+        disabled={checkout.busy}
+      >
+        <CardWayRow />
+        <TamaraWayRow
+          tamara={payment.tamara}
+          markets={payment.markets}
+          market={payment.market}
+          onCountryChange={(code) => {
+            checkout.clearError();
+            payment.setCountry(code);
+          }}
+          optionsStale={payment.optionsStale}
+          phone={payment.phone}
+          onPhoneChange={payment.setPhone}
+          phoneError={payment.phoneError}
+        />
+        {installments.offered ? (
+          <PayWayRow
+            way="installments"
+            label="تقسيط شهري"
+            name="تقسيط شهري"
+            note="بلا فوائد ولا رسوم"
+            end={
+              <span className="text-sm font-bold">
+                <InstallmentsHint state={installments} />
+              </span>
+            }
+          >
+            <InstallmentsPanel state={installments} about={selected.length > 0 ? "التقسيط للبرنامج وحده، دون إضافات الشهادة التي اخترتها." : null} />
+          </PayWayRow>
+        ) : null}
+      </PayWays>
+      {direct ? null : (
         <>
-          {gift ? <GiftSummary gift={gift.details} onEdit={gift.onBack} disabled={checkout.busy} /> : null}
-          <PaymentMethodPicker
-            method={payment.method}
-            onMethodChange={(method) => {
-              checkout.clearError();
-              payment.setMethod(method);
-            }}
-            tamara={payment.tamara}
-            markets={payment.markets}
-            market={payment.market}
-            onCountryChange={(code) => {
-              checkout.clearError();
-              payment.setCountry(code);
-            }}
-            optionsStale={payment.optionsStale}
-            phone={payment.phone}
-            onPhoneChange={payment.setPhone}
-            phoneError={payment.phoneError}
-            disabled={checkout.busy}
-          />
           <CartLineAddons
             addons={offers.map((offer) => ({ ...offer, selected: chosen.includes(offer.code) }))}
             lineTitle={item.title}

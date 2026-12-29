@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { adminApi, customerApi, json, payOnStripe, signInCustomer, waitFor } from "./support";
 
 /*
- * Direct installments: the «قسّط الآن» tab of the pay window with its plans and dates, an empty consent box, the first payment on
+ * Direct installments: the «تقسيط شهري» way of the pay window with its plans and dates, an empty consent box, the first payment on
  * Stripe's page, then the schedule in «أقساطي».
  *
  * Needs the local stack with its Temporal worker and `stripe listen`. The bundle must be one the QA customer doesn't
@@ -43,9 +43,9 @@ test("the first payment needs the customer's consent", async ({ page, context, b
   await page.goto(`/bundles/${SLUG}`);
   await page.getByRole("button", { name: /اشتر/ }).first().click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("tab", { name: /ادفع الآن/ })).toHaveAttribute("aria-selected", "true");
-  await dialog.getByRole("tab", { name: /قسّط الآن/ }).click();
-  await expect(dialog.getByRole("radio", { name: "3 دفعات" })).toContainText("المدة شهران");
+  // One page: the card is chosen first, installments are one more way to pay under it.
+  await expect(dialog.getByRole("radio", { name: "تقسيط شهري" })).not.toBeChecked();
+  await dialog.getByRole("radio", { name: "تقسيط شهري" }).check();
   await dialog.getByRole("radio", { name: "3 دفعات" }).click();
   await dialog.getByRole("radio", { name: "ريال سعودي" }).click();
   await expect(dialog.getByText("جدول الأقساط: 3 دفعات")).toBeVisible();
@@ -97,9 +97,9 @@ test("one year of a subscription is bought with its first payment", async ({ pag
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toBeChecked();
-  await dialog.getByRole("tab", { name: /قسّط الآن/ }).click();
+  await dialog.getByRole("radio", { name: "تقسيط شهري" }).check();
   await expect(dialog.getByText(/جدول الأقساط:/)).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toHaveCount(0);
+  await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).not.toBeChecked();
   const pay = dialog.getByRole("button", { name: /ادفع القسط الأول/ });
   await expect(pay).toBeDisabled();
   await dialog.getByRole("checkbox", { name: /أوافق على سحب هذه الأقساط/ }).check();
@@ -128,26 +128,26 @@ test("staff switch installments off for one product, by price and for everyone",
   expect(product, title).toBeTruthy();
   const setMode = async (mode: string) => json(await admin.put("/api/v1/admin/installments/products/mode", { data: { product_ids: [product!.product_id], mode } }));
   const setPolicy = async (patch: Record<string, unknown>) => json(await admin.put("/api/v1/admin/installments/settings", { data: { ...settings, ...patch } }));
-  const tabs = async () => {
+  const way = async () => {
     await page.reload();
     const quote = page.waitForResponse((response) => response.url().includes("/installments/quote") && response.ok());
     await page.getByRole("button", { name: /اشتر/ }).first().click();
     await quote;
     await expect(page.getByRole("dialog").getByRole("button", { name: /ادفع بالبطاقة/ })).toBeVisible();
-    return page.getByRole("dialog").getByRole("tab", { name: /قسّط الآن/ });
+    return page.getByRole("dialog").getByRole("radio", { name: "تقسيط شهري" });
   };
   try {
-    await expect(await tabs()).toBeVisible();
+    await expect(await way()).toBeVisible();
     await setMode("off");
-    await expect(await tabs()).toHaveCount(0);
+    await expect(await way()).toHaveCount(0);
     await setMode("default");
     // Dearer than the range: hidden, until staff make an exception for it.
     await setPolicy({ minimum_price_sar: 0, maximum_price_sar: Math.floor(product!.price_sar) - 1 });
-    await expect(await tabs()).toHaveCount(0);
+    await expect(await way()).toHaveCount(0);
     await setMode("on");
-    await expect(await tabs()).toBeVisible();
+    await expect(await way()).toBeVisible();
     await setPolicy({ is_enabled: false });
-    await expect(await tabs()).toHaveCount(0);
+    await expect(await way()).toHaveCount(0);
   } finally {
     await setPolicy({});
     await setMode("default");

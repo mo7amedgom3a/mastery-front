@@ -51,6 +51,8 @@ test("two years paid once by card", async ({ page, context, baseURL }) => {
   await page.goto(`/subscriptions/${PLAN}`);
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
+  // The card renews by itself unless the customer asks to pay once.
+  await dialog.getByRole("button", { name: "أو ادفع مرة واحدة دون تجديد" }).click();
   await dialog.getByRole("radio", { name: "سنتان" }).check();
   await expect(dialog.getByText("الإجمالي (سنتان)")).toBeVisible();
   await dialog.getByRole("button", { name: /ادفع بالبطاقة/ }).click();
@@ -74,8 +76,9 @@ test("one more year with Tamara, from the reminder's link", async ({ page, conte
   await page.goto(`/students/subscription?renew=${bought!.subscription_id}`);
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "جدّد اشتراكك" })).toBeVisible({ timeout: 30_000 });
+  // Choosing Tamara opens the years to pay for.
+  await dialog.getByRole("radio", { name: "تمارا", exact: true }).check();
   await dialog.getByRole("radio", { name: "سنة واحدة" }).check();
-  await dialog.getByRole("radio", { name: /تمارا/ }).check();
   await dialog.getByRole("radio", { name: /الإمارات/ }).click();
   await dialog.getByRole("textbox", { name: /رقم الجوال/ }).fill(tamaraApprovePhone().replace("+971", ""));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
@@ -103,9 +106,9 @@ test("a plan that renews by itself, by card only", async ({ page, context, baseU
   await page.getByRole("button", { name: /اشترك الآن/ }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "تجديد تلقائي" })).toBeChecked();
-  await expect(dialog.getByText("هذا الخيار لا يدعم الدفع عبر تمارا")).toBeVisible();
-  await expect(dialog.getByText(/حتى توقف التجديد/)).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "تمارا" })).toBeDisabled();
+  await expect(dialog.getByText(/وتلغيه متى شئت/)).toBeVisible();
+  // Tamara pays once, so it can't be chosen together with the renewing card.
+  await expect(dialog.getByRole("radio", { name: "تمارا", exact: true })).not.toBeChecked();
   await dialog.getByRole("button", { name: /ادفع بالبطاقة/ }).click();
   await payOnStripe(page);
   await page.waitForURL(/\/checkout\/success/, { timeout: 45_000 });
