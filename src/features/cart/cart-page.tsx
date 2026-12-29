@@ -9,6 +9,7 @@ import { Money } from "@/components/shop/money";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
+import { SeatWhatsapp, useSeatWhatsapp } from "@/features/live-seats/seat-whatsapp";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { incentivesRequest, useCheckoutIncentives } from "@/features/checkout/model/incentives-store";
 import { CheckoutRedirectOverlay } from "@/features/checkout/components/checkout-redirect-overlay";
@@ -161,6 +162,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
   const checkout = useStartCheckout();
   const incentiveState = useCheckoutIncentives();
   const payment = usePaymentChoice(quote && { amount: quote.totals.total, currency: quote.totals.currency });
+  const whatsapp = useSeatWhatsapp(Boolean(quote?.lines.some((line) => line.item.collectsWhatsapp)));
   const shopRoutes = useShopRoutes();
   const storedReferral = useMemo(() => (hydrated ? readStoredReferralInfo() : null), [hydrated]);
 
@@ -294,6 +296,7 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
             ))}
           </ul>
           {needsShipping ? <ShippingAddressForm value={shipping} onChange={setShipping} disabled={checkout.busy} /> : null}
+          <SeatWhatsapp state={whatsapp} disabled={checkout.busy} />
           {/* Phones: after the items. From `lg`: above the order summary. */}
           <CartPlanOffer quote={quote} plans={offerPlans} className="lg:hidden" />
           <WishlistSuggestions />
@@ -316,10 +319,11 @@ export function CartPage({ offerPlans }: { offerPlans: readonly OfferPlan[] }) {
                 mode: "cart",
                 payment: quote?.totals.total === 0 ? undefined : payment.payment,
                 shippingAddress: address,
+                whatsapp: whatsapp.number,
               })
             }
             provider={payment.payment.provider}
-            methodIncomplete={(quote?.totals.total !== 0 && payment.incomplete) || (needsShipping && address === null)}
+            methodIncomplete={(quote?.totals.total !== 0 && payment.incomplete) || (needsShipping && address === null) || whatsapp.missing}
             incentives={
               signedIn ? (
                 <IncentivesPanel

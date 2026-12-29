@@ -31,11 +31,11 @@ export type LiveTrainingDto = {
     image: string | null;
   };
   /**
-   * A cohort is open with a set date: buyers pick it and pay. False = no date yet; learners register
-   * (the waitlist) and are emailed when the next cohort opens.
+   * A cohort is open: buyers pick it and pay, also before its date is announced (`dated` false). False = none is
+   * open; learners register (the waitlist) and are emailed when the next cohort opens.
    */
   scheduled: boolean;
-  /** The dates are a real cohort's: one on sale, opening on a date, or the one whose own page this is. */
+  /** The dates are a real cohort's, approved by the team (else `starts_at`/`ends_at` say nothing): one on sale, opening on a date, or the one whose own page this is. */
   dated: boolean;
   /** No cohort is open, but the next one's registration opens then (ISO 8601); its dates are `starts_at`/`ends_at`. */
   opens_at: string | null;
@@ -121,7 +121,7 @@ export type LiveTrainingVM = {
   trainerTitle: string | null;
   /** "5–10 أكتوبر 2026", or «الموعد يُعلن قريباً» when no cohort is scheduled. */
   dateRange: string;
-  /** An open cohort with a set date exists (pay), else learners register for the next one. */
+  /** An open cohort exists (pay), else learners register for the next one. */
   scheduled: boolean;
   /** When the next cohort's registration opens, ready to read; null when one is open or none is scheduled. */
   opensAt: string | null;

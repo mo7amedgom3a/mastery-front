@@ -8,7 +8,7 @@ import { detailCopy } from "../content/copy";
 import type { BrandColor } from "@/components/ui/brand-colors";
 import type { LiveDiploma } from "@/lib/api/live-diplomas";
 
-import { formatMoment, nextOpening } from "./enrollment-window";
+import { formatMoment, isUndated, nextOpening } from "./enrollment-window";
 import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDetailsDto, LiveTrainingDto, LiveTrainingVM } from "./types";
 
 // Arabic copy with Latin digits, like `lib/format`.
@@ -147,7 +147,7 @@ function lastEndsAt(diploma: LiveDiploma): string {
 function scheduledCohort(diploma: LiveDiploma) {
   const open = (diploma.cohorts ?? []).filter((cohort) => cohort.can_enroll);
   return open.find((cohort) => cohort.cohort_id === diploma.page_cohort_id)
-    ?? open.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+    ?? open.sort((a, b) => Number(isUndated(a)) - Number(isUndated(b)) || Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
 }
 
 /**
@@ -181,9 +181,11 @@ export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveT
   const cohort = own ?? open ?? upcoming;
   // Lists have one version per diploma. When it isn't this cohort's, its own title, price and files go with its dates.
   const other = cohort && diploma.page_cohort_id && cohort.cohort_id !== diploma.page_cohort_id && cohort.price_usd != null ? cohort : null;
-  const startsAt = cohort?.starts_at ?? diploma.starts_at ?? "";
-  const endsAt = cohort?.ends_at ?? lastEndsAt(diploma);
-  const schedule = (diploma.schedule ?? []) as ScheduleSlot[];
+  // Dates the team hasn't approved go nowhere: not on the page, in search results or in the order of the list.
+  const undated = isUndated(cohort);
+  const startsAt = undated ? "" : (cohort?.starts_at ?? diploma.starts_at ?? "");
+  const endsAt = undated ? "" : (cohort?.ends_at ?? lastEndsAt(diploma));
+  const schedule = (undated ? [] : (diploma.schedule ?? [])) as ScheduleSlot[];
   const lastSlot = schedule[schedule.length - 1];
   // Cohort dates imported from the LMS start at midnight, with no hour: the first session has it.
   const startClock = toHHMM(startsAt, timezone);
@@ -206,7 +208,7 @@ export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveT
       image: trainer.image ?? null,
     },
     scheduled: open !== undefined,
-    dated: cohort !== undefined,
+    dated: cohort !== undefined && !undated,
     own_cohort: ownCohort ?? null,
     opens_at: upcoming?.enrollment_opens_at ?? null,
     starts_at: startsAt,

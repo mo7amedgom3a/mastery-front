@@ -13,6 +13,7 @@ import { usePaymentChoice } from "@/features/cart/components/use-payment-choice"
 import { CHECKOUT_CURRENCY } from "@/lib/api/commerce";
 import { GiftSummary } from "@/features/gifts/components/gift-summary";
 import { InstallmentsConsent, InstallmentsHint, InstallmentsPanel, InstallmentsTotal } from "@/features/installments/components/installments-panel";
+import { SeatWhatsapp, useSeatWhatsapp } from "@/features/live-seats/seat-whatsapp";
 import { useInstallments } from "@/features/installments/model/use-installments";
 import { fromMinor } from "@/lib/format";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
@@ -30,6 +31,8 @@ export type PayDialogProps = {
   item: ShopItem;
   checkout: ReturnType<typeof useStartCheckout>;
   onClose: () => void;
+  /** A live cohort sold before its date or its course is ready: paying needs the buyer's WhatsApp number. */
+  askWhatsapp?: boolean;
   /** Paying for another person: no certificate add-ons, and the order is a gift. */
   gift?: { details: GiftDetails; onBack: () => void };
 };
@@ -50,7 +53,7 @@ export default function PayDialogWithQueries(props: PayDialogProps) {
   );
 }
 
-function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
+function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDialogProps) {
   // A live diploma is booked for one cohort (mode "diploma"); it has no certificate add-ons.
   const cohort = item.kind === "live_diploma" && item.productId && item.cohortId
     ? { productId: item.productId, cohortId: item.cohortId }
@@ -75,6 +78,7 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
     couponCode: coupon.appliedCode,
     enabled: !gift && item.kind !== "live_diploma" && Boolean(item.priceAmount),
   });
+  const whatsapp = useSeatWhatsapp(askWhatsapp && cohort !== null);
   const direct = split && installments.offered;
   // Tamara leaves by itself when the amount leaves its limits (`usePaymentChoice`), back to the card.
   const way: PayWay = direct ? "installments" : payment.method;
@@ -93,7 +97,7 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
       gift
         ? { mode: "gift", item, gift: gift.details, payment: payment.payment, couponCode: coupon.appliedCode }
         : cohort
-          ? { mode: "diploma", ...cohort, payment: payment.payment, couponCode: coupon.appliedCode }
+          ? { mode: "diploma", ...cohort, whatsapp: whatsapp.number, payment: payment.payment, couponCode: coupon.appliedCode }
           : {
               mode: "product",
               item,
@@ -164,6 +168,7 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
             disabled={
               price === null ||
               coupon.checking ||
+              whatsapp.missing ||
               (coupon.code !== null && coupon.quote.isFetching) ||
               (direct ? !installments.ready : payment.incomplete || (needsShipping && !address))
             }
@@ -183,6 +188,7 @@ function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
       overlay={<CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />}
     >
       {gift ? <GiftSummary gift={gift.details} onEdit={gift.onBack} disabled={checkout.busy} /> : null}
+      <SeatWhatsapp state={whatsapp} disabled={checkout.busy} />
       <PayWays
         value={way}
         onChange={(next) => {

@@ -9,7 +9,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { PhoneInputField } from "@/components/ui/phone-input-field";
 import { routes } from "@/config/routes";
-import { formatDateRange, formatHours, formatSessionDay } from "@/features/live-training/model/enrollment-window";
+import { formatDateRange, formatHours, formatSessionDay, isUndated } from "@/features/live-training/model/enrollment-window";
 import { safeImage } from "@/features/student-dashboard/model/products";
 import { ApiError } from "@/lib/api/client";
 import { liveSeatKeys, saveSeatWhatsapp, type LiveSeat } from "@/lib/api/live-seats";
@@ -86,7 +86,7 @@ export function LiveSeatCard({ seat, headingLevel: Heading = "h2" }: { seat: Liv
               سنتواصل معك على واتساب
             </p>
             <p className="m-0 text-sm leading-6 text-fg-muted">
-              يراسلك فريق المبيعات قبل بداية الدبلوم بيومين أو ثلاثة لإرسال تفاصيل الدخول. اكتب الرقم الذي تستخدمه على واتساب.
+              {isUndated(seat) ? "يراسلك الفريق بموعد البداية فور اعتماده، ثم بتفاصيل الدخول قبلها." : "يراسلك فريق المبيعات قبل بداية الدبلوم بيومين أو ثلاثة لإرسال تفاصيل الدخول."} اكتب الرقم الذي تستخدمه على واتساب.
             </p>
           </div>
           <WhatsappForm key={seat.whatsapp ?? ""} seat={seat} />

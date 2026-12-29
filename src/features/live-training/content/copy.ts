@@ -99,6 +99,14 @@ export const detailCopy = {
     capacityUnknown: "السعة غير محددة بعد",
     status: { open: "مفتوحة", closed: "مغلقة", ended: "انتهت", draft: "مسودة" } as const,
     closed: "الدفعة مكتملة",
+    /** Sold before its date is approved or its course is ready: two ways, book now or be reminded. */
+    limited: "المقاعد محدودة ونعتذر عن استقبال عدد أكبر من المخصص.",
+    reserveEarly: "احجز مقعدك من الآن",
+    earlyNoDate: "يُعلن موعد البداية قريباً، ونرسله لك على واتساب بعد الحجز.",
+    earlyDated: "نرسل لك تفاصيل الدخول على واتساب قبل البداية.",
+    remind: "ذكّرني قبل الدورة لو هناك مقاعد متاحة",
+    remindedNoDate: "سنراسلك بالبريد عند إعلان الموعد إن بقيت مقاعد.",
+    remindedDated: "سنراسلك بالبريد قبل البداية بثلاثة أيام إن بقيت مقاعد.",
     waitlist: "انضم إلى قائمة الانتظار",
     joinWaitlist: "سجّل اهتمامك",
     /** No dated cohort yet: ask to be told about the next one. A seat is booked by paying only. */

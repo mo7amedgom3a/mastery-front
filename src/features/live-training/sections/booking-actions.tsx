@@ -19,7 +19,7 @@ import { useShopStore } from "@/lib/shop/store";
 import { cn } from "@/lib/cn";
 
 import { detailCopy } from "../content/copy";
-import { formatDateRange, formatMoment, nextOpening } from "../model/enrollment-window";
+import { formatDateRange, formatMoment, isUndated, nextOpening } from "../model/enrollment-window";
 
 // The payment-method dialog (card via Stripe, or Tamara instalments), loaded on the first press.
 const PayDialog = dynamic(() => import("@/features/checkout/components/pay-dialog"), { ssr: false });
@@ -38,8 +38,10 @@ const cohortName = (cohort: Cohort) => cohort.title ?? `${detailCopy.cohort.labe
 const isFull = (cohort: Cohort) => cohort.status === "open" && cohort.seats_available !== null && cohort.seats_available <= 0;
 
 /**
- * Live-diploma booking. A cohort with a set date is open → pick it and pay. No dated cohort yet →
- * ask to be told (the waitlist): opening one emails everyone on it, and a seat is only booked by paying.
+ * Live-diploma booking. A cohort is open → pick it and pay. None is → ask to be told (the waitlist): opening one emails
+ * everyone on it, and a seat is only booked by paying.
+ * A cohort sold before its date is approved or its LMS course exists (`collects_whatsapp`) gives two ways: book now,
+ * leaving the WhatsApp number the team writes to, or be reminded by e-mail while seats remain.
  * A cohort whose registration opens on a date shows that date, and turns bookable on its own when it comes.
  * Several cohorts can be on sale at once: each is its own card, and the cart and wishlist hold one of them.
  * Self-contained — ships its own React Query client.
@@ -84,7 +86,7 @@ function CohortSeats({ cohort }: { cohort: Cohort }) {
 /** Each cohort has its own price: "book your seat — 520 $", with any automatic discount. */
 function ReserveLabel({ cohort, slug, fallback }: { cohort: Cohort; slug: string; fallback: Pricing }) {
   const own = cohort.price_usd == null ? fallback : toPricing(Number(cohort.price_usd), null, null, { type: "live_diploma", slug });
-  return <>{`${detailCopy.cohort.reserve} — ${useAutoPrice(own).price.current ?? ""}`}</>;
+  return <>{`${cohort.collects_whatsapp ? detailCopy.cohort.reserveEarly : detailCopy.cohort.reserve} — ${useAutoPrice(own).price.current ?? ""}`}</>;
 }
 
 function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
@@ -122,7 +124,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
   // Only the cohorts that can be paid for now: the page's own first, then soonest first; ended / closed ones are history.
   const cohorts = listed
     .filter((cohort) => cohort.can_enroll)
-    .sort((a, b) => Number(b === own) - Number(a === own) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    .sort((a, b) => Number(b === own) - Number(a === own) || Number(isUndated(a)) - Number(isUndated(b)) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const scheduled = cohorts.length > 0;
   // What can't be booked but is said: the page's own cohort; else the next to open; else, with nothing on sale, a full one.
   const next = nextOpening(listed, diploma.dataUpdatedAt);
@@ -161,23 +163,26 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
   // An entry saved without a cohort stands for the diploma: any cohort can still be chosen for it.
   const holds = (entry: { cohortId?: string | null } | undefined, cohort: Cohort) => entry?.cohortId === cohort.cohort_id;
 
-  const join = async () => {
+  /** Reminded of this very cohort, which is already on sale. */
+  const reminded = (cohort: Cohort) => waiting && waitlist.data?.requested_cohort_id === cohort.cohort_id;
+
+  const join = async (cohort: Cohort | undefined) => {
     setJoinError(null);
     if (!(await ensureAuthStatus())) {
       // Signed in over the page, then on to the waiting list they asked for.
       requestSignIn({
-        title: "سجّل الدخول لنخبرك عند فتح التسجيل",
+        title: cohort?.can_enroll ? "سجّل الدخول لنذكّرك قبل الدورة" : "سجّل الدخول لنخبرك عند فتح التسجيل",
         surface: "live_waitlist",
         onSignedIn: () => {
           setAuthed(true);
-          void join();
+          void join(cohort);
         },
       });
       return;
     }
     setBusyWaitlist(true);
     try {
-      await joinWaitlist(catalogSlug, focus ? { requested_cohort_id: focus.cohort_id } : {});
+      await joinWaitlist(catalogSlug, cohort ? { requested_cohort_id: cohort.cohort_id } : {});
       await waitlist.refetch();
     } catch (error) {
       setJoinError(error instanceof Error ? error.message : "تعذّر حفظ طلب الإشعار. حاول مجدداً.");
@@ -230,7 +235,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
                 <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
                 {formatDateRange(cohort)}
               </p>
-              {Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
+              {!isUndated(cohort) && Date.parse(cohort.ends_at) <= diploma.dataUpdatedAt ? (
                 <p className="m-0 text-xs leading-5 font-medium">{detailCopy.cohort.sessionsEnded}</p>
               ) : null}
               {cohort.enrollment_closes_at ? (
@@ -240,6 +245,12 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
                 </p>
               ) : null}
               <CohortSeats cohort={cohort} />
+              {cohort.collects_whatsapp ? (
+                <div className="flex flex-col gap-1 border-s-4 border-accent ps-3 text-sm leading-6">
+                  <p className="m-0 font-bold">{detailCopy.cohort.limited}</p>
+                  <p className="m-0 text-fg-muted">{isUndated(cohort) ? detailCopy.cohort.earlyNoDate : detailCopy.cohort.earlyDated}</p>
+                </div>
+              ) : null}
               {cohort !== own && listed.length > 1 ? (
                 <Link href={routes.liveCohort(catalogSlug, cohort.cohort_number)} className="text-xs font-medium underline underline-offset-4">
                   {detailCopy.cohort.details}
@@ -253,6 +264,22 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
               >
                 <ReserveLabel cohort={cohort} slug={catalogSlug} fallback={price} />
               </button>
+              {!cohort.collects_whatsapp ? null : reminded(cohort) ? (
+                <div role="status" className="flex w-full flex-wrap items-center justify-between gap-2 text-sm leading-6">
+                  <span className="flex min-w-0 items-start gap-2">
+                    <CircleCheck aria-hidden="true" className="mt-1 size-4 shrink-0 text-success" />
+                    {isUndated(cohort) ? detailCopy.cohort.remindedNoDate : detailCopy.cohort.remindedDated}
+                  </span>
+                  <button type="button" onClick={leave} disabled={busyWaitlist} className={buttonClass({ variant: "ghost", size: "sm" })}>
+                    {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
+                  </button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => void join(cohort)} disabled={busyWaitlist || authed === null}
+                  className={buttonClass({ variant: "soft", size: "sm", block: true })}>
+                  {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.remind}
+                </button>
+              )}
               <button type="button" onClick={() => save(cohort, true)} disabled={holds(carted, cohort)}
                 className={buttonClass({ variant: "soft", size: "sm" })}>
                 {holds(carted, cohort) ? detailCopy.cohort.inCart : carted ? detailCopy.cohort.switchCart : detailCopy.cohort.addToCart}
@@ -283,7 +310,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
   );
 
   // Why the page's cohort (or, with nothing on sale, the diploma) can't be booked now, and being told when it can.
-  const ended = focus !== undefined && (focus.status === "ended" || Date.parse(focus.ends_at) <= diploma.dataUpdatedAt);
+  const ended = focus !== undefined && (focus.status === "ended" || (!isUndated(focus) && Date.parse(focus.ends_at) <= diploma.dataUpdatedAt));
   const noticeTitle = opensAt
     ? detailCopy.cohort.opensTitle(opensAt)
     : !focus
@@ -321,7 +348,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
         <>
           <p className="m-0 text-sm leading-6 text-fg-muted">{noticeLead}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={join} disabled={busyWaitlist || authed === null}
+            <button type="button" onClick={() => void join(focus)} disabled={busyWaitlist || authed === null}
               className={buttonClass({ variant: scheduled ? "soft" : "primary", size: scheduled ? "sm" : undefined, block: true })}>
               {busyWaitlist ? detailCopy.cohort.joining : detailCopy.cohort.register}
             </button>
@@ -340,7 +367,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
       {noticeFirst ? notice : onSale}
       {noticeFirst ? onSale : notice}
 
-      {payItem ? <PayDialog item={payItem} checkout={checkout} onClose={() => setPaying(null)} /> : null}
+      {payItem ? <PayDialog item={payItem} askWhatsapp={paying?.collects_whatsapp} checkout={checkout} onClose={() => setPaying(null)} /> : null}
 
       {checkout.error && !paying ? (
         <p role="alert" className={cn("m-0 border-s-4 border-pink ps-3 text-sm leading-6 font-medium")}>

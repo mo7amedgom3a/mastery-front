@@ -1,5 +1,7 @@
 import type { Cohort } from "@/lib/api/live-diplomas";
 
+import { detailCopy } from "../content/copy";
+
 // The server opens a cohort within a minute of its time; past this, the opening is held back (e.g. no seats).
 const LATE_MS = 5 * 60_000;
 
@@ -11,8 +13,14 @@ export function nextOpening<T extends Pick<Cohort, "enrollment_opens_at">>(cohor
   return cohorts.filter((cohort) => time(cohort) > now - LATE_MS).sort((a, b) => time(a) - time(b))[0];
 }
 
-/** "5–10 أكتوبر 2026" in the cohort's own timezone. */
-export function formatDateRange(cohort: Pick<Cohort, "starts_at" | "ends_at" | "timezone_name">): string {
+/** The team hasn't approved this cohort's dates: the ones it has are what staff expect, never shown. */
+export function isUndated(cohort: { dates_confirmed?: boolean } | undefined): boolean {
+  return cohort?.dates_confirmed === false;
+}
+
+/** "5–10 أكتوبر 2026" in the cohort's own timezone, or «الموعد يُعلن قريباً» until its dates are approved. */
+export function formatDateRange(cohort: Pick<Cohort, "starts_at" | "ends_at" | "timezone_name"> & { dates_confirmed?: boolean }): string {
+  if (isUndated(cohort)) return detailCopy.dateTba;
   const formatter = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: cohort.timezone_name });
   const start = new Date(cohort.starts_at);
   const end = new Date(cohort.ends_at);

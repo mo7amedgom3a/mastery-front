@@ -85,8 +85,7 @@ export function LandingJsonLd({ courses, faqs, liveTraining }: JsonLdProps) {
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
-        startDate: liveTraining.startsAt,
-        endDate: liveTraining.endsAt,
+        ...(liveTraining.startsAt ? { startDate: liveTraining.startsAt, endDate: liveTraining.endsAt } : {}),
         instructor,
       },
     });

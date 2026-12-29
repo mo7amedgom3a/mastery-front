@@ -36,9 +36,12 @@ export type ResolvedItem = {
   cohortId?: string | null;
   cohortNumber?: number | null;
   cohortStartsAt?: string | null;
+  /** Both dates are null until the team approves them. */
   cohortEndsAt?: string | null;
+  /** Its date or course isn't ready: checkout asks for a WhatsApp number. */
+  collectsWhatsapp?: boolean;
   seatsAvailable?: number | null;
-  cohorts?: { cohortId: string; number: number; startsAt: string; endsAt: string; seatsAvailable: number | null; canEnroll: boolean; title?: string | null; image?: string | null; priceAmount?: number | null }[];
+  cohorts?: { cohortId: string; number: number; startsAt: string | null; endsAt: string | null; seatsAvailable: number | null; canEnroll: boolean; collectsWhatsapp?: boolean; title?: string | null; image?: string | null; priceAmount?: number | null }[];
   title: string;
   image: string | null;
   href: string;

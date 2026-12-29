@@ -16578,6 +16578,8 @@ export interface components {
             provider: "stripe" | "tamara";
             /** Phone Number */
             phone_number?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
             /** Failure Url */
             failure_url?: string | null;
             /** Coupon Code */
@@ -16763,6 +16765,12 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
+            /**
+             * Dates Confirmed
+             * @description False: the date is still to be announced; don't show it.
+             * @default true
+             */
+            dates_confirmed: boolean;
             /** Timezone Name */
             timezone_name: string;
             /** Sessions */
@@ -16809,6 +16817,12 @@ export interface components {
              */
             ends_at: string;
             /**
+             * Dates Confirmed
+             * @description False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.
+             * @default true
+             */
+            dates_confirmed: boolean;
+            /**
              * Enrollment Opens At
              * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
              */
@@ -16854,6 +16868,12 @@ export interface components {
             seats_available: number | null;
             /** Can Enroll */
             can_enroll: boolean;
+            /**
+             * Collects Whatsapp
+             * @description The cohort sells before its LMS course or its dates are ready: ask the buyer for a WhatsApp number at checkout, so the team can write when they are.
+             * @default false
+             */
+            collects_whatsapp: boolean;
             /**
              * Notify Waitlist On Open
              * @description The scheduled opening e-mails the waitlist.
@@ -16908,6 +16928,12 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
+            /**
+             * Dates Confirmed
+             * @description False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.
+             * @default true
+             */
+            dates_confirmed: boolean;
             /** Enrollment Closes At */
             enrollment_closes_at?: string | null;
             /**

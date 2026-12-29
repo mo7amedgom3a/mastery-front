@@ -35,7 +35,7 @@ export type CheckoutPayment = { provider: "stripe" } | { provider: "tamara"; pho
 
 export type CheckoutTarget =
   /** `shippingAddress`: required when the cart holds a printed certificate. */
-  | { mode: "cart"; payment?: CheckoutPayment; shippingAddress?: ShippingAddress | null }
+  | { mode: "cart"; payment?: CheckoutPayment; shippingAddress?: ShippingAddress | null; whatsapp?: string | null }
   | {
       mode: "product";
       item: ShopItem;
@@ -47,8 +47,9 @@ export type CheckoutTarget =
       /** A coupon the product quote confirmed (add-ons are never discounted). */
       couponCode?: string | null;
     }
-  /** A live diploma bought straight from its detail page: known product + cohort, no legacy item. */
-  | { mode: "diploma"; productId: string; cohortId: string; payment?: CheckoutPayment; couponCode?: string | null }
+  /** A live diploma bought straight from its detail page: known product + cohort, no legacy item.
+   *  `whatsapp`: where the team writes, for a cohort sold before its date or course is ready. */
+  | { mode: "diploma"; productId: string; cohortId: string; whatsapp?: string | null; payment?: CheckoutPayment; couponCode?: string | null }
   /** A subscription plan: recurring by card, or paid once for `prepaidYears` (card or Tamara); company plans carry their seats. */
   | {
       mode: "subscription";
@@ -116,6 +117,9 @@ function errorCode(error: unknown): string | null {
     : null;
 }
 
+/** The number is not part of what is bought (no fingerprint): correcting it resumes the same order and saves the new one. */
+const whatsappField = (whatsapp?: string | null) => (whatsapp ? { whatsapp } : {});
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -170,6 +174,7 @@ function paymentFields(payment: CheckoutPayment) {
 async function prepareCart(
   payment: CheckoutPayment,
   shippingAddress?: ShippingAddress | null,
+  whatsapp?: string | null,
 ): Promise<{ body: CheckoutSessionRequest; fingerprint: string }> {
   // Lines added as a guest, or on another tab, reach the account cart before it is charged.
   await syncAccountCart();
@@ -210,6 +215,7 @@ async function prepareCart(
       currency_code: quote.currency_code,
       quantity: 1,
       ...paymentFields(payment),
+      ...whatsappField(whatsapp),
       ...(couponCode ? { coupon_code: couponCode } : {}),
       ...(voucherIds.length ? { voucher_ids: voucherIds } : {}),
       ...(needsShipping && shippingAddress ? { shipping_address: shippingAddress } : {}),
@@ -260,6 +266,7 @@ async function prepareDiploma(
   cohortId: string,
   payment: CheckoutPayment,
   couponCode?: string | null,
+  whatsapp?: string | null,
 ): Promise<{ body: CheckoutSessionRequest; fingerprint: string }> {
   return {
     body: {
@@ -268,6 +275,7 @@ async function prepareDiploma(
       quantity: 1,
       currency_code: CHECKOUT_CURRENCY,
       ...paymentFields(payment),
+      ...whatsappField(whatsapp),
       ...(couponCode ? { coupon_code: couponCode } : {}),
     },
     // Another coupon is another order.
@@ -348,6 +356,7 @@ function messageFor(error: unknown, provider: CheckoutPayment["provider"], mode:
         : "تغيّرت سلتك أو لم تعد متاحة للدفع. حدّث الصفحة وحاول مجدداً.";
     }
     if (error.status === 422) {
+      if (errorCode(error) === "invalid_whatsapp") return "تأكد من رمز الدولة ورقم واتساب، ثم حاول مجدداً.";
       if (errorCode(error) === "shipping_country_not_supported") {
         return "الشهادة المطبوعة تُشحن داخل المملكة العربية السعودية فقط. اختر عنواناً في السعودية أو أزل النسخة المطبوعة.";
       }
@@ -486,10 +495,10 @@ export function useStartCheckout() {
       } else {
         const prepared =
           target.mode === "cart"
-            ? await prepareCart(payment, target.shippingAddress)
+            ? await prepareCart(payment, target.shippingAddress, target.whatsapp)
             : target.mode === "product"
               ? await prepareProduct(target.item, payment, target.addons, target.shippingAddress, target.couponCode)
-              : await prepareDiploma(target.productId, target.cohortId, payment, target.couponCode);
+              : await prepareDiploma(target.productId, target.cohortId, payment, target.couponCode, target.whatsapp);
         fingerprint = prepared.fingerprint;
         session = await openSession((key) => createCheckoutSession(prepared.body, key), fingerprint);
       }

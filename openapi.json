@@ -67600,6 +67600,19 @@
             ],
             "title": "Phone Number"
           },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          },
           "failure_url": {
             "anyOf": [
               {
@@ -67930,6 +67943,12 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed",
+            "description": "False: the date is still to be announced; don't show it.",
+            "default": true
+          },
           "timezone_name": {
             "type": "string",
             "title": "Timezone Name"
@@ -68106,6 +68125,12 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed",
+            "description": "False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.",
+            "default": true
+          },
           "enrollment_opens_at": {
             "anyOf": [
               {
@@ -68199,6 +68224,12 @@
           "can_enroll": {
             "type": "boolean",
             "title": "Can Enroll"
+          },
+          "collects_whatsapp": {
+            "type": "boolean",
+            "title": "Collects Whatsapp",
+            "description": "The cohort sells before its LMS course or its dates are ready: ask the buyer for a WhatsApp number at checkout, so the team can write when they are.",
+            "default": false
           },
           "notify_waitlist_on_open": {
             "type": "boolean",
@@ -68321,6 +68352,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Ends At"
+          },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed",
+            "description": "False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.",
+            "default": true
           },
           "enrollment_closes_at": {
             "anyOf": [

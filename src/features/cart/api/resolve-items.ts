@@ -12,6 +12,7 @@ import {
 import { getCatalogIndex } from "@/features/product-detail/api/get-catalog-index";
 import { courseCard, packageCard } from "@/features/product-detail/model/mappers";
 import type { RailCardVM } from "@/features/product-detail/model/types";
+import { isUndated } from "@/features/live-training/model/enrollment-window";
 import { getInstructorNames } from "@/lib/api/instructor-names";
 import { getLiveDiploma } from "@/lib/api/live-diplomas";
 import { routes } from "@/config/routes";
@@ -104,10 +105,11 @@ export async function resolveItems(keys: readonly string[]): Promise<ResolveItem
           priceAmount: Number.isFinite(amount) ? amount : null, originalAmount: null,
           purchasable: diploma.status === "published" && Boolean(cohort) && amount > 0,
           cohortId: cohort?.cohort_id ?? null, cohortNumber: cohort?.cohort_number ?? null,
-          cohortStartsAt: cohort?.starts_at ?? null, cohortEndsAt: cohort?.ends_at ?? null,
+          cohortStartsAt: isUndated(cohort) ? null : (cohort?.starts_at ?? null), cohortEndsAt: isUndated(cohort) ? null : (cohort?.ends_at ?? null),
+          collectsWhatsapp: cohort?.collects_whatsapp ?? false,
           seatsAvailable: cohort ? cohort.seats_available : 0,
           cohorts: (diploma.cohorts ?? []).map((c) => ({ cohortId: c.cohort_id, number: c.cohort_number,
-            startsAt: c.starts_at, endsAt: c.ends_at, seatsAvailable: c.seats_available,
+            startsAt: isUndated(c) ? null : c.starts_at, endsAt: isUndated(c) ? null : c.ends_at, collectsWhatsapp: c.collects_whatsapp, seatsAvailable: c.seats_available,
             canEnroll: c.can_enroll, title: c.page_title ?? null, image: c.image_url ?? null,
             priceAmount: c.price_usd == null ? null : Number(c.price_usd) })) });
         continue;

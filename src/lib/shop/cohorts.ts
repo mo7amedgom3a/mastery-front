@@ -25,6 +25,7 @@ export function withCohort<T extends ResolvedItem>(item: T, cohort: ItemCohort |
     cohortNumber: cohort?.number ?? null,
     cohortStartsAt: cohort?.startsAt ?? null,
     cohortEndsAt: cohort?.endsAt ?? null,
+    collectsWhatsapp: cohort?.collectsWhatsapp ?? false,
     seatsAvailable: cohort ? cohort.seatsAvailable : 0,
     purchasable: item.purchasable && Boolean(cohort),
   };

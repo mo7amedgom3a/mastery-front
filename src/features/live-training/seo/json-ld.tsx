@@ -45,7 +45,7 @@ export function LiveTrainingJsonLd({ training }: { training: LiveTrainingDetailV
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
-        ...(training.scheduled || training.opensAt ? { startDate: training.startsAt, endDate: training.endsAt } : {}),
+        ...(training.startsAt && (training.scheduled || training.opensAt) ? { startDate: training.startsAt, endDate: training.endsAt } : {}),
         instructor,
       },
     },
