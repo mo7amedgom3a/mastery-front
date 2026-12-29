@@ -1,12 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { AppLink } from "@/components/ui/app-link";
 import { CarouselDots } from "@/components/ui/carousel-dots";
 import { PauseButton } from "@/components/ui/pause-button";
 import { cn } from "@/lib/cn";
 
+import { spotlightCopy } from "../content/copy";
 import type { LiveTrainingVM } from "../model/types";
 import { SpotlightInner } from "./live-spotlight";
 
@@ -16,6 +18,8 @@ const SWIPE_PX = 48;
 
 /**
  * The landing spotlight as a crossfading carousel over the featured live diplomas (CMTD + AI …).
+ * Every slide lies in the same grid cell, so the section is as tall as its tallest slide and keeps
+ * that height while the slides change.
  * Each diploma keeps its own storefront `style` (brand-colour field). Auto-advances unless the
  * visitor prefers reduced motion, pauses while hovered or focused, and has an explicit pause/resume
  * control; the dots skip straight to a slide. Inactive slides are inert, so hidden CTAs never enter
@@ -85,7 +89,7 @@ export function LiveSpotlightCarousel({ trainings }: { trainings: LiveTrainingVM
       aria-roledescription="carousel"
       aria-label="دورات البث المباشر"
       data-landing-surface="alt"
-      className="relative isolate overflow-hidden bg-surface-alt text-fg transition-colors cv-auto [contain-intrinsic-size:auto_1250px] md:[contain-intrinsic-size:auto_760px]"
+      className="relative isolate overflow-hidden bg-surface-alt text-fg transition-colors cv-auto [contain-intrinsic-size:auto_900px] md:[contain-intrinsic-size:auto_650px]"
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
       onFocus={(event) => {
@@ -112,7 +116,7 @@ export function LiveSpotlightCarousel({ trainings }: { trainings: LiveTrainingVM
         else goPrev();
       }}
     >
-      <div id="live-spotlight-slides" aria-live={paused ? "polite" : "off"} className="relative">
+      <div id="live-spotlight-slides" aria-live={paused ? "polite" : "off"} className="grid">
         {trainings.map((training, index) => (
           <div
             key={training.catalogSlug}
@@ -122,8 +126,8 @@ export function LiveSpotlightCarousel({ trainings }: { trainings: LiveTrainingVM
             aria-hidden={index !== activeIndex}
             inert={index !== activeIndex}
             className={cn(
-              "transition-opacity duration-700 ease-out motion-reduce:transition-none",
-              index === activeIndex ? "relative opacity-100" : "pointer-events-none absolute inset-0 opacity-0",
+              "min-w-0 transition-opacity duration-700 ease-out [grid-area:1/1] motion-reduce:transition-none",
+              index === activeIndex ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
             <SpotlightInner training={training} variant="landing" titleId={`live-spotlight-title-${index}`} />
@@ -131,8 +135,9 @@ export function LiveSpotlightCarousel({ trainings }: { trainings: LiveTrainingVM
         ))}
       </div>
 
-      {trainings.length > 1 ? (
-        <div className="ma-container relative z-10 flex items-center gap-2 pb-4">
+      <div className="ma-container relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 pb-6">
+        {trainings.length > 1 ? (
+          <>
           <button
             type="button"
             onClick={goPrev}
@@ -158,8 +163,14 @@ export function LiveSpotlightCarousel({ trainings }: { trainings: LiveTrainingVM
             <ChevronLeft aria-hidden="true" className="size-5" />
           </button>
           <PauseButton paused={userPaused} onToggle={togglePaused} />
-        </div>
-      ) : null}
+          </>
+        ) : null}
+        {/* Once for the section, where each slide used to repeat it. */}
+        <AppLink href={spotlightCopy.viewAll.href} className="ma-link ms-auto inline-flex min-h-11 items-center gap-2 text-sm font-medium">
+          {spotlightCopy.viewAll.label}
+          <ArrowLeft aria-hidden="true" className="ma-icon-dir size-4" />
+        </AppLink>
+      </div>
     </section>
   );
 }

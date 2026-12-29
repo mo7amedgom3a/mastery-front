@@ -1,8 +1,7 @@
-import { ArrowLeft, Award, CalendarDays, Clock, MonitorPlay } from "lucide-react";
+import { Award, CalendarDays, Clock, MonitorPlay } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { AppLink } from "@/components/ui/app-link";
 import { brandBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { AutoPrice } from "@/features/promotions/components/auto-price";
@@ -17,7 +16,9 @@ import type { LiveTrainingVM } from "../model/types";
 type SpotlightProps = {
   training: LiveTrainingVM | null;
   /**
-   * `landing`: an h2 banner whose primary CTA opens the training's page. `detail`: the page's own
+   * `landing`: an h2 slide of the landing carousel whose primary CTA opens the training's page. Every slide has
+   * the same rows (title and subtitle of two lines at most, one-line facts, actions at the foot), so the
+   * carousel keeps one height whatever the training's texts are. `detail`: the page's own
    * hero (h1); the booking card beside the content carries the primary CTA, so this one has none.
    * `card`: one card of the `/live` scroll stack: h2, primary CTA, compact enough to fit a viewport,
    * and the cover art stands in when the training has no trainer cutout.
@@ -62,27 +63,47 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
         "grid items-end",
         isCard
           ? "mx-auto w-full max-w-[calc(var(--container)+5rem)] gap-6 px-5 pt-6 sm:px-8 sm:pt-10 md:min-h-[min(54rem,calc(100svh-var(--header-h)-5rem))] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:px-10 md:pt-10"
-          : "ma-container gap-10 pt-[clamp(2rem,6svh,5rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12",
+          : isLanding
+            ? // No padding on the container itself: it is content-box, and must stay exactly as tall as its slide.
+              "ma-container h-full gap-6 max-md:grid-rows-[auto_1fr] md:min-h-[clamp(30rem,calc(100svh-var(--header-h)-10rem),36rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12"
+            : "ma-container gap-10 pt-[clamp(2rem,6svh,5rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12",
       )}
     >
-      <div className={cn("flex flex-col items-start", isCard ? "pb-8 sm:pb-10 md:pb-14" : "pb-[clamp(2rem,6svh,5rem)]")}>
-        <div className="ma-cluster">
-          <span className={cn("ma-tag gap-2", themed ? "bg-[var(--theme-primary)] text-[var(--theme-on-primary)]" : "ma-tag--coral")}>
-            <span aria-hidden="true" className="size-2 animate-pulse bg-current motion-reduce:animate-none" />
-            {spotlightCopy.live}
-          </span>
-          <span className="ma-tag ma-tag--soft">
-            {training.cohort ? `${spotlightCopy.isNew} · ${training.cohort}` : spotlightCopy.isNew}
-          </span>
-        </div>
+      <div
+        className={cn(
+          "flex flex-col items-start",
+          isCard ? "pb-8 sm:pb-10 md:pb-14" : isLanding ? "min-w-0 self-stretch pb-[clamp(1.5rem,4svh,3rem)] md:pt-[clamp(1.5rem,4svh,3rem)]" : "pb-[clamp(2rem,6svh,5rem)]",
+        )}
+      >
+        {isLanding ? (
+          // One quiet line in place of two pills: what it is, and which cohort.
+          // Coral letters are too faint on the light theme's cream: there the dot alone carries the colour.
+          <p className="m-0 flex items-center gap-2 text-sm font-bold text-coral [[data-theme=light]_&]:text-fg">
+            <span aria-hidden="true" className="size-2 rounded-full bg-coral motion-safe:animate-pulse" />
+            {training.cohort ? `${spotlightCopy.live} · ${training.cohort}` : spotlightCopy.live}
+          </p>
+        ) : (
+          <div className="ma-cluster">
+            <span className={cn("ma-tag gap-2", themed ? "bg-[var(--theme-primary)] text-[var(--theme-on-primary)]" : "ma-tag--coral")}>
+              <span aria-hidden="true" className="size-2 animate-pulse bg-current motion-reduce:animate-none" />
+              {spotlightCopy.live}
+            </span>
+            <span className="ma-tag ma-tag--soft">
+              {training.cohort ? `${spotlightCopy.isNew} · ${training.cohort}` : spotlightCopy.isNew}
+            </span>
+          </div>
+        )}
 
-        {isLanding ? <p className="m-0 mt-6 text-base font-medium text-fg-muted short:mt-4">{spotlightCopy.headline}</p> : null}
         <Heading
           id={titleId}
+          style={isLanding ? { fontSize: landingTitleSize(training.title) } : undefined}
           className={cn(
             "m-0",
-            isCard ? "mt-5 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.2] font-bold text-balance short:mt-3" : "t-hero",
-            isLanding ? "mt-3" : !isCard && "mt-6",
+            isCard
+              ? "mt-5 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.2] font-bold text-balance short:mt-3"
+              : isLanding
+                ? "mt-3 line-clamp-2 leading-[1.3] font-bold text-balance"
+                : "t-hero mt-6",
           )}
         >
           {training.title}
@@ -91,39 +112,45 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           <p dir="ltr" lang="en" className={cn(
               "m-0 font-[family-name:var(--font-raleway)] text-sm font-bold tracking-[0.2em] uppercase",
               // The hero type is set tight, so the dots of a final «ي» hang below its line box: clear them.
-              isCard ? "mt-3" : "mt-7 short:mt-6",
+              isCard ? "mt-3" : isLanding ? "mt-3 max-w-full truncate" : "mt-7 short:mt-6",
               themed ? accentText : "text-coral [[data-theme=light]_&]:text-fg-muted",
             )}>
             {training.titleEn}
           </p>
         ) : null}
         {training.subtitle ? (
-          <p className={cn("m-0 max-w-[34rem]", isCard ? "mt-4 line-clamp-2 text-base leading-7 text-fg-muted short:mt-3" : "t-lead mt-6 short:mt-4")}>
+          <p
+            className={cn(
+              "m-0 max-w-[34rem]",
+              isCard ? "mt-4 line-clamp-2 text-base leading-7 text-fg-muted short:mt-3" : isLanding ? "mt-4 line-clamp-2 text-base leading-7 text-fg-muted short:mt-3 md:text-lg md:leading-8" : "t-lead mt-6 short:mt-4",
+            )}
+          >
             {training.subtitle}
           </p>
         ) : null}
 
-        <p className={cn("m-0 text-base", isCard ? "mt-4 short:mt-3" : "mt-6 short:mt-4")}>
+        <p className={cn("m-0 text-base", isCard || isLanding ? "mt-4 short:mt-3" : "mt-6 short:mt-4", isLanding && "max-w-full truncate")}>
           {spotlightCopy.ledBy} <strong className="font-bold">{training.trainerName}</strong>
           {training.trainerTitle ? <span className="text-fg-muted"> · {training.trainerTitle}</span> : null}
         </p>
 
         <ul
           className={cn(
-            "m-0 grid w-full list-none gap-x-6 gap-y-3 border-t border-line p-0 text-sm sm:grid-cols-2",
-            isCard ? "mt-6 pt-5 short:mt-4 short:pt-3" : "mt-8 pt-6 short:mt-5 short:pt-4",
+            "m-0 grid w-full list-none gap-x-6 p-0 text-sm sm:grid-cols-2",
+            isLanding ? "mt-5 gap-y-2 short:mt-4" : "gap-y-3 border-t border-line",
+            isCard ? "mt-6 pt-5 short:mt-4 short:pt-3" : !isLanding && "mt-8 pt-6 short:mt-5 short:pt-4",
           )}
         >
           {facts.map(({ icon: Icon, label }) => (
-            <li key={label} className="flex items-start gap-2">
+            <li key={label} className="flex min-w-0 items-start gap-2">
               <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", accentText)} />
-              <span>{label}</span>
+              <span className={cn(isLanding && "truncate")}>{label}</span>
             </li>
           ))}
         </ul>
 
         {training.price.current ? (
-          <p className={cn("m-0 flex flex-wrap items-baseline gap-x-3 tabular-nums", isCard ? "mt-6 short:mt-4" : "mt-8 short:mt-5")}>
+          <p className={cn("m-0 flex flex-wrap items-baseline gap-x-3 tabular-nums", isCard ? "mt-6 short:mt-4" : isLanding ? "mt-auto pt-6 short:pt-4" : "mt-8 short:mt-5")}>
             <AutoPrice price={training.price} className="text-3xl font-bold" struckClassName="text-lg text-fg-muted">
               {training.priceSar ? (
                 <span className="text-sm text-fg-muted">
@@ -134,7 +161,8 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           </p>
         ) : null}
 
-        <div className="ma-cluster mt-6 short:mt-4">
+        {/* On a landing slide the price and the actions sit at the foot, wherever the texts above end. */}
+        <div className={cn("ma-cluster", isLanding ? (training.price.current ? "mt-5 short:mt-4" : "mt-auto pt-6 short:pt-4") : "mt-6 short:mt-4")}>
           {isLanding || isCard ? (
             <ButtonLink href={training.href} variant="primary" size="lg">
               {spotlightCopy.details}
@@ -151,13 +179,6 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           {actions}
         </div>
         {footer}
-
-        {isLanding ? (
-          <AppLink href={spotlightCopy.viewAll.href} className="ma-link mt-8 inline-flex min-h-11 short:mt-4 items-center gap-2 text-sm font-medium">
-            {spotlightCopy.viewAll.label}
-            <ArrowLeft aria-hidden="true" className="ma-icon-dir size-4" />
-          </AppLink>
-        ) : null}
       </div>
 
       {isCard ? (
@@ -170,7 +191,7 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           // tall as the copy: at a fixed height it sat at the band's foot, with the trainer below the fold.
           className={cn(
             "relative order-first overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-auto md:self-stretch",
-            isLanding ? "h-[min(13rem,26svh)]" : "h-[min(24rem,42svh)]",
+            isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)]" : "h-[min(24rem,42svh)]",
           )}
         >
           {/* Watermark: the programme name, set huge in the poster face behind the trainer. Sized
@@ -208,7 +229,7 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
       ) : training.coverImage ? (
         <div
           aria-hidden="true"
-          className={cn("relative order-first flex items-center md:order-none md:self-center md:pb-10", isLanding ? "h-[min(13rem,26svh)] md:h-auto" : null)}
+          className={cn("relative order-first flex items-center md:order-none md:self-center md:pb-10", isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)] md:h-auto" : null)}
         >
           <CoverArt src={training.coverImage} eager={!isLanding} />
         </div>
@@ -233,6 +254,15 @@ function CoverArt({ src, eager = false }: { src: string; eager?: boolean }) {
       className="m-auto h-auto max-h-full w-auto max-w-full rounded-panel border border-line object-contain"
     />
   );
+}
+
+/**
+ * The landing slide's title size: three steps by length, so a long programme name takes the same two
+ * lines as a short one. Follows the viewport's width and height like the page's display type.
+ */
+function landingTitleSize(title: string): string {
+  const scale = title.length <= 16 ? 1 : title.length <= 30 ? 0.82 : 0.68;
+  return `calc(clamp(2rem, min(1rem + 3.6vw, 0.5rem + 5.5svh), 4rem) * ${scale})`;
 }
 
 /**

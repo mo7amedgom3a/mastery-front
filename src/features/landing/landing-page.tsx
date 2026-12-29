@@ -46,13 +46,13 @@ export function LandingPage({
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} className="landing-page outline-none">
-        {/* QA UI/UX review: «كل طرق التعلّم» comes straight after the hero as the page's main
-            section (BUG-011). The expert-name ticker is hidden: experts already appear in the hero
+        {/* QA UI/UX review: «كل طرق التعلّم» is the page's main section, after the hero and its
+            numbers row (BUG-011). The expert-name ticker is hidden: experts already appear in the hero
             and the experts section (BUG-009). Re-enable by restoring <ExpertsTicker /> here. */}
         <HeroSection plusHref={plusPlan(plans)?.href} />
+        <StatsSection stats={data.stats} />
         <OfferingsSection />
         <LiveSpotlightCarousel trainings={data.liveTrainings} />
-        <StatsSection stats={data.stats} />
         <LabsShowcaseSection />
         <ExpertVideosSection />
         {/* One default order for everyone (founders first); each visitor's own order replaces it in the browser. */}

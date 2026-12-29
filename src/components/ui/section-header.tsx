@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 type SectionHeaderProps = {
   /** Id placed on the heading so the section can use `aria-labelledby`. */
   id: string;
-  /** Running header shown above the rule, e.g. "الدورات". */
-  label: string;
-  /** Running header counter, e.g. "03". */
+  /** No longer shown (minimal pass, Dec 2026): the title stands alone. Kept so call sites need no change. */
+  label?: string;
+  /** No longer shown; see `label`. */
   index?: string;
   title: ReactNode;
   lead?: ReactNode;
@@ -16,15 +16,11 @@ type SectionHeaderProps = {
   className?: string;
 };
 
-/** Kit `.ma-sechead`: full-width rule + running header, then the section title with a coral accent. */
-export function SectionHeader({ id, label, index, title, lead, action, className }: SectionHeaderProps) {
+/** Kit `.ma-sechead` without its rule and running header: the section title with a coral accent, then the lead. */
+export function SectionHeader({ id, title, lead, action, className }: SectionHeaderProps) {
   return (
     <header className={cn("ma-sechead", className)}>
-      <div className="ma-sechead__run pt-3">
-        <span>{label}</span>
-        {index ? <span aria-hidden="true">{index}</span> : null}
-      </div>
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-6 md:mt-12 short:mt-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
         <h2 id={id} className="ma-sechead__title t-section mt-0 max-w-[22ch]">
           {title}
         </h2>

@@ -7,7 +7,6 @@
  * a wrapper so the card itself stays a flat kit card, and it stops under reduced motion.
  * The "subscribe instead" card (plan-offer-card.tsx) reuses it on product pages, the cart and the learning path.
  * The labs hub reuses the same glow for its free-lab banner (product decision, Dec 2026).
- * The landing hero's «اشتراك ماستري بلس» button wears it too (.ma-plan-glow--btn; product decision, Dec 2026).
  */
 
 @property --plan-glow-angle {
@@ -38,16 +37,6 @@
   opacity: 0.45;
 }
 
-/* Around a button: its corner radius and a tighter halo. */
-.ma-plan-glow--btn {
-  border-radius: calc(var(--radius-control) + 2px);
-}
-
-.ma-plan-glow--btn::after {
-  filter: blur(14px);
-  opacity: 0.6;
-}
-
 .ma-plan-glow > .ma-plan {
   flex: 1;
   border-color: transparent;
@@ -63,8 +52,7 @@
   .ma-plan-glow {
     animation: none;
   }
-  .ma-plan-glow::after,
-  .ma-plan-glow--btn::after {
+  .ma-plan-glow::after {
     opacity: 0.25;
   }
 }

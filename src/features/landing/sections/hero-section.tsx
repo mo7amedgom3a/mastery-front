@@ -62,13 +62,12 @@ export function HeroSection({ plusHref = heroCopy.secondary.href }: { plusHref?:
       </div>
 
       {/* From tablets up, fills the screen under the header and never more: type, gaps and padding
-          scale with the viewport height, so the tag, headline, lead and both CTAs show together. Phones
+          scale with the viewport height, so the headline, lead and both CTAs show together, with the numbers row under them. Phones
           hug the content, so the CTAs don't land under the floating advisor button (BUG-001). */}
-      <div className="ma-container flex items-center py-[clamp(2.5rem,6svh,6rem)] md:min-h-[min(calc(100svh-var(--header-h)),64rem)]">
+      <div className="ma-container flex items-center py-[clamp(2.5rem,6svh,6rem)] md:min-h-[min(calc(100svh-var(--header-h)-6rem),58rem)]">
         {/* Text column stops well short of the marquee (48% from the inline end) for breathing room. */}
         <div className="flex max-w-[34rem] flex-col items-start md:w-[44%]">
-          <span className="ma-tag ma-tag--soft">{heroCopy.kicker}</span>
-          <h1 id="hero-title" className="t-hero m-0 mt-6 short:mt-4">
+          <h1 id="hero-title" className="t-hero m-0">
             {heroCopy.title}
           </h1>
           <p className="t-lead m-0 mt-8 max-w-[32rem] text-fg short:mt-5">{heroCopy.lead}</p>
@@ -79,12 +78,10 @@ export function HeroSection({ plusHref = heroCopy.secondary.href }: { plusHref?:
               <ButtonLink href={heroCopy.primary.href} variant="primary" size="lg">
                 {heroCopy.primary.label}
               </ButtonLink>
-              {/* The pricing cards' animated glow, on a button (styles/subscriptions.css). */}
-              <span className="ma-plan-glow ma-plan-glow--btn">
-                <ButtonLink href={plusHref} variant="secondary" size="lg" className="flex-1">
-                  {heroCopy.secondary.label}
-                </ButtonLink>
-              </span>
+              {/* Quiet beside the primary: the soft button of the live spotlight's trailer. */}
+              <ButtonLink href={plusHref} variant="soft" size="lg">
+                {heroCopy.secondary.label}
+              </ButtonLink>
             </div>
           </ContinueLearningCta>
         </div>

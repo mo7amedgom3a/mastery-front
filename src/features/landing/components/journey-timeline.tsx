@@ -7,11 +7,11 @@ import { loadGsapCore } from "@/components/motion/gsap";
 
 /**
  * Plays the «نقطة» journey timeline once, when it first comes into view: the step circles pop in
- * order while the connector after each one draws towards the next step (sideways on phones, down
- * from lg). The server-rendered list is the final state, so crawlers and reduced motion get it
+ * order while the connector after each one draws towards the next step (sideways; down from lg
+ * unless the list is `horizontal` at every width). The server-rendered list is the final state, so crawlers and reduced motion get it
  * complete; GSAP only animates *from* hidden values.
  */
-export function JourneyTimeline({ className, children }: { className?: string; children: ReactNode }) {
+export function JourneyTimeline({ className, horizontal = false, children }: { className?: string; horizontal?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLOListElement>(null);
   const reduce = useReducedMotion();
 
@@ -26,7 +26,7 @@ export function JourneyTimeline({ className, children }: { className?: string; c
         observer.disconnect();
         void loadGsapCore().then((gsap) => {
           if (cancelled) return;
-          const vertical = window.matchMedia("(min-width: 1200px)").matches;
+          const vertical = !horizontal && window.matchMedia("(min-width: 1200px)").matches;
           const ctx = gsap.context(() => {
             const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
             const steps = gsap.utils.toArray<HTMLElement>("[data-tl-step]");
@@ -57,7 +57,7 @@ export function JourneyTimeline({ className, children }: { className?: string; c
       observer.disconnect();
       revert();
     };
-  }, [reduce]);
+  }, [reduce, horizontal]);
 
   return (
     <ol ref={ref} className={className}>
