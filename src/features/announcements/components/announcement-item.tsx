@@ -32,7 +32,7 @@ import { cn } from "@/lib/cn";
 import { celebrate } from "@/lib/celebrate";
 import { captureEvent } from "@/lib/observability/posthog";
 
-import { couponHighlight, itemHref } from "../model/bar";
+import { celebratesOnOpen, couponHighlight, itemHref, markCelebration, takeCelebration } from "../model/bar";
 import { Countdown } from "./countdown";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -141,6 +141,14 @@ export function AnnouncementItemView({ item, barId, onExpire, className }: Annou
   const highlight = item.highlight ?? (item.kind === "discount" ? couponHighlight(item.coupon) : null);
   const href = itemHref(item);
 
+  const open = () => {
+    track(item, barId, item.action);
+    if (!href || !celebratesOnOpen(item)) return;
+    // The confetti plays on the page being opened (see `AnnouncementBar`); at once when this is that page.
+    markCelebration(href);
+    if (takeCelebration(window.location.pathname)) void celebrate();
+  };
+
   return (
     <div className={cn("ma-announce__item", className)}>
       <span className="ma-announce__icon" aria-hidden="true">
@@ -150,9 +158,10 @@ export function AnnouncementItemView({ item, barId, onExpire, className }: Annou
       <p className="ma-announce__text">
         {highlight ? <strong className="ma-announce__highlight">{highlight}</strong> : null}
         {highlight ? " " : null}
-        {/* No action buttons: a coupon is copied from its chip; a plain link item makes its text the link. */}
+        {/* No action buttons: a coupon is copied from its chip; a plain link item makes its text the link,
+            and the link covers the whole bar (announcement.css), so a click anywhere on it opens the page. */}
         {!item.coupon && href && item.action !== "none" ? (
-          <AppLink href={href} className="ma-announce__link" onClick={() => track(item, barId, item.action)}>
+          <AppLink href={href} className="ma-announce__link" onClick={open}>
             {item.text}
           </AppLink>
         ) : (

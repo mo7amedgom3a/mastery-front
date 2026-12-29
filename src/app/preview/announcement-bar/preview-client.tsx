@@ -27,6 +27,8 @@ export function AnnouncementBarPreviewPage() {
         <BarView
           key={JSON.stringify(bar.style) + bar.layout}
           bar={bar}
+          // The ✕ shows as on the site; in the preview it hides nothing.
+          onClose={bar.dismissible ? () => {} : undefined}
           preview
         />
       ) : (

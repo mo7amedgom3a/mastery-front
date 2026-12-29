@@ -176,7 +176,54 @@ export function couponHighlight(coupon: AnnouncementItem["coupon"]): string | nu
   return `خصم ${amount}`;
 }
 
-export const DEFAULT_ACTION_LABEL: Record<AnnouncementItem["action"], string | null> = {
+// ---------------------------------------------------------------- celebration
+
+const CELEBRATE_STORAGE_KEY = "ma-ann-celebrate";
+/** A page that takes longer than this to open no longer celebrates. */
+const CELEBRATE_FRESH_MS = 20_000;
+
+/** An offer celebrates (confetti) on the page it opens; news and events open quietly. */
+export function celebratesOnOpen(item: Pick<AnnouncementItem, "kind" | "target">): boolean {
+  return item.target?.kind === "plan" || item.kind === "discount" || item.kind === "unlimited_access" || item.kind === "free_course";
+}
+
+function pathOf(href: string): string {
+  const path = href.split(/[?#]/, 1)[0] || "/";
+  try {
+    return decodeURI(path);
+  } catch {
+    return path;
+  }
+}
+
+/** Remember that the visitor opened `href` from the bar, so that page celebrates when it shows. */
+export function markCelebration(href: string, now = Date.now()): void {
+  try {
+    sessionStorage.setItem(CELEBRATE_STORAGE_KEY, JSON.stringify({ path: pathOf(href), at: now }));
+  } catch {
+    // Storage blocked: the page opens without confetti.
+  }
+}
+
+/** True once, on the page the visitor opened from the bar. */
+export function takeCelebration(pathname: string, now = Date.now()): boolean {
+  try {
+    const raw = sessionStorage.getItem(CELEBRATE_STORAGE_KEY);
+    if (!raw) return false;
+    const mark = JSON.parse(raw) as { path?: unknown; at?: unknown };
+    if (typeof mark.at !== "number" || now - mark.at > CELEBRATE_FRESH_MS) {
+      sessionStorage.removeItem(CELEBRATE_STORAGE_KEY);
+      return false;
+    }
+    if (mark.path !== pathOf(pathname)) return false;
+    sessionStorage.removeItem(CELEBRATE_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const DEFAULT_ACTION_LABEL:Record<AnnouncementItem["action"], string | null> = {
   none: null,
   copy_coupon: "انسخ الكود",
   apply_coupon_go: "استفد من العرض",

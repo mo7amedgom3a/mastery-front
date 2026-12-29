@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -8,9 +8,10 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState, useS
 import { Marquee } from "@/components/motion/marquee";
 import type { AnnouncementBar as Bar, AnnouncementItem } from "@/lib/api/announcements";
 import { useAuthStore } from "@/lib/auth/store";
+import { celebrate } from "@/lib/celebrate";
 import { cn } from "@/lib/cn";
 
-import { barStyleVars, dismissKey, isDismissed, pickBar, type Viewer } from "../model/bar";
+import { barStyleVars, dismissBar, dismissKey, isDismissed, pickBar, takeCelebration, type Viewer } from "../model/bar";
 import { AnnouncementItemView } from "./announcement-item";
 import { useAnnouncementBars } from "./announcements-context";
 
@@ -34,19 +35,32 @@ export function AnnouncementBar() {
   const viewer = useViewer();
   // False while server-rendering and hydrating, true after: storage is only read once it matches the server HTML.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  // No close button any more (product decision 2026-12-14); a bar a visitor dismissed earlier stays hidden.
+  const [closed, setClosed] = useState<string | null>(null);
   const bar = useMemo(
-    () => pickBar(bars, pathname, viewer, (b) => mounted && isDismissed(b)),
-    [bars, pathname, viewer, mounted],
+    () => pickBar(bars, pathname, viewer, (b) => mounted && (closed === dismissKey(b) || isDismissed(b))),
+    [bars, pathname, viewer, mounted, closed],
   );
+
+  // An offer opened from the bar celebrates once its page is on screen (the item marks it on click).
+  useEffect(() => {
+    if (takeCelebration(pathname)) void celebrate();
+  }, [pathname]);
 
   if (!bar) return null;
 
-  return <BarView key={dismissKey(bar)} bar={bar} />;
+  // ✕ hides the bar for `dismiss_days` (the admin's setting); an edited bar shows again.
+  const close = () => {
+    dismissBar(bar);
+    setClosed(dismissKey(bar));
+  };
+
+  return <BarView key={dismissKey(bar)} bar={bar} onClose={bar.dismissible ? close : undefined} />;
 }
 
 type BarViewProps = {
   bar: Bar;
+  /** Shows the ✕ (bars the admin made dismissible). */
+  onClose?: () => void;
   /** Admin preview: always animate, never persist anything. */
   preview?: boolean;
 };
@@ -72,7 +86,7 @@ function useStickyOffset(ref: RefObject<HTMLElement | null>, enabled: boolean) {
   }, [ref, enabled]);
 }
 
-export function BarView({ bar, preview }: BarViewProps) {
+export function BarView({ bar, onClose, preview }: BarViewProps) {
   const root = useRef<HTMLElement>(null);
   useStickyOffset(root, !preview);
   const [ended, setEnded] = useState<string[]>([]);
@@ -132,6 +146,11 @@ export function BarView({ bar, preview }: BarViewProps) {
           />
         ) : null}
 
+        {onClose ? (
+          <button type="button" onClick={onClose} className="ma-announce__close" aria-label="إخفاء شريط العروض">
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        ) : null}
       </div>
     </section>
   );

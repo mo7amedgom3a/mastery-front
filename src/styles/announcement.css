@@ -183,8 +183,19 @@
   opacity: 1;
   background: rgb(255 255 255 / 0.18);
 }
+/* ✕ hides the bar. Above the bar-wide link, with a 44px touch area around the 28px circle. */
+.ma-announce__nav,
+.ma-announce__close {
+  position: relative;
+  z-index: 1;
+}
 .ma-announce__close {
   margin-inline-start: auto;
+}
+.ma-announce__close::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
 .ma-announce__inline {
@@ -215,11 +226,29 @@
   .ma-announce__inner { padding-inline: var(--space-2); }
 }
 
-/* A link item's text (no action buttons on the bar). */
+/*
+ * A link item's text (no action buttons on the bar). The link covers the whole bar, so a click anywhere
+ * on it opens the page; the arrows and ✕ sit above it. Where several items show at once (marquee,
+ * inline list) each link covers its own item only.
+ */
 .ma-announce__link {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.ma-announce__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ma-announce__marquee .ma-announce__item,
+.ma-announce__inline .ma-announce__item {
+  position: relative;
+}
+.ma-announce__link:focus-visible {
+  outline: 2px solid var(--ann-fg);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* Arabic words ("27 يوماً و10 ساعات…"), so the site font, not the Latin display face. */
