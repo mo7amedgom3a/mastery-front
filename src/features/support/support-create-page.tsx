@@ -9,6 +9,7 @@ import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { CharCounter } from "@/components/ui/char-counter";
 import { routes } from "@/config/routes";
+import { WhatsappAsk } from "@/features/whatsapp/whatsapp-ask";
 import { useAuthStore } from "@/lib/auth/store";
 import {
   createSupportTicket,
@@ -166,6 +167,7 @@ export function SupportCreatePage({ orderId = null }: { orderId?: string | null 
             </label>
             <input id="ticket-email" type="email" dir="ltr" readOnly value={email} className="ma-input h-11 w-full text-sm" />
             <p className="m-0 text-xs text-fg-muted">سنرد عليك على هذا البريد.</p>
+            <WhatsappAsk lead="ونخبرك على واتساب أيضًا عند الرد." />
           </div>
         ) : null}
 

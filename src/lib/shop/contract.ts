@@ -38,7 +38,7 @@ export type ResolvedItem = {
   cohortStartsAt?: string | null;
   /** Both dates are null until the team approves them. */
   cohortEndsAt?: string | null;
-  /** Its date or course isn't ready: checkout asks for a WhatsApp number. */
+  /** Sold before its date or its course is ready. */
   collectsWhatsapp?: boolean;
   seatsAvailable?: number | null;
   cohorts?: { cohortId: string; number: number; startsAt: string | null; endsAt: string | null; seatsAvailable: number | null; canEnroll: boolean; collectsWhatsapp?: boolean; title?: string | null; image?: string | null; priceAmount?: number | null }[];

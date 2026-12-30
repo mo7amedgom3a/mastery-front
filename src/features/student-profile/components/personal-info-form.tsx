@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
+import { PhoneInputField } from "@/components/ui/phone-input-field";
 import { routes } from "@/config/routes";
 import { describedBy, Field, FormError } from "@/features/auth/components/field";
 import { setAccountProfile } from "@/lib/account/use-account-profile";
@@ -15,14 +16,12 @@ import {
   type CustomerProfileUpdateRequest,
 } from "@/lib/api/customers";
 import { cn } from "@/lib/cn";
-
-const PHONE_PATTERN = /^\+?[0-9\s-]{6,20}$/;
+import { cleanWhatsapp } from "@/lib/whatsapp";
 
 /** Name and phone. Only fields that changed are sent, so an untouched one is never overwritten. */
 export function PersonalInfoForm({ profile }: { profile: CustomerProfileResponse }) {
   const queryClient = useQueryClient();
   const nameId = useId();
-  const phoneId = useId();
   const emailId = useId();
   const [fullName, setFullName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -38,13 +37,15 @@ export function PersonalInfoForm({ profile }: { profile: CustomerProfileResponse
 
   const changes: { full_name?: string; phone?: string } = {};
   if (fullName.trim() !== (profile.full_name ?? "")) changes.full_name = fullName.trim();
-  if (phone.trim() !== (profile.phone ?? "")) changes.phone = phone.trim();
+  // Saved with its country code and no spaces, so messages can reach it; an untouched one stays as it is.
+  const cleanPhone = cleanWhatsapp(phone) ?? phone.trim();
+  if (phone !== (profile.phone ?? "") && cleanPhone !== (profile.phone ?? "")) changes.phone = cleanPhone;
   const dirty = Object.keys(changes).length > 0;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (changes.phone && !PHONE_PATTERN.test(changes.phone)) {
-      setPhoneError("أدخل رقماً صحيحاً، مثلاً ‎+20 100 123 4567");
+    if (changes.phone && !cleanWhatsapp(changes.phone)) {
+      setPhoneError("تأكد من رمز الدولة والرقم.");
       return;
     }
     setPhoneError(undefined);
@@ -65,20 +66,15 @@ export function PersonalInfoForm({ profile }: { profile: CustomerProfileResponse
             {...describedBy(nameId, undefined, "hint")}
           />
         </Field>
-        <Field id={phoneId} label="رقم الهاتف (اختياري)" error={phoneError}>
-          <input
-            id={phoneId}
-            className="ma-input"
-            dir="ltr"
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            maxLength={20}
-            autoComplete="tel"
-            onChange={(event) => setPhone(event.target.value)}
-            {...describedBy(phoneId, phoneError)}
-          />
-        </Field>
+        <PhoneInputField
+          label="رقم الهاتف (اختياري)"
+          value={phone}
+          onChange={(value) => {
+            setPhone(value);
+            setPhoneError(undefined);
+          }}
+          error={phoneError}
+        />
         <Field id={emailId} label="البريد الإلكتروني" hint="لا يمكن تغيير البريد الإلكتروني من هنا. للتغيير تواصل مع الدعم.">
           <input id={emailId} className="ma-input" dir="ltr" value={profile.email} readOnly {...describedBy(emailId, undefined, "hint")} />
           <AppLink href={routes.studentSupportNew} className="text-sm font-bold underline">

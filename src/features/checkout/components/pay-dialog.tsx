@@ -14,8 +14,8 @@ import { usePaymentChoice } from "@/features/cart/components/use-payment-choice"
 import { CHECKOUT_CURRENCY } from "@/lib/api/commerce";
 import { GiftSummary } from "@/features/gifts/components/gift-summary";
 import { InstallmentsConsent, InstallmentsHint, InstallmentsPanel, InstallmentsTotal } from "@/features/installments/components/installments-panel";
-import { SeatWhatsapp, useSeatWhatsapp } from "@/features/live-seats/seat-whatsapp";
 import { useInstallments } from "@/features/installments/model/use-installments";
+import { CheckoutWhatsapp, useCheckoutWhatsapp } from "@/features/whatsapp/checkout-whatsapp";
 import { fromMinor } from "@/lib/format";
 import { resolveCatalogProductId } from "@/lib/shop/catalog-ids";
 import type { AddonCode } from "@/lib/shop/contract";
@@ -32,8 +32,6 @@ export type PayDialogProps = {
   item: ShopItem;
   checkout: ReturnType<typeof useStartCheckout>;
   onClose: () => void;
-  /** A live cohort sold before its date or its course is ready: paying needs the buyer's WhatsApp number. */
-  askWhatsapp?: boolean;
   /** Paying for another person: no certificate add-ons, and the order is a gift. */
   gift?: { details: GiftDetails; onBack: () => void };
 };
@@ -54,7 +52,7 @@ export default function PayDialogWithQueries(props: PayDialogProps) {
   );
 }
 
-function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDialogProps) {
+function PayDialog({ item, checkout, onClose, gift }: PayDialogProps) {
   // A live diploma is booked for one cohort (mode "diploma"); it has no certificate add-ons.
   const cohort = item.kind === "live_diploma" && item.productId && item.cohortId
     ? { productId: item.productId, cohortId: item.cohortId }
@@ -80,8 +78,9 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
     couponCode: coupon.appliedCode,
     enabled: !gift && item.kind !== "live_diploma" && Boolean(item.priceAmount),
   });
-  const whatsapp = useSeatWhatsapp(askWhatsapp && cohort !== null);
   const direct = split && installments.offered;
+  // A live diploma's dates and joining details go to WhatsApp; installments remind on it.
+  const whatsapp = useCheckoutWhatsapp(gift ? null : cohort ? "required" : direct ? "optional" : null);
   // Tamara leaves by itself when the amount leaves its limits (`usePaymentChoice`), back to the card.
   const way: PayWay = direct ? "installments" : payment.method;
   const firstPayment = installments.option?.payments[0];
@@ -89,6 +88,7 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
   const inPlan = (minor: number) => <Money amount={fromMinor(minor)} currency={installments.quote?.currency_code ?? undefined} />;
 
   const pay = () => {
+    whatsapp.save();
     if (direct) {
       const target = installments.target();
       // A changed price or text is read again, and the box is empty then.
@@ -191,7 +191,7 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
       overlay={<CheckoutRedirectOverlay phase={checkout.phase} checkoutUrl={checkout.checkoutUrl} onCancel={checkout.cancel} />}
     >
       {gift ? <GiftSummary gift={gift.details} onEdit={gift.onBack} disabled={checkout.busy} /> : null}
-      <SeatWhatsapp state={whatsapp} disabled={checkout.busy} />
+      {cohort ? <CheckoutWhatsapp state={whatsapp} disabled={checkout.busy} /> : null}
       <PayWays
         value={way}
         onChange={(next) => {
@@ -231,6 +231,8 @@ function PayDialog({ item, checkout, onClose, gift, askWhatsapp = false }: PayDi
           </PayWayRow>
         ) : null}
       </PayWays>
+      {/* After the plan it is about. */}
+      {cohort ? null : <CheckoutWhatsapp state={whatsapp} lead="نذكّرك على واتساب بموعد كل قسط، ونخبرك إن تعذّر سحبه." disabled={checkout.busy} />}
       {direct ? null : (
         <>
           {/* One line until asked for: the total and the pay button come first. */}

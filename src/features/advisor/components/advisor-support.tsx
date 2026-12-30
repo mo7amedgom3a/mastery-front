@@ -4,7 +4,9 @@ import { ArrowRight, CheckCircle2, Headset, Loader2, Plus, Send } from "lucide-r
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { BidiText, textDir } from "@/components/content/bidi";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { CharCounter } from "@/components/ui/char-counter";
+import { PhoneInputField } from "@/components/ui/phone-input-field";
 import { TicketStatusTag } from "@/features/support/components/ticket-status-tag";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -22,6 +24,7 @@ import {
 } from "@/lib/api/support";
 import { useAuthStore } from "@/lib/auth/store";
 import { formatDateTime } from "@/lib/format";
+import { cleanWhatsapp } from "@/lib/whatsapp";
 
 import { supportCopy } from "../content/support-copy";
 import { useAdvisorStore } from "../model/store";
@@ -34,9 +37,10 @@ type FormValues = {
   categoryId: string;
   subject: string;
   description: string;
+  whatsapp: string;
 };
 
-const emptyForm: FormValues = { name: "", email: "", categoryId: "", subject: "", description: "" };
+const emptyForm: FormValues = { name: "", email: "", categoryId: "", subject: "", description: "", whatsapp: "" };
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -160,6 +164,7 @@ export function AdvisorSupport() {
         subject: values.subject.trim(),
         category_id: values.categoryId,
         description: values.description.trim(),
+        whatsapp: cleanWhatsapp(values.whatsapp) ?? undefined,
       });
       setReceipt(next);
       setComposing(false);
@@ -440,6 +445,7 @@ function SupportTicketForm({
   // The first problem, named precisely, instead of one generic «هذا الحقل مطلوب».
   const firstProblem = (): string | null => {
     if (mode === "guest" && !EMAIL_PATTERN.test(values.email.trim())) return supportCopy.emailInvalid;
+    if (mode === "guest" && values.whatsapp.trim() && !cleanWhatsapp(values.whatsapp)) return supportCopy.whatsappInvalid;
     if (!values.categoryId) return supportCopy.categoryRequired;
     if (values.subject.trim().length < 3) return supportCopy.subjectShort;
     if (values.description.trim().length < DESCRIPTION_MIN) return supportCopy.descriptionShort;
@@ -497,6 +503,16 @@ function SupportTicketForm({
               {supportCopy.emailHint}
             </span>
           </div>
+          {/* The widget sits outside React Query, which the country codes load through. */}
+          <QueryProvider>
+            <PhoneInputField
+              label={supportCopy.whatsappLabel}
+              hint={supportCopy.whatsappHint}
+              value={values.whatsapp}
+              onChange={(whatsapp) => setValues((current) => ({ ...current, whatsapp }))}
+              error={fieldError === supportCopy.whatsappInvalid ? supportCopy.whatsappInvalid : undefined}
+            />
+          </QueryProvider>
         </>
       ) : null}
 

@@ -11,6 +11,7 @@ import { ChoiceChips, PayWayRow, PayWays, type PayWay } from "@/features/checkou
 import { PayAction, PayWindow, SummaryRow } from "@/features/checkout/components/pay-window";
 import { InstallmentsConsent, InstallmentsHint, InstallmentsPanel, InstallmentsTotal } from "@/features/installments/components/installments-panel";
 import { useInstallments } from "@/features/installments/model/use-installments";
+import { CheckoutWhatsapp, useCheckoutWhatsapp } from "@/features/whatsapp/checkout-whatsapp";
 import { formatDate, formatMoney, fromMinor } from "@/lib/format";
 
 import { yearsText, type Interval, type PlanVM } from "../model/plans";
@@ -52,6 +53,7 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
   // The offer can be withdrawn once the backend answers: its row goes, and the choice goes back to the card.
   if (direct && !installments.offered) setWay("card");
   const firstPayment = installments.option?.payments[0];
+  const whatsapp = useCheckoutWhatsapp("optional");
   const money = (amount: string | number, currency = quote?.currency_code) => (
     <bdi dir="ltr" className="tabular-nums">
       {formatMoney(Number(amount), currency)}
@@ -67,6 +69,7 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
   };
 
   const pay = () => {
+    whatsapp.save();
     if (direct) {
       const target = installments.target(returnTo);
       // A changed price or text is read again, and the box is empty then.
@@ -218,6 +221,7 @@ export function SubscribeDialog({ plan, years: options, interval, checkout, onCl
           </PayWayRow>
         ) : null}
       </PayWays>
+      <CheckoutWhatsapp state={whatsapp} lead={direct ? "نذكّرك على واتساب بموعد كل قسط، ونخبرك إن تعذّر سحبه." : "نخبرك على واتساب قبل انتهاء اشتراكك، أو إن تعذّر تجديده."} disabled={checkout.busy} />
     </PayWindow>
   );
 }

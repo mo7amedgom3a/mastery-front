@@ -70,6 +70,7 @@ const ME_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ["POST", "me/learning-paths/{id}/schedule/preview"],
   ["GET", "me/live-seats"],
   ["PUT", "me/live-seats/{id}/whatsapp"],
+  ["GET PUT", "me/whatsapp"],
   ["GET", "me/learning-paths/{id}/suggestions"],
   ["GET", "me/lms/courses"],
   ["GET", "me/lms/enrollments"],

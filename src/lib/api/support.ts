@@ -156,6 +156,8 @@ export type GuestTicketPayload = {
   subject: string;
   category_id: string;
   description: string;
+  /** With its country code: updates about the ticket go there too. */
+  whatsapp?: string;
 };
 
 export type GuestTicketReceipt = {

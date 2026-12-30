@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Camera, GraduationCap, Sparkles, UserRound } from "lucide-react";
+import { CalendarDays, Camera, GraduationCap, MessageCircle, Sparkles, UserRound } from "lucide-react";
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
 
 import { UserAvatar } from "@/components/layout/user-avatar";
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { savedAnswers } from "@/features/onboarding/model/prefill";
 import { DashboardSection } from "@/features/student-dashboard/components/dashboard-section";
 import { RecommendationGrid } from "@/features/student-dashboard/components/recommendation-grid";
+import { WhatsappSettings } from "@/features/whatsapp/whatsapp-settings";
 import { setAccountProfile } from "@/lib/account/use-account-profile";
 import { AVATAR_MAX_BYTES, AVATAR_TYPES } from "@/lib/api/avatar";
 import { catalogQueries } from "@/lib/api/catalog";
@@ -222,6 +223,9 @@ export function ProfilePage() {
       <ProfileHeader profile={profile} name={name} percent={completeness(profile, onboarded)} />
       <Panel id="personal-info-title" icon={UserRound} title="بياناتك الشخصية">
         <PersonalInfoForm key={profile.customer_id} profile={profile} />
+      </Panel>
+      <Panel id="whatsapp-title" icon={MessageCircle} title="إشعارات واتساب">
+        <WhatsappSettings />
       </Panel>
       <Panel id="upcoming-plan-title" icon={CalendarDays} title="خطتك هذا الأسبوع">
         <UpcomingPlanPanel />

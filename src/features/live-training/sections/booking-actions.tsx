@@ -12,6 +12,7 @@ import { buttonClass } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useStartCheckout } from "@/features/checkout/api/use-start-checkout";
 import { useAutoPrice } from "@/features/promotions/components/auto-coupons-context";
+import { WhatsappAsk } from "@/features/whatsapp/whatsapp-ask";
 import { joinWaitlist, leaveWaitlist, liveDiplomaQueries, type Cohort } from "@/lib/api/live-diplomas";
 import { toPricing, type Pricing } from "@/lib/pricing";
 import { chooseCohort, ensureAuthStatus, saveCohort } from "@/lib/shop/use-shop-actions";
@@ -41,7 +42,7 @@ const isFull = (cohort: Cohort) => cohort.status === "open" && cohort.seats_avai
  * Live-diploma booking. A cohort is open → pick it and pay. None is → ask to be told (the waitlist): opening one emails
  * everyone on it, and a seat is only booked by paying.
  * A cohort sold before its date is approved or its LMS course exists (`collects_whatsapp`) gives two ways: book now,
- * leaving the WhatsApp number the team writes to, or be reminded by e-mail while seats remain.
+ * or be reminded by e-mail while seats remain. Paying for any cohort asks for the WhatsApp number its dates go to.
  * A cohort whose registration opens on a date shows that date, and turns bookable on its own when it comes.
  * Several cohorts can be on sale at once: each is its own card, and the cart and wishlist hold one of them.
  * Self-contained — ships its own React Query client.
@@ -308,6 +309,9 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
       <button type="button" onClick={leave} disabled={busyWaitlist} className="ma-btn ma-btn--soft ma-btn--sm mt-3">
         {busyWaitlist ? detailCopy.cohort.leaving : detailCopy.cohort.leaveWaitlist}
       </button>
+      <div className="mt-3">
+        <WhatsappAsk lead={detailCopy.cohort.askWhatsapp} />
+      </div>
     </div>
   );
 
@@ -369,7 +373,7 @@ function BookingActionsInner({ catalogSlug, price, ownCohort }: Props) {
       {noticeFirst ? notice : onSale}
       {noticeFirst ? onSale : notice}
 
-      {payItem ? <PayDialog item={payItem} askWhatsapp={paying?.collects_whatsapp} checkout={checkout} onClose={() => setPaying(null)} /> : null}
+      {payItem ? <PayDialog item={payItem} checkout={checkout} onClose={() => setPaying(null)} /> : null}
 
       {checkout.error && !paying ? (
         <p role="alert" className={cn("m-0 border-s-4 border-pink ps-3 text-sm leading-6 font-medium")}>
