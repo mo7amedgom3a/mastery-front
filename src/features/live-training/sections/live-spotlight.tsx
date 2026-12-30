@@ -8,6 +8,7 @@ import { AutoPrice } from "@/features/promotions/components/auto-price";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
+import { OutlineWord } from "../components/outline-word";
 import { TrailerButton } from "../components/trailer-button";
 import { spotlightCopy } from "../content/copy";
 import type { LiveTheme } from "../model/trainer-theme";
@@ -62,7 +63,7 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
       className={cn(
         "grid items-end",
         isCard
-          ? "mx-auto w-full max-w-[calc(var(--container)+5rem)] gap-6 px-5 pt-6 sm:px-8 sm:pt-10 md:min-h-[min(54rem,calc(100svh-var(--header-h)-5rem))] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:px-10 md:pt-10"
+          ? "mx-auto w-full max-w-[calc(var(--container)+5rem)] gap-6 px-5 pt-6 sm:px-8 sm:pt-10 md:min-h-[min(54rem,calc(100svh-var(--header-h)-5rem))] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:ps-10 md:pe-16 md:pt-16"
           : isLanding
             ? // No padding on the container itself: it is content-box, and must stay exactly as tall as its slide.
               "ma-container h-full gap-6 max-md:grid-rows-[auto_1fr] md:min-h-[clamp(30rem,calc(100svh-var(--header-h)-10rem),36rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12"
@@ -201,7 +202,11 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
               data-hero-watermark
               dir="ltr"
               style={{ fontSize: watermarkSize(training.titleEn) }}
-              className="t-poster absolute inset-x-[4%] top-[2%] text-center leading-[0.9] [text-wrap:balance] break-words text-line select-none [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+              className={cn(
+                "t-poster absolute inset-x-[4%] top-[2%] text-center leading-[0.9] [text-wrap:balance] break-words text-line select-none [mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
+                // The training page has the vertical word from `md` up.
+                !isLanding && "md:hidden",
+              )}
             >
               {training.titleEn}
             </span>
@@ -303,7 +308,7 @@ function CardVisual({ training, theme }: { training: LiveTrainingVM; theme: Live
           data-live-watermark
           dir="ltr"
           style={{ fontSize: watermarkSize(training.titleEn) }}
-          className="t-poster absolute inset-x-[4%] top-[4%] text-center leading-[0.9] [text-wrap:balance] break-words text-line select-none [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+          className="t-poster absolute inset-x-[4%] top-[4%] md:hidden text-center leading-[0.9] [text-wrap:balance] break-words text-line select-none [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
         >
           {training.titleEn}
         </span>
@@ -343,20 +348,21 @@ export function LiveSpotlight({ training, variant = "landing", actions, footer, 
       aria-labelledby="live-spotlight-title"
       data-theme="dark"
       className={cn(
-        "relative isolate overflow-hidden bg-surface-alt text-fg",
+        "relative isolate overflow-hidden text-fg",
+        isLanding && "bg-surface-alt",
         // Below the hero on the landing page: skip its style/layout/paint until it nears the viewport.
         isLanding && "cv-auto [contain-intrinsic-size:auto_1250px] md:[contain-intrinsic-size:auto_760px]",
       )}
     >
       {isLanding ? null : (
         // Detail hero backdrop: a pool of the trainer's colour (or coral) rising behind the stage,
-        // a dot grid fading toward the edges, and a vignette that settles the band into the page.
+        // and a dot grid fading toward the edges, over the page's own stage light.
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_28%_100%,var(--theme-glow,rgb(255_101_85/0.3)),transparent_62%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle,color-mix(in_srgb,var(--theme-accent,var(--text))_28%,transparent)_1px,transparent_1.6px)] bg-[length:20px_20px] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_78%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface-alt" />
         </div>
       )}
+      {isLanding ? null : <OutlineWord text={training.titleEn} />}
       <SpotlightInner training={training} variant={variant} actions={actions} footer={footer} theme={theme} />
     </section>
   );

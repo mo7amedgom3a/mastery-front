@@ -2,7 +2,9 @@ import { Markdown } from "@/components/content/markdown";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 import type { SectionNavItem } from "@/features/product-detail/components/section-nav";
 
+import { OutlineWord } from "../components/outline-word";
 import { detailCopy } from "../content/copy";
+import { sectionWord } from "../content/section-words";
 import type { LiveTrainingDetailVM } from "../model/types";
 import {
   Block,
@@ -85,6 +87,7 @@ export function BandSection({ section }: { section: LiveSection }) {
       <FaqSection
         id={section.id}
         title={section.title || detailCopy.faqTitle}
+        backdrop={<OutlineWord text={sectionWord("faq")} />}
         faqs={faq.items.map((item) => ({ question: item.title, answer: item.text }))}
       />
     );

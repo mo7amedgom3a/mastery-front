@@ -1,5 +1,7 @@
 import { Markdown } from "@/components/content/markdown";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { LiveTrainingDetailVM } from "../../model/types";
 import { sectionElements, type LiveSection } from "../../readme/parse-live-readme";
 import { BandSection, MainSection, isBandSection } from "../../readme/live-readme-sections";
@@ -22,7 +24,8 @@ function splitSource(text: string) {
 function StatsBand({ section, stats }: { section: LiveSection; stats: { label: string; text: string }[] }) {
   const prose = section.segments.flatMap((segment) => (segment.kind === "markdown" ? [segment.text] : []));
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-title`} className="border-y border-[var(--line)] bg-[var(--mc-panel)] py-16">
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="relative isolate border-y border-[var(--line)] bg-[var(--mc-panel)] py-16">
+      <OutlineWord text={sectionWord(section.id)} />
       <div className="ma-container">
         {section.title ? (
           <h2 id={`${section.id}-title`} className="t-section m-0 max-w-[48rem]">
@@ -53,15 +56,16 @@ function StatsBand({ section, stats }: { section: LiveSection; stats: { label: s
 
 /**
  * One README section inside the masterclass: stats become counters, certificates/FAQ keep their bands,
- * everything else is the live page's own section layout in a centred reading column.
+ * everything else is the live page's own section layout across the page width.
  */
 export function MasterclassReadmeSection({ section, training }: { section: LiveSection; training: LiveTrainingDetailVM }) {
   const stats = statsOf(section);
   if (stats) return <StatsBand section={section} stats={stats} />;
   if (isBandSection(section)) return <BandSection section={section} />;
   return (
-    <div data-mc-reveal className="mc-readme ma-container py-14 md:py-20">
-      <div className="mx-auto max-w-[60rem]">
+    <div className="relative isolate">
+      <OutlineWord text={sectionWord(section.id)} />
+      <div data-mc-reveal className="mc-readme ma-container py-14 md:py-20">
         <MainSection section={section} training={training} />
       </div>
     </div>

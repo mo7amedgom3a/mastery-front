@@ -1,5 +1,7 @@
 import { CalendarDays, Check, Clock3, Laptop, MapPin } from "lucide-react";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { LiveTrainingDetailVM } from "../../model/types";
 import { BookingCard } from "../../sections/booking-card";
 import type { MasterclassContent } from "../content/types";
@@ -16,7 +18,8 @@ export function OfferSection({ training, content }: { training: LiveTrainingDeta
   const dates = startDates(training);
   const offer = content?.offer;
   return (
-    <section id="offer" aria-labelledby="offer-title" className="relative overflow-hidden py-20">
+    <section id="offer" aria-labelledby="offer-title" className="relative isolate overflow-clip py-20">
+      <OutlineWord text={sectionWord("offer")} />
       <div className="ma-container relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
         <div className="flex flex-col gap-8">
           <div>

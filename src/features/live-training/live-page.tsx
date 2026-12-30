@@ -17,7 +17,7 @@ export function LivePage({ trainings }: { trainings: LiveTrainingVM[] }) {
   return (
     <>
       <SiteHeader />
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} data-theme="dark" className="live-stage text-fg outline-none">
         <LiveHero trainings={trainings} />
 
         {trainings.length > 0 ? (

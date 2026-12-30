@@ -8,10 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { MasterclassContent, PhaseTone } from "../content/types";
 import { loadGsap, requestRefresh } from "../motion/gsap";
 
-type Speaker = { name: string; role: string; tone: PhaseTone };
+type Speaker = { name: string; role: string; tone: PhaseTone; photo: string };
 
 type FilmProps = {
   videoId: string;
@@ -129,6 +131,7 @@ export function MasterclassFilm({ videoId, title, film, speakers, ctaLabel }: Fi
 
   return (
     <section id="film" aria-labelledby="film-title" className="mc-film">
+      <OutlineWord text={sectionWord("film")} />
       <div ref={trackRef} className="mc-film__track">
         <div className="mc-film__stage">
           <span data-film-halo aria-hidden="true" className="mc-film__halo" />
@@ -145,7 +148,7 @@ export function MasterclassFilm({ videoId, title, film, speakers, ctaLabel }: Fi
             <ul className="m-0 flex list-none flex-wrap justify-center gap-3 p-0">
               {speakers.map((speaker) => (
                 <li key={speaker.name} className={`mc-tone-${speaker.tone} mc-film__speaker`}>
-                  <span aria-hidden="true" className="mc-film__speaker-dot" />
+                  <Image src={speaker.photo} alt="" width={40} height={40} className="mc-avatar size-10" />
                   <span className="flex min-w-0 flex-col">
                     <strong className="text-sm font-bold">{speaker.name}</strong>
                     <span className="line-clamp-1 text-xs text-fg-muted">{speaker.role}</span>

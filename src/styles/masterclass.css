@@ -8,8 +8,6 @@
 .mc-page {
   --mc-bg: var(--surface-alt);
   --mc-panel: var(--surface);
-  background: var(--mc-bg);
-  overflow-x: clip;
 }
 
 .mc-tone-coral { --tone: var(--coral); }
@@ -54,8 +52,7 @@
   isolation: isolate;
   min-block-size: calc(100svh - var(--header-h));
   background:
-    radial-gradient(60% 70% at 88% 30%, color-mix(in srgb, var(--coral) 16%, transparent), transparent 62%),
-    var(--mc-bg);
+    radial-gradient(60% 70% at 88% 30%, color-mix(in srgb, var(--coral) 16%, transparent), transparent 62%);
 }
 .mc-hero__spot {
   position: absolute;
@@ -68,25 +65,6 @@
   z-index: -1;
   animation: mc-breathe 9s ease-in-out infinite;
   pointer-events: none;
-}
-.mc-hero__outline {
-  position: absolute;
-  inset-block: 2rem;
-  inset-inline-end: clamp(0.5rem, 2vw, 2rem);
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: var(--font-sans);
-  font-weight: 300;
-  font-size: clamp(3rem, min(7vw, 8svh), 7.5rem);
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--line);
-  white-space: nowrap;
-  z-index: -1;
-  pointer-events: none;
-  user-select: none;
 }
 /* Large screens: the trainers grow past their column, towards the outlined name, to balance the copy. */
 @media (min-width: 1280px) {
@@ -124,6 +102,14 @@
   background: var(--coral);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--coral) 60%, transparent);
   animation: mc-pulse 1.8s ease-out infinite;
+}
+/* A trainer's round portrait, ringed in their week's colour. The photos are portrait: keep the face. */
+.mc-avatar {
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--mc-bg), 0 0 0 4px var(--tone);
 }
 .mc-countdown__cell {
   display: grid;
@@ -329,7 +315,6 @@
   border-radius: var(--radius-full);
   background: var(--mc-panel);
 }
-.mc-film__speaker-dot { inline-size: 0.625rem; block-size: 0.625rem; flex: none; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 4px var(--tone-soft); }
 @media (max-width: 767px) {
   .mc-film__glow { --frame-w: calc(100vw - 32px); border-radius: 16px; }
   .mc-film__frame { border-radius: 14px; }
@@ -516,7 +501,7 @@
 }
 /* Week bar: follows the reading (MasterclassAgenda); the current week's tile is filled in its colour and
    every tile's foot shows how far through that week the reader is. */
-.mc-weekbar { background: color-mix(in srgb, var(--mc-bg) 88%, transparent); backdrop-filter: blur(10px); }
+.mc-weekbar { border: var(--rule-hairline) solid var(--line); border-radius: var(--radius-card); background: color-mix(in srgb, var(--mc-panel) 88%, transparent); backdrop-filter: blur(10px); }
 .mc-tab { color: var(--text); transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease; }
 .mc-tab:hover { border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
 .mc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -4,6 +4,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect } from "react";
 
+import { driftOutlineWords } from "../components/outline-word-motion";
+
 /**
  * Scroll cinema for `/live/{slug}`; renders nothing. As the hero leaves, the trainer cutout sinks,
  * the poster watermark drifts the other way and the copy fades back (GSAP scrub). Below it, each
@@ -26,8 +28,11 @@ export function LiveDetailMotion() {
         gsap.to(hero.querySelector(".grid > div:first-child"), { yPercent: -6, autoAlpha: 0.35, ease: "none", scrollTrigger: leave });
       }
 
+      driftOutlineWords(gsap, main);
+
       // Main-column blocks and the full-width bands under the hero (never the hero or the nav).
-      const sections = gsap.utils.toArray<HTMLElement>("section:not([data-live-hero])", main);
+      // The vertical word stays out of it: it is there from the start.
+      const sections = gsap.utils.toArray<HTMLElement>("section:not([data-live-hero]) > :not([data-outline-rail])", main);
       gsap.set(sections, { autoAlpha: 0, y: 48 });
       ScrollTrigger.batch(sections, {
         start: "top 88%",

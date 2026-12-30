@@ -1,6 +1,8 @@
 import { Award, BadgeCheck, Gift, Globe2, LayoutDashboard, Sparkles, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { Bonus, MasterclassContent } from "../content/types";
 import { GlassText } from "../motion/glass-text";
 
@@ -35,7 +37,8 @@ export function BonusStack({ bonuses }: { bonuses: MasterclassContent["bonuses"]
   const credentials = bonuses.items.slice(0, 3);
   const tools = bonuses.items.slice(3);
   return (
-    <section id="bonuses" aria-labelledby="bonuses-title" className="relative py-20">
+    <section id="bonuses" aria-labelledby="bonuses-title" className="relative isolate py-20">
+      <OutlineWord text={sectionWord("bonuses")} />
       <div className="ma-container relative">
         <p className="mc-eyebrow m-0">مزايا حصرية</p>
         <h2 id="bonuses-title" className="t-section m-0 mt-3 max-w-[52rem]">
@@ -62,7 +65,8 @@ export function BonusStack({ bonuses }: { bonuses: MasterclassContent["bonuses"]
 /** «كيف نضمن المخرجات؟»: the four methodology pillars as one full row. */
 export function MethodBand({ method }: { method: MasterclassContent["method"] }) {
   return (
-    <section id="method" aria-labelledby="method-title" className="border-y border-[var(--line)] bg-[var(--mc-panel)] py-16">
+    <section id="method" aria-labelledby="method-title" className="relative isolate border-y border-[var(--line)] bg-[var(--mc-panel)] py-16">
+      <OutlineWord text={sectionWord("method")} />
       <div className="ma-container">
         <h2 id="method-title" className="t-section m-0">
           {method.title}

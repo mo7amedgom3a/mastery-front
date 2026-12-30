@@ -1,8 +1,11 @@
-import { Check, Quote } from "lucide-react";
+import { Check, FileText, Quote } from "lucide-react";
 import Image from "next/image";
 
 import { Markdown } from "@/components/content/markdown";
+import { buttonClass } from "@/components/ui/button";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { LiveSection } from "../../readme/parse-live-readme";
 import { sectionElements } from "../../readme/parse-live-readme";
 import type { PhaseTone } from "../content/types";
@@ -21,6 +24,74 @@ function imageAndProse(markdown: string) {
   return { image: image ? { alt: image[1], src: image[2] } : null, prose: markdown.replace(IMAGES, "").trim() };
 }
 
+const LINKED_IMAGE = /\[!\[([^\]]*)\]\(([^)\s]+)\)\]\((https:\/\/[^)\s]+)\)/;
+const LINK_LINE = /^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)\s*$/m;
+
+/** A prose section with one image: what `StorySplit` draws; null when the section is anything else. */
+function parseStory(section: LiveSection) {
+  if (sectionElements(section).length > 0) return null;
+  const markdown = markdownOf(section);
+  if ((markdown.match(new RegExp(IMAGE, "g")) ?? []).length !== 1) return null;
+  const linked = markdown.match(LINKED_IMAGE);
+  const image = linked ?? markdown.match(IMAGE);
+  if (!image) return null;
+  const rest = markdown.replace(LINKED_IMAGE, "").replace(IMAGES, "");
+  const link = rest.match(LINK_LINE);
+  const [lead = "", ...more] = rest.replace(LINK_LINE, "").trim().split(/\n\s*\n/);
+  return {
+    image: { alt: image[1], src: image[2], href: linked ? linked[3] : null },
+    lead,
+    prose: more.join("\n\n"),
+    link: link ? { label: link[1], href: link[2] } : null,
+  };
+}
+
+export const isStory = (section: LiveSection) => parseStory(section) !== null;
+
+/**
+ * A prose section with one image («من خبير في الظل …» with the brochure, «التتويج والاحتفال» with the
+ * trophy) across the full page width: the text beside the image, its first paragraph large, and a link on
+ * its own line (the brochure download) as a button.
+ */
+export function StorySplit({ section }: { section: LiveSection }) {
+  const story = parseStory(section);
+  if (!story) return null;
+  const { image, lead, prose, link } = story;
+  const picture = <Image src={image.src} alt={image.alt} width={560} height={790} sizes="(min-width: 900px) 440px, 90vw" className="mx-auto block h-auto w-full max-w-[27rem] rounded-panel" />;
+
+  return (
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="relative isolate py-16 md:py-24">
+      <OutlineWord text={sectionWord(section.id)} />
+      <div data-mc-reveal className="ma-container">
+        <div className="grid items-center gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
+          <div className="flex flex-col items-start">
+            {section.title ? (
+              <h2 id={`${section.id}-title`} className="t-section m-0">
+                {section.title}
+              </h2>
+            ) : null}
+            <Markdown source={lead} className="mt-6 max-w-none text-[clamp(1.25rem,1.9vw,1.625rem)] leading-[1.8] font-medium" />
+            {prose ? <Markdown source={prose} className="mt-6 max-w-none text-lg leading-9 text-fg-muted" /> : null}
+            {link ? (
+              <a href={link.href} target="_blank" rel="noopener noreferrer" className={`${buttonClass({ variant: "soft", size: "lg" })} mt-8`}>
+                <FileText aria-hidden="true" className="size-4" />
+                {link.label}
+              </a>
+            ) : null}
+          </div>
+          {image.href ? (
+            <a href={image.href} target="_blank" rel="noopener noreferrer" className="block rounded-panel">
+              {picture}
+            </a>
+          ) : (
+            picture
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
  * «لماذا يفشل 90% …» as a pull quote: the README image beside the opening paragraph set large inside
  * quote marks, then the section's `:::outcomes` cards as numbered pitfalls. Falls back to nothing if the
@@ -32,7 +103,8 @@ export function ChallengesQuote({ section }: { section: LiveSection }) {
   const items = cards && cards.kind === "outcomes" ? cards.items : [];
 
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-title`} className="py-16 md:py-24">
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="relative isolate py-16 md:py-24">
+      <OutlineWord text={sectionWord(section.id)} />
       <div className="ma-container">
         <div data-mc-reveal className="mc-quote mc-panel grid items-end gap-8 overflow-hidden md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           {image ? (
@@ -127,7 +199,8 @@ export function ExpertCards({ section, tones }: { section: LiveSection; tones: R
   const fallback: PhaseTone[] = ["coral", "sky", "yellow"];
 
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-title`} className="py-16 md:py-24">
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="relative isolate py-16 md:py-24">
+      <OutlineWord text={sectionWord(section.id)} />
       <div className="ma-container">
         <div className="max-w-[48rem]">
           <p className="mc-eyebrow m-0">المدربون</p>

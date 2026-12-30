@@ -3,7 +3,9 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { FaqSection } from "@/features/landing/sections/faq-section";
 import { youtubeId } from "@/lib/youtube";
 
+import { OutlineWord } from "../components/outline-word";
 import { detailCopy } from "../content/copy";
+import { sectionWord } from "../content/section-words";
 import type { LiveTrainingDetailVM } from "../model/types";
 import { parseLiveReadme, type LiveSection } from "../readme/parse-live-readme";
 import { RegisterBand } from "../sections/register-band";
@@ -19,7 +21,7 @@ import { MasterclassReadmeSection } from "./sections/masterclass-readme";
 import { MobileBookBar } from "./sections/mobile-book-bar";
 import { OfferSection } from "./sections/offer-section";
 import { OutcomesCompare } from "./sections/outcomes-compare";
-import { ChallengesQuote, ExpertCards, hasExperts } from "./sections/readme-showcase";
+import { ChallengesQuote, ExpertCards, hasExperts, isStory, StorySplit } from "./sections/readme-showcase";
 
 /** README sections that open the page (before the roadmap) and the one that closes it. */
 const HEAD = ["about", "market", "objectives", "challenges"];
@@ -52,6 +54,7 @@ export function MasterclassPage({ training }: { training: LiveTrainingDetailVM }
     if (content && section.id === "objectives") return <OutcomesCompare key={section.id} section={section} outcomes={content.outcomes} />;
     if (content && section.id === "challenges") return <ChallengesQuote key={section.id} section={section} />;
     if (content && section.id === "instructor" && hasExperts(section)) return <ExpertCards key={section.id} section={section} tones={tones} />;
+    if (isStory(section)) return <StorySplit key={section.id} section={section} />;
     return <MasterclassReadmeSection key={section.id} section={section} training={training} />;
   };
   const render = (list: LiveSection[]) => list.map(renderOne);
@@ -60,7 +63,7 @@ export function MasterclassPage({ training }: { training: LiveTrainingDetailVM }
   return (
     <>
       <SiteHeader />
-      <main id="main" tabIndex={-1} data-theme="dark" className="mc-page text-fg outline-none">
+      <main id="main" tabIndex={-1} data-theme="dark" className="live-stage mc-page text-fg outline-none">
         <MasterclassHero training={training} content={content} filmLink={Boolean(content && videoId)} />
         {content && videoId ? (
           <MasterclassFilm
@@ -82,7 +85,7 @@ export function MasterclassPage({ training }: { training: LiveTrainingDetailVM }
         {render(middle)}
         {content ? <BonusStack bonuses={content.bonuses} /> : null}
         <OfferSection training={training} content={content} />
-        {tail.length > 0 ? render(tail) : <FaqSection faqs={training.details.faqs} title={detailCopy.faqTitle} />}
+        {tail.length > 0 ? render(tail) : <FaqSection faqs={training.details.faqs} title={detailCopy.faqTitle} backdrop={<OutlineWord text={sectionWord("faq")} />} />}
         <RegisterBand training={training} />
         <MobileBookBar price={training.price} label={training.scheduled ? "احجز مقعدك" : detailCopy.registerNext} />
         <MasterclassMotion />

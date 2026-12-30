@@ -76,7 +76,7 @@ export type MasterclassContent = {
     sessionsNote: string;
     accreditation: { lead: string; items: string[] };
     /** `tone` is the trainer's colour everywhere on the page (their week, their expert card). */
-    trainers: { name: string; role: string; tone: PhaseTone }[];
+    trainers: { name: string; role: string; tone: PhaseTone; /** Portrait under `public/`. */ photo: string }[];
   };
   /** The intro film block under the hero (the trailer is the diploma's YouTube id). */
   film: { kicker: string; title: string };

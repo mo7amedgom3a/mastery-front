@@ -4,6 +4,8 @@ import { ArrowLeft, Flag, Megaphone, Rocket, Trophy, Wrench, Users } from "lucid
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { JourneyPhase, MasterclassContent } from "../content/types";
 import { loadGsap, MQ, requestRefresh } from "../motion/gsap";
 
@@ -98,7 +100,8 @@ export function JourneyRoadmap({ journey }: { journey: MasterclassContent["journ
   }, [reduce]);
 
   return (
-    <section id="journey" aria-labelledby="journey-title" className="mc-journey">
+    <section id="journey" aria-labelledby="journey-title" className="mc-journey relative isolate">
+      <OutlineWord text={sectionWord("journey")} />
       <div className="ma-container">
         <div className="mx-auto max-w-[48rem] text-center">
           <p className="mc-eyebrow m-0">خارطة الطريق</p>

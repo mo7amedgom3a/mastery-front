@@ -3,6 +3,8 @@
 import { CalendarDays, Check, Clock, Sparkles, Wrench } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { AgendaWeek, MasterclassContent } from "../content/types";
 import { ScrollArrows } from "@/components/ui/scroll-arrows";
 import { useStackScroll } from "../motion/use-stack-scroll";
@@ -183,7 +185,8 @@ export function DayAgenda({ agenda }: { agenda: MasterclassContent["agenda"] }) 
   };
 
   return (
-    <section id="curriculum" aria-labelledby="agenda-title" className="scroll-mt-[var(--header-h)] py-20">
+    <section id="curriculum" aria-labelledby="agenda-title" className="relative isolate scroll-mt-[var(--header-h)] py-20">
+      <OutlineWord text={sectionWord("curriculum")} />
       <div className="ma-container">
         <p className="mc-eyebrow m-0">البرنامج يوماً بيوم</p>
         <h2 id="agenda-title" className="t-section m-0 mt-3">

@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -11,18 +12,21 @@ export function FaqSection({
   id = "faq",
   title = "أسئلة يطرحها المتعلّمون كثيراً",
   tone,
+  backdrop,
 }: {
   faqs: readonly FaqVM[];
   id?: string;
   title?: string;
   tone?: "base" | "alt";
+  /** Decoration behind the section (the live pages' vertical word). */
+  backdrop?: ReactNode;
 }) {
   if (faqs.length === 0) {
     return null;
   }
   const titleId = `${id}-title`;
   return (
-    <Section id={id} aria-labelledby={titleId} tone={tone} data-landing-surface={tone === "alt" ? "alt" : "base"} deferRender>
+    <Section id={id} aria-labelledby={titleId} tone={tone} data-landing-surface={tone === "alt" ? "alt" : "base"} deferRender backdrop={backdrop}>
       <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
         <SectionHeader id={titleId} label="الأسئلة الشائعة" title={title} />
         <div className="border-t border-line-strong">

@@ -7,7 +7,9 @@ import { Section } from "@/components/ui/section";
 import { SectionHeader } from "@/components/ui/section-header";
 import { cn } from "@/lib/cn";
 
+import { OutlineWord } from "../components/outline-word";
 import { detailCopy } from "../content/copy";
+import { sectionWord } from "../content/section-words";
 import type { LiveTrainingDetailVM } from "../model/types";
 
 type Details = LiveTrainingDetailVM["details"];
@@ -20,7 +22,8 @@ const counter = (index: number) => String(index + 1).padStart(2, "0");
 export function Block({ id, title, lead, children }: { id: string; title: string; lead?: string; children: ReactNode }) {
   const titleId = `${id}-title`;
   return (
-    <section id={id} aria-labelledby={title ? titleId : undefined} className="scroll-mt-[calc(var(--header-h)+4.5rem)]">
+    <section id={id} aria-labelledby={title ? titleId : undefined} className="relative isolate scroll-mt-[calc(var(--header-h)+4.5rem)]">
+      <OutlineWord text={sectionWord(id)} variant="block" />
       {title ? (
         <h2 id={titleId} className="m-0 text-2xl font-bold">
           {title}
@@ -191,7 +194,7 @@ export function CertificatesBand({
   if (certificates.length === 0 && features.length === 0 && !children) return null;
   const titleId = `${id}-title`;
   return (
-    <Section id={id} aria-labelledby={titleId} tone="alt" deferRender>
+    <Section id={id} aria-labelledby={titleId} tone="alt" deferRender backdrop={<OutlineWord text={sectionWord(id)} />}>
       <SectionHeader id={titleId} label={detailCopy.certificatesLabel} title={title} />
       {children ? <div className="mt-8">{children}</div> : null}
       <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-16">

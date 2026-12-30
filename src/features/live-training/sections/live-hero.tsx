@@ -11,6 +11,8 @@ import { brandBg } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 
+import { OutlineWord } from "../components/outline-word";
+import { driftOutlineWords } from "../components/outline-word-motion";
 import { livePageCopy } from "../content/copy";
 import { trainerTheme } from "../model/trainer-theme";
 import type { LiveTrainingVM } from "../model/types";
@@ -41,6 +43,7 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia(scope);
     media.add("(prefers-reduced-motion: no-preference)", () => {
+      driftOutlineWords(gsap, scope);
       const trigger = { trigger: scope, start: "top top", end: "bottom top", scrub: true };
       gsap.to("[data-hero-watermark]", { yPercent: 35, xPercent: -6, ease: "none", scrollTrigger: trigger });
       gsap.to("[data-hero-body]", { yPercent: -8, opacity: 0.4, ease: "none", scrollTrigger: trigger });
@@ -49,7 +52,7 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
   }, []);
 
   return (
-    <header ref={root} data-theme="dark" className="relative isolate overflow-hidden bg-surface-alt text-fg">
+    <header ref={root} className="relative isolate overflow-hidden">
       {/* Spotlight cone: one soft coral pool of light from above, behind everything. */}
       <div
         aria-hidden="true"
@@ -63,6 +66,8 @@ export function LiveHero({ trainings }: { trainings: LiveTrainingVM[] }) {
       >
         {copy.watermark}
       </span>
+
+      <OutlineWord text={copy.outline} />
 
       <div data-hero-body className="ma-container grid grid-cols-1 gap-12 py-16 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:py-24 short:py-12">
         <motion.div variants={stagger} initial="hidden" animate="shown" className="flex flex-col items-start">

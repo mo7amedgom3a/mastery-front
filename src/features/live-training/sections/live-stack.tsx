@@ -7,6 +7,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import { cn } from "@/lib/cn";
 
+import { OutlineWord } from "../components/outline-word";
 import { livePageCopy } from "../content/copy";
 import { trainerTheme } from "../model/trainer-theme";
 import type { LiveTrainingVM } from "../model/types";
@@ -86,7 +87,7 @@ export function LiveStack({ trainings }: { trainings: LiveTrainingVM[] }) {
   }, [trainings]);
 
   return (
-    <section id="live-list" aria-label={livePageCopy.stack.label} data-theme="dark" className="relative bg-surface-alt pb-24 text-fg">
+    <section id="live-list" aria-label={livePageCopy.stack.label} className="relative pb-24">
       <ol ref={root} className="m-0 flex list-none flex-col gap-6 px-2 py-0 sm:px-3 md:gap-[12svh] lg:px-4">
         {trainings.map((training, index) => {
           const theme = trainerTheme(training);
@@ -113,6 +114,7 @@ export function LiveStack({ trainings }: { trainings: LiveTrainingVM[] }) {
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_100%,var(--theme-glow,rgb(255_101_85/0.3)),transparent_60%)]" />
                 <div className="absolute inset-0 bg-[radial-gradient(circle,color-mix(in_srgb,var(--theme-accent,var(--text))_32%,transparent)_1px,transparent_1.6px)] bg-[length:18px_18px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_80%)]" />
               </div>
+              <OutlineWord text={training.titleEn} />
               <span
                 aria-hidden="true"
                 className="absolute end-5 top-5 z-10 font-[family-name:var(--font-condensed)] text-sm font-bold tracking-[0.2em] text-fg-muted tabular-nums sm:end-8 sm:top-8 md:end-10 md:top-10"

@@ -9,7 +9,9 @@ import { FaqSection } from "@/features/landing/sections/faq-section";
 import { SectionNav, type SectionNavItem } from "@/features/product-detail/components/section-nav";
 import { StickySidebar } from "@/features/product-detail/components/sticky-sidebar";
 
+import { OutlineWord } from "./components/outline-word";
 import { detailCopy, livePageCopy } from "./content/copy";
+import { sectionWord } from "./content/section-words";
 import { trainerTheme } from "./model/trainer-theme";
 import type { LiveTrainingDetailVM } from "./model/types";
 import { LiveReadmeBands, LiveReadmeMain, liveReadmeNav } from "./readme/live-readme-sections";
@@ -60,7 +62,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
   return (
     <>
       <SiteHeader />
-      <main id="main" tabIndex={-1} data-theme="dark" style={theme?.vars} className="bg-surface-alt text-fg outline-none">
+      <main id="main" tabIndex={-1} data-theme="dark" style={theme?.vars} className="live-stage text-fg outline-none">
         <div className="ma-container pt-6">
           <Breadcrumbs
             items={[
@@ -94,7 +96,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
           <SectionNav items={nav} />
         </div>
 
-        <div className="ma-container grid gap-12 py-12 md:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+        <div className="live-columns ma-container grid gap-12 py-12 md:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
           <div className="flex min-w-0 flex-col gap-16">
             {/* Below the hero on phones, beside the content from `lg`. */}
             <div className="lg:hidden">
@@ -124,7 +126,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
         ) : (
           <>
             <CertificatesSection details={details} />
-            <FaqSection faqs={details.faqs} title={detailCopy.faqTitle} />
+            <FaqSection faqs={details.faqs} title={detailCopy.faqTitle} backdrop={<OutlineWord text={sectionWord("faq")} />} />
           </>
         )}
         <RegisterBand training={training} />

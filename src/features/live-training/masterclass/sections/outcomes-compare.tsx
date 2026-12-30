@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { Markdown } from "@/components/content/markdown";
 
+import { OutlineWord } from "../../components/outline-word";
+import { sectionWord } from "../../content/section-words";
 import type { LiveSection } from "../../readme/parse-live-readme";
 import { sectionElements } from "../../readme/parse-live-readme";
 import type { MasterclassContent, OutcomePillar } from "../content/types";
@@ -227,7 +229,8 @@ export function OutcomesCompare({ section, outcomes }: { section: LiveSection; o
   if (groups.length === 0) return null;
 
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-title`} className="py-16 md:py-24">
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="relative isolate py-16 md:py-24">
+      <OutlineWord text={sectionWord(section.id)} />
       <div className="ma-container">
         <div className="mx-auto max-w-[48rem] text-center">
           <h2 id={`${section.id}-title`} className="t-section m-0">

@@ -1,8 +1,10 @@
 import { buttonClass } from "@/components/ui/button";
 import { AutoPrice } from "@/features/promotions/components/auto-price";
 
+import { OutlineWord } from "../components/outline-word";
 import { WhatsAppButton } from "../components/whatsapp-button";
 import { detailCopy } from "../content/copy";
+import { sectionWord } from "../content/section-words";
 import type { LiveTrainingDetailVM } from "../model/types";
 
 /**
@@ -11,7 +13,8 @@ import type { LiveTrainingDetailVM } from "../model/types";
  */
 export function RegisterBand({ training }: { training: LiveTrainingDetailVM }) {
   return (
-    <section id="register" aria-labelledby="register-title" className="bg-coral bg-[image:var(--theme-band,none)] text-[color:var(--theme-on-field,var(--ink))]">
+    <section id="register" aria-labelledby="register-title" className="relative isolate bg-coral bg-[image:var(--theme-band,none)] text-[color:var(--theme-on-field,var(--ink))] [--outline-stroke:color-mix(in_srgb,var(--theme-on-field,var(--ink))_45%,transparent)]">
+      <OutlineWord text={sectionWord("register")} />
       <div className="ma-container flex flex-col items-start gap-8 py-16 md:flex-row md:items-end md:justify-between md:py-24">
         <div className="flex max-w-[40rem] flex-col gap-3">
           <h2 id="register-title" className="t-section m-0">

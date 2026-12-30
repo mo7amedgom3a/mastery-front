@@ -1,0 +1,86 @@
+/* ---------- Live pages: the brochure stage (`/live`, `/live/{slug}`, `/live/{slug}/{cohort}`) ----------
+   A black page lit from both sides (teal on the left, ember on the right) and an outlined English word
+   running up the left edge of each section. The word is decoration only (`OutlineWord`, aria-hidden). */
+
+.live-stage {
+  --stage-teal: #0d3445;
+  --stage-ember: #684432;
+  --stage-reach: 14%;
+  --stage-light: 45%;
+  /* Bands inside the stage let the side light through. */
+  --stage-band: color-mix(in srgb, #000 55%, transparent);
+  color: var(--text);
+  overflow-x: clip;
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--stage-teal) var(--stage-light), transparent), transparent var(--stage-reach)),
+    linear-gradient(to left, color-mix(in srgb, var(--stage-ember) var(--stage-light), transparent), transparent var(--stage-reach)),
+    #000;
+}
+.live-stage .ma-band { background: var(--stage-band); }
+@media (min-width: 768px) {
+  .live-stage { --stage-reach: 40%; --stage-light: 70%; }
+}
+/* Until the page has real side margins, keep a strip free at the left edge for the word. */
+@media (min-width: 768px) and (max-width: 1359px) {
+  .live-stage .ma-container { padding-inline-end: 4rem; }
+}
+
+/* The strip: as tall as its section, which needs `relative isolate`. A size container, so a word always fits it. */
+.live-rail {
+  position: absolute;
+  inset-block: 0;
+  left: 0.75rem;
+  z-index: -1;
+  display: none;
+  /* The word starts at the page edge, not at the RTL start of the strip. */
+  direction: ltr;
+  inline-size: 8rem;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+}
+@media (min-width: 768px) {
+  .live-rail { display: block; }
+}
+.live-rail__pin {
+  position: sticky;
+  top: calc(var(--header-h) + 1.5rem);
+  display: block;
+  inline-size: fit-content;
+  padding-block: 1.5rem;
+}
+.live-outline {
+  /* `--len` = characters in the longest line; a capital runs about 0.68em with its spacing. */
+  --fit: calc(1 / (var(--len) * 0.68));
+  display: block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: min(clamp(2.5rem, calc((100vw - 75rem) / 2 - 1rem), 5.5rem) / var(--lines, 1) * var(--lines-boost, 1), calc((100cqh - 3rem) * var(--fit)), calc((100svh - var(--header-h) - 5rem) * var(--fit)));
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: pre;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--outline-stroke, color-mix(in srgb, var(--text) 26%, transparent));
+}
+/* A long name on two lines: each is a little over half the strip. */
+.live-outline[data-lines="2"] { --lines: 2; --lines-boost: 1.1; line-height: 0.95; }
+/* The cover: the programme's name, larger, drawn over the photo as on the brochure's cover. */
+.live-rail--hero { z-index: 5; }
+.live-rail--hero .live-outline {
+  font-size: min(max(3rem, 7vw), 7.5rem, calc((100cqh - 3rem) * var(--fit)), calc((100svh - var(--header-h) - 5rem) * var(--fit)));
+}
+/* Main-column blocks of the standard page: the word sits in the page's outer left margin, past the booking
+   card (22rem + the 4rem gap), so only where that margin is wide enough. */
+.live-rail--block { display: none; }
+@media (min-width: 1440px) {
+  .live-columns .live-rail--block {
+    display: block;
+    left: calc(-26rem - (100vw - var(--container)) / 2 + 1.25rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-rail__pin { position: relative; top: 0; }
+}
