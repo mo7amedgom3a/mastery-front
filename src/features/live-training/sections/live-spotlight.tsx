@@ -67,13 +67,13 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           : isLanding
             ? // No padding on the container itself: it is content-box, and must stay exactly as tall as its slide.
               "ma-container h-full gap-6 max-md:grid-rows-[auto_1fr] md:min-h-[clamp(30rem,calc(100svh-var(--header-h)-10rem),36rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12"
-            : "ma-container gap-10 pt-[clamp(2rem,6svh,5rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-12",
+            : "ma-container gap-10 pt-[clamp(2rem,6svh,5rem)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-x-12 md:gap-y-0",
       )}
     >
       <div
         className={cn(
           "flex flex-col items-start",
-          isCard ? "pb-8 sm:pb-10 md:pb-14" : isLanding ? "min-w-0 self-stretch pb-[clamp(1.5rem,4svh,3rem)] md:pt-[clamp(1.5rem,4svh,3rem)]" : "pb-[clamp(2rem,6svh,5rem)]",
+          isCard ? "pb-8 sm:pb-10 md:pb-14" : isLanding ? "min-w-0 self-stretch pb-[clamp(1.5rem,4svh,3rem)] md:pt-[clamp(1.5rem,4svh,3rem)]" : footer ? "md:max-xl:pb-8" : "pb-[clamp(2rem,6svh,5rem)]",
         )}
       >
         {isLanding ? (
@@ -179,7 +179,6 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           ) : null}
           {actions}
         </div>
-        {footer}
       </div>
 
       {isCard ? (
@@ -192,7 +191,13 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
           // tall as the copy: at a fixed height it sat at the band's foot, with the trainer below the fold.
           className={cn(
             "relative order-first overflow-hidden [container-type:inline-size] sm:h-[min(30rem,50svh)] md:order-none md:h-auto md:self-stretch",
-            isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)]" : "h-[min(24rem,42svh)]",
+            isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)]" : [
+                  "h-[min(24rem,42svh)]",
+                  // Wider than its column (into the gap and the page's side margin), so the cutout grows to the
+                  // height of the copy instead of leaving an empty area above the trainers' heads.
+                  "md:-ms-6 md:-me-16 min-[1360px]:-me-[min(11rem,calc((100vw-var(--container))/2))]",
+                  footer && "md:max-xl:[mask-image:linear-gradient(to_bottom,black_86%,transparent)] xl:row-span-2",
+                ],
           )}
         >
           {/* Watermark: the programme name, set huge in the poster face behind the trainer. Sized
@@ -225,7 +230,7 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
             src={training.heroImage}
             alt=""
             fill
-            sizes="(min-width: 1200px) 550px, (min-width: 900px) 45vw, (min-width: 600px) 290px, 230px"
+            sizes={isLanding ? "(min-width: 1200px) 550px, (min-width: 900px) 45vw, (min-width: 600px) 290px, 230px" : "(min-width: 1200px) 760px, (min-width: 768px) 52vw, (min-width: 600px) 290px, 230px"}
             loading={isLanding ? "lazy" : "eager"}
             fetchPriority={isLanding ? "low" : "high"}
             className="object-contain object-bottom"
@@ -234,10 +239,16 @@ export function SpotlightInner({ training, variant = "landing", actions, footer,
       ) : training.coverImage ? (
         <div
           aria-hidden="true"
-          className={cn("relative order-first flex items-center md:order-none md:self-center md:pb-10", isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)] md:h-auto" : null)}
+          className={cn("relative order-first flex items-center md:order-none md:self-center md:pb-10", isLanding ? "mt-[clamp(1.5rem,4svh,3rem)] h-[min(13rem,26svh)] md:h-auto" : footer && "xl:row-span-2")}
         >
           <CoverArt src={training.coverImage} eager={!isLanding} />
         </div>
+      ) : null}
+
+      {/* Under the copy on wide screens. On tablets it takes the full width below both columns: in the
+          narrow copy column it made the hero far taller than the trainers can fill. */}
+      {footer ? (
+        <div className="-mt-10 min-w-0 pb-[clamp(2rem,6svh,5rem)] md:mt-0 md:max-xl:col-span-2 md:max-xl:-mt-8 xl:col-start-1">{footer}</div>
       ) : null}
     </div>
   );

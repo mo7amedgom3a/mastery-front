@@ -76,7 +76,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
           training={training}
           variant="detail"
           theme={theme}
-          footer={<AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="mt-8" />}
+          footer={<AskAdvisorBlock type="live_diploma" slug={training.catalogSlug} title={training.title} className="mt-8 md:max-xl:max-w-none" />}
           actions={
             training.brochureUrl ? (
               <a

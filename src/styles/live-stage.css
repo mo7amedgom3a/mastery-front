@@ -68,7 +68,8 @@
 /* A long name on two lines: each is a little over half the strip. */
 .live-outline[data-lines="2"] { --lines: 2; --lines-boost: 1.1; line-height: 0.95; }
 /* The cover: the programme's name, larger, drawn over the photo as on the brochure's cover. */
-.live-rail--hero { z-index: 5; }
+.live-rail--hero,
+[data-live-hero] > .live-rail { z-index: 5; }
 .live-rail--hero .live-outline {
   font-size: min(max(3rem, 7vw), 7.5rem, calc((100cqh - 3rem) * var(--fit)), calc((100svh - var(--header-h) - 5rem) * var(--fit)));
 }
