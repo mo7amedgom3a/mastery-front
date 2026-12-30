@@ -4,7 +4,7 @@ import { ShopPageHeader } from "@/components/shop/shop-page-header";
 import { CheckoutEndedPage } from "@/features/checkout/checkout-ended-page";
 
 export const metadata: Metadata = {
-  title: "أُلغي الدفع",
+  title: "لم يكتمل الدفع",
   robots: { index: false, follow: false },
 };
 
@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout/cancel
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   return (
     <>
-      <ShopPageHeader id="checkout-cancelled-title" title="أُلغي الدفع" />
+      <ShopPageHeader id="checkout-cancelled-title" title="لم يكتمل الدفع" />
       <section aria-labelledby="checkout-cancelled-title" className="ma-section pt-8 md:pt-10">
         <div className="ma-container">
           <CheckoutEndedPage

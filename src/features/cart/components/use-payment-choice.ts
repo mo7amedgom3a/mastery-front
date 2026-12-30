@@ -22,8 +22,9 @@ import { tamaraUnavailableReason, type TamaraState } from "./payment-method-pick
  * `oneTime`: a purchase the card page can take in the buyer's own currency. A customer with a Saudi or Emirati
  * number then starts on Tamara when it can take the amount, and by card pays the local amount shown here
  * (`cardLocal`) instead of one Stripe converts with its markup.
+ * `first`: the way to start on instead, when the last one did not work.
  */
-export function usePaymentChoice(total: { amount: number; currency: string } | undefined, { oneTime = false }: { oneTime?: boolean } = {}) {
+export function usePaymentChoice(total: { amount: number; currency: string } | undefined, { oneTime = false, first }: { oneTime?: boolean; first?: PaymentMethodId } = {}) {
   const signedIn = useAuthStore((state) => state.status === "authenticated");
   const [chosen, setChosen] = useState<PaymentMethodId | null>(null);
   const [typedPhone, setTypedPhone] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function usePaymentChoice(total: { amount: number; currency: string } | u
   const optionsStale = !!market && tamara.status === "ready" && tamara.options.country_code !== market.code;
 
   // Tamara stops being an option when the amount leaves its limits: fall back to card.
-  const wanted: PaymentMethodId = chosen ?? (oneTime && profile ? "tamara" : "card");
+  const wanted: PaymentMethodId = chosen ?? first ?? (oneTime && profile ? "tamara" : "card");
   const method: PaymentMethodId = wanted === "tamara" && !tamaraReady ? "card" : wanted;
   const local = options.data;
   // Outside Tamara's limits, or while it is down, the amount still holds for a card.

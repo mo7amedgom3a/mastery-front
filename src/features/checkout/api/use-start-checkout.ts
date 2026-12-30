@@ -62,7 +62,7 @@ export type CheckoutTarget =
       contact?: { name: string; email: string; phone?: string; job_title?: string };
       /** The team lead saved on the details step; checkout links its order to it. */
       leadId?: string | null;
-      /** Where "back" on the Stripe page returns (defaults to this page). */
+      /** Where "back" on the payment page returns (defaults to the page that asks what stopped them). */
       cancelUrl?: string;
       /** A coupon the quote confirmed for this plan (first period, or longer per the coupon). */
       couponCode?: string | null;
@@ -446,7 +446,7 @@ export function useStartCheckout() {
           ...(target.prepaidYears ? [target.prepaidYears, target.renews ?? "", payment.provider === "tamara" ? payment.phone : ""] : []),
         ].join("|");
         const successUrl = `${origin}${routes.checkoutSuccess}${target.returnTo ? `?next=${encodeURIComponent(target.returnTo)}` : ""}`;
-        const cancelUrl = target.cancelUrl ? `${origin}${target.cancelUrl}` : window.location.href;
+        const cancelUrl = `${origin}${target.cancelUrl ?? routes.checkoutCancelled}`;
         const provider =
           payment.provider === "tamara"
             ? { provider: "tamara" as const, phone_number: payment.phone, failure_url: `${origin}${routes.checkoutFailed}` }
@@ -486,7 +486,7 @@ export function useStartCheckout() {
           coupon_code: target.couponCode ?? null,
           country_code: target.countryCode ?? null,
           success_url: target.returnTo ? `${success_url}?next=${encodeURIComponent(target.returnTo)}` : success_url,
-          cancel_url: "planId" in of ? window.location.href : cancel_url,
+          cancel_url,
           referral,
         };
         session = await openSession((key) => createInstallmentCheckout(body, key), fingerprint);
@@ -514,7 +514,12 @@ export function useStartCheckout() {
         session = await openSession((key) => createCheckoutSession(prepared.body, key), fingerprint);
       }
       if (attempt.current !== current) return;
-      savePendingCheckout({ orderId: session.order_id, paymentIntentId: session.payment_intent_id, fingerprint });
+      savePendingCheckout({
+        orderId: session.order_id,
+        paymentIntentId: session.payment_intent_id,
+        fingerprint,
+        target: target.mode === "installments" || target.mode === "points" ? undefined : target,
+      });
       trackCheckout("order_created", {
         order_id: session.order_id,
         status: session.status,

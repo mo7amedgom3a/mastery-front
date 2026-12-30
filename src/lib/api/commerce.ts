@@ -22,6 +22,7 @@ type ReconcileOperation = "reconcile_payment_intent_api_v1_payments_intents__pay
 type TamaraOptionsOperation = "tamara_payment_options_api_v1_payments_tamara_options_get";
 type ListOrdersOperation = "list_orders_api_v1_orders_get";
 type GetOrderOperation = "get_order_api_v1_orders__order_id__get";
+type CheckoutAnswerOperation = "answer_checkout_api_v1_orders__order_id__checkout_answer_put";
 type OrderInvoicesOperation = "order_invoices_api_v1_orders__order_id__invoices_get";
 type ListEntitlementsOperation = "list_entitlements_api_v1_me_entitlements_get";
 type ListOwnedProductsOperation = "list_owned_products_api_v1_me_products_get";
@@ -54,6 +55,8 @@ export type OrderDetailResponse = SuccessResponse<GetOrderOperation>;
 export type OrderLineResponse = NonNullable<OrderDetailResponse["lines"]>[number];
 export type OrderTransactionResponse = NonNullable<OrderDetailResponse["transactions"]>[number];
 export type OrderInvoiceResponse = SuccessResponse<OrderInvoicesOperation>[number];
+export type CheckoutAnswerRequest = RequestBody<CheckoutAnswerOperation>;
+export type CheckoutAnswerResponse = SuccessResponse<CheckoutAnswerOperation>;
 export type EntitlementsParams = QueryParams<ListEntitlementsOperation>;
 export type EntitlementPageResponse = SuccessResponse<ListEntitlementsOperation>;
 export type EntitlementResponse = EntitlementPageResponse["items"][number];
@@ -97,6 +100,7 @@ const commercePaths = {
   tamaraOptions: "/api/v1/payments/tamara/options",
   orders: "/api/v1/orders",
   order: "/api/v1/orders/{order_id}",
+  checkoutAnswer: "/api/v1/orders/{order_id}/checkout-answer",
   orderInvoices: "/api/v1/orders/{order_id}/invoices",
   entitlements: "/api/v1/me/entitlements",
   ownedProducts: "/api/v1/me/products",
@@ -293,6 +297,15 @@ export function getOrder(orderId: string, options?: AuthenticatedRequestOptions)
   return customerRequest<OrderDetailResponse>("GET", commercePaths.order, {
     ...withAuthCookies(options),
     path: { order_id: orderId },
+  });
+}
+
+/** What stopped the customer from paying this order, and when to remind them. The last answer counts. */
+export function answerCheckout(orderId: string, body: CheckoutAnswerRequest, options?: AuthenticatedRequestOptions): Promise<CheckoutAnswerResponse> {
+  return customerRequest<CheckoutAnswerResponse>("PUT", commercePaths.checkoutAnswer, {
+    ...withAuthCookies(options),
+    path: { order_id: orderId },
+    body,
   });
 }
 

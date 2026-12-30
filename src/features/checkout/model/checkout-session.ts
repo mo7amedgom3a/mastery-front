@@ -1,5 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
+import type { CheckoutTarget } from "../api/use-start-checkout";
+
 /**
  * Browser-side bookkeeping for a checkout. Lives in sessionStorage: per tab, and gone when the tab
  * closes.
@@ -16,7 +18,16 @@ const KEY_PREFIX = "ma-checkout-key:";
 const PENDING_KEY = "ma-checkout-pending";
 const CELEBRATED_PREFIX = "ma-celebrated:";
 
-export type PendingCheckout = { orderId: string; paymentIntentId: string; fingerprint: string };
+/** What can be paid for again from the return page. Installments need their terms agreed to again, on the product's page. */
+export type RetryTarget = Exclude<CheckoutTarget, { mode: "installments" | "points" }>;
+
+export type PendingCheckout = {
+  orderId: string;
+  paymentIntentId: string;
+  fingerprint: string;
+  /** What was being bought and how, so whoever comes back without paying can pay another way in place. */
+  target?: RetryTarget;
+};
 
 function storage(): Storage | null {
   try {
@@ -88,7 +99,7 @@ function parsePending(raw: string | null): PendingCheckout | null {
   try {
     const value = JSON.parse(raw) as Partial<PendingCheckout>;
     return typeof value.orderId === "string" && typeof value.paymentIntentId === "string"
-      ? { orderId: value.orderId, paymentIntentId: value.paymentIntentId, fingerprint: value.fingerprint ?? "" }
+      ? { orderId: value.orderId, paymentIntentId: value.paymentIntentId, fingerprint: value.fingerprint ?? "", target: value.target }
       : null;
   } catch {
     return null;
@@ -101,6 +112,12 @@ export function settleCheckout(orderId: string): void {
   if (pending?.orderId !== orderId) return;
   if (pending.fingerprint) retireCheckoutKey(pending.fingerprint);
   write(PENDING_KEY, null);
+}
+
+/** The payment was refused: the next try is a new order. What was being bought stays, to pay for it another way. */
+export function retireFailedCheckout(orderId: string): void {
+  const pending = readPendingCheckout();
+  if (pending?.orderId === orderId && pending.fingerprint) retireCheckoutKey(pending.fingerprint);
 }
 
 /** True the first time it is asked for an order (per tab): the confetti plays once. */

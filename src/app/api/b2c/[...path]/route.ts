@@ -210,6 +210,7 @@ const RULES: readonly Rule[] = [
   { methods: ["POST"], pattern: /^affiliates\/applications$/, session: false },
   { methods: ["GET"], pattern: /^affiliates\/referrals\/resolve$/, session: false },
   { methods: ["GET"], pattern: /^orders(\/[A-Za-z0-9-]+(\/(invoices|transactions))?)?$/, session: true },
+  { methods: ["PUT"], pattern: /^orders\/[A-Za-z0-9-]+\/checkout-answer$/, session: true },
   // Customer refund previews, requests and case history on paid order items.
   { methods: ["GET"], pattern: /^refund-cases\/me$/, session: true },
   { methods: ["GET"], pattern: /^refund-cases\/orders\/[A-Za-z0-9-]+\/items\/[A-Za-z0-9-]+\/preview$/, session: true },

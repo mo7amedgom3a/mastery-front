@@ -27546,6 +27546,81 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/checkout-answer": {
+      "put": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Answer Checkout",
+        "operationId": "answer_checkout_api_v1_orders__order_id__checkout_answer_put",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "description": "What stopped the customer from paying this order. The last answer counts; 409 once it is paid.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutAnswerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}/invoices": {
       "get": {
         "tags": [
@@ -67403,6 +67478,74 @@
           "description"
         ],
         "title": "CertificateTemplate"
+      },
+      "CheckoutAnswerRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "price",
+              "payment",
+              "unsure",
+              "later"
+            ],
+            "title": "Reason"
+          },
+          "remind_in_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  3,
+                  7
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind In Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "CheckoutAnswerRequest",
+        "description": "What stopped the customer from paying («ما الذي أوقفك؟»)."
+      },
+      "CheckoutAnswerResponse": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "remind_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "reason"
+        ],
+        "title": "CheckoutAnswerResponse"
       },
       "CheckoutQuoteResponse": {
         "properties": {

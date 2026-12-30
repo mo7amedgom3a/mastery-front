@@ -5757,6 +5757,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/checkout-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer Checkout
+         * @description What stopped the customer from paying this order. The last answer counts; 409 once it is paid.
+         */
+        put: operations["answer_checkout_api_v1_orders__order_id__checkout_answer_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_id}/invoices": {
         parameters: {
             query?: never;
@@ -16493,6 +16513,31 @@ export interface components {
             name: string | null;
             /** Description */
             description: string | null;
+        };
+        /**
+         * CheckoutAnswerRequest
+         * @description What stopped the customer from paying («ما الذي أوقفك؟»).
+         */
+        CheckoutAnswerRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "price" | "payment" | "unsure" | "later";
+            /** Remind In Days */
+            remind_in_days?: (1 | 3 | 7) | null;
+        };
+        /** CheckoutAnswerResponse */
+        CheckoutAnswerResponse: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reason */
+            reason: string;
+            /** Remind At */
+            remind_at?: string | null;
         };
         /** CheckoutQuoteResponse */
         CheckoutQuoteResponse: {
@@ -45976,6 +46021,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderTransactionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_checkout_api_v1_orders__order_id__checkout_answer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutAnswerResponse"];
                 };
             };
             /** @description Validation Error */
