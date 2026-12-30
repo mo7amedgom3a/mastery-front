@@ -73,7 +73,7 @@ export const SOURCE_META: Record<PlannerEventSource, SourceMeta> = {
   plan: { label: "خطة تعلّم", icon: CalendarRange, swatch: "bg-lilac" },
   // Teal, not coral/red: a live session is not an alarm (BUG-063).
   live_cohort: {
-    label: "دبلومة مباشرة",
+    label: "دبلوم مباشر",
     icon: GraduationCap,
     swatch: "bg-teal",
   },

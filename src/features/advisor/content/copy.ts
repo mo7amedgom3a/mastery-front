@@ -83,7 +83,7 @@ export const advisorCopy = {
 
 export const productTypeLabel: Record<string, string> = {
   course: "دورة",
-  diploma: "دبلومة",
+  diploma: "دبلوم",
   live_diploma: "برنامج مباشر",
   package: "باقة",
   bundle: "حزمة",

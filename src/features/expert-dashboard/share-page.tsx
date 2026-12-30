@@ -30,7 +30,7 @@ const FORMATS: { id: ShareImageFormat; label: string; hint: string }[] = [
   { id: "landscape", label: "صورة رابط", hint: "1200×630 لإكس وتيليجرام ومعاينة الروابط" },
 ];
 const KIND_LABELS: Record<string, string> = {
-  course: "دورة", diploma: "دبلومة", package: "باقة", bundle: "باقة", live_diploma: "تدريب مباشر",
+  course: "دورة", diploma: "دبلوم", package: "باقة", bundle: "باقة", live_diploma: "تدريب مباشر",
   consultation: "استشارة", post: "مقال", profile: "صفحتي",
 };
 

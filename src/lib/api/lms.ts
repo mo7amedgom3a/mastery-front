@@ -30,7 +30,7 @@ export type LmsEnrollment = {
   product_slug: string | null;
   /** `company`: open through the student's company. Missing from older backends. */
   access_source?: "company" | null;
-  /** Only on `ended_items`: a past live cohort whose access can be extended. Missing from older backends. */
+  /** Only on `ended_items`: set when the program sells an access extension. Missing from older backends. */
   extension?: LmsExtension | null;
 };
 export type LmsExtension = { extended_days: number; amount_minor: number; currency_code: string };

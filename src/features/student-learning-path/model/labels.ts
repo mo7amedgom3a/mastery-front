@@ -6,7 +6,7 @@ import { productHref } from "@/lib/catalog/product-href";
 
 export const STEP_KIND_LABELS: Record<string, string> = {
   course: "دورة",
-  live_diploma: "دبلومة مباشرة",
+  live_diploma: "دبلوم مباشر",
   package: "باقة",
   lab: "مختبر عملي",
   consultation: "استشارة مع خبير",

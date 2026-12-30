@@ -48,7 +48,7 @@ export function ConsultationsPage() {
         <p className="m-0 text-sm leading-6 text-fg-muted">
           بعد الدفع يظهر الحجز هنا، ويصلك بريد عند تأكيد الخبير للموعد.
         </p>
-        <ButtonLink href={routes.search} variant="soft">
+        <ButtonLink href={routes.consultations} variant="soft">
           تصفّح الاستشارات
         </ButtonLink>
       </div>

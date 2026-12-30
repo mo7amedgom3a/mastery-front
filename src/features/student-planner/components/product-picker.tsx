@@ -18,8 +18,8 @@ export type PickedProduct = {
 
 const TYPE_LABELS: Record<string, string> = {
   course: "كورس",
-  diploma: "دبلومة",
-  live_diploma: "دبلومة مباشرة",
+  diploma: "دبلوم",
+  live_diploma: "دبلوم مباشر",
   package: "باقة",
   bundle: "حزمة",
   consultation: "استشارة",

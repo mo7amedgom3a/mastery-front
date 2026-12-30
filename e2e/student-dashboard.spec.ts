@@ -632,6 +632,15 @@ test("«تعلّمي» opens on the ended tab when nothing is active", async ({ 
     ended_items: [
       { ...LMS_ENROLLMENTS.items[0], expires_at: "2025-10-01T00:00:00", product_slug: "course-258" },
       { ...LMS_ENROLLMENTS.items[0], lms_course_id: 259, title: "برنامج قديم", expires_at: "2025-09-01T00:00:00" },
+      {
+        ...LMS_ENROLLMENTS.items[0],
+        lms_course_id: 110,
+        title: "تقييم أداء الموظفين",
+        is_diploma: true,
+        expires_at: "2025-09-22T00:00:00",
+        product_slug: "diploma-110",
+        extension: { extended_days: 365, amount_minor: 5600, currency_code: "USD" },
+      },
     ],
   });
   await signInCustomer(context, baseURL!);
@@ -640,7 +649,12 @@ test("«تعلّمي» opens on the ended tab when nothing is active", async ({ 
   await expect(page.getByRole("button", { name: "المنتهي", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("انتهت مدة وصولك إلى برامجك")).toBeVisible();
   await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toBeVisible();
-  // Enrolled by the LMS with no purchase: renewed from its product page while on sale, never launched.
+  // On sale and sells an extension: extended here, not bought again.
+  const onSale = page.locator("article").filter({ hasText: "تقييم أداء الموظفين" });
+  await expect(onSale.getByText("دبلوم", { exact: true })).toBeVisible();
+  await expect(onSale.getByRole("button", { name: /^تمديد الوصول:/ })).toBeVisible();
+  await expect(onSale.getByRole("link", { name: "جدّد وصولك" })).toHaveCount(0);
+  // Enrolled by the LMS with no purchase and no extension: renewed from its product page while on sale, never launched.
   const lmsOnly = page.locator("article").filter({ hasText: "أنماط الشخصية MBTI" });
   await expect(lmsOnly.getByRole("link", { name: "جدّد وصولك" })).toHaveAttribute("href", /258/);
   await expect(lmsOnly.getByRole("button", { name: /كمّل التعلّم/ })).toHaveCount(0);
@@ -664,4 +678,15 @@ test("«تعلّمي» stays on the active tab when something is active", async 
   await expect(page.locator("article").filter({ hasText: "أنماط الشخصية MBTI" })).toBeVisible();
   await expect(page.getByRole("button", { name: "الفعّال", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("article").filter({ hasText: "فكرة مشروعك" })).toHaveCount(0);
+});
+
+test("with no bookings, «تصفّح الاستشارات» opens the consultations tab of the search", async ({ page, context, baseURL }) => {
+  await page.route("**/api/b2c/**/bookings**", (route) => route.fulfill({ json: [] }));
+  await signInCustomer(context, baseURL!);
+
+  await page.goto("/students/consultations");
+  await page.getByRole("main").getByRole("link", { name: "تصفّح الاستشارات" }).click();
+  await expect(page).toHaveURL(/\/search\?type=consultation$/);
+  await expect(page.getByRole("navigation", { name: "تصفية النتائج حسب النوع" }).locator('[aria-current="page"]')).toContainText("استشارات");
+  await expect(page.locator('main a[href^="/consultations/"]').first()).toBeVisible();
 });
