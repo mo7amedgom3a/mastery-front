@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { answersText, type FormAnswer } from "@/components/ui/question-form";
 import { ApiError } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 import { trackAi } from "@/lib/observability/behavior";
@@ -13,6 +14,8 @@ import type { AdvisorAnswer, AdvisorQuestionGroup, AdvisorSuggestion, AgentMood,
 const EXPANDED_KEY = "ma-advisor-expanded";
 /** How long the face smiles after an answer lands. */
 const JOY_MS = 1600;
+/** The longest question the backend takes. */
+const MAX_QUESTION = 1000;
 
 export type AdvisorTab = "advisor" | "support";
 /** Why sign-in is asked for; `guest_limit`: today's free product questions are used. */
@@ -26,6 +29,8 @@ type AskOptions = {
   analysisAction?: "recommend_now";
   /** A suggested product question, by its id. */
   suggestion?: ProductSuggestion;
+  /** A submitted question form. It answers the advisor's own questions, so a guest may send it too. */
+  answers?: FormAnswer[];
   /** Ask about this product instead of the chat's current one (a retry of an older question). */
   product?: AdvisorProductFocus | null;
 };
@@ -76,6 +81,8 @@ type AdvisorState = {
   openSupportLogin: (email: string) => void;
   /** `suggested`: picked from the suggestions list, so a guest may ask it without signing in. */
   ask: (question: string, options?: AskOptions) => Promise<void>;
+  /** Sends the question form of the message `id`, all answers at once. */
+  submitForm: (id: string, answers: FormAnswer[]) => Promise<void>;
   setDraft: (draft: string) => void;
   /** The page's product appeared (or, with null, that product's page was left). */
   setPageProduct: (product: AdvisorProductFocus | null) => void;
@@ -165,13 +172,16 @@ export const useAdvisorStore = create<AdvisorState>()(
         }));
 
       const finish = (id: string, answer: AdvisorAnswer, aboutProduct: boolean) => {
+        const questions = answer.clarification?.questions ?? [];
         patch(id, {
-          text: answer.answer,
+          // The form shows the questions themselves; the text carries them for apps without it.
+          text: questions.length ? (answer.clarification?.intro ?? answer.answer) : answer.answer,
+          form: questions.length ? { questions } : undefined,
           mode: answer.mode,
           needsAnalysis: answer.needs_analysis ?? undefined,
           status: "done",
           products: answer.products,
-          followUps: answer.clarification?.options ?? answer.follow_up_questions,
+          followUps: questions.length ? [] : answer.clarification?.options ?? answer.follow_up_questions,
           clarification: Boolean(answer.clarification),
           showCatalog: needsCatalogGuide(answer, aboutProduct),
           source: answer.source,
@@ -185,8 +195,8 @@ export const useAdvisorStore = create<AdvisorState>()(
         }, JOY_MS);
       };
 
-      const send = async (question: string, options: { analysisAction?: "recommend_now"; suggestion?: ProductSuggestion; product: AdvisorProductFocus | null }) => {
-        const { analysisAction, suggestion } = options;
+      const send = async (question: string, options: { analysisAction?: "recommend_now"; suggestion?: ProductSuggestion; answers?: FormAnswer[]; product: AdvisorProductFocus | null }) => {
+        const { analysisAction, suggestion, answers } = options;
         const product = options.product ?? undefined;
         controller?.abort();
         const current = new AbortController();
@@ -200,7 +210,7 @@ export const useAdvisorStore = create<AdvisorState>()(
           messages: [
             ...state.messages,
             { id: questionId, role: "user", text: question },
-            { id: answerId, role: "assistant", text: "", status: "streaming", question, product, suggestion },
+            { id: answerId, role: "assistant", text: "", status: "streaming", question, product, suggestion, answers },
           ],
         }));
         let finished = false;
@@ -211,7 +221,7 @@ export const useAdvisorStore = create<AdvisorState>()(
         try {
           await streamAdvisor(
             // No mode: the agent picks a direct answer or a needs diagnosis for every turn.
-            { question, conversationId: get().conversationId, locale: "ar", analysisAction, product, suggestion },
+            { question, conversationId: get().conversationId, locale: "ar", analysisAction, answers, product, suggestion },
             (event) => {
               const current = get().messages.find((item) => item.id === answerId);
               if (current?.role === "assistant") {
@@ -233,7 +243,8 @@ export const useAdvisorStore = create<AdvisorState>()(
                 finished = true;
                 trackReply("failed");
                 patch(answerId, { status: "error", error: "failed", showCatalog: !product });
-                set({ conversationId: null, mood: "idle" });
+                // A failed form is sent again to the conversation that asked it.
+                set(answers ? { mood: "idle" } : { conversationId: null, mood: "idle" });
               }
             },
             current.signal,
@@ -350,6 +361,7 @@ export const useAdvisorStore = create<AdvisorState>()(
         ask: async (raw, options) => {
           const question = raw.trim();
           if (!question || get().busy) return;
+          if (options?.answers) return send(question, { answers: options.answers, product: null });
           const product = options?.product === undefined ? get().focus : options.product;
           // Product questions are open to guests: the server counts the typed ones and answers `guest_limit` past the allowance.
           const open = !options?.analysisAction && product !== null;
@@ -359,6 +371,13 @@ export const useAdvisorStore = create<AdvisorState>()(
             return;
           }
           await send(question, { analysisAction: options?.analysisAction, suggestion: product ? options?.suggestion : undefined, product });
+        },
+
+        submitForm: async (id, answers) => {
+          const message = get().messages.find((item) => item.id === id);
+          if (message?.role !== "assistant" || !message.form || get().busy) return;
+          patch(id, { form: { ...message.form, sent: true } });
+          await get().ask(answersText(message.form.questions, answers).slice(0, MAX_QUESTION), { answers });
         },
 
         resumePending: () => {
@@ -421,6 +440,14 @@ export const useAdvisorStore = create<AdvisorState>()(
     },
   ),
 );
+
+/** Whether the form of the message `id` can still be sent: not sent, and no later answer made it unnecessary. */
+export function isFormOpen(messages: readonly ChatMessage[], id: string): boolean {
+  const index = messages.findIndex((message) => message.id === id);
+  const message = messages[index];
+  if (message?.role !== "assistant" || !message.form || message.form.sent) return false;
+  return !messages.slice(index + 1).some((later) => later.role === "focus" || (later.role === "assistant" && Boolean(later.needsAnalysis)));
+}
 
 /** What a typed question is about: the product of the page on screen, else the chat's own subject. */
 export const typedSubject = ({ pageProduct, generalOn, focus }: Pick<AdvisorState, "pageProduct" | "generalOn" | "focus">) =>

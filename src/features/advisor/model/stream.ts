@@ -1,3 +1,4 @@
+import type { FormAnswer } from "@/components/ui/question-form";
 import { ApiError } from "@/lib/api/client";
 import { refreshOnce } from "@/lib/auth/client";
 import { createRequestId, getClientFingerprint } from "@/lib/customer-tracking";
@@ -10,6 +11,8 @@ export type StreamRequest = {
   conversationId: string | null;
   locale: "ar" | "en";
   analysisAction?: "recommend_now";
+  /** The submitted question form; `question` is the same as text. */
+  answers?: FormAnswer[];
   /** The product page's product: the answer then stays on it. */
   product?: AdvisorProductFocus;
   suggestion?: ProductSuggestion;
@@ -35,6 +38,7 @@ function post(request: StreamRequest, signal: AbortSignal): Promise<Response> {
       conversation_id: request.conversationId,
       locale: request.locale,
       analysis_action: request.analysisAction,
+      answers: request.answers,
       product: request.product ? { product_type: request.product.type, slug: request.product.slug } : undefined,
       suggestion: request.suggestion,
     }),

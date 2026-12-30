@@ -1,3 +1,5 @@
+import type { FormAnswer, FormQuestion } from "@/components/ui/question-form";
+
 import type { AdvisorProductFocus, ProductSuggestion } from "./product-focus";
 
 export type AdvisorMode = "fast" | "reasoning";
@@ -53,6 +55,9 @@ export type AdvisorClarification = {
   options: string[];
   slots: string[];
   allow_free_text: boolean;
+  /** Everything still missing, answered together. Not sent by an older backend. */
+  intro?: string | null;
+  questions?: FormQuestion[];
 };
 
 /** The learning path the planner built from this chat; the student reviews and accepts it at `url`. */
@@ -176,6 +181,10 @@ export type ChatMessage =
       followUps?: string[];
       /** The advisor asked a question: the chips are answers to it, not new questions. */
       clarification?: boolean;
+      /** The advisor's open questions, answered together; `sent` once the visitor submitted them. */
+      form?: { questions: FormQuestion[]; sent?: boolean };
+      /** The submitted form this answers; a retry sends it again. */
+      answers?: FormAnswer[];
       /** Nothing in the catalog matched (or no answer came back): the panel shows what the platform offers instead. */
       showCatalog?: boolean;
       /** Why it failed; `rate_limited` reads differently from a broken connection. */

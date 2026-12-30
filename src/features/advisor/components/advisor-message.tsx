@@ -3,10 +3,11 @@ import { ChevronDown, Pencil, Sparkles } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 
 import { BidiText, isolateRuns, textDir } from "@/components/content/bidi";
+import { QuestionForm } from "@/components/ui/question-form";
 
 import { advisorCopy } from "../content/copy";
 import { focusAdvisorInput } from "../model/ids";
-import { useAdvisorStore } from "../model/store";
+import { isFormOpen, useAdvisorStore } from "../model/store";
 import type { AdvisorProduct, ChatMessage } from "../model/types";
 import { AdvisorAgent } from "./advisor-agent";
 import { AdvisorAppLinks, mentionsApp } from "./advisor-app-links";
@@ -83,10 +84,29 @@ function AdvisorProductList({ products, expanded, mode }: { products: AdvisorPro
   );
 }
 
+/** Skips the questions of a needs diagnosis. */
+function RecommendNow() {
+  const busy = useAdvisorStore((state) => state.busy);
+  const ask = useAdvisorStore((state) => state.ask);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void ask(advisorCopy.recommendNow, { analysisAction: "recommend_now" })}
+      className="ma-btn ma-btn--ghost ma-btn--sm h-auto min-h-11 gap-1.5 py-2 leading-6"
+    >
+      <Sparkles className="size-3.5" aria-hidden />
+      {advisorCopy.recommendNow}
+    </button>
+  );
+}
+
 /** One turn of the chat: the visitor's question, or the advisor's answer with its products and follow-ups. */
 export function AdvisorMessage({ message, expanded }: { message: ChatMessage; expanded: boolean }) {
   const busy = useAdvisorStore((state) => state.busy);
   const ask = useAdvisorStore((state) => state.ask);
+  const submitForm = useAdvisorStore((state) => state.submitForm);
+  const formOpen = useAdvisorStore((state) => isFormOpen(state.messages, message.id));
   const latest = useAdvisorStore((state) => state.messages.at(-1)?.id === message.id);
 
   if (message.role === "user") {
@@ -135,7 +155,7 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
                 {message.error === "rate_limited" ? advisorCopy.rateLimited : advisorCopy.failed}
               </p>
               {message.question ? (
-                <button type="button" disabled={busy} onClick={() => void ask(message.question, { suggested: true, suggestion: message.suggestion, product: message.product ?? null })} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
+                <button type="button" disabled={busy} onClick={() => void ask(message.question, { suggested: true, suggestion: message.suggestion, answers: message.answers, product: message.product ?? null })} className="ma-btn ma-btn--soft ma-btn--sm min-h-11">
                   {advisorCopy.retry}
                 </button>
               ) : null}
@@ -150,7 +170,13 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
 
         {message.status === "done" && mentionsApp(message.text) ? <AdvisorAppLinks /> : null}
 
-        {message.needsAnalysis ? <AdvisorNeedsAnalysis analysis={message.needsAnalysis} products={products} /> : null}
+        {message.needsAnalysis && !message.form ? <AdvisorNeedsAnalysis analysis={message.needsAnalysis} products={products} /> : null}
+
+        {message.form && formOpen && message.status === "done" ? (
+          <QuestionForm questions={message.form.questions} busy={busy} onSubmit={(answers) => void submitForm(message.id, answers)}>
+            <RecommendNow />
+          </QuestionForm>
+        ) : null}
 
         {message.learningPath ? <AdvisorLearningPathCard path={message.learningPath} /> : null}
 
@@ -189,15 +215,7 @@ export function AdvisorMessage({ message, expanded }: { message: ChatMessage; ex
                 </button>
               ) : null}
               {canRecommendNow ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void ask(advisorCopy.recommendNow, { analysisAction: "recommend_now" })}
-                  className="ma-btn ma-btn--ghost ma-btn--sm h-auto min-h-11 gap-1.5 py-2 leading-6"
-                >
-                  <Sparkles className="size-3.5" aria-hidden />
-                  {advisorCopy.recommendNow}
-                </button>
+                <RecommendNow />
               ) : null}
             </div>
           </div>

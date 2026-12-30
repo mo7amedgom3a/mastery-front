@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { getApiBaseUrl } from "@/config/env";
+import type { FormAnswer } from "@/components/ui/question-form";
 import { FOCUS_PRODUCT_TYPES, PRODUCT_SLUG_PATTERN, PRODUCT_SUGGESTIONS, type FocusProductType, type ProductSuggestion } from "@/features/advisor/model/product-focus";
 import { ACCESS_COOKIE } from "@/lib/auth/cookie-names";
 import { backendHeaders } from "@/lib/auth/server/forward";
@@ -19,6 +20,7 @@ type StreamBody = {
   conversation_id: string | null;
   locale: "ar" | "en";
   analysis_action?: "recommend_now";
+  answers?: FormAnswer[];
   product?: ProductRef;
   suggestion?: ProductSuggestion;
 };
@@ -32,20 +34,40 @@ function parseProduct(raw: unknown): ProductRef | null {
   return { product_type: type as FocusProductType, slug };
 }
 
+const MAX_ANSWERS = 7;
+const MAX_ANSWER_CHARS = 200;
+
+/** The submitted question form; `null` when what was sent is not one. The backend checks the slots. */
+function parseAnswers(raw: unknown): FormAnswer[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_ANSWERS) return null;
+  const answers: FormAnswer[] = [];
+  for (const item of raw as unknown[]) {
+    if (!item || typeof item !== "object") return null;
+    const { slot, values } = item as Record<string, unknown>;
+    if (typeof slot !== "string" || !/^[a-z_]{1,40}$/.test(slot) || !Array.isArray(values) || values.length > MAX_ANSWERS) return null;
+    if (!values.every((value): value is string => typeof value === "string" && value.length <= MAX_ANSWER_CHARS)) return null;
+    answers.push({ slot, values });
+  }
+  return answers;
+}
+
 function parseBody(raw: unknown): StreamBody | null {
   if (!raw || typeof raw !== "object") return null;
-  const { question, conversation_id: conversationId, locale, analysis_action: action, product: rawProduct, suggestion } = raw as Record<string, unknown>;
+  const { question, conversation_id: conversationId, locale, analysis_action: action, answers: rawAnswers, product: rawProduct, suggestion } = raw as Record<string, unknown>;
   if (typeof question !== "string") return null;
   const text = question.trim();
   if (!text || text.length > MAX_QUESTION_CHARS) return null;
   if (conversationId != null && (typeof conversationId !== "string" || !UUID_PATTERN.test(conversationId))) return null;
   if (action !== undefined && action !== "recommend_now") return null;
+  const answers = rawAnswers == null ? undefined : parseAnswers(rawAnswers);
+  if (answers === null) return null;
   const product = rawProduct == null ? undefined : parseProduct(rawProduct);
   if (product === null) return null;
   if (suggestion != null && !PRODUCT_SUGGESTIONS.includes(suggestion as ProductSuggestion)) return null;
   // No mode is forwarded (an old tab's is ignored): the backend agent picks it for every turn.
   return {
     analysis_action: action,
+    answers,
     question: text,
     conversation_id: conversationId ?? null,
     locale: locale === "en" ? "en" : "ar",

@@ -1,3 +1,4 @@
+import type { FormQuestion } from "@/components/ui/question-form";
 import { ApiError } from "@/lib/api/client";
 import type { LearningPath, LearningPathChange, LearningPathEditOp, LearningPathScheduleRequest } from "@/lib/api/learning-paths";
 import { refreshOnce } from "@/lib/auth/client";
@@ -7,7 +8,7 @@ import { trackAi } from "@/lib/observability/behavior";
 export type PlannerMode = "build" | "replan" | "edit";
 
 export type PlannerReply =
-  | { kind: "ask"; question: string; options: string[]; purpose: string | null }
+  | { kind: "ask"; question: string; options: string[]; purpose: string | null; questions?: FormQuestion[] }
   | { kind: "path"; path_id: string; title: string; steps: number }
   /** A preview of precise changes to one path; nothing is saved until the student applies `ops`. */
   | {

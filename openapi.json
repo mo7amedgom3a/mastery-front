@@ -108587,6 +108587,14 @@
             "type": "array",
             "title": "Options"
           },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerQuestionOut"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "The planner's open questions, answered together in the next message"
+          },
           "path_id": {
             "anyOf": [
               {
@@ -108643,6 +108651,65 @@
           "text"
         ],
         "title": "ConversationMessageOut"
+      },
+      "PlannerOptionOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended",
+            "default": false
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "PlannerOptionOut"
+      },
+      "PlannerQuestionOut": {
+        "properties": {
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerOptionOut"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "multiple": {
+            "type": "boolean",
+            "title": "Multiple",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "question"
+        ],
+        "title": "PlannerQuestionOut"
       },
       "MemoryItemOut": {
         "properties": {

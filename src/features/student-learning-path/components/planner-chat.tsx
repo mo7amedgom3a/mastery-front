@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { SummarizedMarker } from "@/components/content/summarized-marker";
 import { Button } from "@/components/ui/button";
+import { answersText, QuestionForm, type FormQuestion } from "@/components/ui/question-form";
 import { AdvisorAgent } from "@/features/advisor/components/advisor-agent";
 import { AdvisorMarkdown } from "@/features/advisor/components/advisor-markdown";
 import { ApiError } from "@/lib/api/client";
@@ -40,7 +41,7 @@ const STEP_FORMS = { one: "خطوة واحدة", two: "خطوتان", few: "خط
 type ChatMessage =
   /** `summarized`: the planner reads the messages above this one as a summary (long conversations). */
   | { id: string; role: "student"; text: string; summarized?: boolean }
-  | { id: string; role: "planner"; text: string; options?: string[]; insights?: string[]; tone?: "error" };
+  | { id: string; role: "planner"; text: string; options?: string[]; questions?: FormQuestion[]; insights?: string[]; tone?: "error" };
 
 type Progress = { key: string; label: string; done: boolean; ok: boolean };
 
@@ -56,6 +57,9 @@ function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 }
 
+/** Above the form: only the first line, the questions are in the form itself. */
+const askText = (text: string, questions?: readonly FormQuestion[]) => (questions?.length ? (questions.length > 1 ? text.split("\n")[0] : "بقي سؤال واحد قبل أن أبني مسارك:") : text);
+
 function pathText(title: string, steps: number | null | undefined): string {
   const count = steps ? `: ${formatCount(steps, STEP_FORMS)}` : "";
   return `جهّزت لك «**${title}**»${count}. راجعه بالأسفل، ثم ابدأه أو اطلب تعديلًا.`;
@@ -69,7 +73,8 @@ function restoredMessages(items: readonly LearningPathMessage[]): ChatMessage[] 
       : {
           id: newId(),
           role: "planner",
-          text: item.kind === "path" ? pathText(item.text, item.steps) : item.text,
+          text: item.kind === "path" ? pathText(item.text, item.steps) : askText(item.text, item.questions),
+          questions: item.questions ?? [],
           options: item.options ?? [],
           insights: item.insights ?? [],
           tone: item.kind === "unavailable" ? "error" : undefined,
@@ -174,7 +179,7 @@ export function PlannerChat({
       const insights = insightTexts(reply.insights);
       if (reply.brief) setBrief(reply.brief);
       if (reply.kind === "ask") {
-        setMessages((items) => [...items, { id: newId(), role: "planner", text: reply.question, options: reply.options, insights }]);
+        setMessages((items) => [...items, { id: newId(), role: "planner", text: askText(reply.question, reply.questions), options: reply.options, questions: reply.questions, insights }]);
       } else if (reply.kind === "path") {
         setMessages((items) => [...items, { id: newId(), role: "planner", text: pathText(reply.title, reply.steps), insights }]);
       } else {
@@ -238,7 +243,9 @@ export function PlannerChat({
     void send(draft);
   };
 
-  const lastOptions = !busy && messages.at(-1)?.role === "planner" ? (messages.at(-1) as { options?: string[] }).options ?? [] : [];
+  const last = messages.at(-1);
+  const questions = !busy && last?.role === "planner" ? last.questions ?? [] : [];
+  const lastOptions = !busy && !questions.length && last?.role === "planner" ? last.options ?? [] : [];
   // While the needs analysis still has questions, the student may stop it and get the path now.
   const canBuildNow = mode === "build" && !busy && messages.at(-1)?.role === "planner" && Boolean(brief?.missing_required?.length);
 
@@ -335,6 +342,10 @@ export function PlannerChat({
           </ul>
         ) : null}
       </div>
+
+      {questions.length > 0 && last ? (
+        <QuestionForm key={last.id} questions={questions} busy={busy || plannerPoints.blocked} onSubmit={(answers) => void send(answersText(questions, answers))} />
+      ) : null}
 
       {lastOptions.length > 0 || canBuildNow ? (
         <div className="flex flex-wrap gap-2" aria-label="ردود سريعة">

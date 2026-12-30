@@ -31263,6 +31263,11 @@ export interface components {
             text: string;
             /** Options */
             options?: string[];
+            /**
+             * Questions
+             * @description The planner's open questions, answered together in the next message
+             */
+            questions?: components["schemas"]["PlannerQuestionOut"][];
             /** Path Id */
             path_id?: string | null;
             /** Steps */
@@ -31280,6 +31285,32 @@ export interface components {
              * @default false
              */
             summarized?: boolean;
+        };
+        /** PlannerOptionOut */
+        PlannerOptionOut: {
+            /** Label */
+            label: string;
+            /**
+             * Recommended
+             * @default false
+             */
+            recommended?: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** PlannerQuestionOut */
+        PlannerQuestionOut: {
+            /** Slot */
+            slot: string;
+            /** Question */
+            question: string;
+            /** Options */
+            options: components["schemas"]["PlannerOptionOut"][];
+            /**
+             * Multiple
+             * @default false
+             */
+            multiple?: boolean;
         };
         /** MemoryItemOut */
         MemoryItemOut: {
