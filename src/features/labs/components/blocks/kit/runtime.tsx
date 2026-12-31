@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { LabCondition, LiveBlock } from "../../../api";
+import type { LabCondition, LabRunResult, LiveBlock } from "../../../api";
 import {
   renderText,
   visibleWhen,
@@ -43,6 +43,8 @@ export type KitRuntime = {
   surface: (block: LiveBlock, request: SurfaceRequest) => Promise<SurfaceAnswer>;
   /** The page on screen. */
   page: string | null;
+  /** The finished run, while the lab's result page shows (charts, `{{result.*}}`, `lab.result`). */
+  result: LabRunResult | null;
   /** Where the lab's uploaded files are served (`asset:<key>` in custom UI). */
   assetsBase: string | null;
   /** A key for this run in this tab: custom UI keeps its small `lab.save()` snapshot under it. */

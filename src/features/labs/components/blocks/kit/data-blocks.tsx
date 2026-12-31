@@ -61,18 +61,26 @@ export function ChartBlock({ block }: { block: LiveBlock }) {
   const props = block.props;
   const kind = String(props.kind ?? "line");
   const series = ((props.series as Series[] | undefined) ?? []).slice(0, SLOTS.length);
+  // `result.dimensions` (result page): one value per scored dimension, named by the dimension.
+  const dimensions = series.some((item) => item.source === "result.dimensions") ? kit.result?.dimensions ?? [] : [];
   const values = series.map((item) => {
+    if (item.source === "result.dimensions") return dimensions.map((dimension) => Number(dimension.score));
     if (item.source?.startsWith("var:")) {
       return (kit.state.history[item.source.slice(4)] ?? []).map((value) => Number(value));
+    }
+    if (item.source?.startsWith("metric:")) {
+      // A step where the formula gave no number is a gap in the line.
+      return (kit.state.metricHistory[item.source.slice(7)] ?? []).map((value) => (value == null ? Number.NaN : Number(value)));
     }
     return (item.data ?? []).map(Number);
   });
   const length = Math.max(0, ...values.map((list) => list.length));
-  const labels = (props.x_labels as string[] | undefined) ?? [];
-  const live = series.some((item) => item.source?.startsWith("var:"));
+  const given = (props.x_labels as string[] | undefined) ?? [];
+  const labels = given.length || !dimensions.length ? given : dimensions.map((dimension) => dimension.label);
+  const live = series.some((item) => item.source?.startsWith("var:") || item.source?.startsWith("metric:"));
   const rows = Array.from({ length }, (_, index) => ({
     x: labels[index] ?? (live ? (index === 0 ? "البداية" : `خطوة ${index}`) : String(index + 1)),
-    ...Object.fromEntries(series.map((item, s) => [item.id, values[s][index] ?? null])),
+    ...Object.fromEntries(series.map((item, s) => [item.id, Number.isFinite(values[s][index]) ? values[s][index] : null])),
   }));
   const format = numberFormat(String(props.format ?? "number"), props.unit as string | undefined);
   const height = HEIGHT[(props.height as keyof typeof HEIGHT) ?? "md"] ?? HEIGHT.md;

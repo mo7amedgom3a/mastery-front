@@ -30,7 +30,7 @@ import type {
 } from "../model/types";
 import type { ResolvedEngineDoc } from "../model/dialogue-runtime";
 
-export type LabEngine = "legacy" | "schema" | "blocks" | "dialogue";
+export type LabEngine = "legacy" | "schema" | "blocks" | "dialogue" | "app";
 export type LabStatus = "draft" | "in_review" | "scheduled" | "published" | "paused" | "archived";
 export type LabSessionStatus = "created" | "in_progress" | "completed" | "abandoned" | "expired" | "failed";
 export type LabAttemptStatus = "scored" | "flagged" | "overridden" | "voided";
@@ -370,6 +370,41 @@ export type LiveBlockDocument = {
   /** Live contract: declared events and computed metrics (the server evaluates both). */
   events?: LiveEventSpec[];
   metrics?: LiveMetricSpec[];
+  /** The lab's own result screen: one of `pages`, shown when the run ends and never as a step. */
+  result?: { page: string; standard?: boolean } | null;
+  /**
+   * App labs (engine `app`): how much of the lab frame shows around the app. The server joins the
+   * app engine with the scenario's data, so the document is a blocks document like any other.
+   */
+  chrome?: "full" | "minimal" | "none";
+};
+
+/**
+ * The result of a finished run (backend `domain/blocks/result.py`): what a result page and a
+ * surface's `lab.result` are drawn from.
+ */
+export type LabRunResult = {
+  version?: number;
+  overall: number;
+  readiness: { level: "developing" | "ready" | "excellent"; label: LocalizedText; ready?: number; excellent?: number };
+  verdict: string;
+  dimensions: { key: string; label: string; score: number; weight: number; skill: string }[];
+  strengths: string[];
+  tips: string[];
+  highlights: { at: string; tone: string; text: string }[];
+  metrics: { id: string; label: LocalizedText; value: number | string | boolean | null; format?: string; unit?: string | null }[];
+  vars: Record<string, unknown>;
+  series: { var?: Record<string, unknown[]>; metric?: Record<string, (number | null)[]> };
+  events: Record<string, number>;
+  timeline: { seq?: number; t: number; type: string; ref: string; value?: string }[];
+  xp: number;
+  badges: string[];
+  /** Seconds the run took. */
+  duration: number;
+  attempt_no: number;
+  verified?: boolean;
+  /** Null until enough learners finished the lab. `percentile`: the share that scored lower. */
+  benchmarks: { attempts: number; average: number; percentile: number } | null;
 };
 
 export type LabAction =
@@ -476,6 +511,7 @@ export type LabCompletionResult = {
   xp?: number;
   verified?: boolean;
   preview?: boolean;
+  result?: LabRunResult | null;
 };
 
 // ---------- live API (backend `app/modules/labs`) ----------

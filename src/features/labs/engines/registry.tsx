@@ -91,7 +91,9 @@ export function renderLiveRunner({ runtime, previewToken, startPage }: LiveRunne
     previewToken: previewToken ?? undefined,
     scorer: runtime.scorer,
   };
-  if (runtime.engine === "blocks") {
+  // An app lab (one custom app, data-only scenarios) arrives as the blocks document the server
+  // built from the app engine and the scenario's data: the same player runs it.
+  if (runtime.engine === "blocks" || runtime.engine === "app") {
     return (
       <LabRunProvider target={target}>
         <BlocksLab key={`${runtime.card.slug}:${scenario.key}`} runtime={runtime} preview={Boolean(previewToken)} startPage={previewToken ? startPage : null} />

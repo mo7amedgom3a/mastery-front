@@ -54,9 +54,14 @@ export function SurfaceBlock({ block }: { block: LiveBlock }) {
     },
     [exposeKey],
   );
+  // `scope: "result"`: the code draws the finished run (`lab.result`); it can send nothing.
+  const finished = props.scope === "result" ? kit.result : null;
   const state = useMemo<SurfaceState>(
-    () => shape({ vars: run.vars, history: run.history, metrics: run.metrics, fired: run.fired }, kit.page),
-    [shape, run.vars, run.history, run.metrics, run.fired, kit.page],
+    () => ({
+      ...shape({ vars: run.vars, history: run.history, metrics: run.metrics, fired: run.fired }, kit.page),
+      ...(finished ? { result: finished as unknown as Record<string, unknown> } : {}),
+    }),
+    [shape, run.vars, run.history, run.metrics, run.fired, kit.page, finished],
   );
 
   const surface = kit.surface;

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-import { useLabSession, type LabAction, type LabField, type LabPersona, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveEventSpec, type LiveLabRuntime } from "../../api";
+import { useLabSession, type LabAction, type LabField, type LabPersona, type LabRunResult, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveEventSpec, type LiveLabRuntime } from "../../api";
 import {
   applyEffects,
   initialState,
@@ -20,7 +20,7 @@ import { evaluateConditions } from "../../model/conditions";
 import { buildScorecard } from "../../model/scoring";
 import { liveLabDefinition } from "../../model/live-lab-definition";
 import { SheetErrorValue, computeSheet, type RawCell } from "../../model/sheet-formula";
-import type { Dimension, LabResult } from "../../model/types";
+import type { Dimension, LabResult, Scorecard } from "../../model/types";
 import { LabPanel } from "../bits";
 import { LabShell } from "../lab-shell";
 import { LabScorecard } from "../scorecard";
@@ -65,6 +65,12 @@ function defaultsOf(fields: LabField[]): Values {
  * passes it, because a recorded run asks the server (it also knows metrics and formulas).
  */
 function nextPage(document: LiveBlockDocument, page: LiveBlockPage, context?: Record<string, unknown>): LiveBlockPage | null {
+  const target = followingPage(document, page, context);
+  // The result page is the end of the lab, never a step.
+  return target && target.id === document.result?.page ? null : target;
+}
+
+function followingPage(document: LiveBlockDocument, page: LiveBlockPage, context?: Record<string, unknown>): LiveBlockPage | null {
   if (context) {
     const rule = (page.next ?? []).find((candidate) => evaluateConditions(candidate.when, context));
     if (rule) return document.pages.find((candidate) => candidate.id === rule.to) ?? null;
@@ -72,6 +78,54 @@ function nextPage(document: LiveBlockDocument, page: LiveBlockPage, context?: Re
   if (page.next_page) return document.pages.find((candidate) => candidate.id === page.next_page) ?? null;
   const index = document.pages.findIndex((candidate) => candidate.id === page.id);
   return index >= 0 ? document.pages[index + 1] ?? null : null;
+}
+
+/** `{{result.<name>}}` on the result page. */
+function resultValues(result: LabRunResult, locale: "ar" | "en"): Record<string, unknown> {
+  return {
+    overall: result.overall,
+    level: result.readiness.level,
+    readiness: localizedValue(result.readiness.label, locale),
+    verdict: result.verdict,
+    xp: result.xp,
+    percentile: result.benchmarks?.percentile ?? "—",
+    average: result.benchmarks?.average ?? "—",
+    attempts: result.benchmarks?.attempts ?? "—",
+    attempt_no: result.attempt_no,
+    duration: result.duration,
+    minutes: Math.max(1, Math.round(result.duration / 60)),
+  };
+}
+
+/**
+ * A result for a run nobody recorded (a draft shown without the engine, the API down): the local
+ * score and the series this tab saw, so a result page still has something to draw.
+ */
+function localRunResult(scorecard: Scorecard, run: RunState, metrics: LiveBlockDocument["metrics"]): LabRunResult {
+  const level = scorecard.overall >= 80 ? "excellent" : scorecard.overall >= 60 ? "ready" : "developing";
+  return {
+    overall: scorecard.overall,
+    readiness: { level, label: { ar: scorecard.readiness } },
+    verdict: scorecard.verdict,
+    dimensions: scorecard.dimensions.map((dimension) => ({
+      key: dimension.key, label: dimension.label, score: dimension.score, weight: dimension.weight, skill: dimension.skill,
+    })),
+    strengths: scorecard.strengths,
+    tips: scorecard.tips,
+    highlights: scorecard.highlights,
+    metrics: (metrics ?? []).map((metric) => ({
+      id: metric.id, label: metric.label, value: run.metrics[metric.id] ?? null, format: metric.format, unit: metric.unit,
+    })),
+    vars: run.vars,
+    series: { var: run.history, metric: run.metricHistory },
+    events: run.fired,
+    timeline: [],
+    xp: 0,
+    badges: [],
+    duration: 0,
+    attempt_no: 0,
+    benchmarks: null,
+  };
 }
 
 function walk(blocks: LiveBlock[], visible: (block: LiveBlock) => boolean): LiveBlock[] {
@@ -90,6 +144,9 @@ export type StudioPlayed = {
   page?: string | null;
   state?: ServerRunState | null;
   steps?: { type?: string; page?: string | null; refused?: string; ended?: boolean }[];
+  /** The scorecard and the result of the run so far, as a learner would get them at the end. */
+  scorecard?: Scorecard | null;
+  result?: LabRunResult | null;
 };
 
 // One preview run replays its actions from the start each time; the server plays at most this many.
@@ -126,8 +183,12 @@ export function BlocksLab({
   const remote = !offline || Boolean(studioPlay);
   const studioLog = useRef<LabAction[]>([]);
   const requestedPage = studio?.pageId ?? startPage;
+  // The lab's own result screen: one of the pages, shown with the result and never as a step.
+  const resultPage = document.result?.page ? document.pages.find((candidate) => candidate.id === document.result?.page) ?? null : null;
+  // The builder opened the preview on the result page: show a result (of the run so far) at once.
+  const opensOnResult = Boolean(studio && resultPage && requestedPage === resultPage.id);
   const firstPageId =
-    (requestedPage && document.pages.some((candidate) => candidate.id === requestedPage) ? requestedPage : null) ??
+    (requestedPage && requestedPage !== resultPage?.id && document.pages.some((candidate) => candidate.id === requestedPage) ? requestedPage : null) ??
     document.pages[0]?.id ??
     "";
   const [pageId, setPageId] = useState(firstPageId);
@@ -144,6 +205,7 @@ export function BlocksLab({
     setShownDocument(document);
     setRun(enterPage(document, initialState(specs), firstPageId));
     setPageId(firstPageId);
+    setResult(null);
   }
 
   // The server holds the run: every answer carries its state (seeded start values, formulas, metrics,
@@ -211,6 +273,7 @@ export function BlocksLab({
     (candidate) =>
       candidate.show_in_trail !== false &&
       candidate.id !== firstPage?.id &&
+      candidate.id !== resultPage?.id &&
       !candidate.blocks.some((block) => block.type === "scorecard"),
   );
   const lab = useMemo(
@@ -225,7 +288,26 @@ export function BlocksLab({
   );
   const onDebrief = Boolean(page?.blocks.some((block) => block.type === "scorecard"));
   const step = result || onDebrief ? trail.length + 1 : page?.id === firstPage?.id ? 0 : trail.findIndex((candidate) => candidate.id === page?.id) + 1;
-  const context = useMemo(() => ({ ...runContext({ ...run, fields: values }), field: values }), [run, values]);
+  // With the result on screen the run is what the server scored: its last values and whole series.
+  const finished = result?.run ?? null;
+  const shownRun = useMemo<RunState>(() => {
+    if (!finished) return run;
+    return {
+      ...run,
+      vars: { ...run.vars, ...(finished.vars as RunState["vars"]) },
+      history: { ...run.history, ...(finished.series.var as RunState["history"] | undefined) },
+      metricHistory: { ...run.metricHistory, ...finished.series.metric },
+      metrics: { ...run.metrics, ...Object.fromEntries(finished.metrics.map((metric) => [metric.id, metric.value])) },
+    };
+  }, [run, finished]);
+  const context = useMemo(
+    () => ({
+      ...runContext({ ...shownRun, fields: values }),
+      field: values,
+      ...(finished ? { result: resultValues(finished, locale) } : {}),
+    }),
+    [shownRun, values, finished, locale],
+  );
   const visibleBlock = (block: LiveBlock) => !block.admin_only && evaluateConditions(block.visible_when, context);
 
   const finish = async () => {
@@ -248,8 +330,13 @@ export function BlocksLab({
       post: null,
     });
     const current = run;
-    const completed = offline
-      ? fallback()
+    // The builder's preview: the engine scores the draft's run so far, so the result is the real one.
+    const played = offline && studioPlay ? await studioPlay(studioLog.current) : null;
+    const scored: LabResult | null = played?.scorecard
+      ? { scorecard: played.scorecard, xp: played.result?.xp ?? 0, newBadges: [], pre: null, post: null, run: played.result ?? null }
+      : null;
+    const answered = offline
+      ? scored ?? fallback()
       : await session.complete(
           {
             engine: "blocks",
@@ -260,10 +347,21 @@ export function BlocksLab({
           },
           fallback,
         );
+    // A result page needs a result to draw, also when nobody recorded the run.
+    const completed = resultPage && !answered.run ? { ...answered, run: localRunResult(answered.scorecard, current, document.metrics) } : answered;
     setResult(completed);
     setBusy(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // The builder shows the result page as a stage: opening it plays the run so far to its result.
+  useEffect(() => {
+    if (!opensOnResult) return;
+    // After this render: the run the builder just restarted is the one that gets scored.
+    const timer = window.setTimeout(() => void finish(), 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document, opensOnResult]);
 
   // The debrief is the same scorecard as the hand-built labs. A recorded run is closed on the server,
   // so trying again reloads a fresh session; the studio preview just starts over locally.
@@ -279,7 +377,7 @@ export function BlocksLab({
   };
 
   const go = (target: LiveBlockPage | null) => {
-    if (!target) {
+    if (!target || target.id === resultPage?.id) {
       void finish();
       return;
     }
@@ -483,7 +581,7 @@ export function BlocksLab({
   // Kept apart from `kit`: its handlers reach refs, and this one runs while rendering.
   const text = makeText(context, locale);
   const kit: KitRuntime = {
-    state: { ...run, fields: values },
+    state: { ...shownRun, fields: values },
     specs,
     context,
     locale,
@@ -494,6 +592,7 @@ export function BlocksLab({
     emit,
     surface,
     page: page?.id ?? null,
+    result: finished,
     assetsBase: runtime.assets_base ?? null,
     runKey: session.session?.session_id ?? null,
     goTo,
@@ -510,6 +609,8 @@ export function BlocksLab({
       <LabShell
         lab={lab}
         step={step}
+        // The result always keeps a way back to the labs, whatever frame the app asked for.
+        chrome={result && document.chrome === "none" ? "minimal" : document.chrome ?? "full"}
       >
         {session.error ? (
           <div role="alert" className="rounded-panel border border-pink/50 bg-pink/10 p-4 text-sm leading-7 text-fg">
@@ -518,7 +619,14 @@ export function BlocksLab({
         ) : null}
 
         {result ? (
-          <LabScorecard lab={lab} result={result} onRetry={retry} />
+          <LabScorecard lab={lab} result={result} onRetry={retry} standard={!resultPage || document.result?.standard !== false}>
+            {resultPage ? (
+              <div className="flex flex-col gap-6">
+                {resultPage.title ? <h2 className="m-0 text-xl leading-8 font-bold">{text(resultPage.title)}</h2> : null}
+                {renderBlocks(resultPage.blocks)}
+              </div>
+            ) : null}
+          </LabScorecard>
         ) : page && stage ? (
           <SurfaceBlock key={stage.id} block={stage} />
         ) : page ? (

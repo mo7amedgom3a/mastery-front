@@ -1,5 +1,7 @@
 import type { BrandColor } from "@/components/ui/brand-colors";
 
+import type { LabRunResult } from "../api/contract";
+
 export type DealSlug = "deal-recovery-real-estate" | "deal-recovery-medical" | "deal-recovery-food" | "deal-recovery-restaurants";
 
 /** Objection labs: the six-type drill and the competitor-satisfied "ruler" case. */
@@ -193,4 +195,6 @@ export type LabResult = {
   newBadges: BadgeId[];
   pre: QuizResult | null;
   post: QuizResult | null;
+  /** Live API: the whole result of the run (metrics, series, timeline, benchmarks). */
+  run?: LabRunResult | null;
 };

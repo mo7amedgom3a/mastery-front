@@ -125,6 +125,7 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
           newBadges: result.new_badges,
           pre: result.attempt?.pre ?? payload.pre,
           post: result.attempt?.post ?? payload.post,
+          run: result.result ?? null,
         };
       } catch (cause) {
         // Degraded mode: the local scorer is the same rubric; the attempt will not reach the mock DB.

@@ -1,7 +1,7 @@
 "use client";
 
 import { Award, CircleAlert, CircleCheck, Info, RotateCcw, Sparkles, TrendingUp } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 
 import { CountUp } from "@/components/motion/count-up";
@@ -26,9 +26,33 @@ function shortLabel(label: string): string {
   return label.length > 14 ? `${label.slice(0, 13)}…` : label;
 }
 
-/** The observer's debrief: overall score, radar, dimensions, highlights, tips, quiz delta and rewards. */
-export function LabScorecard({ lab, result, onRetry }: { lab: LabDefinition; result: LabResult; onRetry: () => void }) {
+const levelClass = { excellent: "bg-green", ready: "bg-yellow", developing: "bg-pink" } as const;
+
+/**
+ * The observer's debrief: overall score, radar, dimensions, highlights, tips, quiz delta and rewards.
+ *
+ * A lab with its own result page passes it as `children`: it shows between the score and the next
+ * steps, which always stay. `standard = false` leaves the usual breakdown out when that page draws
+ * its own.
+ */
+export function LabScorecard({
+  lab,
+  result,
+  onRetry,
+  standard = true,
+  children,
+}: {
+  lab: LabDefinition;
+  result: LabResult;
+  onRetry: () => void;
+  standard?: boolean;
+  children?: ReactNode;
+}) {
   const { scorecard, xp, newBadges, pre, post } = result;
+  // The lab's own words for the level, when it has them (the colour follows the level, not the words).
+  const level = result.run?.readiness.level ?? (scorecard.readiness === "متميّز" ? "excellent" : scorecard.readiness === "جاهز" ? "ready" : "developing");
+  const levelLabel = result.run?.readiness.label.ar || scorecard.readiness;
+  const benchmarks = result.run?.benchmarks ?? null;
   const recommended = nextLab(lab.slug);
   const celebrate = newBadges.length > 0 || scorecard.overall >= 80;
 
@@ -54,14 +78,14 @@ export function LabScorecard({ lab, result, onRetry }: { lab: LabDefinition; res
             <CountUp value={scorecard.overall} duration={1200} />
           </span>
           <span className="text-sm text-fg-muted">من 100</span>
-          <span
-            className={cn(
-              "mt-1 rounded-full px-3 py-1 text-sm font-bold text-ink",
-              scorecard.readiness === "متميّز" ? "bg-green" : scorecard.readiness === "جاهز" ? "bg-yellow" : "bg-pink",
-            )}
-          >
-            المستوى: {scorecard.readiness}
+          <span className={cn("mt-1 rounded-full px-3 py-1 text-sm font-bold text-ink", levelClass[level])}>
+            المستوى: {levelLabel}
           </span>
+          {benchmarks ? (
+            <span className="text-[13px] leading-6 text-fg-muted">
+              أعلى من <span className="font-semibold text-fg tabular-nums">{benchmarks.percentile}٪</span> من محاولات هذا المختبر
+            </span>
+          ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <p className="m-0 text-lg leading-8 font-bold">{scorecard.verdict}</p>
@@ -104,6 +128,9 @@ export function LabScorecard({ lab, result, onRetry }: { lab: LabDefinition; res
         </div>
       </section>
 
+      {children}
+
+      {standard ? (
       <div className="grid gap-6 lg:grid-cols-2">
         <LabPanel title="خريطة الأداء" subtitle="تقييم المراقب على كل محور">
           <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-sm">
@@ -176,6 +203,7 @@ export function LabScorecard({ lab, result, onRetry }: { lab: LabDefinition; res
           </LabPanel>
         </div>
       </div>
+      ) : null}
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
         <div className="flex flex-col gap-1">

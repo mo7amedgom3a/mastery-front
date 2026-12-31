@@ -54,6 +54,8 @@ export type RunState = {
   metrics: Record<string, number | string | boolean | null>;
   /** Times each declared event counted (`event.<name>`). */
   fired: Record<string, number>;
+  /** Each metric over the run, one point per step (the server's; charts with `metric:<id>`). */
+  metricHistory: Record<string, (number | null)[]>;
   entered: string[];
   visited: string[];
 };
@@ -61,6 +63,7 @@ export type RunState = {
 /** The run state as the server reports it with every action (`effects.state`). */
 export type ServerRunState = Partial<Pick<RunState, "vars" | "history" | "choices" | "tasks" | "events" | "metrics" | "fired" | "entered" | "visited">> & {
   page?: string | null;
+  metric_history?: RunState["metricHistory"];
 };
 
 /** Adopt what the server holds. Field values stay local: they are the learner's unsent typing. */
@@ -76,6 +79,7 @@ export function reconcile(state: RunState, server: ServerRunState | null | undef
     events: record(server.events, state.events),
     metrics: record(server.metrics, state.metrics),
     fired: record(server.fired, state.fired),
+    metricHistory: record(server.metric_history, state.metricHistory),
     entered: Array.isArray(server.entered) ? server.entered : state.entered,
     visited: Array.isArray(server.visited) ? server.visited : state.visited,
   };
@@ -126,6 +130,7 @@ export function initialState(specs: VariableSpec[]): RunState {
     events: {},
     metrics: {},
     fired: {},
+    metricHistory: {},
     entered: [],
     visited: [],
   };

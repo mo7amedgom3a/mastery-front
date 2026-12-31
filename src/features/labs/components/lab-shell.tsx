@@ -14,17 +14,26 @@ import type { LabDefinition } from "../model/types";
 type LabFrame = Pick<LabDefinition, "title" | "categoryName" | "phases">;
 import { valueDir } from "./bits";
 
-/** The lab frame: back link, title, phase stepper, elapsed timer and an objectives HUD. */
+/** How much of the lab frame shows. An app lab chooses; every other lab gets the full frame. */
+export type LabChrome = "full" | "minimal" | "none";
+
+/**
+ * The lab frame: back link, title, phase stepper, elapsed timer and an objectives HUD.
+ * `chrome="minimal"` keeps one thin bar (back, title, timer); `chrome="none"` leaves the whole
+ * width to the lab's own UI.
+ */
 export function LabShell({
   lab,
   step,
   hud,
+  chrome = "full",
   children,
 }: {
   lab: LabFrame;
   /** 0 = briefing, 1..n = lab phases, n+1 = debrief. */
   step: number;
   hud?: ReactNode;
+  chrome?: LabChrome;
   children: ReactNode;
 }) {
   const steps = ["الإحاطة", ...lab.phases, "التقييم"];
@@ -41,6 +50,33 @@ export function LabShell({
     const timer = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
   }, [running]);
+
+  if (chrome === "none") {
+    return (
+      <div className="flex min-w-0 flex-col gap-4 px-2 py-2 md:px-4 md:py-3" data-lab-chrome="none">
+        <h1 className="sr-only">{lab.title}</h1>
+        {children}
+      </div>
+    );
+  }
+
+  if (chrome === "minimal") {
+    return (
+      <div className="ma-container flex flex-col gap-4 py-4 md:py-5" data-lab-chrome="minimal">
+        <header className="flex items-center gap-3">
+          <AppLink href={routes.labs} aria-label="كل المختبرات" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-fg-muted hover:text-fg">
+            <ArrowRight className="size-4" aria-hidden />
+          </AppLink>
+          <h1 className="m-0 min-w-0 flex-1 truncate text-base leading-7 font-bold md:text-lg">{lab.title}</h1>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-fg-muted tabular-nums" aria-label="الوقت المنقضي">
+            <Timer className="size-4" aria-hidden />
+            {clock(seconds)}
+          </span>
+        </header>
+        <div className="flex min-w-0 flex-col gap-6">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="ma-container flex flex-col gap-6 py-8 md:py-10">

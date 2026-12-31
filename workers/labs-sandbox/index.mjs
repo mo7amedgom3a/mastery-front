@@ -292,8 +292,11 @@ function bridgeScript(init) {
   });
   const setState = (next) => {
     if (!next || typeof next !== "object") return;
-    state = Object.freeze(Object.assign({ vars: {}, metrics: {}, history: {}, fired: {}, page: null }, next));
+    const had = Boolean(state && state.result);
+    state = Object.freeze(Object.assign({ vars: {}, metrics: {}, history: {}, fired: {}, page: null, result: null }, next));
     fire("state", state);
+    // A result surface: the finished run arrives once, with the first state that carries it.
+    if (state.result && !had) fire("result", state.result);
   };
   const receive = (data) => {
     if (!data || typeof data !== "object") return;
@@ -321,6 +324,8 @@ function bridgeScript(init) {
     version: 2,
     get state() { return state; },
     get vars() { return state.vars; },
+    // The finished run (a surface with scope "result"); null everywhere else.
+    get result() { return state.result || null; },
     props: INIT.props,
     locale: INIT.locale,
     dir: INIT.locale === "ar" ? "rtl" : "ltr",
@@ -386,8 +391,12 @@ function cleanState(doc) {
   const raw = doc.state && typeof doc.state === "object" && !Array.isArray(doc.state) ? doc.state : { vars: doc.vars };
   const part = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
   return bounded(
-    { vars: part(raw.vars), metrics: part(raw.metrics), history: part(raw.history), fired: part(raw.fired), page: typeof raw.page === "string" ? raw.page.slice(0, 80) : null },
-    { vars: {}, metrics: {}, history: {}, fired: {}, page: null },
+    {
+      vars: part(raw.vars), metrics: part(raw.metrics), history: part(raw.history), fired: part(raw.fired),
+      page: typeof raw.page === "string" ? raw.page.slice(0, 80) : null,
+      result: raw.result && typeof raw.result === "object" && !Array.isArray(raw.result) ? raw.result : null,
+    },
+    { vars: {}, metrics: {}, history: {}, fired: {}, page: null, result: null },
   );
 }
 

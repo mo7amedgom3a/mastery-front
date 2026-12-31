@@ -14,6 +14,8 @@ export type SurfaceState = {
   history?: Record<string, unknown>;
   fired?: Record<string, number>;
   page?: string | null;
+  /** The finished run, for a surface on the result page (`lab.result`). */
+  result?: Record<string, unknown> | null;
 };
 
 /** What the code runs: one inline document (`custom_widget`) or the files of a `surface` block. */
