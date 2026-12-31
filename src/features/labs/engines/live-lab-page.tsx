@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { brandBg } from "@/components/ui/brand-colors";
 import { useAuthStore } from "@/lib/auth/store";
@@ -13,6 +13,7 @@ import { claimAnonymousLabs } from "../api/anonymous";
 import type { LiveLabRuntime, LiveScenarioSummary } from "../api/contract";
 import { labErrorMessage } from "../api/errors";
 import { labKeys, liveLabQueries } from "../api/services/labs";
+import { AiStartGate } from "../components/ai-start";
 import { LabPanel } from "../components/bits";
 import { LabLockedPanel } from "../components/lab-locked-panel";
 import { isLabLocked } from "../model/access";
@@ -96,6 +97,8 @@ export function LiveLabPage({ slug }: { slug: string }) {
   }, [signedIn, guestLock, queryClient, slug]);
   const autoKey = useMemo(() => (runtime && needsPick && !choose && !locked ? pickScenario(runtime) : null), [runtime, needsPick, choose, locked]);
   const picked = useQuery({ ...liveLabQueries.detail(slug, autoKey, previewToken), enabled: Boolean(autoKey) });
+  // A lab with live AI says what it takes before the run (and the hold on the points) starts.
+  const [aiAccepted, setAiAccepted] = useState(false);
 
   if (base.isPending) return <Message>جارٍ تحميل المختبر…</Message>;
   if (base.isError || !runtime) return <Message>{labErrorMessage(base.error) || "تعذّر العثور على المختبر أو أنه غير منشور."}</Message>;
@@ -109,6 +112,8 @@ export function LiveLabPage({ slug }: { slug: string }) {
     if (picked.isError) return <Message>{labErrorMessage(picked.error)}</Message>;
     return <Message>جارٍ تحضير السيناريو…</Message>;
   }
+  // A staff preview charges nobody: it opens at once.
+  if (active.ai && !previewToken && !aiAccepted) return <AiStartGate runtime={active} onStart={() => setAiAccepted(true)} />;
   const runner = renderLiveRunner({ runtime: active, previewToken, startPage: params.get("page") });
   if (!runner) {
     return <Message>هذا السيناريو يحتاج محرّكًا لم يُفعَّل بعد في الواجهة ({active.engine}).</Message>;

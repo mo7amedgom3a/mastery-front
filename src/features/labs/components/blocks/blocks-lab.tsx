@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-import { useLabSession, type LabAction, type LabField, type LabPersona, type LabRunResult, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveEventSpec, type LiveLabRuntime } from "../../api";
+import { LabAiError, useLabSession, type LabAction, type LabAiHistory, type LabField, type LabPersona, type LabRunResult, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveEventSpec, type LiveLabRuntime } from "../../api";
 import {
   applyEffects,
   initialState,
@@ -25,17 +25,20 @@ import { LabPanel } from "../bits";
 import { LabShell } from "../lab-shell";
 import { LabScorecard } from "../scorecard";
 import { SchemaField } from "../schema/schema-lab";
+import { AiChatBlock } from "./kit/ai-chat-block";
 import { BriefListBlock } from "./kit/brief-list";
 import { CustomWidgetBlock } from "./kit/custom-widget-block";
 import { BoardBlock, ChartBlock, CountdownBlock, DataTableBlock, StatsBlock, TimelineBlock } from "./kit/data-blocks";
 import { DocumentBlock } from "./kit/document-block";
+import { HandInBlock } from "./kit/hand-in-block";
 import { ColumnsBlock, PanelBlock, TabsBlock } from "./kit/layout";
 import { CrmBlock } from "./kit/crm-block";
 import { MessengerBlock } from "./kit/messenger-block";
 import { SocialBlock } from "./kit/social-block";
 import { SpreadsheetBlock } from "./kit/spreadsheet-block";
 import { SurfaceBlock, isPageSurface } from "./kit/surface-block";
-import { KitProvider, localizedValue, makeText, makeVisible, useKit, type KitRuntime } from "./kit/runtime";
+import { KitProvider, localizedValue, makeText, makeVisible, useKit, type KitAi, type KitRuntime } from "./kit/runtime";
+import { AiStartRefused } from "../ai-start";
 
 type Values = Record<string, unknown>;
 type Choices = Record<string, string>;
@@ -149,6 +152,15 @@ export type StudioPlayed = {
   result?: LabRunResult | null;
 };
 
+/** What the admin's builder answers when the preview writes to a live character (`document/ai/turn`). */
+export type StudioTalked = {
+  mode?: string;
+  reply?: string | null;
+  note?: string | null;
+  /** What the character asked to fire, with payloads: replayed with the run's later actions. */
+  signals_asked?: { event: string; payload?: Record<string, unknown> }[];
+};
+
 // One preview run replays its actions from the start each time; the server plays at most this many.
 const STUDIO_ACTIONS = 200;
 
@@ -172,7 +184,12 @@ export function BlocksLab({
   preview?: boolean;
   /** A staff preview link that opens on one stage. The run is recorded from that page on. */
   startPage?: string | null;
-  studio?: { pageId?: string | null; play?: (actions: LabAction[]) => Promise<StudioPlayed | null> };
+  studio?: {
+    pageId?: string | null;
+    play?: (actions: LabAction[]) => Promise<StudioPlayed | null>;
+    /** One message to a live character of the draft, after the run so far; nothing is saved. */
+    talk?: (persona: string, text: string, actions: LabAction[]) => Promise<StudioTalked | null>;
+  };
 }) {
   const document = useMemo(() => documentOf(runtime), [runtime]);
   const fields = document.fields ?? [];
@@ -495,6 +512,8 @@ export function BlocksLab({
       go(target);
       return;
     }
+    // Characters and hand-ins are answered by the surface block itself (`kit.ai`).
+    if (request.type !== "emit") return { refused: "unsupported" };
     const payload = request.payload && typeof request.payload === "object" && !Array.isArray(request.payload) ? (request.payload as Record<string, unknown>) : {};
     if (!remote) {
       // A draft shown with nobody to play it: constant effects and `goto` only. Formulas, metrics and
@@ -518,6 +537,73 @@ export function BlocksLab({
       server: (effects.state as ServerRunState | undefined) ?? null,
       refused: typeof effects.refused === "string" ? effects.refused : undefined,
     };
+  };
+
+  // ----- live AI: the characters the learner writes to and the answers they hand in
+  const studioTalk = studio?.talk;
+  const aiSpec = document.ai ?? null;
+  const talk: KitAi["talk"] = async (persona, text, options) => {
+    const from = page?.id ?? null;
+    const moved = (effects: Record<string, unknown> | null | undefined) =>
+      typeof effects?.page === "string" && effects.page !== from && document.pages.some((candidate) => candidate.id === effects.page) ? effects.page : null;
+    if (offline) {
+      // The builder's preview: the admin asks the real model for the draft, then the turn joins the
+      // run the builder replays (so its signals move the variables the next blocks read).
+      if (!studioTalk || !studioPlay) throw new LabAiError("ai_unavailable", "المحادثة الحية تعمل عند تشغيل المعمل من رابط المعاينة.");
+      const talked = await studioTalk(persona, text, studioLog.current);
+      if (!talked?.reply) throw new LabAiError("ai_unavailable", talked?.note || "تعذّر الرد الآن. حاول مرة أخرى.");
+      const effects = await act({ type: "ai.turn", persona, text, reply: talked.reply, signals: talked.signals_asked ?? [] });
+      const state = effects?.state as ServerRunState | undefined;
+      return {
+        reply: talked.reply,
+        signals: (talked.signals_asked ?? []).map((signal) => signal.event),
+        mode: talked.mode === "scripted" ? "scripted" : "live",
+        turns: state?.ai?.[persona]?.turns ?? 0,
+        maxTurns: aiSpec?.personas.find((item) => item.persona === persona)?.max_turns ?? 0,
+        moved: moved(effects),
+        ended: effects?.ended === true,
+      };
+    }
+    const mine = ++sent.current;
+    const turn = await session.talk(persona, text, options);
+    if (mine === sent.current) adopt(turn.effects);
+    return {
+      reply: turn.reply,
+      signals: turn.signals,
+      mode: turn.mode,
+      turns: turn.turns,
+      maxTurns: turn.max_turns,
+      moved: moved(turn.effects),
+      ended: turn.effects?.ended === true,
+    };
+  };
+  const aiHistory: KitAi["history"] = async (persona) => {
+    if (!offline) return session.aiHistory(persona);
+    const spec = aiSpec?.personas.find((item) => item.persona === persona);
+    if (!spec) return null;
+    const turns = studioLog.current.filter((action): action is Extract<LabAction, { type: "ai.turn" }> => action.type === "ai.turn" && action.persona === persona);
+    return {
+      persona,
+      mode: "live",
+      opening: spec.opening ?? null,
+      messages: turns.flatMap((turn): LabAiHistory["messages"] => [{ who: "learner", text: turn.text }, { who: "character", text: turn.reply }]),
+      turns: turns.length,
+      max_turns: spec.max_turns,
+    };
+  };
+  const handIn: KitAi["submit"] = async (key, value) => {
+    const effects = await act({ type: "submit", key, value });
+    if (!effects) return { ok: false, refused: "unavailable" };
+    return typeof effects.refused === "string" ? { ok: false, refused: effects.refused } : { ok: true };
+  };
+  const ai: KitAi = {
+    spec: aiSpec,
+    mode: offline ? (studioTalk && studioPlay ? "live" : null) : session.session?.ai_mode ?? null,
+    available: remote && (!offline || Boolean(studioTalk)),
+    talk,
+    history: aiHistory,
+    submit: handIn,
+    proceed: (answer) => follow({ page: answer.moved ?? undefined, ended: answer.ended }),
   };
 
   if (!document.pages.length) {
@@ -596,10 +682,18 @@ export function BlocksLab({
     assetsBase: runtime.assets_base ?? null,
     runKey: session.session?.session_id ?? null,
     goTo,
+    personas: document.personas ?? [],
+    ai,
     renderBlocks,
   };
   const shown = page ? walk(page.blocks, visibleBlock) : [];
-  const gated = shown.some((block) => NAVIGATING.has(block.type));
+  const gated = shown.some(
+    (block) =>
+      NAVIGATING.has(block.type) ||
+      // A hand-in or a conversation that names what follows it is the way forward.
+      (block.type === "hand_in" && Boolean(block.props.next_page)) ||
+      (block.type === "ai_chat" && Boolean(block.props.done_page || block.props.done_label)),
+  );
   // A surface with scope "page" is the whole stage: it moves on by itself (lab.next / lab.finish).
   const stage = page ? page.blocks.filter(visibleBlock).find(isPageSurface) : undefined;
   const last = page ? !serverPicks && !localNext(page) : false;
@@ -612,7 +706,9 @@ export function BlocksLab({
         // The result always keeps a way back to the labs, whatever frame the app asked for.
         chrome={result && document.chrome === "none" ? "minimal" : document.chrome ?? "full"}
       >
-        {session.error ? (
+        {session.refusal ? (
+          <AiStartRefused refusal={session.refusal} message={session.error} slug={runtime.card.slug} />
+        ) : session.error ? (
           <div role="alert" className="rounded-panel border border-pink/50 bg-pink/10 p-4 text-sm leading-7 text-fg">
             {session.error}
           </div>
@@ -887,6 +983,10 @@ function BlockView({
       return <CustomWidgetBlock block={block} />;
     case "surface":
       return <SurfaceBlock block={block} />;
+    case "ai_chat":
+      return <AiChatBlock block={block} />;
+    case "hand_in":
+      return <HandInBlock block={block} />;
     default:
       return (
         <div className="rounded-panel border border-dashed border-line p-4 text-sm text-fg-muted">

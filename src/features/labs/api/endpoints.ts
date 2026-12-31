@@ -13,6 +13,8 @@ export const labPaths = {
   actions: (sessionId: string) => `/me/labs/sessions/${encodeURIComponent(sessionId)}/actions`,
   complete: (sessionId: string) => `/me/labs/sessions/${encodeURIComponent(sessionId)}/complete`,
   abandon: (sessionId: string) => `/me/labs/sessions/${encodeURIComponent(sessionId)}/abandon`,
+  aiTurns: (sessionId: string, persona: string) =>
+    `/me/labs/sessions/${encodeURIComponent(sessionId)}/ai/${encodeURIComponent(persona)}/turns`,
 
   attempts: "/me/labs/attempts",
   attempt: (attemptId: string) => `/me/labs/attempts/${encodeURIComponent(attemptId)}`,

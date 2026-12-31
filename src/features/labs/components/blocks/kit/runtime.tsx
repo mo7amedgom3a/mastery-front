@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { LabCondition, LabRunResult, LiveBlock } from "../../../api";
+import type { LabAiHistory, LabCondition, LabPersona, LabRunResult, LiveAiSpec, LiveBlock } from "../../../api";
 import {
   renderText,
   visibleWhen,
@@ -15,6 +15,39 @@ import type { SurfaceRequest } from "../../surface/surface-frame";
 
 /** The runner's answer to a `surface` request: the run as the server now holds it, or why it refused. */
 export type SurfaceAnswer = { server?: ServerRunState | null; refused?: string } | void;
+
+/** A character's answer, and where the run went with it (a signal may move the run on or end it). */
+export type KitAiAnswer = {
+  reply: string;
+  signals: string[];
+  mode: "live" | "scripted" | "off_scene";
+  turns: number;
+  maxTurns: number;
+  /** The page the run moved to with this reply, when it is not the one on screen. */
+  moved: string | null;
+  ended: boolean;
+};
+
+/** The live-AI side of a run: the characters the learner writes to and the answers they hand in. */
+export type KitAi = {
+  /** What the lab declares (public part), or null for a lab without live AI. */
+  spec: LiveAiSpec | null;
+  /** `live`: a model answers; `scripted`: the characters' written replies; null: not started yet. */
+  mode: "live" | "scripted" | null;
+  /** False where nobody can answer (a draft shown without the builder). */
+  available: boolean;
+  /** Rejects with a `LabAiError`. `clientTurnId` makes a resend count once. */
+  talk: (
+    persona: string,
+    text: string,
+    options: { clientTurnId: string; onDelta?: (text: string) => void; onReset?: () => void },
+  ) => Promise<KitAiAnswer>;
+  history: (persona: string) => Promise<LabAiHistory | null>;
+  /** Hand in an open answer. `refused`: why the server did not take it. */
+  submit: (key: string, value: string) => Promise<{ ok: boolean; refused?: string }>;
+  /** Go where a reply moved the run (the learner reads the reply first). */
+  proceed: (answer: Pick<KitAiAnswer, "moved" | "ended">) => void;
+};
 
 /**
  * What every live-kit renderer can read and do. `BlocksLab` owns the run state and provides this;
@@ -50,6 +83,9 @@ export type KitRuntime = {
   /** A key for this run in this tab: custom UI keeps its small `lab.save()` snapshot under it. */
   runKey: string | null;
   goTo: (pageId: string) => void;
+  /** The scenario's people (name, role), for blocks that show one. */
+  personas: LabPersona[];
+  ai: KitAi;
   renderBlocks: (blocks: LiveBlock[]) => ReactNode;
 };
 

@@ -14,6 +14,7 @@ import { formatNumber } from "@/lib/format";
 import { nextLab } from "../model/catalog";
 import { badgeInfo } from "../model/progress-store";
 import { behaviourStyleLabels, type HighlightTone, type LabDefinition, type LabResult } from "../model/types";
+import { AiReview } from "./ai-review";
 import { LabPanel } from "./bits";
 import { LabRecommendations } from "./lab-recommendations";
 
@@ -129,6 +130,8 @@ export function LabScorecard({
       </section>
 
       {children}
+
+      {result.run?.ai ? <AiReview ai={result.run.ai} /> : null}
 
       {standard ? (
       <div className="grid gap-6 lg:grid-cols-2">

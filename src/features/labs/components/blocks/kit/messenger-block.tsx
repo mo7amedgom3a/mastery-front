@@ -199,7 +199,7 @@ export function MessengerBlock({ block }: { block: LiveBlock }) {
   );
 }
 
-function Avatar({ name, url }: { name: string; url?: string }) {
+export function Avatar({ name, url }: { name: string; url?: string }) {
   // Author-provided avatar URL of any host: next/image would need each host allow-listed.
   // eslint-disable-next-line @next/next/no-img-element
   if (url) return <img src={url} alt="" className="size-9 rounded-full object-cover" />;
@@ -210,7 +210,7 @@ function Avatar({ name, url }: { name: string; url?: string }) {
   );
 }
 
-function Bubble({
+export function Bubble({
   skin,
   mine,
   name,

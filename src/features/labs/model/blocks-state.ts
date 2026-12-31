@@ -58,10 +58,14 @@ export type RunState = {
   metricHistory: Record<string, (number | null)[]>;
   entered: string[];
   visited: string[];
+  /** Messages written to each live character (`ai.<persona>.turns`). The server's count. */
+  ai: Record<string, { turns: number }>;
+  /** Open answers handed in (`submission.<key>.sent`). The text itself stays on the server. */
+  submissions: Record<string, { sent: boolean; length: number }>;
 };
 
 /** The run state as the server reports it with every action (`effects.state`). */
-export type ServerRunState = Partial<Pick<RunState, "vars" | "history" | "choices" | "tasks" | "events" | "metrics" | "fired" | "entered" | "visited">> & {
+export type ServerRunState = Partial<Pick<RunState, "vars" | "history" | "choices" | "tasks" | "events" | "metrics" | "fired" | "entered" | "visited" | "ai" | "submissions">> & {
   page?: string | null;
   metric_history?: RunState["metricHistory"];
 };
@@ -82,6 +86,8 @@ export function reconcile(state: RunState, server: ServerRunState | null | undef
     metricHistory: record(server.metric_history, state.metricHistory),
     entered: Array.isArray(server.entered) ? server.entered : state.entered,
     visited: Array.isArray(server.visited) ? server.visited : state.visited,
+    ai: record(server.ai, state.ai),
+    submissions: record(server.submissions, state.submissions),
   };
 }
 
@@ -133,6 +139,8 @@ export function initialState(specs: VariableSpec[]): RunState {
     metricHistory: {},
     entered: [],
     visited: [],
+    ai: {},
+    submissions: {},
   };
 }
 
@@ -155,6 +163,8 @@ export function runContext(state: RunState, payload?: Record<string, unknown>): 
     metric: state.metrics,
     event: state.fired,
     visited: state.visited,
+    ai: state.ai,
+    submission: state.submissions,
     ...(payload ? { payload } : {}),
   };
 }

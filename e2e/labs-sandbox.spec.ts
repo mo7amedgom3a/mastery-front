@@ -359,7 +359,7 @@ test.describe("labs sandbox: surfaces (files, libraries, the lab SDK)", () => {
       assetsBase: "https://static.emasteryacademy.com/labs/lab-1/",
     });
     expect(await probe(mounted)).toEqual({
-      version: 2, width: 123, pic: "https://static.emasteryacademy.com/labs/lab-1/pic.png", rows: 3, missing: null, level: "hard",
+      version: 3, width: 123, pic: "https://static.emasteryacademy.com/labs/lab-1/pic.png", rows: 3, missing: null, level: "hard",
       margin: 12.5, page: "p1", budget: 100, locale: "en", dir: "ltr",
       asset: "https://static.emasteryacademy.com/labs/lab-1/docs/brief.pdf", badAsset: "", label: "English", money: "1,234.5 SAR", tag: "</script>",
     });

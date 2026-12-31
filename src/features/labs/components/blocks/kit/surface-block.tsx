@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
-import type { LiveBlock } from "../../../api";
+import { LabAiError, type LiveBlock } from "../../../api";
 import type { ServerRunState } from "../../../model/blocks-state";
-import { SurfaceFallback, SurfaceFrame, type SurfaceFailure, type SurfaceReply, type SurfaceRequest, type SurfaceState } from "../../surface/surface-frame";
+import { SurfaceFallback, SurfaceFrame, type SurfaceFailure, type SurfaceReply, type SurfaceRequest, type SurfaceState, type SurfaceStream } from "../../surface/surface-frame";
 import { useKit } from "./runtime";
 
 const MIN_HEIGHT = 120;
@@ -43,6 +43,7 @@ export function SurfaceBlock({ block }: { block: LiveBlock }) {
   const emits = useMemo(() => new Set((props.emits as string[] | undefined) ?? []), [props.emits]);
   const exposeKey = ((props.expose as string[] | undefined) ?? []).join(",");
   const run = kit.state;
+  const aiMode = kit.ai.mode;
   // The code sees only the variables the block exposes; metrics and event counts are the lab's own.
   const shape = useCallback(
     (from: ServerRunState, page: string | null): SurfaceState => {
@@ -50,30 +51,65 @@ export function SurfaceBlock({ block }: { block: LiveBlock }) {
       const all = expose.includes("*");
       const pick = <T,>(record: Record<string, T> | undefined) =>
         all ? record ?? {} : Object.fromEntries(expose.filter((key) => record && key in record).map((key) => [key, (record as Record<string, T>)[key]]));
-      return { vars: pick(from.vars), history: pick(from.history), metrics: from.metrics ?? {}, fired: from.fired ?? {}, page };
+      return {
+        vars: pick(from.vars),
+        history: pick(from.history),
+        metrics: from.metrics ?? {},
+        fired: from.fired ?? {},
+        ai: { mode: aiMode, turns: Object.fromEntries(Object.entries(from.ai ?? {}).map(([persona, value]) => [persona, value.turns])) },
+        submissions: from.submissions ?? {},
+        page,
+      };
     },
-    [exposeKey],
+    [exposeKey, aiMode],
   );
   // `scope: "result"`: the code draws the finished run (`lab.result`); it can send nothing.
   const finished = props.scope === "result" ? kit.result : null;
   const state = useMemo<SurfaceState>(
     () => ({
-      ...shape({ vars: run.vars, history: run.history, metrics: run.metrics, fired: run.fired }, kit.page),
+      ...shape({ vars: run.vars, history: run.history, metrics: run.metrics, fired: run.fired, ai: run.ai, submissions: run.submissions }, kit.page),
       ...(finished ? { result: finished as unknown as Record<string, unknown> } : {}),
     }),
-    [shape, run.vars, run.history, run.metrics, run.fired, kit.page, finished],
+    [shape, run.vars, run.history, run.metrics, run.fired, run.ai, run.submissions, kit.page, finished],
   );
 
   const surface = kit.surface;
+  const ai = kit.ai;
+  // A message that got no answer keeps its id: the same words sent again count once.
+  const unanswered = useRef(new Map<string, string>());
+  const turnCount = useRef(0);
   const onRequest = useCallback(
-    async (request: SurfaceRequest): Promise<SurfaceReply> => {
+    async (request: SurfaceRequest, stream?: SurfaceStream): Promise<SurfaceReply> => {
       // Only the events this surface lists; the server checks them against the scenario again.
       if (request.type === "emit" && !emits.has(request.name)) return { refused: "undeclared" };
+      if (request.type === "ai.send") {
+        const sameWords = `${request.persona}\n${request.text}`;
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        turnCount.current += 1;
+        const turnId = unanswered.current.get(sameWords) ?? `s${turnCount.current}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+        try {
+          const turn = await ai.talk(request.persona, request.text, { clientTurnId: turnId, onDelta: stream?.delta, onReset: stream?.reset });
+          unanswered.current.delete(sameWords);
+          // The code shows the reply first; when it moved or ended the run, it then calls
+          // `lab.stage.go(moved)` or `lab.finish()`. The new state reaches it as a state change.
+          return { answer: { ok: true, reply: turn.reply, mode: turn.mode, turns: turn.turns, max_turns: turn.maxTurns, signals: turn.signals, moved: turn.moved, ended: turn.ended } };
+        } catch (cause) {
+          const error = cause instanceof LabAiError ? cause : new LabAiError("failed", "failed");
+          unanswered.current.set(sameWords, turnId);
+          return { answer: { ok: false, error: error.code, message: error.message } };
+        }
+      }
+      if (request.type === "ai.history") {
+        const stored = await ai.history(request.persona);
+        return { answer: stored ? { ok: true, mode: stored.mode, opening: stored.opening ?? null, messages: stored.messages, turns: stored.turns, max_turns: stored.max_turns } : { ok: false } };
+      }
+      if (request.type === "submit") return { answer: await ai.submit(request.key, request.value) };
       const answer = await surface(block, request);
       if (!answer) return;
       return { state: answer.server ? shape(answer.server, answer.server.page ?? null) : undefined, refused: answer.refused };
     },
-    [emits, surface, block, shape],
+    [emits, surface, ai, block, shape],
   );
   const onResize = useCallback((next: number) => setHeight(clampHeight(next)), []);
   const onFailed = useCallback((reason: SurfaceFailure) => setFailed({ source, reason }), [source]);

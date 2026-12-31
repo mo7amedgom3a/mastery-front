@@ -5,6 +5,7 @@ export * from "./client";
 export * from "./services/labs";
 export * from "./services/sessions";
 export * from "./services/attempts";
+export * from "./services/ai";
 export * from "./services/admin";
 export * from "./hooks/use-lab-session";
 export * from "./hooks/use-labs-data";

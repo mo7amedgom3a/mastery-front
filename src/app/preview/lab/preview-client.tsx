@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { QueryProvider } from "@/components/providers/query-provider";
-import { BlocksLab, type StudioPlayed } from "@/features/labs/components/blocks/blocks-lab";
+import { BlocksLab, type StudioPlayed, type StudioTalked } from "@/features/labs/components/blocks/blocks-lab";
 import { SchemaLab } from "@/features/labs/components/schema/schema-lab";
 import type { LabAction, LabRuntime, LiveLabRuntime } from "@/features/labs/api";
 import { useStudioChannel } from "@/features/preview/use-studio-channel";
@@ -21,7 +21,12 @@ type RenderMessage = {
 /** The admin's answer to `play`: the draft run through the real engine, or `null` when it could not. */
 type PlayedMessage = { type: "played"; id: number; result?: StudioPlayed | null };
 
+/** The admin's answer to `talk`: a live character's reply to the draft, or `null` when it could not. */
+type TalkedMessage = { type: "talked"; id: number; result?: StudioTalked | null };
+
 const PLAY_TIMEOUT_MS = 15_000;
+/** A model writes the reply: it takes longer than playing actions. */
+const TALK_TIMEOUT_MS = 60_000;
 
 type Draft =
   | { kind: "schema"; lab: LabRuntime }
@@ -36,6 +41,7 @@ type Draft =
 export function LabPreviewPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const waiting = useRef(new Map<number, (result: StudioPlayed | null) => void>());
+  const talking = useRef(new Map<number, (result: StudioTalked | null) => void>());
   const asked = useRef(0);
 
   const post = useStudioChannel((message) => {
@@ -44,6 +50,13 @@ export function LabPreviewPage() {
       const done = waiting.current.get(played.id);
       waiting.current.delete(played.id);
       done?.(played.result && typeof played.result === "object" ? played.result : null);
+      return;
+    }
+    if (message.type === "talked") {
+      const talked = message as unknown as TalkedMessage;
+      const done = talking.current.get(talked.id);
+      talking.current.delete(talked.id);
+      done?.(talked.result && typeof talked.result === "object" ? talked.result : null);
       return;
     }
     const data = message as unknown as RenderMessage;
@@ -72,6 +85,25 @@ export function LabPreviewPage() {
     [post],
   );
 
+  // A live character of the draft: the admin asks the real model (nothing is saved, nobody is charged).
+  const talk = useCallback(
+    (persona: string, text: string, actions: LabAction[]) =>
+      new Promise<StudioTalked | null>((resolve) => {
+        asked.current += 1;
+        const id = asked.current;
+        const timer = setTimeout(() => {
+          talking.current.delete(id);
+          resolve(null);
+        }, TALK_TIMEOUT_MS);
+        talking.current.set(id, (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        });
+        post({ type: "talk", id, persona, text, actions });
+      }),
+    [post],
+  );
+
   if (!draft) {
     return (
       <div className="grid min-h-screen place-items-center bg-surface p-8 text-center text-fg-muted" dir="rtl">
@@ -92,7 +124,7 @@ export function LabPreviewPage() {
         {/* A new stage remounts the runner so it opens on that page; edits to the same stage keep its state. */}
         {/* The debrief scorecard suggests courses through React Query, as on the real lab pages. */}
         <QueryProvider>
-          <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId, play }} />
+          <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId, play, talk }} />
         </QueryProvider>
       </div>
     );

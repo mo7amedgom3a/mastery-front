@@ -3,14 +3,38 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
-import type { LabAction, LabCompletionRequest, LabSession, LiveLabRuntime } from "../contract";
+import { ApiError } from "@/lib/api/client";
+
+import type { LabAction, LabAiHistory, LabAiTurn, LabCompletionRequest, LabSession, LiveLabRuntime } from "../contract";
 import { isLabLockedError, labErrorMessage } from "../errors";
+import { getLabAiHistory, sendLabAiTurn, toLabAiError } from "../services/ai";
 import { labKeys } from "../services/labs";
 import { abandonLabSession, completeLabSession, sendLabAction, startLabSession } from "../services/sessions";
 import type { LabResult } from "../../model/types";
 import { useLabRunTarget } from "./lab-run-context";
 
 type CompleteFallback = () => LabResult;
+
+/** Why a run could not start, when the reason is the lab's live AI (the page offers points or sign-in). */
+export type LabStartRefusal = { code: "points_used_up" | "ai_sign_in_required" | "ai_unavailable"; needed?: number; available?: number };
+
+function startRefusal(cause: unknown): LabStartRefusal | null {
+  if (!(cause instanceof ApiError)) return null;
+  const detail = cause.details.detail;
+  const body = (detail && typeof detail === "object" ? detail : {}) as { code?: unknown; needed?: unknown; available?: unknown };
+  if (body.code !== "points_used_up" && body.code !== "ai_sign_in_required" && body.code !== "ai_unavailable") return null;
+  return {
+    code: body.code,
+    needed: typeof body.needed === "number" ? body.needed : undefined,
+    available: typeof body.available === "number" ? body.available : undefined,
+  };
+}
+
+const START_REFUSED: Record<LabStartRefusal["code"], string> = {
+  points_used_up: "لا تكفي نقاطك لبدء هذا المعمل: فيه محادثة حية بالذكاء الاصطناعي.",
+  ai_sign_in_required: "هذا المعمل فيه محادثة حية بالذكاء الاصطناعي. سجّل الدخول لتبدأه.",
+  ai_unavailable: "المحادثة الحية غير متاحة الآن. حاول بعد قليل.",
+};
 
 export type LabSessionOptions = {
   preview?: boolean;
@@ -34,6 +58,7 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
   const [session, setSession] = useState<LabSession | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<LabStartRefusal | null>(null);
   const sessionRef = useRef<LabSession | null>(null);
   const startRef = useRef<Promise<LabSession> | null>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -69,10 +94,15 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
 
   const start = useCallback(async (): Promise<LabSession> => {
     setError(null);
+    setRefusal(null);
     try {
       return await ensure();
     } catch (cause) {
-      setError(labErrorMessage(cause));
+      const refused = startRefusal(cause);
+      // A refused start can be tried again (after buying points or signing in).
+      if (refused) startRef.current = null;
+      setRefusal(refused);
+      setError(refused ? START_REFUSED[refused.code] : labErrorMessage(cause));
       throw cause;
     }
   }, [ensure]);
@@ -109,6 +139,55 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
 
   const send = useCallback((action: LabAction): Promise<void> => act(action).then(() => undefined), [act]);
 
+  /**
+   * One message to a live character, in order with the run's other actions: the turn is an action
+   * the server records itself, so the session it answers with carries the next sequence number.
+   * Rejects with a `LabAiError`; the caller shows it next to the conversation.
+   */
+  const talk = useCallback(
+    (
+      persona: string,
+      text: string,
+      options: { clientTurnId: string; onDelta?: (text: string) => void; onReset?: () => void },
+    ): Promise<LabAiTurn> => {
+      const run = async () => {
+        try {
+          const current = await ensure();
+          const turn = await sendLabAiTurn(
+            { sessionId: current.session_id, persona, text, clientTurnId: options.clientTurnId },
+            (event) => (event.type === "delta" ? options.onDelta?.(event.text) : options.onReset?.()),
+          );
+          sessionRef.current = turn.session;
+          setSession(turn.session);
+          return turn;
+        } catch (cause) {
+          throw toLabAiError(cause);
+        }
+      };
+      const answer = queueRef.current.then(run, run);
+      queueRef.current = answer.then(
+        () => undefined,
+        () => undefined,
+      );
+      return answer;
+    },
+    [ensure],
+  );
+
+  /** The conversation with one character so far; null when it cannot be read (the block starts empty). */
+  const aiHistory = useCallback(
+    async (persona: string): Promise<LabAiHistory | null> => {
+      try {
+        await queueRef.current;
+        const current = await ensure();
+        return await getLabAiHistory(current.session_id, persona);
+      } catch {
+        return null;
+      }
+    },
+    [ensure],
+  );
+
   const complete = useCallback(
     async (payload: LabCompletionRequest, fallback: CompleteFallback): Promise<LabResult> => {
       setPending(true);
@@ -144,6 +223,7 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
     startRef.current = null;
     setSession(null);
     setError(null);
+    setRefusal(null);
     if (current && current.status === "in_progress") {
       await abandonLabSession(current.session_id).catch(() => undefined);
     }
@@ -153,9 +233,12 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
     session,
     pending,
     error,
+    refusal,
     start,
     send,
     act,
+    talk,
+    aiHistory,
     complete,
     reset,
     enterPhase: (phaseId: string) => send({ type: "phase.enter", phase_id: phaseId }),

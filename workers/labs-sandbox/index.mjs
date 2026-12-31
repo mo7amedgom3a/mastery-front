@@ -277,6 +277,7 @@ function bridgeScript(init) {
   const listeners = {};
   const queue = [];
   const waiting = new Map();
+  const streams = new Map();
   let state = INIT.state;
   let theme = INIT.theme;
   let port = null;
@@ -284,16 +285,18 @@ function bridgeScript(init) {
   const post = (message) => { if (port) port.postMessage(message); else if (queue.length < 200) queue.push(message); };
   const fire = (name, detail) => (listeners[name] || []).forEach((fn) => { try { fn(detail); } catch (error) { console.error(error); } });
   // A request the page answers: the promise resolves with the run state after the server applied it.
-  const ask = (message) => new Promise((resolve) => {
+  const ask = (message, onText) => new Promise((resolve) => {
     if (waiting.size >= 100) { resolve(state); return; }
     asked += 1;
     waiting.set(asked, resolve);
+    // A live character's reply is handed on as it is written.
+    if (typeof onText === "function") streams.set(asked, { text: "", fn: onText });
     post(Object.assign({ id: asked }, message));
   });
   const setState = (next) => {
     if (!next || typeof next !== "object") return;
     const had = Boolean(state && state.result);
-    state = Object.freeze(Object.assign({ vars: {}, metrics: {}, history: {}, fired: {}, page: null, result: null }, next));
+    state = Object.freeze(Object.assign({ vars: {}, metrics: {}, history: {}, fired: {}, ai: {}, submissions: {}, page: null, result: null }, next));
     fire("state", state);
     // A result surface: the finished run arrives once, with the first state that carries it.
     if (state.result && !had) fire("result", state.result);
@@ -309,19 +312,25 @@ function bridgeScript(init) {
     } else if (data.type === "state") {
       // \`state\`: the whole run state (surfaces). \`vars\` alone: a custom_widget block.
       setState(data.state || Object.assign({}, state, { vars: data.vars || {} }));
+    } else if (data.type === "ai.delta" || data.type === "ai.reset") {
+      const stream = streams.get(data.id);
+      if (!stream) return;
+      stream.text = data.type === "ai.reset" ? "" : (stream.text + String(data.text || "")).slice(0, 8000);
+      try { stream.fn(stream.text); } catch (error) { console.error(error); }
     } else if (data.type === "result") {
       const done = waiting.get(data.id);
       if (!done) return;
       waiting.delete(data.id);
+      streams.delete(data.id);
       if (data.state) setState(data.state);
       if (data.refused) fire("refused", { name: String(data.name || ""), reason: String(data.refused) });
-      done(data.snapshot !== undefined ? data.snapshot : state);
+      done(data.answer !== undefined ? data.answer : data.snapshot !== undefined ? data.snapshot : state);
     }
   };
   const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
   const assetsBase = INIT.assetsBase;
   window.lab = Object.freeze({
-    version: 2,
+    version: 3,
     get state() { return state; },
     get vars() { return state.vars; },
     // The finished run (a surface with scope "result"); null everywhere else.
@@ -336,6 +345,14 @@ function bridgeScript(init) {
     next() { return ask({ type: "next" }); },
     finish() { return ask({ type: "finish" }); },
     stage: Object.freeze({ go(page) { return ask({ type: "go", page: String(page) }); } }),
+    // Live characters of the scenario. send() resolves with { ok, reply, mode, turns, max_turns,
+    // signals, moved, ended } or { ok: false, error, message }; onText gets the reply as it is written.
+    ai: Object.freeze({
+      send(persona, text, onText) { return ask({ type: "ai.send", persona: String(persona), text: String(text == null ? "" : text) }, onText); },
+      history(persona) { return ask({ type: "ai.history", persona: String(persona) }); },
+    }),
+    // An open answer handed in for AI grading (a key of ai.submissions). Resolves with { ok, refused }.
+    submit(key, value) { return ask({ type: "submit", key: String(key), value: typeof value === "string" ? value : JSON.stringify(value == null ? "" : value) }); },
     t(value) {
       if (value && typeof value === "object") return String(value[INIT.locale] ?? value.ar ?? value.en ?? "");
       return value == null ? "" : String(value);
@@ -393,10 +410,11 @@ function cleanState(doc) {
   return bounded(
     {
       vars: part(raw.vars), metrics: part(raw.metrics), history: part(raw.history), fired: part(raw.fired),
+      ai: part(raw.ai), submissions: part(raw.submissions),
       page: typeof raw.page === "string" ? raw.page.slice(0, 80) : null,
       result: raw.result && typeof raw.result === "object" && !Array.isArray(raw.result) ? raw.result : null,
     },
-    { vars: {}, metrics: {}, history: {}, fired: {}, page: null, result: null },
+    { vars: {}, metrics: {}, history: {}, fired: {}, ai: {}, submissions: {}, page: null, result: null },
   );
 }
 

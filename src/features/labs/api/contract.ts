@@ -317,6 +317,12 @@ export type LabSession = {
   scenario_key?: string;
   /** Live API, at start: the run as the server holds it (page, variables, metrics). */
   effects?: Record<string, unknown> | null;
+  /**
+   * Live API, labs with live AI: `live` (a model plays the characters and grades open answers; the
+   * learner's AI points pay for it), `scripted` (the characters' written replies, no points), or
+   * null for a lab without AI.
+   */
+  ai_mode?: "live" | "scripted" | null;
 };
 
 export type LiveBlock = {
@@ -372,11 +378,83 @@ export type LiveBlockDocument = {
   metrics?: LiveMetricSpec[];
   /** The lab's own result screen: one of `pages`, shown when the run ends and never as a step. */
   result?: { page: string; standard?: boolean } | null;
+  /** Live AI, the public part: who the learner can write to and what they hand in. */
+  ai?: LiveAiSpec | null;
   /**
    * App labs (engine `app`): how much of the lab frame shows around the app. The server joins the
    * app engine with the scenario's data, so the document is a blocks document like any other.
    */
   chrome?: "full" | "minimal" | "none";
+};
+
+/** A live character's goal, facts, signals and written replies never leave the server. */
+export type LiveAiSpec = {
+  personas: { persona: string; opening?: string | null; max_turns: number }[];
+  submissions: { key: string; label?: LocalizedText | null; max_length?: number }[];
+  /** The result carries a short written review of the run. */
+  feedback?: boolean;
+  /** Some of the score comes from AI-graded answers. */
+  graded?: boolean;
+};
+
+/** One line of a conversation with a live character, as the learner saw it. */
+export type LabAiMessage = { who: "learner" | "character"; text: string };
+
+/** `GET /me/labs/sessions/{id}/ai/{persona}/turns`. */
+export type LabAiHistory = {
+  persona: string;
+  mode: "live" | "scripted" | null;
+  opening?: string | null;
+  messages: LabAiMessage[];
+  turns: number;
+  max_turns: number;
+};
+
+/** `POST /me/labs/sessions/{id}/ai/{persona}/turns`: the character's answer and the run after it. */
+export type LabAiTurn = {
+  persona: string;
+  reply: string;
+  /** Events the character fired with this reply (they already changed the run). */
+  signals: string[];
+  /** `off_scene`: the message was not about the scenario; the character did not answer it. */
+  mode: "live" | "scripted" | "off_scene";
+  turns: number;
+  max_turns: number;
+  replayed?: boolean;
+  session: LabSession;
+  effects?: Record<string, unknown> | null;
+};
+
+/** What a streamed turn sends before its `final`. */
+export type LabAiTurnEvent =
+  | { type: "delta"; text: string }
+  /** The reply starts over: drop what was shown. */
+  | { type: "reset" }
+  | ({ type: "final" } & LabAiTurn)
+  | { type: "error"; code: string; status?: number; message?: string; needed?: number; available?: number };
+
+/** One AI-graded answer on the result: each criterion counts only with a quote of the learner's words. */
+export type LabAiJudgement = {
+  id: string;
+  label?: string | null;
+  source: string;
+  /** Nobody could grade it (`no_ai`: the run was played without AI). Its points are left out. */
+  failed?: boolean;
+  reason?: string | null;
+  points: number;
+  max: number;
+  criteria: { id: string; text: string; points: number; met: boolean; evidence?: string | null }[];
+};
+
+/** The AI side of a finished run. */
+export type LabRunAi = {
+  /** Messages written to each character. */
+  turns?: Record<string, number>;
+  /** The keys of the answers handed in. */
+  submissions?: string[];
+  mode?: "live" | "scripted" | null;
+  judgements?: LabAiJudgement[];
+  feedback?: string | null;
 };
 
 /**
@@ -405,6 +483,8 @@ export type LabRunResult = {
   verified?: boolean;
   /** Null until enough learners finished the lab. `percentile`: the share that scored lower. */
   benchmarks: { attempts: number; average: number; percentile: number } | null;
+  /** Labs with live AI: the graded answers and the written review. */
+  ai?: LabRunAi | null;
 };
 
 export type LabAction =
@@ -417,6 +497,13 @@ export type LabAction =
   | { type: "sheet.submit"; block_id: string; cells: Record<string, string | number>; next_page?: string }
   | { type: "widget.event"; block_id: string; event: string; payload: Record<string, unknown> }
   | { type: "event"; name: string; payload: Record<string, unknown> }
+  /** An open answer handed in for AI grading (`ai.submissions`). */
+  | { type: "submit"; key: string; value: string }
+  /**
+   * A live character's turn. The server makes it; a learner's side can never send it (the labs API
+   * refuses it). Only the builder's preview lists it, to replay a draft's run with its conversation.
+   */
+  | { type: "ai.turn"; persona: string; text: string; reply: string; signals: { event: string; payload?: Record<string, unknown> }[] }
   | { type: "page.next"; next_page?: string }
   | { type: "block.action"; block_id: string; state: Record<string, unknown>; next_page?: string }
   | { type: "quiz.submit"; phase: "pre" | "post"; answers: number[] }
@@ -595,6 +682,11 @@ export type LiveLabRuntime = {
   access?: LabAccess;
   /** The admin engine the lab is built on (public part), or null for labs without one. */
   engine_profile?: ResolvedEngineDoc | null;
+  /**
+   * Set for a lab with live AI. `live`: a model can play it now; `scripted`: it can also be played
+   * with written replies (guests, no points); `action`: the cost's name in the points API.
+   */
+  ai?: { live: boolean; scripted: boolean; action: string; characters: number; graded: boolean } | null;
 };
 
 export type LiveLabSummary = LiveLabCard & {
