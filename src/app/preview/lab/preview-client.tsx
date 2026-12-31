@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { QueryProvider } from "@/components/providers/query-provider";
-import { BlocksLab } from "@/features/labs/components/blocks/blocks-lab";
+import { BlocksLab, type StudioPlayed } from "@/features/labs/components/blocks/blocks-lab";
 import { SchemaLab } from "@/features/labs/components/schema/schema-lab";
-import type { LabRuntime, LiveLabRuntime } from "@/features/labs/api";
+import type { LabAction, LabRuntime, LiveLabRuntime } from "@/features/labs/api";
 import { useStudioChannel } from "@/features/preview/use-studio-channel";
 
 type RenderMessage = {
@@ -17,6 +17,11 @@ type RenderMessage = {
   blocks?: LiveLabRuntime;
   page_id?: string | null;
 };
+
+/** The admin's answer to `play`: the draft run through the real engine, or `null` when it could not. */
+type PlayedMessage = { type: "played"; id: number; result?: StudioPlayed | null };
+
+const PLAY_TIMEOUT_MS = 15_000;
 
 type Draft =
   | { kind: "schema"; lab: LabRuntime }
@@ -30,13 +35,42 @@ type Draft =
  */
 export function LabPreviewPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
+  const waiting = useRef(new Map<number, (result: StudioPlayed | null) => void>());
+  const asked = useRef(0);
 
-  useStudioChannel((message) => {
+  const post = useStudioChannel((message) => {
+    if (message.type === "played") {
+      const played = message as unknown as PlayedMessage;
+      const done = waiting.current.get(played.id);
+      waiting.current.delete(played.id);
+      done?.(played.result && typeof played.result === "object" ? played.result : null);
+      return;
+    }
     const data = message as unknown as RenderMessage;
     if (data.type !== "render") return;
     if (data.blocks) setDraft({ kind: "blocks", runtime: data.blocks, pageId: data.page_id ?? null });
     else if (data.lab) setDraft({ kind: "schema", lab: data.lab });
   });
+
+  // The draft has no session: the admin that frames this page plays the actions through the same
+  // engine a learner's run uses (nothing is saved) and answers with the run state.
+  const play = useCallback(
+    (actions: LabAction[]) =>
+      new Promise<StudioPlayed | null>((resolve) => {
+        asked.current += 1;
+        const id = asked.current;
+        const timer = setTimeout(() => {
+          waiting.current.delete(id);
+          resolve(null);
+        }, PLAY_TIMEOUT_MS);
+        waiting.current.set(id, (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        });
+        post({ type: "play", id, actions });
+      }),
+    [post],
+  );
 
   if (!draft) {
     return (
@@ -58,7 +92,7 @@ export function LabPreviewPage() {
         {/* A new stage remounts the runner so it opens on that page; edits to the same stage keep its state. */}
         {/* The debrief scorecard suggests courses through React Query, as on the real lab pages. */}
         <QueryProvider>
-          <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId }} />
+          <BlocksLab key={draft.pageId ?? "first"} runtime={draft.runtime} studio={{ pageId: draft.pageId, play }} />
         </QueryProvider>
       </div>
     );

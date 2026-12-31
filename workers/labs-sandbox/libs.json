@@ -1,0 +1,14 @@
+{
+  "$comment": "Libraries a lab surface may load. The backend keeps the same ids, versions and files in newwebsitebackend/app/modules/labs/domain/surfaces/libs.py: change both together. `load: defer` runs after the surface's own scripts. scripts/labs-sandbox-libs.mjs copies `sources` from node_modules into public/lib/<id>@<version>/<file>.",
+  "libs": [
+    { "id": "chartjs", "version": "4.6.4", "file": "chart.umd.js", "package": "chart.js", "sources": ["dist/chart.umd.js"], "globals": ["Chart"] },
+    { "id": "echarts", "version": "6.1.0", "file": "echarts.min.js", "package": "echarts", "sources": ["dist/echarts.min.js"], "globals": ["echarts"] },
+    { "id": "d3", "version": "7.9.0", "file": "d3.min.js", "package": "d3", "sources": ["dist/d3.min.js"], "globals": ["d3"] },
+    { "id": "gsap", "version": "3.15.0", "file": "gsap.min.js", "package": "gsap", "sources": ["dist/gsap.min.js"], "globals": ["gsap"] },
+    { "id": "alpine", "version": "3.17.6", "file": "alpine.csp.min.js", "package": "@alpinejs/csp", "sources": ["dist/cdn.min.js"], "globals": ["Alpine"], "load": "defer" },
+    { "id": "preact", "version": "10.29.8", "file": "preact.htm.js", "package": "preact", "sources": ["dist/preact.umd.js", "hooks/dist/hooks.umd.js", "htm:dist/htm.umd.js"], "append": "window.html = window.htm.bind(window.preact.h);", "globals": ["preact", "preactHooks", "html"] },
+    { "id": "sortable", "version": "1.15.7", "file": "Sortable.min.js", "package": "sortablejs", "sources": ["Sortable.min.js"], "globals": ["Sortable"] },
+    { "id": "lucide", "version": "1.98.0", "file": "lucide.min.js", "package": "lucide", "sources": ["dist/umd/lucide.min.js"], "globals": ["lucide"] },
+    { "id": "confetti", "version": "1.9.4", "file": "confetti.browser.js", "package": "canvas-confetti", "sources": ["dist/confetti.browser.js"], "globals": ["confetti"] }
+  ]
+}

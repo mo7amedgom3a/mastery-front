@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 /** A message from the admin that frames a `/preview/*` page. */
 export type StudioMessage = { source: "mastery-studio"; type: string } & Record<string, unknown>;
@@ -8,10 +8,12 @@ export type StudioMessage = { source: "mastery-studio"; type: string } & Record<
 /**
  * The handshake every `/preview/*` page shares with the admin that frames it: announce `ready` until the first
  * render arrives, and pass on only messages from that parent (the framing itself is limited by `frame-ancestors`
- * in next.config.ts).
+ * in next.config.ts). Returns `post`, for the few things a preview asks its admin (never "*": only the framing
+ * admin's origin gets the message).
  */
-export function useStudioChannel(onMessage: (message: StudioMessage) => void) {
+export function useStudioChannel(onMessage: (message: StudioMessage) => void): (message: Record<string, unknown>) => void {
   const handler = useRef(onMessage);
+  const parent = useRef<string | null>(null);
   useEffect(() => {
     handler.current = onMessage;
   }, [onMessage]);
@@ -21,6 +23,7 @@ export function useStudioChannel(onMessage: (message: StudioMessage) => void) {
     const referrer = document.referrer ? new URL(document.referrer).origin : null;
     // Never "*" (SEC-57): with no known parent there is nobody to announce to.
     const parentOrigin = window.location.ancestorOrigins?.[0] ?? referrer ?? null;
+    parent.current = parentOrigin;
     const sendReady = () => {
       if (parentOrigin) window.parent?.postMessage({ source: "mastery-preview", type: "ready" }, parentOrigin);
     };
@@ -57,5 +60,9 @@ export function useStudioChannel(onMessage: (message: StudioMessage) => void) {
       clearInterval(interval);
       clearTimeout(timeout);
     };
+  }, []);
+
+  return useCallback((message: Record<string, unknown>) => {
+    if (parent.current) window.parent?.postMessage({ ...message, source: "mastery-preview" }, parent.current);
   }, []);
 }

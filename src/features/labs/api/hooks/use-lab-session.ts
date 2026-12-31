@@ -77,8 +77,12 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
     }
   }, [ensure]);
 
-  const send = useCallback(
-    (action: LabAction): Promise<void> => {
+  /**
+   * Record one action, in order, and return what the server answered (`effects`: the page and the
+   * run state it now holds). `null` when the action could not be recorded; the error is shown.
+   */
+  const act = useCallback(
+    (action: LabAction): Promise<Record<string, unknown> | null> => {
       const run = async () => {
         try {
           const current = await ensure();
@@ -90,15 +94,20 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
           });
           sessionRef.current = result.session;
           setSession(result.session);
+          return result.effects ?? null;
         } catch (cause) {
           setError(labErrorMessage(cause));
+          return null;
         }
       };
-      queueRef.current = queueRef.current.then(run, run);
-      return queueRef.current;
+      const answer = queueRef.current.then(run, run);
+      queueRef.current = answer.then(() => undefined);
+      return answer;
     },
     [ensure],
   );
+
+  const send = useCallback((action: LabAction): Promise<void> => act(action).then(() => undefined), [act]);
 
   const complete = useCallback(
     async (payload: LabCompletionRequest, fallback: CompleteFallback): Promise<LabResult> => {
@@ -145,6 +154,7 @@ export function useLabSession(runnerSlug: string, options: LabSessionOptions = {
     error,
     start,
     send,
+    act,
     complete,
     reset,
     enterPhase: (phaseId: string) => send({ type: "phase.enter", phase_id: phaseId }),

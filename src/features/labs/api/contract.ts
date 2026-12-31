@@ -58,6 +58,7 @@ export type LabConditionOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | 
 /** A small, safe condition shape. Expressions are strings such as `meter.trust >= 60`. */
 export type LabCondition =
   | { left: string; op: LabConditionOperator; right?: unknown }
+  | { any?: LabCondition[] | null; all?: LabCondition[] | null; not?: LabCondition | null }
   | string;
 
 export type LabFieldValidation = {
@@ -314,6 +315,8 @@ export type LabSession = {
   preview?: boolean;
   /** Live API: the scenario this session pinned (labs can hold several scenarios). */
   scenario_key?: string;
+  /** Live API, at start: the run as the server holds it (page, variables, metrics). */
+  effects?: Record<string, unknown> | null;
 };
 
 export type LiveBlock = {
@@ -334,6 +337,25 @@ export type LiveBlockPage = {
   show_in_trail?: boolean;
   /** Live kit: effects applied the first time the learner enters the page. */
   on_enter?: { var: string; op?: string; value?: unknown; from?: string }[];
+  /** Conditional continuation. The server picks the page; the rules are here so the UI knows to ask. */
+  next?: { when?: LabCondition[]; to: string }[];
+};
+
+/** What custom UI may report (the public part: effects and scores stay on the server). */
+export type LiveEventSpec = {
+  name: string;
+  label?: LocalizedText | null;
+  payload?: Record<string, { type?: "number" | "text" | "flag"; required?: boolean; min?: number | null; max?: number | null }>;
+  once?: boolean;
+  max?: number | null;
+  goto?: string | null;
+};
+
+export type LiveMetricSpec = {
+  id: string;
+  label: LocalizedText;
+  format?: "number" | "currency" | "percent" | "duration";
+  unit?: string | null;
 };
 
 export type LiveBlockDocument = {
@@ -345,6 +367,9 @@ export type LiveBlockDocument = {
   personas?: LabPersona[];
   /** Live kit: variables that decisions move (see model/blocks-state.ts). */
   variables?: VariableSpec[];
+  /** Live contract: declared events and computed metrics (the server evaluates both). */
+  events?: LiveEventSpec[];
+  metrics?: LiveMetricSpec[];
 };
 
 export type LabAction =
@@ -356,6 +381,8 @@ export type LabAction =
   | { type: "board.place"; block_id: string; placement: Record<string, string>; next_page?: string }
   | { type: "sheet.submit"; block_id: string; cells: Record<string, string | number>; next_page?: string }
   | { type: "widget.event"; block_id: string; event: string; payload: Record<string, unknown> }
+  | { type: "event"; name: string; payload: Record<string, unknown> }
+  | { type: "page.next"; next_page?: string }
   | { type: "block.action"; block_id: string; state: Record<string, unknown>; next_page?: string }
   | { type: "quiz.submit"; phase: "pre" | "post"; answers: number[] }
   | { type: "dialogue.choose"; graph_id: string; node_id: string; choice_id: string }
@@ -525,6 +552,8 @@ export type LiveLabRuntime = {
   };
   scenarios: LiveScenarioSummary[];
   scenario: LiveScenario | null;
+  /** Where the lab's uploaded files are served; custom UI resolves `asset:<key>` under it. */
+  assets_base?: string | null;
   preview?: boolean;
   /** Who may run it. Locked runtimes carry the card and briefing only (no scenario content). */
   access?: LabAccess;

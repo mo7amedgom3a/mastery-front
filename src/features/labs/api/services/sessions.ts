@@ -20,8 +20,8 @@ export type StartSessionInput = {
 };
 
 /** The mock returns the session; the live API returns `{ session, scenario }`. */
-function unwrapSession(data: LabSession | { session: LabSession }): LabSession {
-  return "session" in data ? data.session : data;
+function unwrapSession(data: LabSession | { session: LabSession; effects?: Record<string, unknown> | null }): LabSession {
+  return "session" in data ? { ...data.session, effects: data.effects ?? null } : data;
 }
 
 /** Throws `LabLockedError` (with the lab's `access`) when the lab needs a plan the learner doesn't have. */

@@ -4,6 +4,11 @@
  * Mirror of `newwebsitebackend/app/modules/labs/domain/engines/blocks/state.py`. The server applies
  * the same rules in `apply_action` and its result is the one that is scored; the storefront runs
  * them only so the learner sees numbers, charts and documents react immediately.
+ *
+ * The mirror covers the first contract only (constant and payload effects). What came later is the
+ * server's alone: formulas (`expr`), conditional effects (`when`), list variables, events, metrics
+ * and `next` rules. Every action answer carries the state the server holds, and `reconcile` adopts
+ * it, so those show a moment after the action instead of being computed twice.
  */
 import type { LabCondition } from "../api/contract";
 import { evaluateConditions } from "./conditions";
@@ -11,16 +16,16 @@ import { evaluateConditions } from "./conditions";
 export type VariableSpec = {
   id: string;
   label: { ar: string; en?: string | null };
-  kind?: "number" | "text" | "flag";
-  initial?: number | string | boolean;
+  kind?: "number" | "text" | "flag" | "list";
+  initial?: number | string | boolean | (number | string | boolean)[];
   min?: number | null;
   max?: number | null;
   format?: "number" | "currency" | "percent" | "duration";
   unit?: string | null;
 };
 
-export type Effect = { var: string; op?: string; value?: unknown; from?: string };
-export type VarValue = number | string | boolean;
+export type Effect = { var: string; op?: string; value?: unknown; from?: string; expr?: string; when?: LabCondition[] };
+export type VarValue = number | string | boolean | (number | string | boolean)[];
 export type Vars = Record<string, VarValue>;
 export type History = Record<string, VarValue[]>;
 
@@ -45,9 +50,36 @@ export type RunState = {
   choices: Record<string, string>;
   tasks: Record<string, { rows?: string[]; placement?: Record<string, string>; cells?: Record<string, string | number> }>;
   events: Record<string, Record<string, number>>;
+  /** Computed by the server after every action (`metric.<id>`). */
+  metrics: Record<string, number | string | boolean | null>;
+  /** Times each declared event counted (`event.<name>`). */
+  fired: Record<string, number>;
   entered: string[];
   visited: string[];
 };
+
+/** The run state as the server reports it with every action (`effects.state`). */
+export type ServerRunState = Partial<Pick<RunState, "vars" | "history" | "choices" | "tasks" | "events" | "metrics" | "fired" | "entered" | "visited">> & {
+  page?: string | null;
+};
+
+/** Adopt what the server holds. Field values stay local: they are the learner's unsent typing. */
+export function reconcile(state: RunState, server: ServerRunState | null | undefined): RunState {
+  if (!server || typeof server !== "object") return state;
+  const record = <T,>(value: T | undefined, fallback: T): T => (value && typeof value === "object" ? value : fallback);
+  return {
+    ...state,
+    vars: record(server.vars, state.vars),
+    history: record(server.history, state.history),
+    choices: record(server.choices, state.choices),
+    tasks: record(server.tasks, state.tasks),
+    events: record(server.events, state.events),
+    metrics: record(server.metrics, state.metrics),
+    fired: record(server.fired, state.fired),
+    entered: Array.isArray(server.entered) ? server.entered : state.entered,
+    visited: Array.isArray(server.visited) ? server.visited : state.visited,
+  };
+}
 
 export function decisionKey(blockId: string, itemId?: string | null): string {
   return itemId == null ? blockId : `${blockId}${DECISION_SEPARATOR}${itemId}`;
@@ -73,6 +105,9 @@ export function coerce(spec: VariableSpec, value: unknown): VarValue {
     if (typeof value === "string") return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
     return Boolean(value);
   }
+  if (kind === "list") {
+    return Array.isArray(value) ? value.filter((item) => ["number", "string", "boolean"].includes(typeof item)).slice(0, 200) : [];
+  }
   return value == null ? "" : String(value).slice(0, 500);
 }
 
@@ -84,11 +119,13 @@ export function initialState(specs: VariableSpec[]): RunState {
   const vars = initialVars(specs);
   return {
     vars,
-    history: Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, [value]])),
+    history: Object.fromEntries(Object.entries(vars).filter(([, value]) => !Array.isArray(value)).map(([key, value]) => [key, [value]])),
     fields: {},
     choices: {},
     tasks: {},
     events: {},
+    metrics: {},
+    fired: {},
     entered: [],
     visited: [],
   };
@@ -110,6 +147,8 @@ export function runContext(state: RunState, payload?: Record<string, unknown>): 
     field: state.fields,
     choice: state.choices,
     events: state.events,
+    metric: state.metrics,
+    event: state.fired,
     visited: state.visited,
     ...(payload ? { payload } : {}),
   };
@@ -128,6 +167,8 @@ export function applyEffects(
   for (const effect of effects) {
     const spec = byId.get(effect.var);
     if (!spec) continue;
+    // Formulas, conditional effects and lists are the server's: its answer brings their result.
+    if (effect.expr || effect.when?.length || spec.kind === "list") continue;
     const kind = spec.kind ?? "number";
     const op = effect.op ?? (kind === "number" ? "add" : "set");
     const operand = effect.from ? readPath(runContext({ ...state, vars }, payload), effect.from) : effect.value;
@@ -157,6 +198,7 @@ export function applyEffects(
   }
   const history: History = { ...state.history };
   for (const [key, value] of Object.entries(vars)) {
+    if (Array.isArray(value)) continue;
     const series = [...(history[key] ?? []), value];
     history[key] = series.length > HISTORY_CAP ? series.slice(series.length - HISTORY_CAP) : series;
   }

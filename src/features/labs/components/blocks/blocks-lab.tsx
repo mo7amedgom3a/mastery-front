@@ -1,18 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-import { useLabSession, type LabAction, type LabField, type LabPersona, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveLabRuntime } from "../../api";
+import { useLabSession, type LabAction, type LabField, type LabPersona, type LiveBlock, type LiveBlockDocument, type LiveBlockPage, type LiveEventSpec, type LiveLabRuntime } from "../../api";
 import {
   applyEffects,
   initialState,
+  reconcile,
   runContext,
   type DecisionOption,
   type Effect,
   type RunState,
+  type ServerRunState,
 } from "../../model/blocks-state";
 import { evaluateConditions } from "../../model/conditions";
 import { buildScorecard } from "../../model/scoring";
@@ -23,6 +25,7 @@ import { LabPanel } from "../bits";
 import { LabShell } from "../lab-shell";
 import { LabScorecard } from "../scorecard";
 import { SchemaField } from "../schema/schema-lab";
+import { BriefListBlock } from "./kit/brief-list";
 import { CustomWidgetBlock } from "./kit/custom-widget-block";
 import { BoardBlock, ChartBlock, CountdownBlock, DataTableBlock, StatsBlock, TimelineBlock } from "./kit/data-blocks";
 import { DocumentBlock } from "./kit/document-block";
@@ -31,6 +34,7 @@ import { CrmBlock } from "./kit/crm-block";
 import { MessengerBlock } from "./kit/messenger-block";
 import { SocialBlock } from "./kit/social-block";
 import { SpreadsheetBlock } from "./kit/spreadsheet-block";
+import { SurfaceBlock, isPageSurface } from "./kit/surface-block";
 import { KitProvider, localizedValue, makeText, makeVisible, useKit, type KitRuntime } from "./kit/runtime";
 
 type Values = Record<string, unknown>;
@@ -56,7 +60,15 @@ function defaultsOf(fields: LabField[]): Values {
   );
 }
 
-function nextPage(document: LiveBlockDocument, page: LiveBlockPage): LiveBlockPage | null {
+/**
+ * The page after this one. `context` turns the page's `next` rules on: only the studio preview
+ * passes it, because a recorded run asks the server (it also knows metrics and formulas).
+ */
+function nextPage(document: LiveBlockDocument, page: LiveBlockPage, context?: Record<string, unknown>): LiveBlockPage | null {
+  if (context) {
+    const rule = (page.next ?? []).find((candidate) => evaluateConditions(candidate.when, context));
+    if (rule) return document.pages.find((candidate) => candidate.id === rule.to) ?? null;
+  }
   if (page.next_page) return document.pages.find((candidate) => candidate.id === page.next_page) ?? null;
   const index = document.pages.findIndex((candidate) => candidate.id === page.id);
   return index >= 0 ? document.pages[index + 1] ?? null : null;
@@ -73,6 +85,16 @@ function enterPage(document: LiveBlockDocument, run: RunState, pageId: string): 
   return { ...next, entered: [...next.entered, pageId], visited: next.visited.includes(pageId) ? next.visited : [...next.visited, pageId] };
 }
 
+/** What the admin's builder answers when the preview asks it to play the draft (`document/play`). */
+export type StudioPlayed = {
+  page?: string | null;
+  state?: ServerRunState | null;
+  steps?: { type?: string; page?: string | null; refused?: string; ended?: boolean }[];
+};
+
+// One preview run replays its actions from the start each time; the server plays at most this many.
+const STUDIO_ACTIONS = 200;
+
 /**
  * Generic runner for `blocks` labs: the backend owns the pages and typed blocks.
  *
@@ -80,22 +102,32 @@ function enterPage(document: LiveBlockDocument, run: RunState, pageId: string): 
  * every block reads through `KitProvider`; the server applies the same effects from the recorded
  * actions and scores that. `studio` renders an unsaved draft inside the admin's builder
  * (`/preview/lab`): it opens on the requested stage, never calls the labs API, and scores locally.
+ * With `studio.play` the builder plays each action through the real engine, so the preview shows
+ * what a learner's run would (formulas, metrics, the page the server picks); nothing is saved.
  */
 export function BlocksLab({
   runtime,
   preview = false,
+  startPage = null,
   studio,
 }: {
   runtime: LiveLabRuntime;
   preview?: boolean;
-  studio?: { pageId?: string | null };
+  /** A staff preview link that opens on one stage. The run is recorded from that page on. */
+  startPage?: string | null;
+  studio?: { pageId?: string | null; play?: (actions: LabAction[]) => Promise<StudioPlayed | null> };
 }) {
   const document = useMemo(() => documentOf(runtime), [runtime]);
   const fields = document.fields ?? [];
   const specs = useMemo(() => document.variables ?? [], [document]);
   const offline = Boolean(studio);
+  const studioPlay = studio?.play;
+  // Someone holds the run for us: the labs API, or the builder that plays the draft.
+  const remote = !offline || Boolean(studioPlay);
+  const studioLog = useRef<LabAction[]>([]);
+  const requestedPage = studio?.pageId ?? startPage;
   const firstPageId =
-    (studio?.pageId && document.pages.some((candidate) => candidate.id === studio.pageId) ? studio.pageId : null) ??
+    (requestedPage && document.pages.some((candidate) => candidate.id === requestedPage) ? requestedPage : null) ??
     document.pages[0]?.id ??
     "";
   const [pageId, setPageId] = useState(firstPageId);
@@ -103,6 +135,7 @@ export function BlocksLab({
   const [run, setRun] = useState<RunState>(() => enterPage(document, initialState(specs), firstPageId));
   const [result, setResult] = useState<LabResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const locale: "ar" | "en" = runtime.definition.locale === "en" ? "en" : "ar";
   const session = useLabSession(runtime.card.slug, { preview, source: preview ? "admin-preview" : "blocks-lab" });
 
   // The admin preview re-renders with a new draft: start the run over so stale state never shows.
@@ -113,16 +146,62 @@ export function BlocksLab({
     setPageId(firstPageId);
   }
 
+  // The server holds the run: every answer carries its state (seeded start values, formulas, metrics,
+  // the page it chose). The local copy only shows a click before the answer arrives.
+  const sent = useRef(0);
+  const adopt = useCallback((effects: Record<string, unknown> | null | undefined) => {
+    const server = effects?.state as ServerRunState | undefined;
+    if (server) setRun((current) => reconcile(current, server));
+  }, []);
+  // The same change starts the builder's run over: the first page, then the stage it opened on.
+  useEffect(() => {
+    if (!studioPlay) return;
+    const opening: LabAction[] = firstPageId && firstPageId !== document.pages[0]?.id ? [{ type: "page.enter", page_id: firstPageId }] : [];
+    studioLog.current = opening;
+    const before = ++sent.current;
+    void studioPlay(opening).then((played) => {
+      if (played?.state && before === sent.current) adopt({ state: played.state });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document, studioPlay]);
+  /** The builder's preview: the whole run so far goes through the engine again, with this action last. */
+  const playInStudio = async (action: LabAction): Promise<Record<string, unknown> | null> => {
+    if (!studioPlay || studioLog.current.length >= STUDIO_ACTIONS) return null;
+    const log = [...studioLog.current, action];
+    studioLog.current = log;
+    const played = await studioPlay(log);
+    // A newer draft arrived meanwhile and started the run over: this answer is about the old one.
+    if (!played || studioLog.current.length < log.length) return null;
+    const step = played.steps?.[log.length - 1];
+    return { page: played.page ?? null, state: played.state ?? null, refused: step?.refused, ended: step?.ended === true };
+  };
+  const act = useCallback(
+    async (action: LabAction): Promise<Record<string, unknown> | null> => {
+      if (offline && !studioPlay) return null;
+      const mine = ++sent.current;
+      const effects = offline ? await playInStudio(action) : await session.act(action);
+      // Only the newest answer: an older one would undo, for a moment, what a later click already shows.
+      if (mine === sent.current) adopt(effects);
+      return effects;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [offline, studioPlay, session.act, adopt],
+  );
+  const record = useCallback((action: LabAction) => act(action).then(() => undefined), [act]);
   // Record the run server-side as soon as the learner opens it; actions are queued safely.
   useEffect(() => {
-    if (!offline) void session.start();
+    if (offline) return;
+    const before = sent.current;
+    void session.start().then(
+      (started) => {
+        // An action sent meanwhile has a newer answer on its way.
+        if (before === sent.current) adopt(started.effects);
+        if (firstPageId && firstPageId !== document.pages[0]?.id) void record({ type: "page.enter", page_id: firstPageId });
+      },
+      () => undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const record = useCallback(
-    (action: LabAction) => (offline ? Promise.resolve() : session.send(action)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [offline, session.send],
-  );
 
   const page = document.pages.find((candidate) => candidate.id === pageId) ?? document.pages[0];
   const firstPage = document.pages[0];
@@ -209,16 +288,48 @@ export function BlocksLab({
     void record({ type: "page.enter", page_id: target.id });
   };
 
+  // A page with `next` rules: in a recorded run the server picks what follows.
+  const serverPicks = remote && Boolean(page?.next?.length);
+  const localNext = (from: LiveBlockPage) => nextPage(document, from, remote ? undefined : context);
+
+  /** Show the page the server moved to (an event's `goto`, a `next` rule), or the result at the end. */
+  const follow = (effects: Record<string, unknown>) => {
+    if (effects.ended) {
+      void finish();
+      return;
+    }
+    if (typeof effects.page === "string" && document.pages.some((candidate) => candidate.id === effects.page)) setPageId(effects.page);
+  };
+
+  const askNext = async () => {
+    if (!page) return;
+    const from = page;
+    setBusy(true);
+    const effects = await act({ type: "page.next" });
+    setBusy(false);
+    // Not recorded (offline, network): move on locally so the learner is never stuck on a page.
+    if (effects) follow(effects);
+    else go(nextPage(document, from, context));
+  };
+
+  const advance = () => {
+    if (!page) return;
+    if (serverPicks) void askNext();
+    else go(localNext(page));
+  };
+
   const goTo = (target: string) => {
     if (!page) return;
-    go(target ? document.pages.find((candidate) => candidate.id === target) ?? null : nextPage(document, page));
+    if (target) go(document.pages.find((candidate) => candidate.id === target) ?? null);
+    else advance();
   };
 
   const decide = (block: LiveBlock, key: string, option: DecisionOption, navigate = false) => {
     if (run.choices[key] || !page) return;
+    const ask = navigate && !option.next_page && serverPicks;
     const target = option.next_page
       ? document.pages.find((candidate) => candidate.id === option.next_page) ?? null
-      : nextPage(document, page);
+      : localNext(page);
     setRun((current) => {
       const applied = applyEffects(specs, current, option.effects);
       return { ...applied, choices: { ...applied.choices, [key]: option.id } };
@@ -228,9 +339,10 @@ export function BlocksLab({
       block_id: block.id,
       decision: key,
       choice_id: option.id,
-      next_page: navigate ? target?.id : undefined,
+      next_page: navigate && !ask ? target?.id : undefined,
     });
-    if (navigate) go(target);
+    if (ask) void askNext();
+    else if (navigate) go(target);
   };
 
   const submitTask: KitRuntime["submitTask"] = (block, task) => {
@@ -269,6 +381,47 @@ export function BlocksLab({
     if (event.next_page) goTo(event.next_page);
   };
 
+  const surface: KitRuntime["surface"] = async (_block, request) => {
+    if (result || !page) return { refused: "ended" };
+    if (request.type === "finish") {
+      void finish();
+      return;
+    }
+    if (request.type === "next") {
+      advance();
+      return;
+    }
+    if (request.type === "go") {
+      const target = document.pages.find((candidate) => candidate.id === request.page);
+      if (!target) return { refused: "unknown page" };
+      go(target);
+      return;
+    }
+    const payload = request.payload && typeof request.payload === "object" && !Array.isArray(request.payload) ? (request.payload as Record<string, unknown>) : {};
+    if (!remote) {
+      // A draft shown with nobody to play it: constant effects and `goto` only. Formulas, metrics and
+      // payload checks need the engine.
+      const event = (document.events ?? []).find((candidate) => candidate.name === request.name) as
+        | (LiveEventSpec & { effects?: Effect[] })
+        | undefined;
+      if (!event) return { refused: `unknown event "${request.name}"` };
+      const fired = run.fired[event.name] ?? 0;
+      if ((event.once && fired) || (event.max != null && fired >= event.max)) return { refused: `event "${event.name}" already reached its limit` };
+      const applied = applyEffects(specs, run, event.effects, payload);
+      const after = { ...applied, fired: { ...applied.fired, [event.name]: fired + 1 } };
+      setRun(after);
+      if (event.goto) goTo(event.goto);
+      return { server: after };
+    }
+    const effects = await act({ type: "event", name: request.name, payload });
+    if (!effects) return { refused: "unavailable" };
+    follow(effects);
+    return {
+      server: (effects.state as ServerRunState | undefined) ?? null,
+      refused: typeof effects.refused === "string" ? effects.refused : undefined,
+    };
+  };
+
   if (!document.pages.length) {
     return (
       <LabPanel title="هذا المختبر فارغ">
@@ -277,8 +430,7 @@ export function BlocksLab({
     );
   }
 
-  const renderBlocks = (blocks: LiveBlock[]) =>
-    blocks.filter(visibleBlock).map((block) => (
+  const renderBlock = (block: LiveBlock) => (
       <BlockView
         key={block.id}
         block={block}
@@ -291,12 +443,14 @@ export function BlocksLab({
         onChange={(id, value) => setValues((current) => ({ ...current, [id]: value }))}
         onForm={(form) => {
           if (!page) return;
+          const ask = !form.props.next_page && serverPicks;
           const target = form.props.next_page
             ? document.pages.find((candidate) => candidate.id === String(form.props.next_page)) ?? null
-            : nextPage(document, page);
+            : localNext(page);
           setRun((current) => applyEffects(specs, { ...current, fields: values }, form.props.effects as Effect[] | undefined));
-          void record({ type: "form.submit", phase_id: page.id, block_id: form.id, values, next_page: target?.id });
-          go(target);
+          void record({ type: "form.submit", phase_id: page.id, block_id: form.id, values, next_page: ask ? undefined : target?.id });
+          if (ask) void askNext();
+          else go(target);
         }}
         onChoose={(choice, choiceId) => {
           const option = ((choice.props.options ?? []) as DecisionOption[]).find((candidate) => candidate.id === choiceId);
@@ -304,22 +458,52 @@ export function BlocksLab({
         }}
         onFinish={() => void finish()}
       />
-    ));
+  );
+  // Lists that follow each other (goals, then constraints) sit side by side on a wide screen.
+  const renderBlocks = (blocks: LiveBlock[]) => {
+    const shown = blocks.filter(visibleBlock);
+    const out: ReactNode[] = [];
+    for (let index = 0; index < shown.length; index += 1) {
+      const block = shown[index];
+      if (block.type !== "checklist" || shown[index + 1]?.type !== "checklist") {
+        out.push(renderBlock(block));
+        continue;
+      }
+      const row = [block];
+      while (shown[index + 1]?.type === "checklist") row.push(shown[(index += 1)]);
+      out.push(
+        <div key={`${block.id}:row`} className="grid gap-4 lg:grid-cols-2">
+          {row.map(renderBlock)}
+        </div>,
+      );
+    }
+    return out;
+  };
 
+  // Kept apart from `kit`: its handlers reach refs, and this one runs while rendering.
+  const text = makeText(context, locale);
   const kit: KitRuntime = {
     state: { ...run, fields: values },
     specs,
     context,
-    locale: "ar",
-    text: makeText(context, "ar"),
+    locale,
+    text,
     visible: makeVisible(context),
     decide,
     submitTask,
     emit,
+    surface,
+    page: page?.id ?? null,
+    assetsBase: runtime.assets_base ?? null,
+    runKey: session.session?.session_id ?? null,
     goTo,
     renderBlocks,
   };
-  const gated = page ? walk(page.blocks, visibleBlock).some((block) => NAVIGATING.has(block.type)) : false;
+  const shown = page ? walk(page.blocks, visibleBlock) : [];
+  const gated = shown.some((block) => NAVIGATING.has(block.type));
+  // A surface with scope "page" is the whole stage: it moves on by itself (lab.next / lab.finish).
+  const stage = page ? page.blocks.filter(visibleBlock).find(isPageSurface) : undefined;
+  const last = page ? !serverPicks && !localNext(page) : false;
 
   return (
     <KitProvider value={kit}>
@@ -335,16 +519,18 @@ export function BlocksLab({
 
         {result ? (
           <LabScorecard lab={lab} result={result} onRetry={retry} />
+        ) : page && stage ? (
+          <SurfaceBlock key={stage.id} block={stage} />
         ) : page ? (
           <div className="flex flex-col gap-6">
-            {page.title ? <h2 className="m-0 text-xl leading-8 font-bold">{kit.text(page.title)}</h2> : null}
-            {page.id === firstPage?.id && document.intro ? <p className="m-0 text-sm leading-7 text-fg-muted">{kit.text(document.intro)}</p> : null}
+            {page.title ? <h2 className="m-0 text-xl leading-8 font-bold">{text(page.title)}</h2> : null}
+            {page.id === firstPage?.id && document.intro ? <p className="m-0 text-sm leading-7 text-fg-muted">{text(document.intro)}</p> : null}
             {renderBlocks(page.blocks)}
 
             {!gated && !result ? (
               <div className="flex justify-end">
-                <Button size="lg" onClick={() => (nextPage(document, page) ? go(nextPage(document, page)) : void finish())} disabled={busy}>
-                  {nextPage(document, page) ? "متابعة" : busy ? "جارٍ التقييم…" : "اعرض تقييمي"}
+                <Button size="lg" onClick={() => (last ? void finish() : advance())} disabled={busy}>
+                  {!last ? "متابعة" : busy ? "جارٍ التقييم…" : "اعرض تقييمي"}
                 </Button>
               </div>
             ) : null}
@@ -406,21 +592,8 @@ function BlockView({
         </div>
       );
     }
-    case "checklist": {
-      const items = (props.items ?? []) as { id: string; text: unknown; done?: boolean }[];
-      return (
-        <LabPanel title={localized(props.title) || "قائمة"}>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-start gap-2 text-sm leading-6">
-                <span aria-hidden className="mt-1 inline-grid size-4 place-items-center rounded border border-line text-[10px]">{item.done ? "✓" : ""}</span>
-                <span>{localized(item.text)}</span>
-              </li>
-            ))}
-          </ul>
-        </LabPanel>
-      );
-    }
+    case "checklist":
+      return <BriefListBlock block={block} />;
     case "kpi":
       return (
         <div className="rounded-panel border border-line bg-surface p-4 text-fg">
@@ -604,6 +777,8 @@ function BlockView({
       return <CountdownBlock block={block} />;
     case "custom_widget":
       return <CustomWidgetBlock block={block} />;
+    case "surface":
+      return <SurfaceBlock block={block} />;
     default:
       return (
         <div className="rounded-panel border border-dashed border-line p-4 text-sm text-fg-muted">
@@ -616,21 +791,41 @@ function BlockView({
 function Markdownish({ value }: { value: string }) {
   const paragraphs = value.split(/\n{2,}/).filter((part) => part.trim());
   if (!paragraphs.length) return null;
+  const inline = (line: string) => line.split(/\*\*(.+?)\*\*/g).map((chunk, index) => (index % 2 ? <strong key={index}>{chunk}</strong> : chunk));
+  const BULLET = /^\s*[-*•]\s+/;
   return (
     <div className="flex flex-col gap-3 text-sm leading-7">
-      {paragraphs.map((part, index) => (
-        <p key={index} className="m-0">
-          {part.split("\n").map((line, lineIndex) => (
-            <span key={lineIndex}>
-              {lineIndex ? <br /> : null}
-              {line
-                .replace(/^\s*[-*]\s+/, "• ")
-                .split(/\*\*(.+?)\*\*/g)
-                .map((chunk, chunkIndex) => (chunkIndex % 2 ? <strong key={chunkIndex}>{chunk}</strong> : chunk))}
-            </span>
-          ))}
-        </p>
-      ))}
+      {paragraphs.flatMap((part, index) => {
+        // Lines that start with "-" become one list; the lines around them stay a paragraph.
+        const groups: { list: boolean; lines: string[] }[] = [];
+        for (const line of part.split("\n").filter((candidate) => candidate.trim())) {
+          const list = BULLET.test(line);
+          const last = groups.at(-1);
+          if (last && last.list === list) last.lines.push(line);
+          else groups.push({ list, lines: [line] });
+        }
+        return groups.map((group, groupIndex) =>
+          group.list ? (
+            <ul key={`${index}:${groupIndex}`} className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {group.lines.map((line, lineIndex) => (
+                <li key={lineIndex} className="flex items-start gap-2.5">
+                  <span aria-hidden className="mt-[0.7rem] size-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0">{inline(line.replace(BULLET, ""))}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p key={`${index}:${groupIndex}`} className="m-0">
+              {group.lines.map((line, lineIndex) => (
+                <span key={lineIndex}>
+                  {lineIndex ? <br /> : null}
+                  {inline(line)}
+                </span>
+              ))}
+            </p>
+          ),
+        );
+      })}
     </div>
   );
 }

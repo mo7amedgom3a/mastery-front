@@ -8,8 +8,13 @@ import {
   visibleWhen,
   type DecisionOption,
   type RunState,
+  type ServerRunState,
   type VariableSpec,
 } from "../../../model/blocks-state";
+import type { SurfaceRequest } from "../../surface/surface-frame";
+
+/** The runner's answer to a `surface` request: the run as the server now holds it, or why it refused. */
+export type SurfaceAnswer = { server?: ServerRunState | null; refused?: string } | void;
 
 /**
  * What every live-kit renderer can read and do. `BlocksLab` owns the run state and provides this;
@@ -31,6 +36,17 @@ export type KitRuntime = {
     task: { rows?: string[]; placement?: Record<string, string>; cells?: Record<string, string | number> },
   ) => void;
   emit: (block: LiveBlock, name: string, payload: Record<string, unknown>) => void;
+  /**
+   * What a `surface` block asks for: a declared event, the next page, a page by id, or the end of
+   * the run. The server decides; the answer is the run state after it.
+   */
+  surface: (block: LiveBlock, request: SurfaceRequest) => Promise<SurfaceAnswer>;
+  /** The page on screen. */
+  page: string | null;
+  /** Where the lab's uploaded files are served (`asset:<key>` in custom UI). */
+  assetsBase: string | null;
+  /** A key for this run in this tab: custom UI keeps its small `lab.save()` snapshot under it. */
+  runKey: string | null;
   goTo: (pageId: string) => void;
   renderBlocks: (blocks: LiveBlock[]) => ReactNode;
 };

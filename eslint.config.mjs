@@ -7,5 +7,9 @@ export default defineConfig([
   ...nextTypeScript,
   // eslint-plugin-react's version auto-detection calls an API removed in ESLint 10; pin it instead.
   { settings: { react: { version: "19.2" } } },
-  globalIgnores([".next/**", ".open-next/**", ".wrangler/**", "out/**", "build/**", "next-env.d.ts", "b2b_sales/**", "workers/**/.wrangler/**"]),
+  globalIgnores([
+    ".next/**", ".open-next/**", ".wrangler/**", "out/**", "build/**", "next-env.d.ts", "b2b_sales/**", "workers/**/.wrangler/**",
+    // Third-party libraries copied from node_modules for the labs sandbox (scripts/labs-sandbox-libs.mjs).
+    "workers/labs-sandbox/public/**",
+  ]),
 ]);

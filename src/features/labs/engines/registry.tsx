@@ -78,10 +78,11 @@ export function toSchemaRuntime(runtime: LiveLabRuntime): LabRuntime {
   };
 }
 
-export type LiveRunnerProps = { runtime: LiveLabRuntime; previewToken?: string | null };
+/** `startPage`: a staff preview link may open on one stage (`&page=<id>`). */
+export type LiveRunnerProps = { runtime: LiveLabRuntime; previewToken?: string | null; startPage?: string | null };
 
 /** The runner for a live lab + scenario, or `null` when this storefront cannot run it. */
-export function renderLiveRunner({ runtime, previewToken }: LiveRunnerProps): ReactNode {
+export function renderLiveRunner({ runtime, previewToken, startPage }: LiveRunnerProps): ReactNode {
   const scenario = runtime.scenario;
   if (!scenario) return null;
   const target = {
@@ -93,7 +94,7 @@ export function renderLiveRunner({ runtime, previewToken }: LiveRunnerProps): Re
   if (runtime.engine === "blocks") {
     return (
       <LabRunProvider target={target}>
-        <BlocksLab key={`${runtime.card.slug}:${scenario.key}`} runtime={runtime} preview={Boolean(previewToken)} />
+        <BlocksLab key={`${runtime.card.slug}:${scenario.key}`} runtime={runtime} preview={Boolean(previewToken)} startPage={previewToken ? startPage : null} />
       </LabRunProvider>
     );
   }

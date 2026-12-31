@@ -121,7 +121,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy -c workers/labs-sandbox/wrangler.jsonc
+        run: npm run labs:sandbox:deploy
 
       # A failure stops the deploy, so pages never point at variants that don't exist.
       - name: Wait for the image variants

@@ -872,13 +872,60 @@ accepts only declared events, and a person reviews custom code before it is publ
 
 **Run and test**
 
-- `npm run labs:sandbox` serves the Worker on `http://localhost:8799` (the default in development).
+- `npm run dev` starts the Worker on `http://localhost:8799` (the default in development) next to
+  Next, unless it already runs; `npm run labs:sandbox` serves it alone and `npm run dev:next` is Next
+  alone. Without the Worker, custom UI shows its fallback text, with a note for developers that says why.
 - `npm run test:labs:sandbox` runs `e2e/labs-sandbox.spec.ts`: 25 attacks in Chromium, Firefox and
   WebKit against a local server that records anything that gets out, plus two controls that prove
-  the old inline frame leaked and that the recorder catches leaks.
+  the old inline frame leaked and that the recorder catches leaks. It also runs the surface tests
+  of section 20 (files, libraries, the lab SDK).
 - `NEXT_PUBLIC_LABS_SANDBOX_ORIGIN` overrides the host. Production: `https://labs-sandbox.emasteryacademy.com`.
 - Deploy the Worker (`npm run labs:sandbox:deploy`, also a CI step) and its hostname **before** a
   storefront build that uses it. Without the host, a widget shows its fallback text.
+
+## 20. Custom UI as files and the live contract (31 Dec 2026)
+
+The `surface` block is custom UI written as files (`index.html` plus css, js and json), by an author
+or an AI agent. It runs in the same sandbox as §19. `scope: "block"` sits among other blocks;
+`scope: "page"` is the whole stage (no page title, no continue button: the code calls `lab.next()`).
+
+**Files and libraries.** The storefront posts the files to `/run`. The Worker writes the css and js
+that `index.html` links by name inline, takes out every other link or script, and adds the approved
+libraries the block names. Libraries are pinned in `workers/labs-sandbox/libs.json` and copied from
+`node_modules` by `scripts/labs-sandbox-libs.mjs` (run by `labs:sandbox` and the deploy). The frame's
+`script-src` allows inline code and `/lib/` on the sandbox host, nothing else. `asset:<key>` in html
+and css, and `lab.asset(key)`, resolve to the lab's uploaded files on `static.emasteryacademy.com`.
+
+| Library id | Global |
+|---|---|
+| `chartjs`, `echarts`, `d3` | `Chart`, `echarts`, `d3` (no `d3.csvParse` or loaders: they need eval or the network) |
+| `gsap`, `confetti`, `sortable`, `lucide` | `gsap`, `confetti`, `Sortable`, `lucide` |
+| `alpine` (CSP build, starts by itself) | `Alpine`: register components on `alpine:init` |
+| `preact` | `preact`, `preactHooks`, `html` (htm) |
+
+**The lab SDK (version 2).** `lab.state` (`vars`, `metrics`, `history`, `fired`, `page`), `lab.props`,
+`lab.file(name)` for json files, `lab.on("state" | "theme" | "refused")`, and requests that return a
+promise of the new state: `lab.emit(name, payload)`, `lab.next()`, `lab.stage.go(page)`,
+`lab.finish()`. Also `lab.t`, `lab.format`, `lab.asset`, `lab.save` / `lab.restore` (a small snapshot
+kept in this tab), `lab.resize`. The backend holds the reference text the AI tools read
+(`labs/domain/surfaces/sdk.py`).
+
+**The server is the authority.** A surface only reports what the learner did. The server checks the
+event against the scenario (declared name, payload types and bounds, `once` / `max`, `when`), applies
+its effects and formulas, computes the metrics and picks the page (`next` rules). Every action answer
+carries `effects.state`, and `BlocksLab` adopts it (`reconcile` in `model/blocks-state.ts`). The
+TypeScript copy of conditions and effects only shows a click before the answer arrives; formulas,
+metrics, list variables and `next` rules are not written twice.
+
+**Previews.** A staff preview link can open on one stage: `?preview=<token>&page=<page id>`. The
+admin's builder and review page frame `/preview/lab`, which has no session: it asks the admin to
+play the run so far (`{ type: "play", id, actions }` on the studio channel) and the admin answers
+from `POST /admin/labs/{lab_id}/document/play`. So a draft preview shows what a learner's run would,
+and nothing is saved.
+
+**Tests.** `npm run test:labs:sandbox` now also covers surfaces: files and assets, the SDK round
+trip, every library loading and running in the frame, hostile files, and the `/lib` route
+(117 tests across three browsers, one skipped in Firefox by design).
 
 ## Appendix A — Snapshot (13 Nov 2026)
 

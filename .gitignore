@@ -26,3 +26,6 @@ playwright-report/
 .wrangler/
 .dev.vars*
 secrets.*.json
+
+# Labs sandbox libraries, copied from node_modules by scripts/labs-sandbox-libs.mjs
+workers/labs-sandbox/public/lib/

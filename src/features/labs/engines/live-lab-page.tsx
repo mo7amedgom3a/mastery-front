@@ -109,7 +109,7 @@ export function LiveLabPage({ slug }: { slug: string }) {
     if (picked.isError) return <Message>{labErrorMessage(picked.error)}</Message>;
     return <Message>جارٍ تحضير السيناريو…</Message>;
   }
-  const runner = renderLiveRunner({ runtime: active, previewToken });
+  const runner = renderLiveRunner({ runtime: active, previewToken, startPage: params.get("page") });
   if (!runner) {
     return <Message>هذا السيناريو يحتاج محرّكًا لم يُفعَّل بعد في الواجهة ({active.engine}).</Message>;
   }

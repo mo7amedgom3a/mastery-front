@@ -16,9 +16,25 @@
 // - /run answers a POST only when it comes from /host (the browser-set Origin header), so nobody can
 //   make this host show their own HTML.
 // The Worker keeps nothing: no storage, no cookies, no logs of the posted code.
+//
+// Two kinds of code arrive at /run:
+// - `html`: one inline document (the `custom_widget` block).
+// - `files`: a surface (the `surface` block): index.html plus css, js and json files. The Worker
+//   inlines the css and js that index.html links by name, adds the approved libraries the surface
+//   names (libs.json, served from /lib/) and resolves `asset:<key>` to the lab's uploaded files.
+// Both get the same `lab` object (the SDK) as the first script of the document.
+
+import manifest from "./libs.json";
 
 const MEDIA_ORIGIN = "https://static.emasteryacademy.com";
-const MAX_BODY_BYTES = 1_000_000;
+// A surface holds up to 500,000 characters; JSON inside a form field grows about three times.
+const MAX_BODY_BYTES = 4_000_000;
+const MAX_STATE_CHARS = 262_144;
+const MAX_LIBS = 5;
+const LIB_CACHE = "public, max-age=31536000, immutable";
+const LIBS = new Map(manifest.libs.map((lib) => [lib.id, lib]));
+const FILE_NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.(?:html|css|js|json)$/;
+const ASSET_REF = /asset:([A-Za-z0-9_-][A-Za-z0-9_./-]{0,199})/g;
 const HOST_CACHE = "public, max-age=300";
 const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1)$/;
 const THEME_KEY = /^--[a-z][a-z0-9-]{0,40}$/;
@@ -165,10 +181,11 @@ function runCsp(url, env) {
   const self = url.origin;
   return [
     "default-src 'none'",
-    `script-src 'unsafe-inline' ${self}`,
-    `style-src 'unsafe-inline' ${self}`,
-    `img-src data: blob: ${self} ${MEDIA_ORIGIN}`,
-    `font-src data: ${self}`,
+    // Scripts: the code itself (inline) and the approved libraries. Nothing else on this host.
+    `script-src 'unsafe-inline' ${self}/lib/`,
+    "style-src 'unsafe-inline'",
+    `img-src data: blob: ${MEDIA_ORIGIN}`,
+    "font-src data:",
     `media-src data: blob: ${MEDIA_ORIGIN}`,
     "connect-src 'none'",
     "frame-src 'none'",
@@ -201,6 +218,9 @@ function bridgeScript(init) {
   for (const name of Object.getOwnPropertyNames(window)) {
     if (name.startsWith("RTC") || name.startsWith("webkitRTC") || name.startsWith("mozRTC")) lock(window, name, undefined);
   }
+  // Workers are blocked by the CSP as well. Without the constructors, libraries that would start one
+  // (confetti) draw on the page instead of waiting for a worker that never answers.
+  for (const name of ["Worker", "SharedWorker"]) lock(window, name, undefined);
   const FRAMES = "iframe,frame,frameset,object,embed,portal,fencedframe";
   const findInDocument = Document.prototype.querySelectorAll;
   const findInFragment = DocumentFragment.prototype.querySelectorAll;
@@ -256,11 +276,25 @@ function bridgeScript(init) {
   const HOST = location.origin;
   const listeners = {};
   const queue = [];
-  let vars = INIT.vars;
+  const waiting = new Map();
+  let state = INIT.state;
   let theme = INIT.theme;
   let port = null;
+  let asked = 0;
   const post = (message) => { if (port) port.postMessage(message); else if (queue.length < 200) queue.push(message); };
   const fire = (name, detail) => (listeners[name] || []).forEach((fn) => { try { fn(detail); } catch (error) { console.error(error); } });
+  // A request the page answers: the promise resolves with the run state after the server applied it.
+  const ask = (message) => new Promise((resolve) => {
+    if (waiting.size >= 100) { resolve(state); return; }
+    asked += 1;
+    waiting.set(asked, resolve);
+    post(Object.assign({ id: asked }, message));
+  });
+  const setState = (next) => {
+    if (!next || typeof next !== "object") return;
+    state = Object.freeze(Object.assign({ vars: {}, metrics: {}, history: {}, fired: {}, page: null }, next));
+    fire("state", state);
+  };
   const receive = (data) => {
     if (!data || typeof data !== "object") return;
     if (data.type === "theme") {
@@ -270,17 +304,52 @@ function bridgeScript(init) {
       root.setProperty("color-scheme", theme);
       fire("theme", { theme });
     } else if (data.type === "state") {
-      vars = data.vars || {};
-      fire("state", { vars });
+      // \`state\`: the whole run state (surfaces). \`vars\` alone: a custom_widget block.
+      setState(data.state || Object.assign({}, state, { vars: data.vars || {} }));
+    } else if (data.type === "result") {
+      const done = waiting.get(data.id);
+      if (!done) return;
+      waiting.delete(data.id);
+      if (data.state) setState(data.state);
+      if (data.refused) fire("refused", { name: String(data.name || ""), reason: String(data.refused) });
+      done(data.snapshot !== undefined ? data.snapshot : state);
     }
   };
+  const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  const assetsBase = INIT.assetsBase;
   window.lab = Object.freeze({
-    get vars() { return vars; },
+    version: 2,
+    get state() { return state; },
+    get vars() { return state.vars; },
+    props: INIT.props,
     locale: INIT.locale,
+    dir: INIT.locale === "ar" ? "rtl" : "ltr",
     get theme() { return theme; },
     on(name, fn) { if (typeof fn === "function") (listeners[name] = listeners[name] || []).push(fn); },
-    emit(name, payload) { post({ type: "emit", name: String(name), payload: payload || {} }); },
-    next() { post({ type: "next" }); },
+    off(name, fn) { listeners[name] = (listeners[name] || []).filter((item) => item !== fn); },
+    emit(name, payload) { return ask({ type: "emit", name: String(name), payload: payload || {} }); },
+    next() { return ask({ type: "next" }); },
+    finish() { return ask({ type: "finish" }); },
+    stage: Object.freeze({ go(page) { return ask({ type: "go", page: String(page) }); } }),
+    t(value) {
+      if (value && typeof value === "object") return String(value[INIT.locale] ?? value.ar ?? value.en ?? "");
+      return value == null ? "" : String(value);
+    },
+    format(value, kind, unit) {
+      const amount = Number(value);
+      if (value === null || value === "" || !Number.isFinite(amount)) return "—";
+      if (kind === "duration") {
+        const seconds = Math.max(0, Math.round(amount));
+        return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      }
+      const text = number.format(amount);
+      if (kind === "percent") return text + "%";
+      return unit ? text + " " + unit : text;
+    },
+    asset(key) { return assetsBase && /^[A-Za-z0-9_-][A-Za-z0-9_.\/-]{0,199}$/.test(String(key)) && !String(key).includes("..") ? assetsBase + key : ""; },
+    file(name) { const found = INIT.files[String(name)]; return found === undefined ? null : JSON.parse(JSON.stringify(found)); },
+    save(snapshot) { post({ type: "save", snapshot }); },
+    restore() { return ask({ type: "restore" }); },
     resize(height) { post({ type: "resize", height: Number(height) }); },
   });
   const onMessage = (event) => {
@@ -303,30 +372,127 @@ function bridgeScript(init) {
 })();`;
 }
 
-function cleanVars(raw) {
-  const out = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const [key, value] of Object.entries(raw).slice(0, 64)) {
-    if (value === null || typeof value === "boolean" || typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) {
-      out[String(key).slice(0, 80)] = value;
-    }
+/** A JSON value from the storefront, bounded: what the code reads as `lab.state`, `lab.props`. */
+function bounded(value, fallback, limit = MAX_STATE_CHARS) {
+  try {
+    const text = JSON.stringify(value);
+    return text && text.length <= limit ? JSON.parse(text) : fallback;
+  } catch {
+    return fallback;
   }
-  return out;
 }
 
-function runDocument(doc) {
+function cleanState(doc) {
+  const raw = doc.state && typeof doc.state === "object" && !Array.isArray(doc.state) ? doc.state : { vars: doc.vars };
+  const part = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+  return bounded(
+    { vars: part(raw.vars), metrics: part(raw.metrics), history: part(raw.history), fired: part(raw.fired), page: typeof raw.page === "string" ? raw.page.slice(0, 80) : null },
+    { vars: {}, metrics: {}, history: {}, fired: {}, page: null },
+  );
+}
+
+/** The surface's own files, by name. Anything that is not a plain file name is dropped. */
+function cleanFiles(raw) {
+  const files = new Map();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return files;
+  for (const [name, content] of Object.entries(raw).slice(0, 24)) {
+    if (FILE_NAME.test(name) && typeof content === "string") files.set(name, content);
+  }
+  return files;
+}
+
+/** `asset:<key>` → the lab's uploaded file. Only on the media host; other bases resolve nothing. */
+function assetsBaseOf(doc) {
+  const base = typeof doc.assetsBase === "string" ? doc.assetsBase : "";
+  return base.startsWith(`${MEDIA_ORIGIN}/`) && base.endsWith("/") && !base.includes("..") && !/[\s"'<>\\]/.test(base) ? base : "";
+}
+
+function withAssets(text, base) {
+  return text.replace(ASSET_REF, (match, key) => (base && !key.includes("..") ? base + key : match));
+}
+
+/** Text safe inside an inline <script> or <style>: it cannot close the element it sits in. */
+const inlineScript = (code) => code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
+const inlineStyle = (css) => css.replace(/<\/(style)/gi, "<\\/$1");
+
+function localName(reference) {
+  const name = String(reference ?? "").trim().replace(/^\.\//, "");
+  return FILE_NAME.test(name) ? name : null;
+}
+
+/**
+ * index.html with the css and js files it links by name written inline, in place and in order.
+ * A link or script that names anything else is taken out: nothing else could load anyway.
+ */
+async function assemble(files, base) {
+  const entry = withAssets(files.get("index.html") ?? "", base);
+  return new HTMLRewriter()
+    .on("link", {
+      element: (element) => {
+        const name = localName(element.getAttribute("href"));
+        const sheet = /(?:^|\s)stylesheet(?:\s|$)/i.test(element.getAttribute("rel") ?? "");
+        if (sheet && name?.endsWith(".css") && files.has(name)) {
+          element.replace(`<style data-file="${attribute(name)}">${inlineStyle(withAssets(files.get(name), base))}</style>`, { html: true });
+        } else {
+          element.remove();
+        }
+      },
+    })
+    .on("script", {
+      element: (element) => {
+        const source = element.getAttribute("src");
+        if (source === null) return;
+        const name = localName(source);
+        if (name?.endsWith(".js") && files.has(name)) {
+          element.replace(`<script data-file="${attribute(name)}">${inlineScript(files.get(name))}</script>`, { html: true });
+        } else {
+          element.remove();
+        }
+      },
+    })
+    .transform(new Response(entry))
+    .text();
+}
+
+// A path, not a full address: it resolves against the document's own URL, so it is right behind
+// any proxy (under `wrangler dev` the Worker sees the upstream's host, not the browser's). The
+// document cannot move its base: <base> is taken out and the CSP says `base-uri 'none'`.
+function libraryTags(doc) {
+  const ids = Array.isArray(doc.libs) ? doc.libs.filter((id) => typeof id === "string" && LIBS.has(id)) : [];
+  return [...new Set(ids)]
+    .slice(0, MAX_LIBS)
+    .map((id) => {
+      const lib = LIBS.get(id);
+      return `<script${lib.load === "defer" ? " defer" : ""} src="/lib/${lib.id}@${lib.version}/${lib.file}"></script>`;
+    })
+    .join("");
+}
+
+async function runDocument(doc) {
   const locale = doc.locale === "en" ? "en" : "ar";
   const theme = doc.theme === "dark" ? "dark" : "light";
   const themeVars = Object.entries(doc.themeVars && typeof doc.themeVars === "object" ? doc.themeVars : {})
     .filter(([key, value]) => THEME_KEY.test(key) && typeof value === "string" && THEME_VALUE.test(value))
     .slice(0, 40);
   const rootVars = themeVars.map(([key, value]) => `${key}:${value}`).join(";");
-  const init = { vars: cleanVars(doc.vars), locale, theme };
+  const files = cleanFiles(doc.files);
+  const base = assetsBaseOf(doc);
+  const data = {};
+  for (const [name, content] of files) {
+    if (!name.endsWith(".json")) continue;
+    try {
+      data[name] = JSON.parse(content);
+    } catch {
+      // A file that is not JSON reads as null in `lab.file()`; the save-time check reports it.
+    }
+  }
+  const init = { state: cleanState(doc), props: bounded(doc.props ?? null, null, 40_000), files: data, assetsBase: base, locale, theme };
+  const body = files.size ? await assemble(files, base) : String(doc.html ?? "");
   return `<!doctype html><html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${attribute(String(doc.title ?? "").slice(0, 200))}</title>
-<style>:root{${rootVars};color-scheme:${theme}}html,body{margin:0}body{display:flow-root;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}</style>
-<script>${bridgeScript(init)}</script></head><body>${String(doc.html ?? "")}</body></html>`;
+<style>:root{${rootVars};--font:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color-scheme:${theme}}html,body{margin:0}body{display:flow-root;background:var(--bg);color:var(--fg);font-family:var(--font)}</style>
+<script>${bridgeScript(init)}</script>${files.size ? libraryTags(doc) : ""}</head><body>${body}</body></html>`;
 }
 
 /**
@@ -370,8 +536,10 @@ async function run(request, url, env) {
   } catch {
     return text(400, "Bad request");
   }
-  if (!doc || typeof doc !== "object" || typeof doc.html !== "string") return text(400, "Bad request");
-  return new Response(await withoutFrames(runDocument(doc)), {
+  if (!doc || typeof doc !== "object") return text(400, "Bad request");
+  const surface = doc.files && typeof doc.files === "object" && typeof doc.files["index.html"] === "string";
+  if (!surface && typeof doc.html !== "string") return text(400, "Bad request");
+  return new Response(await withoutFrames(await runDocument(doc)), {
     headers: commonHeaders({
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -380,8 +548,28 @@ async function run(request, url, env) {
   });
 }
 
+/**
+ * An approved library, exactly as libs.json pins it. The page that loads it has an opaque origin, so
+ * the response must say other origins may read it; the files are public libraries.
+ */
+async function library(request, url, env) {
+  const match = /^\/lib\/([a-z0-9]+)@([0-9][0-9a-z.-]*)\/([A-Za-z0-9._-]+)$/.exec(url.pathname);
+  const lib = match ? LIBS.get(match[1]) : null;
+  if (!lib || lib.version !== match[2] || lib.file !== match[3] || !env.ASSETS) return text(404, "Not found");
+  const found = await env.ASSETS.fetch(new Request(url, { method: request.method }));
+  if (found.status !== 200) return text(404, "Not found");
+  return new Response(found.body, {
+    headers: commonHeaders({
+      "content-type": "text/javascript; charset=utf-8",
+      "cache-control": LIB_CACHE,
+      "cross-origin-resource-policy": "cross-origin",
+      "access-control-allow-origin": "*",
+    }),
+  });
+}
+
 const worker = {
-  /** @param {Request} request @param {{ PARENT_ORIGINS?: string }} env */
+  /** @param {Request} request @param {{ PARENT_ORIGINS?: string, ASSETS?: { fetch: typeof fetch } }} env */
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/run") {
@@ -394,6 +582,7 @@ const worker = {
         headers: commonHeaders({ "content-type": "text/html; charset=utf-8", "cache-control": HOST_CACHE, "content-security-policy": hostCsp(url, env), "referrer-policy": "same-origin" }),
       });
     }
+    if (url.pathname.startsWith("/lib/")) return library(request, url, env);
     if (url.pathname === "/host.js") {
       return new Response(hostScript(url, env), {
         headers: commonHeaders({ "content-type": "text/javascript; charset=utf-8", "cache-control": HOST_CACHE }),

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { LiveBlock } from "../../../api";
-import { SurfaceFrame, type SurfaceMessage } from "../../surface/surface-frame";
+import { SurfaceFallback, SurfaceFrame, type SurfaceFailure, type SurfaceRequest } from "../../surface/surface-frame";
 import { useKit } from "./runtime";
 
 const MIN_HEIGHT = 120;
@@ -38,7 +38,7 @@ export function CustomWidgetBlock({ block }: { block: LiveBlock }) {
   const [height, setHeight] = useState(clampHeight(Number(props.height ?? 420)));
   const html = String(props.html ?? "");
   // A failure belongs to the code that failed: new code gets a new try.
-  const [failedHtml, setFailedHtml] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ html: string; reason: SurfaceFailure } | null>(null);
   const exposeKey = ((props.expose as string[] | undefined) ?? []).join(",");
   const allVars = kit.state.vars;
   const vars = useMemo(() => {
@@ -48,38 +48,41 @@ export function CustomWidgetBlock({ block }: { block: LiveBlock }) {
   const events = useMemo(() => new Map(((props.events as WidgetEvent[] | undefined) ?? []).map((event) => [event.name, event])), [props.events]);
   const lastEmit = useRef(0);
 
-  const onMessage = useCallback(
-    (message: SurfaceMessage) => {
-      if (message.type === "resize") {
-        setHeight(clampHeight(message.height));
-      } else if (message.type === "emit") {
-        if (!events.has(message.name)) return;
+  const onRequest = useCallback(
+    (request: SurfaceRequest) => {
+      if (request.type === "emit") {
+        if (!events.has(request.name)) return { refused: "undeclared" };
         const now = Date.now();
-        if (now - lastEmit.current < EMIT_GAP_MS) return;
+        if (now - lastEmit.current < EMIT_GAP_MS) return { refused: "too fast" };
         lastEmit.current = now;
-        kit.emit(block, message.name, cleanPayload(message.payload));
-      } else {
+        kit.emit(block, request.name, cleanPayload(request.payload));
+      } else if (request.type === "next") {
         kit.goTo("");
       }
+      // `go` and `finish` belong to surfaces: a widget moves on with its declared events or `next`.
     },
     [events, kit, block],
   );
-  const onFailed = useCallback(() => setFailedHtml(html), [html]);
+  const onResize = useCallback((next: number) => setHeight(clampHeight(next)), []);
+  const onFailed = useCallback((reason: SurfaceFailure) => setFailed({ html, reason }), [html]);
+  const source = useMemo(() => ({ html }), [html]);
+  const state = useMemo(() => ({ vars }), [vars]);
 
   const title = kit.text(props.title);
   return (
     <figure className="m-0 overflow-hidden rounded-panel border border-line bg-surface text-fg">
       {title ? <figcaption className="border-b border-line px-4 py-2 text-sm font-semibold">{title}</figcaption> : null}
-      {failedHtml === html ? (
-        <p className="m-0 p-4 text-sm leading-7 text-fg-muted">{kit.text(props.fallback) || "تعذر تشغيل هذه الواجهة."}</p>
+      {failed?.html === html ? (
+        <SurfaceFallback text={kit.text(props.fallback)} reason={failed.reason} />
       ) : (
         <SurfaceFrame
-          html={html}
-          vars={vars}
+          source={source}
+          state={state}
           locale={kit.locale}
           title={title || "واجهة تفاعلية"}
           height={height}
-          onMessage={onMessage}
+          onRequest={onRequest}
+          onResize={onResize}
           onFailed={onFailed}
         />
       )}
