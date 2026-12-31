@@ -1,0 +1,21 @@
+// Labs sandbox Worker: runs author- and agent-written lab UI on a host of its own (see index.mjs).
+//   Local:  npm run labs:sandbox          (http://localhost:8799; any local port may frame it)
+//   Deploy: npx wrangler deploy -c workers/labs-sandbox/wrangler.jsonc
+// labs-sandbox.emasteryacademy.com is set up like static.emasteryacademy.com: a custom hostname on
+// the emastery.dev zone whose DNS is a CNAME to service.emastery.dev in the emasteryacademy.com zone.
+// Deploy this Worker and its hostname BEFORE a storefront build that points at it: without the host
+// a custom lab UI shows its fallback text.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "mastery-labs-sandbox",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "labs-sandbox.emasteryacademy.com/*", "zone_name": "emastery.dev" }],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    // Pages that may frame the sandbox and send it code: the storefront hosts, and the admin
+    // dashboards (their lab previews frame the storefront, so they are ancestors too).
+    "PARENT_ORIGINS": "https://emasteryacademy.com,https://www.emasteryacademy.com,https://landing.emasteryacademy.com,https://admin.emasteryacademy.com,https://mastery-admin.pages.dev",
+  },
+}

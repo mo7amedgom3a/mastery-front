@@ -834,6 +834,52 @@ Labs on admin engines (sales discovery, HR mediation, …) run on the generic ru
   guards as conditions and its scorer as rubric terms. The script checks play parity on sampled paths
   and writes golden runs for the backend parity test. Ported: sales discovery, HR mediation.
 
+## 19. Sandbox for custom code (31 Dec 2026)
+
+Code written by an agent or an admin (`custom_widget` today; pages, whole-lab apps and result
+screens later) never runs on the storefront's origin. It runs on its own host, served by the Worker
+in `workers/labs-sandbox/`.
+
+**How a widget reaches the screen**
+
+1. `components/surface/surface-frame.tsx` frames `{sandbox}/host`. That page is ours: a relay with
+   no cookies and no data. Its CSP lets it frame only `{sandbox}/run` and be framed only by our own
+   sites (`PARENT_ORIGINS` in `wrangler.jsonc`).
+2. The relay says `ready`. The storefront answers with the code, the variables and one end of a
+   `MessageChannel`. The handshake checks `event.origin` on both sides.
+3. The relay posts the code to `/run` in a form whose target is an inner frame. The Worker stores
+   nothing: it sends the code back with the security headers. The inner frame has
+   `sandbox="allow-scripts"` (also in the header), so its origin is opaque: no cookies, no storage,
+   no access to the pages around it.
+4. The relay hands the channel to the code. From then on the storefront and the code talk over the
+   channel only: `lab.vars`, `lab.on`, `lab.emit`, `lab.next`, `lab.resize`.
+
+**What the code cannot do**
+
+| Blocked | By |
+|---|---|
+| fetch, XHR, WebSocket, EventSource, beacons | `connect-src 'none'` |
+| images, fonts, media, CSS from other sites | `img-src` / `font-src` / `media-src` / `style-src` (only `data:`, `blob:`, the sandbox host and `static.emasteryacademy.com`) |
+| external scripts, `import()`, workers | `script-src`, `worker-src 'none'` |
+| navigating itself (location, links, meta refresh, forms) | the relay's `frame-src` + `form-action 'none'`; the relay also drops the frame on a second load |
+| opening windows, navigating the page above | the `sandbox` flags |
+| child frames, objects, embeds | `frame-src 'none'`, `object-src 'none'`, plus a guard that removes them on insertion and an `HTMLRewriter` pass on the served code |
+| WebRTC | a guard that removes the `RTC*` globals before the code runs (CSP has no working directive for it) |
+
+**Known limits.** WebRTC and child frames are closed by a guard script, not by browser policy:
+weaker than the rest. DNS prefetch cannot be tested here. So the sandbox is one layer: the server
+accepts only declared events, and a person reviews custom code before it is published.
+
+**Run and test**
+
+- `npm run labs:sandbox` serves the Worker on `http://localhost:8799` (the default in development).
+- `npm run test:labs:sandbox` runs `e2e/labs-sandbox.spec.ts`: 25 attacks in Chromium, Firefox and
+  WebKit against a local server that records anything that gets out, plus two controls that prove
+  the old inline frame leaked and that the recorder catches leaks.
+- `NEXT_PUBLIC_LABS_SANDBOX_ORIGIN` overrides the host. Production: `https://labs-sandbox.emasteryacademy.com`.
+- Deploy the Worker (`npm run labs:sandbox:deploy`, also a CI step) and its hostname **before** a
+  storefront build that uses it. Without the host, a widget shows its fallback text.
+
 ## Appendix A — Snapshot (13 Nov 2026)
 
 | Item | Count |
