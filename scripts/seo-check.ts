@@ -197,6 +197,7 @@ function sample(urls: string[]): string[] {
 
 async function checkSitemapPages() {
   console.log("\nSitemap page types (as GPTBot)");
+  const robotsText = (await get("/robots.txt")).text;
   const sitemap = await get("/sitemap.xml");
   check("/sitemap.xml 200", sitemap.response.status === 200);
   const urls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].replace(/&amp;/g, "&"));
@@ -217,6 +218,12 @@ async function checkSitemapPages() {
     if (response.status !== 200) {
       check(`${path} status 200`, false, `got ${response.status}`);
       continue;
+    }
+    if (expectIndexable) {
+      const robots = metaContent(html, "name", "robots") ?? "";
+      check(`${path} is not noindex`, !/noindex/i.test(robots), robots);
+      const followed = followedBlockedSearchLinks(html, robotsText);
+      check(`${path} links to blocked filter pages are nofollow`, followed.length === 0, followed.slice(0, 3).join(", "));
     }
     const canonical = canonicalOf(html) ?? "";
     const canonicalPath = canonical.replace(baseUrl, "") || "/";
@@ -268,6 +275,16 @@ function robotsBlocks(robots: string, path: string): boolean {
   return best !== null && !best.allow;
 }
 
+/** Search links a crawler is told to follow although robots.txt closes their page. */
+function followedBlockedSearchLinks(html: string, robots: string): string[] {
+  const links = new Set<string>();
+  for (const [tag] of html.matchAll(/<a\b[^>]*>/g)) {
+    const href = tag.match(/\shref="(\/search\?[^"]*)"/)?.[1].replace(/&amp;/g, "&");
+    if (href && !/\srel="[^"]*nofollow/.test(tag) && robotsBlocks(robots, href)) links.add(href);
+  }
+  return [...links];
+}
+
 async function checkFiles() {
   console.log("\nCrawl files");
   const robots = await get("/robots.txt");
@@ -312,6 +329,15 @@ async function checkFiles() {
 
   const og = await fetch(`${baseUrl}/opengraph-image.jpg`);
   check("/opengraph-image.jpg 200", og.status === 200 && (og.headers.get("content-type") ?? "").startsWith("image/"));
+
+  if (baseUrl.startsWith("https://")) {
+    const plain = await fetch(`${baseUrl.replace("https://", "http://")}/`, { redirect: "manual" });
+    check(
+      "http:// redirects permanently to https://",
+      [301, 308].includes(plain.status) && (plain.headers.get("location") ?? "").startsWith("https://"),
+      `got ${plain.status}`,
+    );
+  }
 
   const missing = await get("/this-page-does-not-exist");
   check("unknown URL returns a real 404", missing.response.status === 404, `got ${missing.response.status}`);

@@ -11,7 +11,7 @@ import { authorProfiles } from "@/features/blog/data/author-profiles";
 import { getLiveTrainingSlugs } from "@/features/live-training/api/get-live-trainings";
 import { platformFeatures } from "@/features/platform-features/content/features";
 import { emptySearchState, PRODUCT_TYPES, searchHref } from "@/features/search/model/params";
-import { getAllCatalogCards, getCatalogExperts, parseCardSlug } from "@/lib/api/browse";
+import { getAllCatalogCards, getCatalogExperts, parseCardSlug, type CatalogExpertSummary } from "@/lib/api/browse";
 import { getSearchOptions } from "@/lib/api/search";
 import { cachedRead, valueOf } from "@/lib/api/server-cache";
 
@@ -79,6 +79,14 @@ function escapeEntry(entry: SitemapEntry): SitemapEntry {
 
 function absoluteImage(value: unknown): string | null {
   return typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
+}
+
+/** The expert page's own rule (`indexable`): it noindexes an expert whose only offers are unlisted packages. */
+function hasListedOffer(expert: CatalogExpertSummary): boolean {
+  return (
+    expert.course_count + expert.diploma_count + expert.consultation_count + expert.bundle_count + expert.live_diploma_count > 0 ||
+    (PACKAGES_LISTED && expert.package_count > 0)
+  );
 }
 
 // Cards carry the product's `updated_at`, used as `lastModified`.
@@ -190,7 +198,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const dto of valueOf(experts, "sitemap experts") ?? []) {
     const name = dto.name?.trim();
-    if (!name) continue;
+    if (!name || !hasListedOffer(dto)) continue;
     const url = `${siteUrl}${routes.expert(dto.key, name)}`;
     products.set(url, { url, changeFrequency: "weekly", priority: 0.5, alternates: languages(url) });
   }

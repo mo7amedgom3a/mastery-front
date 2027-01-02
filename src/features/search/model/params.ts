@@ -326,6 +326,19 @@ export function isIndexableState(state: SearchState): boolean {
 }
 
 /**
+ * `rel` for a link to the search page from anywhere on the site. robots.txt closes the never-indexed
+ * filter pages, and a followed link to a closed page can still put its bare address in Google's index
+ * ("Indexed, though blocked by robots.txt"). Links to any other page get no `rel`.
+ */
+export function searchLinkRel(href: string): "nofollow" | undefined {
+  const [path, query = ""] = href.split("#")[0].split("?");
+  if (path !== SEARCH_PATH) return undefined;
+  const raw: Record<string, string[]> = {};
+  new URLSearchParams(query).forEach((value, key) => (raw[key] ??= []).push(value));
+  return isIndexableState(parseSearchParams(raw)) ? undefined : "nofollow";
+}
+
+/**
  * Whether a filter chip may be a real link. The facets combine into tens of millions of pages, and a
  * crawler that ignores `nofollow` walked them day and night (December 2026: 96% of all API requests).
  * So a crawler can follow a link to one filter value, never to a combination; those chips are buttons.

@@ -7,6 +7,7 @@ import { SocialIcon, socialLabel, type SocialNetwork } from "@/components/icons/
 import { AppLink } from "@/components/ui/app-link";
 import { ButtonLink } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { searchLinkRel } from "@/features/search/model/params";
 import { cn } from "@/lib/cn";
 
 import {
@@ -140,6 +141,7 @@ export function SiteFooter({ showEnterpriseBanner = false }: { showEnterpriseBan
                     <li key={link.label}>
                       <AppLink
                         href={link.href}
+                        rel={searchLinkRel(link.href)}
                         className="inline-block py-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
                       >
                         {link.label}
