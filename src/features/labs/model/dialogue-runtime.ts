@@ -23,7 +23,7 @@ export type SpeakerRef = {
   tone?: PersonaTone | null;
 };
 
-export type MeterSpec = { key: string; label: LocalizedText; initial: number; visible?: boolean; min?: number; max?: number };
+export type MeterSpec = { key: string; label: LocalizedText; initial: number; visible?: boolean; min?: number; max?: number; unit?: string | null };
 export type FactSpec = { id: string; label: string };
 
 export type DialogueChoiceDoc = {

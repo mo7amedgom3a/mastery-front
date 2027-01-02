@@ -3,7 +3,7 @@
 import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { cn } from "@/lib/cn";
 
 import type { Persona } from "../model/dialogue";
@@ -107,7 +107,7 @@ export function ChatFrame({
                 {learner ? null : (
                   <span
                     aria-hidden
-                    className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-ink", brandBg[persona.tone])}
+                    className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-ink", solidBg(persona.tone))}
                   >
                     {persona.initials}
                   </span>
@@ -131,7 +131,7 @@ export function ChatFrame({
             <li className="flex items-center gap-2 text-[13px] text-fg-muted" aria-label={`${persona.name} يكتب`}>
               <span
                 aria-hidden
-                className={cn("flex size-9 items-center justify-center rounded-full text-[12px] font-bold text-ink", brandBg[persona.tone])}
+                className={cn("flex size-9 items-center justify-center rounded-full text-[12px] font-bold text-ink", solidBg(persona.tone))}
               >
                 {persona.initials}
               </span>

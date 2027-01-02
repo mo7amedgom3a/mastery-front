@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { useAuthStore } from "@/lib/auth/store";
 import { cn } from "@/lib/cn";
 
@@ -48,7 +48,7 @@ function ScenarioPicker({ runtime, scenarios }: { runtime: LiveLabRuntime; scena
   const href = (key: string) => ({ pathname: `/labs/${encodeURIComponent(runtime.card.slug)}`, query: { scenario: key } });
   return (
     <div className="ma-container flex flex-col gap-6 py-8 md:py-12" dir="rtl">
-      <header className={cn("flex flex-col gap-2 rounded-panel p-6 text-ink", brandBg[runtime.card.color] ?? "bg-surface-alt")}>
+      <header className={cn("flex flex-col gap-2 rounded-panel p-6 text-ink", solidBg(runtime.card.color))}>
         <span className="text-[13px] font-semibold">{runtime.card.category_name}</span>
         <h1 className="m-0 text-2xl leading-10 font-bold md:text-3xl">{runtime.card.title}</h1>
         <p className="m-0 max-w-[62ch] text-sm leading-7">{runtime.card.tagline}</p>

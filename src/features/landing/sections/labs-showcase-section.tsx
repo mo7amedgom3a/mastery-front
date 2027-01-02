@@ -2,7 +2,7 @@ import { ArrowLeft, Check, Clock, FlaskConical } from "lucide-react";
 
 import { Marquee } from "@/components/motion/marquee";
 import { AppLink } from "@/components/ui/app-link";
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { routes } from "@/config/routes";
@@ -27,7 +27,7 @@ function LabCard({ lab }: { lab: LabDefinition }) {
       className="group flex h-full w-72 flex-col gap-3 rounded-panel border border-line bg-surface p-5 transition-colors hover:border-line-strong sm:w-80"
     >
       <span className="flex items-center justify-between gap-2">
-        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold text-ink", brandBg[lab.color])}>{lab.categoryName}</span>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold text-ink", solidBg(lab.color))}>{lab.categoryName}</span>
         <span className="inline-flex items-center gap-1 text-xs text-fg-muted tabular-nums">
           <Clock aria-hidden="true" className="size-3.5" />
           {lab.minutes} د · {lab.difficulty}
@@ -123,7 +123,7 @@ export function LabsShowcaseSection() {
                     <AppLink href={routes.lab(lab.slug)} className="group flex flex-col gap-3">
                       <span
                         data-tl-dot
-                        className={cn("relative grid size-9 shrink-0 place-content-center rounded-full text-sm font-bold text-ink ring-4 ring-surface group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-line-strong", brandBg[lab.color])}
+                        className={cn("relative grid size-9 shrink-0 place-content-center rounded-full text-sm font-bold text-ink ring-4 ring-surface group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-line-strong", solidBg(lab.color))}
                       >
                         {step.step}
                       </span>

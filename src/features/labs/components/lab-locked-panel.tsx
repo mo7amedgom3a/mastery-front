@@ -3,7 +3,7 @@
 import { Check, Clock, FlaskConical, Lock, LogIn } from "lucide-react";
 
 import { AppLink } from "@/components/ui/app-link";
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useAutoDiscount } from "@/features/promotions/components/auto-coupons-context";
@@ -33,7 +33,7 @@ export function LabLockedPanel({ runtime, access }: { runtime: LiveLabRuntime; a
 
   return (
     <div className="ma-container flex flex-col gap-6 py-8 md:py-12" dir="rtl">
-      <header className={cn("flex flex-col gap-2 rounded-panel p-6 text-ink", brandBg[card.color] ?? "bg-surface-alt")}>
+      <header className={cn("flex flex-col gap-2 rounded-panel p-6 text-ink", solidBg(card.color))}>
         <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
           {card.category_name}
           <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-0.5 text-[12px] font-bold text-white">
