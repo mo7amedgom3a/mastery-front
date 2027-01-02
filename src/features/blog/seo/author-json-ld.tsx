@@ -1,5 +1,6 @@
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
+import { officialProfileByKey } from "@/features/expert-detail/data/official-profiles";
 import { organizationRef, websiteRef } from "@/lib/seo/json-ld";
 
 import type { AuthorExpertFacts } from "../api/get-blog-author-page";
@@ -29,9 +30,16 @@ export function AuthorJsonLd({
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}${routes.blogAuthor(profile.slug)}`;
   const image = absolute(profile.portrait.src, siteUrl);
-  const sameAs = [expert?.facebook, expert?.instagram, expert?.youtube].filter(
-    (value): value is string => Boolean(value),
-  );
+  // The same Person `@id` as the expert page, so both pages describe one entity.
+  const official = officialProfileByKey(profile.key);
+  const personId = official?.personId ?? `${url}#person`;
+  const sameAs = [
+    ...new Set(
+      [...(official?.sameAs ?? []), expert?.facebook, expert?.instagram, expert?.youtube].filter(
+        (value): value is string => Boolean(value),
+      ),
+    ),
+  ];
 
   const graph: Record<string, unknown>[] = [
     {
@@ -42,13 +50,13 @@ export function AuthorJsonLd({
       description: profile.tagline,
       inLanguage: "ar",
       isPartOf: websiteRef(),
-      mainEntity: { "@id": `${url}#person` },
+      mainEntity: { "@id": personId },
     },
     {
       "@type": "Person",
-      "@id": `${url}#person`,
+      "@id": personId,
       name: profile.name,
-      alternateName: profile.englishName,
+      alternateName: official ? [...official.alternateNames, profile.englishName] : profile.englishName,
       jobTitle: profile.title,
       description: profile.tagline,
       ...(image ? { image } : {}),

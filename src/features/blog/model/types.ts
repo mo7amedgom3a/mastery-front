@@ -146,6 +146,8 @@ export type BlogPostDetail = BlogPostListItem & {
 export type BlogAuthorVM = {
   key: string;
   name: string;
+  /** `@id` of the Person entity on the author\'s own website, when they have one. */
+  personId: string | null;
   initial: string;
   avatar: string | null;
   bio: string | null;

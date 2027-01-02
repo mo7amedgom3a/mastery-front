@@ -151,7 +151,7 @@ export function AuthorProfilePage({ data }: { data: BlogAuthorPageData }) {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Link href={routes.expert(profile.key, profile.name)} className="btn btn-ink">
+                <Link href={routes.expert(profile.key, profile.catalogName ?? profile.name)} className="btn btn-ink">
                   استعرض برامجه
                   <ArrowLeft aria-hidden="true" className="size-4" />
                 </Link>

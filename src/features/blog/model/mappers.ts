@@ -2,6 +2,8 @@ import { getApiBaseUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { sanitizeFaqs } from "@/lib/seo/faq";
 
+import { officialProfileByKey } from "@/features/expert-detail/data/official-profiles";
+
 import { authorProfileByKey } from "../data/author-profiles";
 import { documentText, plainText, propString } from "./blocks";
 import { blogCategoryHref } from "./links";
@@ -52,13 +54,16 @@ export function estimateReadingMinutes(document: BlogDocument | null | undefined
 
 export function authorVM(author: BlogAuthor | null | undefined): BlogAuthorVM | null {
   if (!author?.key || !author.name?.trim()) return null;
-  const name = author.name.trim();
+  const catalogName = author.name.trim();
+  const official = officialProfileByKey(author.key);
+  const name = official?.displayName ?? catalogName;
   const profile = authorProfileByKey(author.key);
-  const expertHref = routes.expert(author.key, name);
+  const expertHref = routes.expert(author.key, catalogName);
   return {
     key: author.key,
     name,
-    initial: initialOf(name),
+    personId: official?.personId ?? null,
+    initial: initialOf(catalogName),
     avatar: author.avatar_url?.trim() || null,
     bio: author.bio?.trim() || null,
     href: profile ? routes.blogAuthor(profile.slug) : expertHref,
