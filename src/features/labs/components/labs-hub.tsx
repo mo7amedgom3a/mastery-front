@@ -3,7 +3,7 @@
 import { FlaskConical, RotateCcw } from "lucide-react";
 
 import { AppLink } from "@/components/ui/app-link";
-import { brandBg, fieldColor } from "@/components/ui/brand-colors";
+import { brandBg, fieldColor, solidBg } from "@/components/ui/brand-colors";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -127,7 +127,7 @@ export function LabsHub() {
           {comingSoonLabs.map((lab) => (
             <article key={lab.categoryLegacyId} className="flex flex-col gap-2 rounded-panel border border-dashed border-line bg-surface p-5">
               <span className="flex items-center justify-between gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-bold text-ink", brandBg[lab.color])}>{lab.categoryName}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-bold text-ink", solidBg(lab.color))}>{lab.categoryName}</span>
                 <Pill>قريبًا</Pill>
               </span>
               <h3 className="m-0 text-base font-bold">{lab.title}</h3>

@@ -25,6 +25,7 @@ import type { LabDefinition, LabResult, QuizQuestion, QuizResult } from "../../m
 import { LabPanel, OptionCard } from "../bits";
 import { BriefingCard } from "../briefing-card";
 import { LabShell } from "../lab-shell";
+import { Markdownish } from "../markdownish";
 import { LabScorecard } from "../scorecard";
 import { SkillQuiz } from "../skill-quiz";
 import { DialogueChat } from "./dialogue-chat";
@@ -127,7 +128,7 @@ export function DialogueLab({ runtime, preview = false }: { runtime: LiveLabRunt
       ) : null}
 
       {step.kind === "brief" ? (
-        <BriefingCard lab={lab} onStart={begin} extra={<CastList speakers={Object.values(speakers)} />} />
+        <BriefingCard lab={lab} onStart={begin} quiz={preQuiz.length > 0} extra={<CastList speakers={Object.values(speakers)} />} />
       ) : step.kind === "pre" ? (
         <SkillQuiz
           mode="pre"
@@ -249,7 +250,7 @@ function StageView({
   if (stage.type === "brief") {
     return (
       <LabPanel title={stage.title}>
-        {stage.body ? <p className="m-0 leading-8 whitespace-pre-line text-fg-muted">{stage.body}</p> : null}
+        {stage.body ? <Markdownish value={stage.body} className="text-base leading-8 text-fg-muted" /> : null}
         {stage.documents?.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {stage.documents.map((item) => (
@@ -257,7 +258,7 @@ function StageView({
                 <span className="inline-flex items-center gap-2 text-sm font-semibold">
                   <FileText className="size-4 text-accent" aria-hidden /> {item.title}
                 </span>
-                <span className="text-sm leading-7 whitespace-pre-line text-fg-muted">{item.body}</span>
+                <Markdownish value={item.body} className="text-fg-muted" />
               </li>
             ))}
           </ul>
@@ -286,7 +287,7 @@ function SelectView({ stage, nextLabel, onDone }: { stage: SelectStage; nextLabe
       return current.length >= max ? current : [...current, id];
     });
   return (
-    <LabPanel title={stage.title} subtitle={stage.prompt}>
+    <LabPanel title={stage.title} subtitle={stage.prompt ? <Markdownish value={stage.prompt} className="gap-1.5 text-[13px] leading-6" /> : undefined}>
       <div className="grid gap-2 md:grid-cols-2" role={multiple ? "group" : "radiogroup"}>
         {stage.options.map((option) => (
           <OptionCard
@@ -315,7 +316,7 @@ function FormView({ stage, nextLabel, onDone }: { stage: FormStage; nextLabel: s
   const set = (id: string, value: unknown) => setValues((current) => ({ ...current, [id]: value }));
   const missing = stage.fields.some((field) => field.required && (values[field.id] === undefined || values[field.id] === "" || (Array.isArray(values[field.id]) && !(values[field.id] as unknown[]).length)));
   return (
-    <LabPanel title={stage.title} subtitle={stage.prompt}>
+    <LabPanel title={stage.title} subtitle={stage.prompt ? <Markdownish value={stage.prompt} className="gap-1.5 text-[13px] leading-6" /> : undefined}>
       <div className="flex flex-col gap-4">
         {stage.fields.map((field) => {
           const kind = field.kind ?? "text";

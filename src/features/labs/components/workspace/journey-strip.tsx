@@ -3,7 +3,7 @@
 import { ArrowLeft, CheckCircle2, Route } from "lucide-react";
 
 import { AppLink } from "@/components/ui/app-link";
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 
@@ -44,7 +44,7 @@ export function JourneyStrip({ attempts }: { attempts: readonly Attempt[] }) {
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className={cn("flex size-7 items-center justify-center rounded-full text-[13px] font-bold text-ink", brandBg[lab.color])}>{step.step}</span>
+                  <span className={cn("flex size-7 items-center justify-center rounded-full text-[13px] font-bold text-ink", solidBg(lab.color))}>{step.step}</span>
                   {best !== null ? (
                     <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-green tabular-nums">
                       <CheckCircle2 className="size-4" aria-hidden /> {best}

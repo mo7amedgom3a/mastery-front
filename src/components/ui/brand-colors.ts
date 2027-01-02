@@ -14,6 +14,15 @@ export const brandBg: Record<BrandColor, string> = {
   cream: "bg-cream",
 };
 
+/** Colours the labs admin offers (and its default, `blue`) that the kit does not have. */
+const COLOR_ALIASES: Record<string, BrandColor> = { blue: "sky", amber: "yellow", slate: "lilac" };
+
+/** Background for a colour that comes from data. Always a real one: these panels carry ink text, which
+    cannot be read in dark mode without it. */
+export function solidBg(color: string | null | undefined): string {
+  return brandBg[color as BrandColor] ?? brandBg[COLOR_ALIASES[color ?? ""] ?? "sky"];
+}
+
 /** Field rotation that keeps neighbouring blocks visually distinct. */
 export const brandCycle: readonly BrandColor[] = ["coral", "yellow", "sky", "green", "lilac", "teal", "purple", "pink"];
 

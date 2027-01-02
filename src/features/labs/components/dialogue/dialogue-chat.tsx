@@ -178,7 +178,15 @@ export function DialogueChat({
         {showMeters && (shown.length || showTalkRatio) ? (
           <LabPanel title="المؤشرات الحية">
             {shown.map((meter) => (
-              <MeterBar key={meter.key} label={meter.label.ar} value={state.meters[meter.key] ?? 0} invert={meter.key === "tension"} />
+              <MeterBar
+                key={meter.key}
+                label={meter.label.ar}
+                value={state.meters[meter.key] ?? 0}
+                min={meter.min}
+                max={meter.max}
+                unit={meter.unit ?? undefined}
+                invert={meter.key === "tension"}
+              />
             ))}
             {showTalkRatio ? (
               <div className="flex flex-col gap-1.5">

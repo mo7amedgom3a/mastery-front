@@ -3,7 +3,7 @@
 import { Lightbulb, MessageSquareText } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -83,7 +83,7 @@ export function PersonaChat({
                 {persona ? (
                   <span
                     aria-hidden
-                    className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-ink", brandBg[persona.tone])}
+                    className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-ink", solidBg(persona.tone))}
                   >
                     {persona.initials}
                   </span>
@@ -106,7 +106,7 @@ export function PersonaChat({
             <li className="flex items-center gap-2 text-[13px] text-fg-muted" aria-label={`${typingPersona.name} يكتب`}>
               <span
                 aria-hidden
-                className={cn("flex size-9 items-center justify-center rounded-full text-[12px] font-bold text-ink", brandBg[typingPersona.tone])}
+                className={cn("flex size-9 items-center justify-center rounded-full text-[12px] font-bold text-ink", solidBg(typingPersona.tone))}
               >
                 {typingPersona.initials}
               </span>

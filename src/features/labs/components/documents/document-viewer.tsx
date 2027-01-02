@@ -3,7 +3,7 @@
 import { FileText, Minus, Plus, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { brandBg } from "@/components/ui/brand-colors";
+import { solidBg } from "@/components/ui/brand-colors";
 import { cn } from "@/lib/cn";
 
 import { DocBlockView } from "./doc-blocks";
@@ -226,7 +226,7 @@ function DocHeader({ doc }: { doc: DocSpec }) {
         <div className="flex items-center gap-[0.7em]">
           <span
             aria-hidden
-            className={cn("flex size-[2.8em] items-center justify-center rounded-[0.5em] text-[1.1em] font-black text-ink", brandBg[doc.issuer.color])}
+            className={cn("flex size-[2.8em] items-center justify-center rounded-[0.5em] text-[1.1em] font-black text-ink", solidBg(doc.issuer.color))}
           >
             {doc.issuer.name.replace(/^(شركة|مؤسسة)\s+/, "").slice(0, 1)}
           </span>
