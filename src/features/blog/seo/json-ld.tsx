@@ -33,6 +33,7 @@ export function BlogJsonLd({ post }: { post: BlogPostVM }) {
         ? {
             author: {
               "@type": "Person",
+              ...(post.author.personId ? { "@id": post.author.personId } : {}),
               name: post.author.name,
               ...(authorUrl ? { url: authorUrl } : {}),
               ...(post.author.avatar ? { image: absolute(post.author.avatar, siteUrl) } : {}),

@@ -84,7 +84,7 @@ export function AuthorSpotlight({
             <a href="#articles" className="btn btn-accent">
               اقرأ مقالاته
             </a>
-            <Link href={routes.expert(profile.key, profile.name)} className="btn btn-ghost">
+            <Link href={routes.expert(profile.key, profile.catalogName ?? profile.name)} className="btn btn-ghost">
               الملف التدريبي الكامل
             </Link>
             {socials.length > 0 ? (

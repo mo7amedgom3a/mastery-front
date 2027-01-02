@@ -1,6 +1,7 @@
 import { getSiteUrl } from "@/config/env";
 import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
+import { officialProfileByKey } from "@/features/expert-detail/data/official-profiles";
 import { JsonLd, breadcrumbList, itemList, organizationRef, webPage } from "@/lib/seo/json-ld";
 
 import type { AuthorProfile } from "../data/author-profiles";
@@ -66,6 +67,7 @@ export function AuthorIndexJsonLd({ profiles }: { profiles: readonly AuthorProfi
       ),
       about: profiles.map((profile) => ({
         "@type": "Person",
+        "@id": officialProfileByKey(profile.key)?.personId ?? `${siteUrl}${routes.blogAuthor(profile.slug)}#person`,
         name: profile.name,
         alternateName: profile.englishName,
         url: `${siteUrl}${routes.blogAuthor(profile.slug)}`,

@@ -21,11 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/blog/authors/[slu
   const data = await loadBlogAuthorPage(slug);
   if (!data) return {};
   const { profile } = data;
-  const title = `${profile.name} — ${profile.title}`;
+  const title = profile.metaTitle ?? `${profile.name} — ${profile.title}`;
   const url = routes.blogAuthor(profile.slug);
   const image = profile.portrait.src;
   return {
-    title,
+    title: profile.metaTitle ? { absolute: profile.metaTitle } : title,
     description: profile.tagline,
     alternates: { canonical: url, languages: { ar: url, "x-default": url } },
     openGraph: {
