@@ -18,6 +18,7 @@ import type { LegacyExpertResponse, LegacyRecommendationsResponse } from "@/lib/
 import { cleanText, stripHonorific, toPlainText, toTextBlocks } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
 
+import { officialProfileByKey } from "../data/official-profiles";
 import { expertRoles } from "./facts";
 import { programCardIndex, resolveProgramCards } from "./page-document";
 import { studioSections, type StudioBlock } from "@/features/product-detail/model/studio-content";
@@ -117,7 +118,9 @@ export function mapExpertDetailData({
   instructors,
 }: ExpertDetailSources): ExpertDetailData {
   const dto = detail.expert;
-  const name = cleanText(dto.name) ?? "";
+  const catalogName = cleanText(dto.name) ?? "";
+  const official = officialProfileByKey(dto.key);
+  const name = official?.displayName ?? catalogName;
   const toCourseCard = (course: CourseDto) => courseCard(course, instructors ?? undefined);
 
   // The expert's own items: everything published, in the API's order.
@@ -191,7 +194,8 @@ export function mapExpertDetailData({
     counts,
     whatTheyDo: detail.highlights.what_i_do ?? [],
     whoTheyHelp: detail.highlights.who_i_help ?? [],
-    href: routes.expert(dto.key, name),
+    href: routes.expert(dto.key, catalogName),
+    official,
     indexable: own.length + bundles.length + liveDiplomas.length > 0,
   };
 

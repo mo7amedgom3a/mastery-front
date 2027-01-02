@@ -85,7 +85,8 @@ export function ExpertHero({ expert, share }: { expert: ExpertVM; share?: ReactN
               id="expert-name"
               className="m-0 text-[clamp(2rem,1.3rem+2.8vw,3.5rem)] leading-[1.35] font-bold text-balance"
             >
-              {expert.name}
+              {/* The space keeps name and title apart in the heading's text (search engines, screen readers). */}
+              {expert.name}{" "}
               {expert.title ? (
                 <span className="mt-2 block text-[clamp(1.125rem,1rem+0.6vw,1.5rem)] leading-normal font-medium text-fg-muted">
                   {expert.title}
