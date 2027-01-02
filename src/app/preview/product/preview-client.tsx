@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { CoursePreview } from "@/features/product-detail/components/course-preview";
+import { RecordingPreview, recordingPageOf } from "@/features/product-detail/components/recording-preview";
 import { StudioPreviewKind, type PreviewKind } from "@/features/product-detail/components/studio-preview-kind";
 import { PackagePreview } from "@/features/package-detail/components/package-preview";
 import { BundlePreview } from "@/features/bundle-detail/components/bundle-preview";
@@ -71,6 +72,8 @@ export function ProductPreviewPage() {
   });
 
   if (kindData) {
+    const recording = recordingPageOf(kindData.base);
+    if (recording) return <RecordingPreview page={recording} />;
     const base = kindData.base as Record<string, unknown> | null;
     const courseId = kindData.kind === "course" || kindData.kind === "diploma" ? courseIdOf(kindData.base) : null;
     if (courseId !== null && (kindData.kind === "course" || kindData.kind === "diploma")) {
