@@ -1,5 +1,6 @@
 import { Award, BookOpen, CalendarCheck, Clock, Gift, MonitorSmartphone } from "lucide-react";
 
+import { AppLink } from "@/components/ui/app-link";
 import { purchaseActionsFor } from "@/components/shop/card-actions-for";
 import { ActiveCouponChip } from "@/features/announcements/components/active-coupon-chip";
 import { PriceHeadline } from "@/features/promotions/components/auto-price";
@@ -7,11 +8,28 @@ import { ProductPlanOffer } from "@/features/subscriptions/components/plan-offer
 import type { OfferPlan } from "@/features/subscriptions/model/plan-offer";
 import { formatCount } from "@/lib/format";
 
-import { kindLabel } from "../content/copy";
-import type { ProductDetailVM } from "../model/types";
+import { kindLabel, recordingCopy } from "../content/copy";
+import type { ProductDetailVM, RecordingOfVM } from "../model/types";
 
 const LESSON_FORMS = { one: "درس واحد", two: "درسان", few: "دروس", many: "درساً" };
 const FREE_LESSON_FORMS = { one: "درس مجاني", two: "درسان مجانيان", few: "دروس مجانية", many: "درساً مجانياً" };
+
+/** What buyers of a recording should know first: it stands alone, and where the live cohorts are. */
+function SoldSeparatelyNote({ recordingOf }: { recordingOf: RecordingOfVM | null }) {
+  return (
+    <div className="mt-4 rounded-control border border-line bg-surface-alt px-4 py-3 text-sm leading-6">
+      <p className="m-0">{recordingCopy.soldAlone}</p>
+      {recordingOf?.href ? (
+        <p className="m-0 mt-1 text-fg-muted">
+          {recordingCopy.live}{" "}
+          <AppLink href={recordingOf.href} className="font-medium text-accent">
+            {recordingCopy.liveLink}
+          </AppLink>
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * Price, cart/wishlist controls and what's included. Sticky beside the content on large screens.
@@ -33,15 +51,15 @@ export function PurchaseCard({
     product.freeLessonCount > 0
       ? { icon: Gift, label: `منها ${formatCount(product.freeLessonCount, FREE_LESSON_FORMS)}` }
       : null,
-    { icon: CalendarCheck, label: "وصول غير محدود لمدة عام" },
+    { icon: CalendarCheck, label: product.recordingOf ? `مشاهدة غير محدودة ${product.recordingOf.access}` : "وصول غير محدود لمدة عام" },
     { icon: MonitorSmartphone, label: "من الهاتف أو الحاسوب" },
-    { icon: Award, label: "شهادة إتمام معتمدة" },
+    { icon: Award, label: product.recordingOf ? recordingCopy.certificate : "شهادة إتمام معتمدة" },
   ].filter((fact) => fact !== null);
 
   return (
     // `lg:short:` — beside the content on a short viewport, tighter spacing so the whole card fits.
     <aside
-      aria-label={`الاشتراك في ${kindLabel[product.kind]}`}
+      aria-label={`${product.soldSeparately ? "شراء" : "الاشتراك في"} ${kindLabel[product.kind]}`}
       className="overflow-hidden rounded-panel border border-line-strong bg-surface"
     >
       {/* No cover image: the card opens on the price. */}
@@ -64,12 +82,13 @@ export function PurchaseCard({
           })
         )}
       </div>
-      {!preview && !price.free ? <ActiveCouponChip kind={product.kind} id={product.id} /> : null}
-      {!preview && offerPlans.length > 0 ? (
+      {product.soldSeparately ? <SoldSeparatelyNote recordingOf={product.recordingOf} /> : null}
+      {!preview && !price.free && !product.soldSeparately ? <ActiveCouponChip kind={product.kind} id={product.id} /> : null}
+      {!preview && offerPlans.length > 0 && !product.soldSeparately ? (
         <ProductPlanOffer kind={product.kind} id={product.id} amount={product.priceAmount} plans={offerPlans} className="mt-5 lg:short:mt-4" />
       ) : null}
 
-      <h2 className="m-0 mt-8 text-sm font-bold lg:short:mt-5">يشمل الاشتراك</h2>
+      <h2 className="m-0 mt-8 text-sm font-bold lg:short:mt-5">{product.soldSeparately ? "يشمل الشراء" : "يشمل الاشتراك"}</h2>
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 text-[15px] lg:short:gap-2">
         {facts.map(({ icon: Icon, label }) => (
           <li key={label} className="flex items-center gap-3">

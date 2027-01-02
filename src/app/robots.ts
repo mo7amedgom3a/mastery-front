@@ -36,6 +36,7 @@ const SEARCH_FILTER_PATHS = [
   "skill",
   "tag",
   "trainer",
+  "cohort",
   "expert",
   "free",
   "price_min",

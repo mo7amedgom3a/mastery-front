@@ -94,6 +94,8 @@ export type LiveTrainingDetailsDto = {
 /** Page design: the standard live page, or the cinematic masterclass (`marketing.layout`, set in the admin). */
 export type LiveLayout = "standard" | "masterclass";
 
+export type CohortRecordingDto = { cohort: number; title: string; slug: string; product_type: string; price_usd: number | null; image: string | null; access_days: number | null };
+
 export type LiveTrainingDetailDto = LiveTrainingDto & {
   details: LiveTrainingDetailsDto;
   layout: LiveLayout;
@@ -101,6 +103,8 @@ export type LiveTrainingDetailDto = LiveTrainingDto & {
   own_cohort: number | null;
   /** `marketing.whatsapp`: the page's WhatsApp number (wins over `details.whatsapp`). */
   whatsapp: string | null;
+  /** Recordings of earlier cohorts on sale, each a program of its own; newest cohort first. */
+  recordings: CohortRecordingDto[];
   /** Saved page README (markdown with `:::` card elements); replaces `details` when set. */
   readme: string | null;
 };
@@ -151,11 +155,24 @@ export type LiveTrainingVM = {
   href: Route;
 };
 
+/** The recording of an earlier cohort, sold on its own page. */
+export type CohortRecordingVM = {
+  /** «تسجيل الدفعة 22». */
+  label: string;
+  title: string;
+  image: string | null;
+  price: Pricing;
+  /** "وصول لمدة 365 يوماً"; null when it never ends. */
+  access: string | null;
+  href: Route;
+};
+
 export type LiveTrainingDetailVM = LiveTrainingVM & {
   /** Set on a cohort's own page (`/live/{slug}/{number}`). */
   ownCohort: number | null;
   details: LiveTrainingDetailsDto;
   layout: LiveLayout;
+  recordings: CohortRecordingVM[];
   /** Page README; when set the body sections are rendered from it instead of `details`. */
   readme: string | null;
   /** `https://wa.me/…` link, or null. */

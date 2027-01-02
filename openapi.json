@@ -29964,6 +29964,20 @@
               ],
               "title": "B2C Access Token"
             }
+          },
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Live cohort numbers: open, or sold as a recording.",
+              "title": "Cohort"
+            },
+            "description": "Live cohort numbers: open, or sold as a recording."
           }
         ],
         "responses": {
@@ -30327,6 +30341,20 @@
               "default": 200,
               "title": "Limit"
             }
+          },
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Live cohort numbers: open, or sold as a recording.",
+              "title": "Cohort"
+            },
+            "description": "Live cohort numbers: open, or sold as a recording."
           }
         ],
         "responses": {
@@ -68454,6 +68482,35 @@
             },
             "type": "array",
             "title": "Sessions"
+          },
+          "recording": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CohortRecording"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The cohort's recording, sold on its own. Customers only see one that is on sale."
+          },
+          "recording_blocker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "registration_open",
+                  "not_ended",
+                  "no_lms_course"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Blocker",
+            "description": "Why the recording can't go on sale yet (staff only); null when it can."
           }
         },
         "type": "object",
@@ -77907,6 +77964,14 @@
             "type": "string",
             "title": "Ref",
             "readOnly": true
+          },
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/CohortRecording"
+            },
+            "type": "array",
+            "title": "Recordings",
+            "description": "Recordings of earlier cohorts, each sold on its own; newest cohort first."
           }
         },
         "type": "object",
@@ -82607,6 +82672,23 @@
                 "type": "null"
               }
             ]
+          },
+          "recording_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordingOf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set on the recording of a live cohort: its live diploma and cohort number."
+          },
+          "sold_separately": {
+            "type": "boolean",
+            "title": "Sold Separately",
+            "description": "No subscription includes it, and only its own coupons apply.",
+            "default": false
           }
         },
         "type": "object",
@@ -86820,6 +86902,14 @@
             },
             "type": "array",
             "title": "Instructors"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOptionResponse"
+            },
+            "type": "array",
+            "title": "Cohorts",
+            "description": "Cohort numbers on sale (`code`), newest first: the `cohort` filter's values."
           }
         },
         "type": "object",
@@ -87446,6 +87536,18 @@
               }
             ],
             "description": "Legacy consultation record; set for consultation products."
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number",
+            "description": "With a cohort filter (or a cohort named in `q`): the cohort that matched, for `/live/{slug}/{cohort_number}` or a recording's badge."
           }
         },
         "type": "object",
@@ -113585,6 +113687,133 @@
         ],
         "title": "PublicPolicyOut",
         "description": "What the storefront's installment terms page says about prices and late payments."
+      },
+      "CohortRecording": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "access_duration_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Duration Days"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "product_type",
+          "cohort_id",
+          "cohort_number",
+          "title",
+          "status",
+          "ref"
+        ],
+        "title": "CohortRecording",
+        "description": "The recording of one cohort, as its diploma's page and the admin app list it."
+      },
+      "RecordingOf": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "live_page": {
+            "type": "boolean",
+            "title": "Live Page",
+            "description": "The live diploma's page is published, so it can be linked to."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "title",
+          "cohort_id",
+          "cohort_number",
+          "live_page"
+        ],
+        "title": "RecordingOf",
+        "description": "The live diploma and cohort a recorded program is the recording of."
       }
     },
     "securitySchemes": {

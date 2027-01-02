@@ -41,7 +41,7 @@ export function ProductDetailView({
 }) {
   const { product, related, recommended } = data;
   const noun = kindLabel[product.kind];
-  const faqs = productFaqs(product.kind);
+  const faqs = productFaqs(product.kind, product.recordingOf);
 
   const hasStudioContent = Boolean(product.content && product.content.length > 0);
 

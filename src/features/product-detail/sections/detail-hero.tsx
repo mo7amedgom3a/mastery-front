@@ -8,7 +8,7 @@ import { AskAdvisorBlock } from "@/features/advisor/components/ask-advisor-block
 
 import { FactTiles } from "../components/fact-tiles";
 import { TrainerAvatar } from "../components/trainer-avatar";
-import { kindLabel, kindListLabel } from "../content/copy";
+import { kindLabel, kindListLabel, recordingCopy } from "../content/copy";
 import type { ProductDetailVM } from "../model/types";
 
 const AVATAR_SIZE = 96;
@@ -56,6 +56,7 @@ export function DetailHero({ product }: { product: ProductDetailVM }) {
                 <span className={product.kind === "diploma" ? "ma-tag ma-tag--yellow" : "ma-tag ma-tag--coral"}>
                   {kindLabel[product.kind]}
                 </span>
+                {product.recordingOf ? <span className="ma-tag ma-tag--soft">{recordingCopy.badge(product.recordingOf.cohort)}</span> : null}
                 {product.category && !product.topics?.length ? (
                   <span className="ma-tag ma-tag--soft">{product.category}</span>
                 ) : null}

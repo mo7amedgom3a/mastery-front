@@ -6,7 +6,7 @@ import type { KnownFacets, ProductType, SearchState } from "./params";
 
 /** View models: what the search page renders. Mapped from API DTOs in `mappers.ts`, never used raw. */
 
-export type FacetKey = "category" | "skill" | "tag";
+export type FacetKey = "category" | "skill" | "tag" | "cohort";
 
 export type FacetOptionVM = {
   code: string;

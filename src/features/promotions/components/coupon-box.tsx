@@ -14,6 +14,7 @@ export function couponProblem(status: string | null | undefined, notApplicable: 
     not_started: "هذا الكوبون لم يبدأ بعد.",
     expired: "انتهت صلاحية هذا الكوبون.",
     not_applicable: notApplicable,
+    wrong_cohort: "هذا الكوبون يخص دفعة أخرى من هذا الدبلوم.",
     min_not_met: "المبلغ أقل من الحد الأدنى لهذا الكوبون.",
     limit_reached: "استُخدم هذا الكوبون بالحد الأقصى.",
     not_eligible: "هذا الكوبون غير متاح لحسابك.",

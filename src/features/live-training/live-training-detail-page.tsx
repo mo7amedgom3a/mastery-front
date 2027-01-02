@@ -29,6 +29,7 @@ import {
 } from "./sections/detail-sections";
 import { LiveDetailMotion } from "./sections/live-detail-motion";
 import { LiveSpotlight } from "./sections/live-spotlight";
+import { RecordingsSection } from "./sections/recordings-section";
 import { RegisterBand } from "./sections/register-band";
 import { LiveTrainingJsonLd } from "./seo/json-ld";
 
@@ -46,7 +47,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
   const { details } = training;
   const theme = trainerTheme(training);
   const readme = training.readme ? parseLiveReadme(training.readme) : null;
-  const nav: SectionNavItem[] = readme ? liveReadmeNav(readme) : [
+  const sections: SectionNavItem[] = readme ? liveReadmeNav(readme) : [
     { id: "about", label: detailCopy.nav.about },
     details.objectives.length > 0 ? { id: "objectives", label: detailCopy.nav.objectives } : null,
     details.audience.items.length > 0 ? { id: "audience", label: detailCopy.nav.audience } : null,
@@ -58,6 +59,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
       : null,
     details.faqs.length > 0 ? { id: "faq", label: detailCopy.nav.faq } : null,
   ].filter((item) => item !== null);
+  const nav = training.recordings.length > 0 ? [...sections, { id: "recordings", label: detailCopy.nav.recordings }] : sections;
 
   return (
     <>
@@ -129,6 +131,7 @@ export function LiveTrainingDetailPage({ training }: { training: LiveTrainingDet
             <FaqSection faqs={details.faqs} title={detailCopy.faqTitle} backdrop={<OutlineWord text={sectionWord("faq")} />} />
           </>
         )}
+        <RecordingsSection recordings={training.recordings} />
         <RegisterBand training={training} />
         <LiveDetailMotion />
       </main>

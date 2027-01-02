@@ -16841,6 +16841,67 @@ export interface components {
              */
             whatsapp: string;
         };
+        /**
+         * CohortRecording
+         * @description The recording of one cohort, as its diploma's page and the admin app list it.
+         */
+        CohortRecording: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Product Type */
+            product_type: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Price Usd */
+            price_usd?: string | null;
+            /** Access Duration Days */
+            access_duration_days?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Ref */
+            readonly ref: string;
+        };
+        /**
+         * RecordingOf
+         * @description The live diploma and cohort a recorded program is the recording of.
+         */
+        RecordingOf: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /**
+             * Live Page
+             * @description The live diploma's page is published, so it can be linked to.
+             */
+            live_page: boolean;
+        };
         /** CohortView */
         CohortView: {
             /** Cohort Number */
@@ -16952,6 +17013,13 @@ export interface components {
             brochure_url?: string | null;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
+            /** @description The cohort's recording, sold on its own. Customers only see one that is on sale. */
+            recording?: components["schemas"]["CohortRecording"] | null;
+            /**
+             * Recording Blocker
+             * @description Why the recording can't go on sale yet (staff only); null when it can.
+             */
+            recording_blocker?: ("draft" | "registration_open" | "not_ended" | "no_lms_course") | null;
         };
         /** CohortWrite */
         CohortWrite: {
@@ -20196,6 +20264,11 @@ export interface components {
             readme?: string | null;
             /** Ref */
             readonly ref: string;
+            /**
+             * Recordings
+             * @description Recordings of earlier cohorts, each sold on its own; newest cohort first.
+             */
+            recordings?: components["schemas"]["CohortRecording"][];
         };
         /** LiveTrainer */
         LiveTrainer: {
@@ -21846,6 +21919,14 @@ export interface components {
              */
             fields?: components["schemas"]["app__modules__catalog__presentation__schemas__CategoryResponse"][];
             live_diploma?: components["schemas"]["LiveDiplomaView"] | null;
+            /** @description Set on the recording of a live cohort: its live diploma and cohort number. */
+            recording_of?: components["schemas"]["RecordingOf"] | null;
+            /**
+             * Sold Separately
+             * @description No subscription includes it, and only its own coupons apply.
+             * @default false
+             */
+            sold_separately: boolean;
         };
         /** ProductLearners */
         ProductLearners: {
@@ -23232,6 +23313,11 @@ export interface components {
             tags: components["schemas"]["SearchOptionResponse"][];
             /** Instructors */
             instructors: components["schemas"]["SearchInstructorResponse"][];
+            /**
+             * Cohorts
+             * @description Cohort numbers on sale (`code`), newest first: the `cohort` filter's values.
+             */
+            cohorts?: components["schemas"]["SearchOptionResponse"][];
         };
         /** SearchPageResponse */
         SearchPageResponse: {
@@ -23424,6 +23510,11 @@ export interface components {
             package?: components["schemas"]["CollectionResponse"] | null;
             /** @description Legacy consultation record; set for consultation products. */
             consultation?: components["schemas"]["ConsultationResponse"] | null;
+            /**
+             * Cohort Number
+             * @description With a cohort filter (or a cohort named in `q`): the cohort that matched, for `/live/{slug}/{cohort_number}` or a recording's badge.
+             */
+            cohort_number?: number | null;
         };
         /** SegmentCustomerOut */
         SegmentCustomerOut: {
@@ -47119,6 +47210,8 @@ export interface operations {
     search_api_v1_search_get: {
         parameters: {
             query?: {
+                /** @description Live cohort numbers: open, or sold as a recording. */
+                cohort?: number[];
                 q?: string | null;
                 product_type?: string[];
                 product_types?: string[];
@@ -47214,6 +47307,8 @@ export interface operations {
     search_options_api_v1_search_options_get: {
         parameters: {
             query?: {
+                /** @description Live cohort numbers: open, or sold as a recording. */
+                cohort?: number[];
                 product_type?: string[];
                 product_types?: string[];
                 category?: string[];

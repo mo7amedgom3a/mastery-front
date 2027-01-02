@@ -18,6 +18,8 @@ export const PRODUCT_TYPES: readonly ProductType[] = ALL_PRODUCT_TYPES.filter((t
  * different shapes, so a mixed grid was ragged. A URL without a type lists courses.
  */
 export const DEFAULT_TYPE: ProductType = "course";
+/** Live diplomas and the recordings of their cohorts are both listed on this tab, the only one with a cohort filter. */
+export const COHORT_TYPE: ProductType = "diploma";
 
 /**
  * Duration is B2C-owned (`b2c.resources.duration_minutes`, editable by admins) and filtered/sorted in
@@ -70,6 +72,8 @@ export type SearchState = {
   tags: string[];
   /** Legacy trainer ids. */
   trainers: number[];
+  /** Live cohort numbers: open now, or sold as a recording. Diplomas only; always empty on the other tabs. */
+  cohorts: number[];
   /** Only products taught by an expert trainer. */
   expert: boolean;
   /** Only free products (checkout price 0). Replaces the price range while on. */
@@ -92,6 +96,7 @@ export const emptySearchState: SearchState = {
   skills: [],
   tags: [],
   trainers: [],
+  cohorts: [],
   expert: false,
   free: false,
   priceMin: null,
@@ -168,6 +173,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
       .filter((value) => /^[1-9]\d{0,8}$/.test(value))
       .map(Number),
   );
+  const cohorts = type === COHORT_TYPE ? unique(values(raw, "cohort").filter((value) => /^[1-9]\d{0,3}$/.test(value)).map(Number)) : [];
   const free = first(raw, "free") === "1";
   // "Free" already pins the price, so a range next to it is dropped instead of contradicting it.
   const [priceMin, priceMax] = free ? [null, null] : range(amount(raw, "price_min"), amount(raw, "price_max"));
@@ -186,6 +192,7 @@ export function parseSearchParams(raw: RawSearchParams): SearchState {
     skills: slugs(raw, "skill"),
     tags: slugs(raw, "tag", TAG),
     trainers,
+    cohorts,
     expert: first(raw, "expert") === "1",
     free,
     priceMin,
@@ -204,6 +211,7 @@ export type KnownFacets = {
   skills: ReadonlySet<string>;
   tags: ReadonlySet<string>;
   trainers: ReadonlySet<number>;
+  cohorts: ReadonlySet<number>;
 };
 
 /** Drops facet values the catalog doesn't have (typos, removed categories, made-up values). */
@@ -214,6 +222,7 @@ export function keepKnownFacets(state: SearchState, known: KnownFacets): SearchS
     skills: state.skills.filter((value) => known.skills.has(value)),
     tags: state.tags.filter((value) => known.tags.has(value)),
     trainers: state.trainers.filter((value) => known.trainers.has(value)),
+    cohorts: state.cohorts.filter((value) => known.cohorts.has(value)),
   };
 }
 
@@ -227,6 +236,8 @@ export function searchEntries(state: SearchState): [string, string][] {
   for (const skill of inOrder(state.skills)) entries.push(["skill", skill]);
   for (const tag of inOrder(state.tags)) entries.push(["tag", tag]);
   for (const trainer of inOrder(state.trainers)) entries.push(["trainer", String(trainer)]);
+  // Only diplomas have cohorts: switching to another tab drops the filter.
+  if (state.type === COHORT_TYPE) for (const cohort of inOrder(state.cohorts)) entries.push(["cohort", String(cohort)]);
   if (state.expert) entries.push(["expert", "1"]);
   if (state.free) entries.push(["free", "1"]);
   if (state.priceMin !== null) entries.push(["price_min", String(state.priceMin)]);
@@ -270,6 +281,7 @@ export function hasFilters(state: SearchState): boolean {
     state.skills.length > 0 ||
     state.tags.length > 0 ||
     state.trainers.length > 0 ||
+    state.cohorts.length > 0 ||
     state.expert ||
     state.free ||
     state.priceMin !== null ||
@@ -301,6 +313,7 @@ export function isIndexableState(state: SearchState): boolean {
     state.skills.length === 0 &&
     state.tags.length === 0 &&
     state.trainers.length === 0 &&
+    state.cohorts.length === 0 &&
     !state.expert &&
     !state.free &&
     state.priceMin === null &&
@@ -318,7 +331,7 @@ export function isIndexableState(state: SearchState): boolean {
  * So a crawler can follow a link to one filter value, never to a combination; those chips are buttons.
  */
 export function isLinkableState(state: SearchState): boolean {
-  const values = state.categories.length + state.skills.length + state.tags.length + state.trainers.length;
+  const values = state.categories.length + state.skills.length + state.tags.length + state.trainers.length + state.cohorts.length;
   const ranges = [state.priceMin, state.priceMax, state.hoursMin, state.hoursMax].some((value) => value !== null);
   return values + Number(Boolean(state.q)) + Number(state.expert) + Number(state.free) + Number(ranges) <= 1;
 }
@@ -346,6 +359,7 @@ function filterParams(state: SearchState) {
     skill: state.skills,
     tag: state.tags,
     trainer_id: state.trainers,
+    cohort: state.type === COHORT_TYPE ? state.cohorts : [],
     expert_instructor_only: state.expert || undefined,
     min_price: state.free ? undefined : (state.priceMin ?? undefined),
     max_price: state.free ? 0 : (state.priceMax ?? undefined),

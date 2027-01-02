@@ -11,6 +11,7 @@ import { toPricing } from "@/lib/pricing";
 
 import { skillName, tagName, typeLabel } from "../content/copy";
 import {
+  COHORT_TYPE,
   PAGE_SIZE,
   PRODUCT_TYPES,
   emptySearchState,
@@ -47,7 +48,7 @@ const CARD_TAGS = 3;
 const SUGGESTED_CATEGORIES = 6;
 
 export const emptyCatalog: SearchCatalog = {
-  known: { categories: new Set(), skills: new Set(), tags: new Set(), trainers: new Set() },
+  known: { categories: new Set(), skills: new Set(), tags: new Set(), trainers: new Set(), cohorts: new Set() },
   categoryNames: new Map(),
   skillNames: new Map(),
   tagNames: new Map(),
@@ -81,6 +82,7 @@ export function mapCatalog(options: SearchOptionsResponse): SearchCatalog {
       skills: new Set(options.skills.map((item) => item.code.toLowerCase())),
       tags: new Set(options.tags.map((item) => item.code.toLowerCase())),
       trainers: new Set(trainers.map((trainer) => trainer.id)),
+      cohorts: new Set((options.cohorts ?? []).map((item) => Number(item.code))),
     },
     categoryNames,
     skillNames: names(options.skills, (item) => skillName(item.code, item.name)),
@@ -186,6 +188,15 @@ export function mapFacets(
   const skills = group(catalog.skillNames, state.skills, counts(options?.skills), (values) => ({ skills: values }));
   const tags = group(catalog.tagNames, state.tags, counts(options?.tags), (values) => ({ tags: values }));
 
+  // Newest cohort first, like the cohorts themselves; only diplomas have them.
+  const cohortNames = new Map([...catalog.known.cohorts].map((number) => [String(number), cohortLabel(number)]));
+  const cohorts =
+    state.type === COHORT_TYPE
+      ? group(cohortNames, state.cohorts.map(String), options ? counts(options.cohorts ?? []) : null, (values) => ({
+          cohorts: values.map(Number),
+        })).toSorted((a, b) => Number(b.selected) - Number(a.selected) || Number(b.code) - Number(a.code))
+      : [];
+
   // Selected chips sort first, so "show more" never hides one that is on.
   const split = (key: FacetGroupVM["key"], label: string, all: FacetOptionVM[]): FacetGroupVM => {
     const visible = Math.max(VISIBLE_CHIPS, all.filter((option) => option.selected).length);
@@ -194,10 +205,13 @@ export function mapFacets(
 
   return [
     { key: "category" as const, label: "المجال", options: categories, more: [] },
+    split("cohort", "الدفعة", cohorts),
     split("skill", "المهارة", skills),
     split("tag", "الوسم", tags),
   ].filter((facet) => facet.options.length > 0);
 }
+
+const cohortLabel = (number: number) => `الدفعة ${number}`;
 
 /** One removable chip per filter in force (the query text is edited in the search box instead). */
 export function mapActiveFilters(state: SearchState, catalog: SearchCatalog): ActiveFilterVM[] {
@@ -231,6 +245,13 @@ export function mapActiveFilters(state: SearchState, catalog: SearchCatalog): Ac
       key: `trainer:${id}`,
       label: trainerNames.get(id) ?? `مدرّب ${id}`,
       href: without({ trainers: state.trainers.filter((item) => item !== id) }),
+    });
+  }
+  for (const number of state.cohorts) {
+    filters.push({
+      key: `cohort:${number}`,
+      label: cohortLabel(number),
+      href: without({ cohorts: state.cohorts.filter((item) => item !== number) }),
     });
   }
   if (state.expert) {
@@ -311,7 +332,10 @@ function resultCard(item: SearchItemDto, catalog: SearchCatalog): ResultCardVM |
   }
   const kind = card?.kind === "live_diploma" ? "diploma" : card?.kind;
   const type = PRODUCT_TYPES.find((value): value is ProductType => value === kind) ?? emptySearchState.type;
-  return card ? { ...card, tags: cardTags(item, catalog, type) } : null;
+  if (!card) return null;
+  // The recording of a cohort, when the search is about cohorts: say which one it is.
+  const recorded = card.kind !== "live_diploma" && item.cohort_number ? { tag: `تسجيل ${cohortLabel(item.cohort_number)}` } : null;
+  return { ...card, ...recorded, tags: cardTags(item, catalog, type) };
 }
 
 /**
@@ -379,8 +403,9 @@ function b2cCard(item: SearchItemDto): RailCardVM | null {
       title,
       summary: cleanText(item.description),
       image: item.image ?? null,
-      href: routes.liveTraining(slug),
-      tag: "دبلوم مباشر",
+      // The cohort that was searched for has its own page, whichever one the diploma's page shows.
+      href: item.cohort_number ? routes.liveCohort(slug, item.cohort_number) : routes.liveTraining(slug),
+      tag: item.cohort_number ? `دبلوم مباشر · ${cohortLabel(item.cohort_number)}` : "دبلوم مباشر",
       duration: null,
       courseCount: null,
       instructor: names.length > 1 ? `${names[0]} وآخرون` : (names[0] ?? null),

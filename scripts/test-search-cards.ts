@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 
-import { mapResults } from "../src/features/search/model/mappers";
+import { mapFacets, mapResults } from "../src/features/search/model/mappers";
+import { emptySearchState } from "../src/features/search/model/params";
 import type { SearchCatalog } from "../src/features/search/model/types";
 import type { SearchResponse } from "../src/lib/api/search";
 
@@ -12,7 +13,7 @@ type Item = SearchResponse["items"][number];
 type Course = NonNullable<Item["course"]>;
 
 const catalog: SearchCatalog = {
-  known: { categories: new Set(), skills: new Set(), tags: new Set(), trainers: new Set() },
+  known: { categories: new Set(), skills: new Set(), tags: new Set(), trainers: new Set(), cohorts: new Set([22, 23]) },
   categoryNames: new Map(),
   skillNames: new Map(),
   tagNames: new Map(),
@@ -98,5 +99,18 @@ assert.equal(cards.get(53)?.priceAmount, 60);
 assert.equal(cards.get(53)?.price.free, false);
 assert.equal(cards.get(54)?.priceAmount, null);
 assert.equal(cards.get(54)?.price.free, false);
+
+// Found by its cohort: a live card opens that cohort's own page, a recording says which cohort it is.
+const live = { ...item(900, "300.00", course(900, {})), slug: "live-cmtd", product_type: "live_diploma", course: null } as unknown as Item;
+const href = (found: Item) => mapResults({ items: [found], total: 1, limit: 24, offset: 0 } as unknown as SearchResponse, catalog).cards[0];
+assert.equal(href({ ...live, cohort_number: 23 }).href, "/live/live-cmtd/23");
+assert.equal(href(live).href, "/live/live-cmtd");
+assert.equal(href({ ...item(401, "89.00", course(401, {})), cohort_number: 22 }).tag, "تسجيل الدفعة 22");
+
+// The cohort filter is on the diplomas' tab only, newest cohort first, without cohorts that would list nothing.
+const options = { categories: [], skills: [], tags: [], cohorts: [{ code: "22", name: "22", count: 3 }, { code: "23", name: "23", count: 1 }] } as unknown as Parameters<typeof mapFacets>[2];
+const cohortChips = (type: "course" | "diploma") => mapFacets({ ...emptySearchState, type }, catalog, options).find((facet) => facet.key === "cohort")?.options.map((option) => option.label);
+assert.deepEqual(cohortChips("diploma"), ["الدفعة 23", "الدفعة 22"]);
+assert.equal(cohortChips("course"), undefined);
 
 console.log("search cards: ok");

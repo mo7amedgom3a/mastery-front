@@ -8,6 +8,7 @@ import { detailCopy } from "../content/copy";
 import { sectionWord } from "../content/section-words";
 import type { LiveTrainingDetailVM } from "../model/types";
 import { parseLiveReadme, type LiveSection } from "../readme/parse-live-readme";
+import { RecordingsSection } from "../sections/recordings-section";
 import { RegisterBand } from "../sections/register-band";
 import { LiveTrainingJsonLd } from "../seo/json-ld";
 import { masterclassContent } from "./content";
@@ -86,6 +87,7 @@ export function MasterclassPage({ training }: { training: LiveTrainingDetailVM }
         {content ? <BonusStack bonuses={content.bonuses} /> : null}
         <OfferSection training={training} content={content} />
         {tail.length > 0 ? render(tail) : <FaqSection faqs={training.details.faqs} title={detailCopy.faqTitle} backdrop={<OutlineWord text={sectionWord("faq")} />} />}
+        <RecordingsSection recordings={training.recordings} />
         <RegisterBand training={training} />
         <MobileBookBar price={training.price} label={training.scheduled ? "احجز مقعدك" : detailCopy.registerNext} />
         <MasterclassMotion />

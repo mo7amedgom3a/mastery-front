@@ -213,6 +213,8 @@ export function mapProductDetail(
     image: doc?.meta?.cover?.url || course.image || course.square_image || null,
     duration: formatDurationFromSeconds(course.duration),
     rating,
+    soldSeparately: false,
+    recordingOf: null,
     ...coursePricing(course, dto.prices),
     lessonCount: lessons.length,
     freeLessonCount: lessons.filter((lesson) => lesson.free).length,

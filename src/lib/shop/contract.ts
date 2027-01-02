@@ -114,6 +114,8 @@ export type CouponStatus =
   | "min_not_met"
   // Backend checks beyond the guest preview's.
   | "inactive"
+  // A live coupon for other cohorts than the one in the cart.
+  | "wrong_cohort"
   | "not_started"
   | "limit_reached"
   | "not_eligible";

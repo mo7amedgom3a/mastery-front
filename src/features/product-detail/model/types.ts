@@ -67,6 +67,17 @@ export type IntroVideoVM = {
   duration: string | null;
 };
 
+/** The live diploma and cohort a recording comes from. */
+export type RecordingOfVM = {
+  cohort: number;
+  /** The live diploma's title. */
+  title: string;
+  /** The live diploma's page; null while it isn't published. */
+  href: Route | null;
+  /** How long a buyer watches it: "لمدة عام كامل". */
+  access: string;
+};
+
 export type ProductDetailVM = {
   kind: ProductKind;
   id: number;
@@ -82,6 +93,10 @@ export type ProductDetailVM = {
   duration: string | null;
   /** Shown only when it's a rating worth showing (see mappers). */
   rating: number | null;
+  /** No subscription includes it and no general discount applies to it: it is bought on its own. */
+  soldSeparately: boolean;
+  /** Set on the recording of a live cohort. */
+  recordingOf: RecordingOfVM | null;
   price: Pricing;
   priceAmount: number | null;
   lessonCount: number;

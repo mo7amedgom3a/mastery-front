@@ -28,6 +28,17 @@ assert.deepEqual(
 );
 assert.equal(toOptionsApiParams(empty).include_instructors, false);
 
+// Cohorts belong to the diplomas' tab only; an unknown or mistyped number is dropped.
+const cohort = parseSearchParams({ type: "diploma", cohort: ["23", "22", "x", "0"] });
+assert.deepEqual(cohort.cohorts, [22, 23]);
+assert.equal(searchHref(cohort), "/search?type=diploma&cohort=22&cohort=23");
+assert.deepEqual(toOptionsApiParams(cohort).cohort, [22, 23]);
+assert.deepEqual(parseSearchParams({ type: "course", cohort: "22" }).cohorts, []);
+assert.equal(searchHref({ ...cohort, type: "course" }), "/search?type=course");
+assert.ok(isLinkableState({ ...empty, type: "diploma", cohorts: [22] }));
+assert.ok(!isLinkableState(cohort));
+assert.ok(!isIndexableState({ ...empty, type: "diploma", cohorts: [22] }));
+
 // One filter is a link (on any tab); a second one, of the same group or another, is a button.
 assert.ok(isLinkableState(empty));
 assert.ok(isLinkableState({ ...empty, type: "course", skills: ["sql"] }));

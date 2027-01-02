@@ -2,7 +2,7 @@ import type { Route } from "next";
 import type { CatalogProductResponse } from "@/lib/api/catalog";
 import type { ProductContentResponse } from "@/lib/api/product-content";
 import { expertKeyOfRef, routes } from "@/config/routes";
-import { cleanText, formatClock, formatDurationFromSeconds, toPlainText, toTextBlocks } from "@/lib/format";
+import { cleanText, formatClock, formatCount, formatDurationFromSeconds, toPlainText, toTextBlocks } from "@/lib/format";
 import { toPricing } from "@/lib/pricing";
 import { hostedVideoUrl } from "@/lib/hosted-video";
 import { youtubeId } from "@/lib/youtube";
@@ -144,6 +144,15 @@ export function mapB2CProductDetail(
     image: doc?.meta?.cover?.url || dto.image || null,
     duration: formatDurationFromSeconds(dto.duration_seconds),
     rating: null,
+    soldSeparately: dto.sold_separately,
+    recordingOf: dto.recording_of
+      ? {
+          cohort: dto.recording_of.cohort_number,
+          title: dto.recording_of.title,
+          href: dto.recording_of.live_page ? routes.liveTraining(dto.recording_of.slug) : null,
+          access: accessText(product.access_duration_days),
+        }
+      : null,
     price: toPricing(priceAmount, dto.price?.compare_at_amount ?? null, dto.price?.currency_code, { type: product.product_type, slug: product.slug }),
     priceAmount,
     lessonCount: dto.lesson_count ?? allLessons.length,
@@ -160,6 +169,13 @@ export function mapB2CProductDetail(
   };
 
   return { product: product_, related: [], recommended: [] };
+}
+
+const ACCESS_DAY_FORMS = { one: "يوم واحد", two: "يومين", few: "أيام", many: "يوماً" };
+
+/** A year unless staff chose another length for this recording. */
+function accessText(days: number | null | undefined): string {
+  return !days || days === 365 ? "لمدة عام كامل" : `لمدة ${formatCount(days, ACCESS_DAY_FORMS)}`;
 }
 
 const MAX_TOPIC_TAGS = 6;

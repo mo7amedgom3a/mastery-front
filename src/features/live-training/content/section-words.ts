@@ -13,6 +13,7 @@ const SECTION_WORDS: Record<string, string> = {
   bonuses: "BONUSES",
   certificate: "CERTIFIED",
   offer: "BOOK NOW",
+  recordings: "ON DEMAND",
   faq: "QUESTIONS",
   register: "CONTACT US",
 };

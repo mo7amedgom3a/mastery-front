@@ -1,6 +1,6 @@
 import type { FaqVM } from "@/features/landing/model/types";
 
-import type { ProductKind } from "../model/types";
+import type { ProductKind, RecordingOfVM } from "../model/types";
 
 /** Direct, extractable answers (GEO): answer first, then detail. Also emitted as FAQPage JSON-LD. */
 export const sharedFaqs: readonly FaqVM[] = [
@@ -60,6 +60,28 @@ const diplomaFaqs: readonly FaqVM[] = [
   ...sharedFaqs,
 ];
 
-export function productFaqs(kind: ProductKind): readonly FaqVM[] {
+/** The recording of a live cohort: no live sessions, and its certificate is issued by staff. */
+const recordingFaqs = ({ cohort, title, access }: RecordingOfVM): readonly FaqVM[] => [
+  {
+    question: "ماذا أشتري بالضبط؟",
+    answer: `تشتري التسجيل الكامل لجلسات الدفعة ${cohort} من «${title}»، وتشاهده في الوقت الذي يناسبك. لا يشمل التسجيل مقعداً في جلسات مباشرة مع المدرب.`,
+  },
+  {
+    question: "هل يدخل هذا التسجيل ضمن الاشتراك؟",
+    answer: "لا. يُشترى تسجيل كل دفعة منفرداً، ولا يدخل في أي خطة اشتراك، ولا تسري عليه أكواد الخصم العامة.",
+  },
+  {
+    question: "كم مدة الوصول إلى التسجيل بعد الشراء؟",
+    answer: `تشاهد التسجيل مرات غير محدودة ${access} من تاريخ الشراء.`,
+  },
+  {
+    question: "هل أحصل على شهادة؟",
+    answer: "تصدر شهادة هذا البرنامج عند الطلب بعد إكمال المحتوى. تواصل مع فريق الدعم لطلبها.",
+  },
+  ...sharedFaqs.filter((faq) => !faq.question.includes("شهادة") && !faq.question.includes("أسئلة على المدرب")),
+];
+
+export function productFaqs(kind: ProductKind, recordingOf: RecordingOfVM | null = null): readonly FaqVM[] {
+  if (recordingOf) return recordingFaqs(recordingOf);
   return kind === "diploma" ? diplomaFaqs : courseFaqs;
 }

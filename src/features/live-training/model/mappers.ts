@@ -9,7 +9,7 @@ import type { BrandColor } from "@/components/ui/brand-colors";
 import type { LiveDiploma } from "@/lib/api/live-diplomas";
 
 import { formatMoment, isUndated, nextOpening } from "./enrollment-window";
-import type { LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDetailsDto, LiveTrainingDto, LiveTrainingVM } from "./types";
+import type { CohortRecordingDto, CohortRecordingVM, LiveTrainingDetailDto, LiveTrainingDetailVM, LiveTrainingDetailsDto, LiveTrainingDto, LiveTrainingVM } from "./types";
 
 // Arabic copy with Latin digits, like `lib/format`.
 const LOCALE = "ar-u-nu-latn";
@@ -230,6 +230,15 @@ export function fromLiveDiploma(diploma: LiveDiploma, ownCohort?: number): LiveT
     details: marketing.details ?? EMPTY_DETAILS,
     layout: marketing.layout === "masterclass" ? "masterclass" : "standard",
     whatsapp: marketing.whatsapp ?? null,
+    recordings: (diploma.recordings ?? []).map((item) => ({
+      cohort: item.cohort_number,
+      title: item.title,
+      slug: item.slug,
+      product_type: item.product_type,
+      price_usd: item.price_usd != null ? Number(item.price_usd) : null,
+      image: item.image_url ?? null,
+      access_days: item.access_duration_days ?? null,
+    })),
     readme: diploma.readme?.trim() ? diploma.readme : null,
   };
 }
@@ -242,6 +251,7 @@ export function toListItem(dto: LiveTrainingDetailDto): LiveTrainingDto {
   delete item.layout;
   delete item.whatsapp;
   delete item.own_cohort;
+  delete item.recordings;
   return item as LiveTrainingDto;
 }
 
@@ -282,11 +292,29 @@ export function toLiveTrainingVM(dto: LiveTrainingDto): LiveTrainingVM {
   };
 }
 
+const ACCESS_DAY_FORMS = { one: "يوم واحد", two: "يومين", few: "أيام", many: "يوماً" };
+
+/** A recording's card; null when it has no price or no page to buy it on. */
+function toRecordingVM(dto: CohortRecordingDto): CohortRecordingVM | null {
+  const match = /^(course|diploma)-([1-9]\d{0,9})$/.exec(dto.slug);
+  if (!match || !dto.price_usd) return null;
+  const id = Number(match[2]);
+  return {
+    label: `تسجيل الدفعة ${dto.cohort}`,
+    title: dto.title,
+    image: dto.image,
+    price: toPricing(dto.price_usd, null, null, { type: dto.product_type, slug: dto.slug }),
+    access: !dto.access_days ? null : dto.access_days === 365 ? "وصول لمدة سنة كاملة" : `وصول لمدة ${formatCount(dto.access_days, ACCESS_DAY_FORMS)}`,
+    href: match[1] === "diploma" ? routes.diploma(id) : routes.course(id),
+  };
+}
+
 export function toLiveTrainingDetailVM(dto: LiveTrainingDetailDto): LiveTrainingDetailVM {
   const digits = (dto.whatsapp ?? dto.details.whatsapp)?.replace(/\D/g, "") ?? "";
   return {
     ...toLiveTrainingVM(dto),
     ownCohort: dto.own_cohort,
+    recordings: dto.recordings.map(toRecordingVM).filter((item) => item !== null),
     details: dto.details,
     layout: dto.layout,
     readme: dto.readme,
