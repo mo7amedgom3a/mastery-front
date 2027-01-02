@@ -87,8 +87,15 @@ const legacySiteRedirects = [
   { source: "/browse/category/0", destination: "/search?type=course", permanent: true },
   { source: "/browse/category/:id(\\d+)", destination: "/search?type=course&category=legacy-category-:id", permanent: true },
   { source: "/browse/diploma/:id*", destination: "/search?type=diploma", permanent: true },
-  { source: "/browse/packages/:id*", destination: "/search?type=package", permanent: true },
+  // Packages are not listed (src/config/catalog.ts); temporary, like /packages below.
+  { source: "/browse/packages/:id*", destination: "/search?type=course", permanent: false },
+  // /browse/category/{Arabic name} is src/app/browse/category/[name]/route.ts.
   { source: "/advice", destination: "/search?type=consultation", permanent: true },
+  { source: "/advice/category/:name", destination: "/search?type=consultation", permanent: true },
+  // The site before that one: /ar/course/main/{name}. Its names match no product of today.
+  { source: "/ar/course/main/:name", destination: "/search?type=course", permanent: true },
+  // Old posts by number; today's posts have word slugs.
+  { source: "/blog/:id(\\d+)", destination: "/blog", permanent: true },
   { source: "/about-us", destination: "/#about", permanent: true },
   { source: "/check-certificate", destination: "/verify", permanent: true },
   { source: "/companies-requests", destination: "/business/request", permanent: true },

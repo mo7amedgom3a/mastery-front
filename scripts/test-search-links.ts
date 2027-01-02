@@ -11,6 +11,7 @@ import {
   isLinkableState,
   parseSearchParams,
   searchHref,
+  searchLinkRel,
   toOptionsApiParams,
   toggled,
 } from "../src/features/search/model/params";
@@ -47,6 +48,13 @@ assert.ok(isLinkableState({ ...empty, priceMin: 1, priceMax: 9 }));
 assert.ok(!isLinkableState({ ...empty, skills: ["excel", "sql"] }));
 assert.ok(!isLinkableState({ ...empty, categories: ["hr"], tags: ["kpi"] }));
 assert.ok(!isLinkableState({ ...empty, q: "excel", free: true }));
+
+// Links to the filter pages robots.txt closes are nofollow; links to listings and other pages are not.
+assert.equal(searchLinkRel("/search?skill=operations/procurement"), "nofollow");
+assert.equal(searchLinkRel("/search?category=legacy-category-4&tag=marketing"), "nofollow");
+assert.equal(searchLinkRel("/search?type=diploma&category=legacy-category-20"), undefined);
+assert.equal(searchLinkRel("/search"), undefined);
+assert.equal(searchLinkRel("/experts?q=x"), undefined);
 
 // robots.txt keeps crawlers off the pages that are never indexed, and off nothing that is.
 const rules = [robots().rules].flat();

@@ -1,4 +1,5 @@
 import { AppLink } from "@/components/ui/app-link";
+import { searchLinkRel } from "@/features/search/model/params";
 
 import type { ProductDetailVM } from "../model/types";
 
@@ -15,7 +16,7 @@ export function TopicsSection({ topics }: { topics: ProductDetailVM["topics"] })
       <ul className="ma-cluster m-0 mt-4 list-none gap-2 p-0">
         {topics.map((topic) => (
           <li key={`${topic.kind}:${topic.label}`}>
-            <AppLink href={topic.href} className="ma-tag ma-tag--soft" dir="auto" data-topic={topic.kind}>
+            <AppLink href={topic.href} rel={searchLinkRel(topic.href)} className="ma-tag ma-tag--soft" dir="auto" data-topic={topic.kind}>
               {topic.kind === "tag" ? `#${topic.label}` : topic.label}
             </AppLink>
           </li>
