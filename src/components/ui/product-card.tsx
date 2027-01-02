@@ -8,6 +8,7 @@ import { TrackedCardLink } from "@/components/shop/tracked-card-link";
 import { AppLink } from "@/components/ui/app-link";
 import { brandBg, type BrandColor } from "@/components/ui/brand-colors";
 import { PriceTag } from "@/features/promotions/components/auto-price";
+import { searchLinkRel } from "@/features/search/model/params";
 import { cn } from "@/lib/cn";
 import type { Pricing } from "@/lib/pricing";
 
@@ -175,6 +176,7 @@ export function ProductCard({
               <li key={item.href}>
                 <AppLink
                   href={item.href}
+                  rel={searchLinkRel(item.href)}
                   // The pseudo-element grows the touch target to 44px without growing the chip.
                   className="ma-tag ma-tag--soft relative no-underline before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] transition-colors hover:bg-fg hover:text-surface"
                 >
