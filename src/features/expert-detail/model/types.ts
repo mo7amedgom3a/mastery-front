@@ -5,6 +5,7 @@ import type { ExpertCardVM } from "@/features/experts-directory/model";
 import type { StudioBlock, StudioSectionVM } from "@/features/product-detail/model/studio-content";
 import type { RailCardVM } from "@/features/product-detail/model/types";
 
+import type { OfficialProfile } from "../data/official-profiles";
 import type { ProgramCardVM } from "./page-document";
 import type { TextBlock } from "@/lib/format";
 import type { Pricing } from "@/lib/pricing";
@@ -81,6 +82,8 @@ export type ExpertVM = {
   whoTheyHelp: string[];
   /** Canonical URL path, e.g. `/experts/9-د._مظهر_قنطقجي`. */
   href: Route;
+  /** Curated search identity (meta tags, official website and accounts); null for most experts. */
+  official: OfficialProfile | null;
   /** False when the profile has nothing to offer: kept out of search engines. */
   indexable: boolean;
 };

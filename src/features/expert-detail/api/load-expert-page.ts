@@ -52,11 +52,14 @@ export async function expertMetadata(slug: string): Promise<Metadata> {
   const role = expert.roles.join(" و");
   // "د. مظهر قنطقجي – مدرّب ومستشار في المالية والمحاسبة": the name first, it is what people search.
   const field = expert.specialties[0] ? ` في ${expert.specialties[0]}` : "";
-  const title = role ? `${expert.name} – ${role}${field}` : expert.name;
+  const title: Metadata["title"] = expert.official
+    ? { absolute: expert.official.metaTitle }
+    : role ? `${expert.name} – ${role}${field}` : expert.name;
   const offers = expertFacts(expert.counts)
     .map((fact) => fact.label)
     .join("، ");
   const description =
+    expert.official?.metaDescription ??
     expert.summary ??
     (offers ? `تعرّف على ${expert.name} وما يقدّمه على ${siteConfig.name}: ${offers}.` : siteConfig.description);
   return {

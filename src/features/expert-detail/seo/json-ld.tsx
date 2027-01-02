@@ -13,16 +13,22 @@ export function ExpertJsonLd({ expert }: { expert: ExpertVM }) {
   const knowsAbout = [...new Set([...expert.fields.map((field) => field.name), ...expert.topics, ...expert.tags])];
   const topics = knowsAbout.length > 0 ? knowsAbout : expert.specialties;
 
+  const { official } = expert;
+  const personId = official?.personId ?? `${url}#person`;
+  const sameAs = [...new Set([...(official?.sameAs ?? []), ...expert.socials.map((link) => link.href)])];
+  const jobTitle = (official && expert.title) || roles.join(" و");
+
   const person = {
     "@type": "Person",
-    "@id": `${url}#person`,
+    "@id": personId,
     name: expert.name,
+    ...(official ? { alternateName: official.alternateNames } : {}),
     url,
     ...(expert.avatar ? { image: expert.avatar } : {}),
     ...(expert.summary ? { description: expert.summary } : {}),
-    ...(roles.length > 0 ? { jobTitle: roles.join(" و") } : {}),
+    ...(jobTitle ? { jobTitle } : {}),
     ...(topics.length > 0 ? { knowsAbout: topics } : {}),
-    ...(expert.socials.length > 0 ? { sameAs: expert.socials.map((link) => link.href) } : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
     worksFor: organizationRef(),
   };
 
@@ -36,7 +42,7 @@ export function ExpertJsonLd({ expert }: { expert: ExpertVM }) {
           name: expert.name,
           inLanguage: "ar",
           isPartOf: { "@id": `${siteUrl}/#website` },
-          mainEntity: { "@id": `${url}#person` },
+          mainEntity: { "@id": personId },
         },
         person,
         breadcrumbList([
